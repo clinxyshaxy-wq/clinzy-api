@@ -1,16 +1,29 @@
+
 const API_BASE = 'https://api.smspool.net';
 
 async function request(
   endpoint: string,
-  method: 'GET' | 'POST'
-): Promise<unknown> {
+  method: 'GET' | 'POST',
+  params?: Record<string, string>,
+  authenticated = false
+): Promise<any> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Content-Type': 'application/x-www-form-urlencoded'
+  };
+
+  if (authenticated) {
+    const key = process.env.SMSPOOL_API_KEY;
+    if (!key) throw new Error('SMSPOOL_API_KEY is not configured');
+    headers.Authorization = `Bearer ${key}`;
+  }
+
   const response = await fetch(`${API_BASE}${endpoint}`, {
     method,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/x-www-form-urlencoded'
-    },
-    ...(method === 'POST' ? { body: new URLSearchParams() } : {})
+    headers,
+    ...(method === 'POST'
+      ? { body: new URLSearchParams(params) }
+      : {})
   });
 
   const result = await response.json();
@@ -32,4 +45,15 @@ export async function getRentalProducts(): Promise<unknown> {
 
 export async function getRentalPricing(): Promise<unknown> {
   return request('/rental/retrieve_pricing', 'POST');
+}
+
+export async function getRentalMessages(
+  rentalCode: string
+): Promise<unknown> {
+  return request(
+    '/rental/retrieve_messages',
+    'POST',
+    { rental_code: rentalCode },
+    true
+  );
 }
