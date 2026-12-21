@@ -1,4 +1,3 @@
-
 const API_BASE = 'https://api.smspool.net';
 
 async function request(
@@ -8,8 +7,10 @@ async function request(
   const response = await fetch(`${API_BASE}${endpoint}`, {
     method,
     headers: {
-      Accept: 'application/json'
-    }
+      Accept: 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
+    ...(method === 'POST' ? { body: new URLSearchParams() } : {})
   });
 
   const result = await response.json();
