@@ -23,7 +23,13 @@ export interface NumberProvider {
   id: ProviderId;
   listCountries(): Promise<unknown[]>;
   getBalance(): Promise<unknown>;
-  rentNumber(countryIso2: string): Promise<ProviderNumber>;
-  renewNumber(providerNumberId: string): Promise<void>;
+  rentNumber(
+    productId: string,
+    days: number
+  ): Promise<ProviderNumber>;
+  renewNumber(
+    providerNumberId: string,
+    days: number
+  ): Promise<void>;
   releaseNumber(providerNumberId: string): Promise<void>;
 }
