@@ -32,6 +32,9 @@ app.use('/v1/webhooks', express.raw({
 
 app.use(express.json({ limit: '256kb' }));
 
+// Serve the CLINZY NUMBERS website
+app.use(express.static('public'));
+
 app.use('/health', healthRouter);
 app.use('/v1/countries', countriesRouter);
 app.use('/v1/numbers', numbersRouter);
