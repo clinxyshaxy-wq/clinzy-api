@@ -1,17 +1,26 @@
+
 import dotenv from 'dotenv';
 dotenv.config();
+
 import express, { ErrorRequestHandler } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+
 import { healthRouter } from './routes/health';
 import { countriesRouter } from './routes/countries';
 import { numbersRouter } from './routes/numbers';
 import { webhooksRouter } from './routes/webhooks';
 import { providerTestRouter } from './routes/provider-test';
 
+import { registerProvider } from './providers';
+import { smsPoolProvider } from './providers/smspool';
+
 const app = express();
 
+registerProvider(smsPoolProvider);
+
 app.use(helmet());
+
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS?.split(',').map(x => x.trim()) ?? false
 }));
