@@ -1,4 +1,4 @@
-src/server.ts import dotenv from 'dotenv';
+import dotenv from 'dotenv';
 dotenv.config();
 import express, { ErrorRequestHandler } from 'express';
 import cors from 'cors';
