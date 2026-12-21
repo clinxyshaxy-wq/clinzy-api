@@ -1,4 +1,3 @@
-
 const API_BASE = 'https://api.smspool.net';
 
 async function request(
@@ -56,4 +55,19 @@ export async function getRentalMessages(
     { rental_code: rentalCode },
     true
   );
+}
+
+export async function purchaseRental(
+  rentalId: string,
+  days: number,
+  serviceId?: string
+): Promise<unknown> {
+  const params: Record<string, string> = {
+    rental_id: rentalId,
+    days: String(days)
+  };
+
+  if (serviceId) params.service_id = serviceId;
+
+  return request('/purchase/rental', 'POST', params, true);
 }
