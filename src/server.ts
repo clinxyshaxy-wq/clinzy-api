@@ -7,6 +7,7 @@ import { healthRouter } from './routes/health';
 import { countriesRouter } from './routes/countries';
 import { numbersRouter } from './routes/numbers';
 import { webhooksRouter } from './routes/webhooks';
+import { providerTestRouter } from './routes/provider-test';
 
 const app = express();
 
@@ -15,7 +16,6 @@ app.use(cors({
   origin: process.env.ALLOWED_ORIGINS?.split(',').map(x => x.trim()) ?? false
 }));
 
-// Preserve raw body for webhook signature verification.
 app.use('/v1/webhooks', express.raw({
   type: 'application/json',
   limit: '256kb'
@@ -27,6 +27,7 @@ app.use('/health', healthRouter);
 app.use('/v1/countries', countriesRouter);
 app.use('/v1/numbers', numbersRouter);
 app.use('/v1/webhooks', webhooksRouter);
+app.use('/v1/provider-test', providerTestRouter);
 
 app.use((_req, res) =>
   res.status(404).json({ error: 'NOT_FOUND' })
