@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLINZY NUMBERS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b16;color:white;font-family:Arial;display:grid;place-items:center;min-height:100vh;padding:20px}
+.card{width:100%;max-width:410px;padding:30px;background:#11182a;border:1px solid #283653;border-radius:18px}
+.logo{text-align:center;color:#8b7cff;font-size:27px;font-weight:bold;letter-spacing:2px}
+p{text-align:center;color:#aab5cc}
+input{width:100%;padding:15px;margin:9px 0;background:#080e1d;color:white;border:1px solid #354361;border-radius:9px}
+button{width:100%;padding:15px;margin-top:12px;background:#7664ff;color:white;border:0;border-radius:9px;font-weight:bold}
+.secondary{background:transparent;border:1px solid #354361}
+.switch{text-align:center;margin-top:20px}
+.switch button{background:none;color:#a99dff;width:auto}
+.hidden{display:none}
+#message{text-align:center;color:#ffb5b5}
+</style>
+</head>
+<body>
+<main class="card">
+<div class="logo">CLINZY NUMBERS</div>
+<p>Your numbers. Your privacy. Your control.</p>
+<section id="authSection">
+<h2 id="heading">Welcome back</h2>
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password">
+<button id="mainButton">Sign in</button>
+<button id="resetButton" class="secondary">Forgot password?</button>
+<div class="switch">
+<span id="switchText">New to CLINZY?</span>
+<button id="switchButton">Create account</button>
+</div>
+</section>
+<section id="dashboard" class="hidden">
+<h2>You're signed in!</h2>
+<p id="userEmail"></p>
+<p>Your CLINZY account is ready.</p>
+<button id="logoutButton">Sign out</button>
+</section>
+<p id="message"></p>
+</main>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+const firebaseConfig={
+apiKey:"AIzaSyB3fR6AZNcir7gFW1MotvgUo-_p-wp2feo",
+authDomain:"clinzy-numbers.firebaseapp.com",
+projectId:"clinzy-numbers",
+storageBucket:"clinzy-numbers.firebasestorage.app",
+messagingSenderId:"127262932286",
+appId:"1:127262932286:web:62002e9c93a577c857406f"
+};
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+let registering=false;
+const email=document.getElementById("email");
+const password=document.getElementById("password");
+const message=document.getElementById("message");
+function showMessage(text){message.textContent=text}
+
+document.getElementById("switchButton").onclick=()=>{
+registering=!registering;
+document.getElementById("heading").textContent=registering?"Create your account":"Welcome back";
+document.getElementById("mainButton").textContent=registering?"Create account":"Sign in";
+document.getElementById("switchText").textContent=registering?"Already registered?":"New to CLINZY?";
+document.getElementById("switchButton").textContent=registering?"Sign in":"Create account";
+showMessage("");
+};
+
+document.getElementById("mainButton").onclick=async()=>{
+showMessage("Please wait...");
+try{
+if(!email.value.trim()||!password.value)throw new Error("Enter your email and password.");
+if(registering){
+await createUserWithEmailAndPassword(auth,email.value.trim(),password.value);
+}else{
+await signInWithEmailAndPassword(auth,email.value.trim(),password.value);
+}
+}catch(error){showMessage(error.message)}
+};
+
+document.getElementById("resetButton").onclick=async()=>{
+try{
+if(!email.value.trim())throw new Error("Enter your email first.");
+await sendPasswordResetEmail(auth,email.value.trim());
+showMessage("Password reset email sent.");
+}catch(error){showMessage(error.message)}
+};
+
+document.getElementById("logoutButton").onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,user=>{
+document.getElementById("authSection").classList.toggle("hidden",!!user);
+document.getElementById("dashboard").classList.toggle("hidden",!user);
+if(user){document.getElementById("userEmail").textContent=user.email||"";showMessage("")}
+});
+</script>
+</body>
+</html>
