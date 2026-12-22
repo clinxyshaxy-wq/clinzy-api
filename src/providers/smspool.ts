@@ -1,3 +1,4 @@
+
 import type {
   NumberProvider,
   ProviderNumber
@@ -82,8 +83,18 @@ export async function getRentalPricing(): Promise<any> {
   });
 }
 
-export async function getRentalStock(): Promise<any> {
-  return request('/rental/stock', {}, true);
+export async function getRentalStock(
+  productId: string,
+  days: number
+): Promise<any> {
+  if (!productId || !Number.isInteger(days) || days < 1) {
+    throw new Error('Valid rental product ID and duration are required.');
+  }
+
+  return request('/rental/stock', {
+    id: productId,
+    days: String(days)
+  }, true);
 }
 
 export async function getRentalMessages(
