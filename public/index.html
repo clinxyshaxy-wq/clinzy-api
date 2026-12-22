@@ -32,6 +32,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .rental strong{color:#fff;font-size:17px}
 .sms{border-left:3px solid #ed2929;padding:10px;margin-top:10px;background:#08090d;border-radius:5px}
 footer{text-align:center;padding:30px;color:#666;font-size:12px}
+.wallet-balance{font-size:34px;font-weight:900;color:#fff;margin:12px 0}
+.transaction{padding:12px;border-bottom:1px solid #292d38;font-size:13px;overflow-wrap:anywhere}
+.transaction:last-child{border-bottom:0}
 </style>
 </head>
 <body>
@@ -58,6 +61,30 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
 
  <h2>Welcome to CLINZY</h2>
  <p class="muted" id="email"></p>
+
+ <div class="card">
+  <h3>MY CLINZY WALLET</h3>
+  <div class="wallet-balance" id="walletBalance">₦0.00</div>
+  <p class="muted">Available wallet balance</p>
+
+  <label for="depositAmount">Deposit amount (NGN)</label>
+  <input id="depositAmount" type="number" min="100" max="1000000" step="1" placeholder="Enter amount (minimum ₦100)">
+
+  <button id="addFunds" style="width:100%;margin-top:8px">
+   ADD FUNDS WITH PAYSTACK
+  </button>
+
+  <button id="refreshWallet" class="secondary" style="width:100%;margin-top:10px">
+   REFRESH WALLET
+  </button>
+
+  <p id="walletStatus" class="status">Loading wallet...</p>
+
+  <h3>TRANSACTION HISTORY</h3>
+  <div id="walletTransactions">
+   <p class="small">Loading transactions...</p>
+  </div>
+ </div>
 
  <div class="grid">
   <div class="card">
@@ -180,9 +207,17 @@ const $ = id => document.getElementById(id);
 let products = [];
 let rentals = [];
 let totalMessages = 0;
+let paymentReturnHandled = false;
 
 function message(id,text){
  $(id).textContent = text;
+}
+
+function formatNaira(amount){
+ return new Intl.NumberFormat("en-NG",{
+  style:"currency",
+  currency:"NGN"
+ }).format(Number(amount)||0);
 }
 
 $("loginButton").onclick = async () => {
@@ -262,6 +297,145 @@ async function api(path,options={}){
  }
 
  return data;
+}
+
+// WALLET BALANCE
+async function loadWallet(){
+ message("walletStatus","Loading wallet balance...");
+
+ try{
+  const data=await api("/v1/wallet");
+
+  $("walletBalance").textContent=formatNaira(data.balanceNaira);
+
+  message("walletStatus","Wallet balance updated.");
+ }catch(e){
+  message("walletStatus","Could not load wallet: "+e.message);
+ }
+}
+
+// WALLET TRANSACTIONS
+async function loadWalletTransactions(){
+ const container=$("walletTransactions");
+ container.replaceChildren();
+
+ try{
+  const data=await api("/v1/wallet/transactions");
+  const transactions=Array.isArray(data.transactions)
+   ?data.transactions:[ ];
+
+  if(!transactions.length){
+   const empty=document.createElement("p");
+   empty.className="small";
+   empty.textContent="No transactions yet.";
+   container.appendChild(empty);
+   return;
+  }
+
+  transactions.forEach(item=>{
+   const row=document.createElement("div");
+   row.className="transaction";
+
+   const type=document.createElement("strong");
+   type.textContent=String(item.type||item.description||"Wallet transaction");
+
+   const amount=document.createElement("div");
+   const amountNaira=Number(item.amountKobo||0)/100;
+   amount.textContent=formatNaira(amountNaira);
+
+   const status=document.createElement("p");
+   status.className="small";
+   status.textContent=
+    "Status: "+String(item.status||"Recorded")+
+    (item.createdAt && item.createdAt._seconds
+     ?" · "+new Date(item.createdAt._seconds*1000).toLocaleString()
+     :"");
+
+   row.append(type,amount,status);
+   container.appendChild(row);
+  });
+
+ }catch(e){
+  const error=document.createElement("p");
+  error.className="small";
+  error.textContent="Could not load transactions: "+e.message;
+  container.appendChild(error);
+ }
+}
+
+$("refreshWallet").onclick=async()=>{
+ $("refreshWallet").disabled=true;
+ await loadWallet();
+ await loadWalletTransactions();
+ $("refreshWallet").disabled=false;
+};
+
+// INITIALIZE PAYSTACK PAYMENT
+$("addFunds").onclick=async()=>{
+ const button=$("addFunds");
+ const amount=Number($("depositAmount").value);
+
+ if(!Number.isSafeInteger(amount)||amount<100||amount>1000000){
+  message("walletStatus","Enter a whole amount between ₦100 and ₦1,000,000.");
+  return;
+ }
+
+ button.disabled=true;
+ message("walletStatus","Connecting to Paystack...");
+
+ try{
+  const data=await api("/v1/payments/initialize",{
+   method:"POST",
+   body:JSON.stringify({amountNaira:amount})
+  });
+
+  if(!data.authorizationUrl){
+   throw new Error("Paystack did not return a payment link.");
+  }
+
+  message("walletStatus","Opening secure Paystack checkout...");
+  window.location.href=data.authorizationUrl;
+
+ }catch(e){
+  message("walletStatus","Payment initialization failed: "+e.message);
+  button.disabled=false;
+ }
+};
+
+// VERIFY PAYMENT AFTER RETURN FROM PAYSTACK
+async function verifyPaymentReturn(){
+ if(paymentReturnHandled) return;
+
+ const params=new URLSearchParams(window.location.search);
+ const reference=params.get("reference")||params.get("trxref");
+
+ if(!reference) return;
+
+ paymentReturnHandled=true;
+
+ message("walletStatus","Verifying your Paystack payment. Please wait...");
+
+ try{
+  const data=await api(
+   "/v1/payments/verify/"+encodeURIComponent(reference)
+  );
+
+  message(
+   "walletStatus",
+   "Payment verification response: "+String(data.status||"Received")+
+   ". Refreshing your wallet."
+  );
+
+  await loadWallet();
+  await loadWalletTransactions();
+
+ }catch(e){
+  message("walletStatus","Payment verification failed: "+e.message+
+   ". Your wallet has not been confirmed as credited.");
+ }
+
+ // Remove the payment reference from the browser address.
+ window.history.replaceState({},document.title,window.location.pathname);
 }
 
 function clearSelection(){
@@ -375,7 +549,7 @@ $("checkStock").onclick=async()=>{
  }
 };
 
-// Admin-only test purchase
+// ADMIN-ONLY TEST PURCHASE
 $("testPurchase").onclick=async()=>{
  const productId=$("country").value;
  const days=Number($("duration").value);
@@ -418,7 +592,7 @@ $("testPurchase").onclick=async()=>{
  }
 };
 
-// Load user's numbers
+// LOAD USER'S NUMBERS
 async function loadMyNumbers(){
  message("numbersStatus","Loading your numbers...");
  $("numbersList").innerHTML="";
@@ -469,7 +643,7 @@ async function loadMyNumbers(){
  }
 }
 
-// Retrieve SMS for a rental
+// RETRIEVE SMS FOR A RENTAL
 async function loadMessages(rentalId,button){
  if(button){
   button.disabled=true;
@@ -561,8 +735,13 @@ onAuthStateChanged(auth,user=>{
   $("loginPanel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   message("email",user.email||"Signed in");
+
+  loadWallet();
+  loadWalletTransactions();
+  verifyPaymentReturn();
   loadCatalogue();
   loadMyNumbers();
+
  }else{
   $("dashboard").classList.add("hidden");
   $("loginPanel").classList.remove("hidden");
