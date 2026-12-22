@@ -19,12 +19,15 @@ main{max-width:950px;margin:auto;padding:20px}
 .value{font-size:24px;font-weight:bold}
 button{background:#ed2929;color:white;border:0;padding:13px 17px;border-radius:8px;font-weight:bold;cursor:pointer}
 button.secondary{background:#292929}
-button:disabled,select:disabled{opacity:.5}
+button:disabled{opacity:.5}
+input,select{width:100%;padding:13px;background:#090909;color:white;border:1px solid #444;border-radius:8px;margin:8px 0}
 .section{margin-top:25px}
-select{width:100%;padding:13px;background:#090909;color:white;border:1px solid #444;border-radius:8px;margin:8px 0}
 .notice{padding:14px;background:#211616;border:1px solid #592626;border-radius:9px;color:#ffb1b1;font-size:13px;line-height:1.6}
 .status{margin-top:10px;font-size:13px;color:#aaa;line-height:1.5}
 footer{text-align:center;padding:30px;color:#666;font-size:12px}
+.auth{max-width:430px;margin:35px auto}
+.auth button{width:100%;margin-top:10px}
+.hidden{display:none!important}
 </style>
 </head>
 <body>
@@ -35,6 +38,20 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
 </header>
 
 <main>
+
+<section id="loginPanel" class="auth card hidden">
+ <h3>WELCOME BACK</h3>
+ <p class="muted">Sign in to your CLINZY account.</p>
+ <input id="emailInput" type="email" placeholder="Email address">
+ <input id="passwordInput" type="password" placeholder="Password">
+ <button id="loginButton">SIGN IN</button>
+ <button id="registerButton" class="secondary">CREATE ACCOUNT</button>
+ <button id="resetButton" class="secondary">FORGOT PASSWORD</button>
+ <p class="status" id="authStatus"></p>
+</section>
+
+<section id="dashboard" class="hidden">
+
  <div class="welcome">Welcome to CLINZY</div>
  <div class="muted" id="email">Checking account...</div>
 
@@ -69,12 +86,11 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
 
  <div class="section card">
   <h3>RENT A PRIVATE NUMBER</h3>
-
   <label for="country">Choose country</label>
   <select id="country" disabled>
-   <option>Loading countries...</option>
+   <option>Waiting for login...</option>
   </select>
-  <div class="status" id="countryStatus">Connecting to SMSPool...</div>
+  <div class="status" id="countryStatus">Waiting for account...</div>
 
   <label for="duration">Rental duration</label>
   <select id="duration" disabled>
@@ -82,11 +98,9 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
   </select>
 
   <p class="muted">Prices will be displayed in Nigerian Naira (₦).</p>
-
   <div class="notice">
-   Number purchases are not enabled yet. We must verify provider pricing and rental details first.
+   Number purchases are not enabled yet. Provider pricing and rental details must be verified first.
   </div>
-
   <button disabled>RENT NUMBER</button>
  </div>
 
@@ -104,16 +118,23 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
 
  <div class="section">
   <button class="secondary" id="logout">SIGN OUT</button>
+  <p class="status" id="logoutStatus"></p>
  </div>
+
+</section>
 </main>
 
 <footer>CLINZY TELECOM © 2026</footer>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
 import {
  getAuth,
  onAuthStateChanged,
+ signInWithEmailAndPassword,
+ createUserWithEmailAndPassword,
+ sendPasswordResetEmail,
  signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
@@ -130,8 +151,66 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
+const loginPanel = document.getElementById("loginPanel");
+const dashboard = document.getElementById("dashboard");
+const authStatus = document.getElementById("authStatus");
 const countrySelect = document.getElementById("country");
 const countryStatus = document.getElementById("countryStatus");
+
+const emailInput = document.getElementById("emailInput");
+const passwordInput = document.getElementById("passwordInput");
+
+document.getElementById("loginButton").addEventListener("click", async () => {
+ const email = emailInput.value.trim();
+ const password = passwordInput.value;
+
+ if (!email || !password) {
+  authStatus.textContent = "Enter your email and password.";
+  return;
+ }
+
+ try {
+  authStatus.textContent = "Signing in...";
+  await signInWithEmailAndPassword(auth, email, password);
+  authStatus.textContent = "";
+ } catch(error) {
+  authStatus.textContent = error.message;
+ }
+});
+
+document.getElementById("registerButton").addEventListener("click", async () => {
+ const email = emailInput.value.trim();
+ const password = passwordInput.value;
+
+ if (!email || !password) {
+  authStatus.textContent = "Enter an email and password.";
+  return;
+ }
+
+ try {
+  authStatus.textContent = "Creating account...";
+  await createUserWithEmailAndPassword(auth, email, password);
+  authStatus.textContent = "";
+ } catch(error) {
+  authStatus.textContent = error.message;
+ }
+});
+
+document.getElementById("resetButton").addEventListener("click", async () => {
+ const email = emailInput.value.trim();
+
+ if (!email) {
+  authStatus.textContent = "Enter your email address first.";
+  return;
+ }
+
+ try {
+  await sendPasswordResetEmail(auth, email);
+  authStatus.textContent = "Password reset email sent.";
+ } catch(error) {
+  authStatus.textContent = error.message;
+ }
+});
 
 function extractCountries(data) {
  let list = data?.countries ?? data?.data ?? data;
@@ -142,9 +221,7 @@ function extractCountries(data) {
 
  if (!Array.isArray(list)) return [];
 
- return list.filter(item =>
-  item && typeof item === "object"
- );
+ return list.filter(item => item && typeof item === "object");
 }
 
 function countryLabel(item) {
@@ -159,7 +236,7 @@ function countryLabel(item) {
 }
 
 async function loadCountries(user) {
- countryStatus.textContent = "Loading countries from SMSPool...";
+ countryStatus.textContent = "Loading countries from provider...";
  countrySelect.disabled = true;
 
  try {
@@ -168,7 +245,6 @@ async function loadCountries(user) {
   const response = await fetch(
    "https://clinzy-api.onrender.com/v1/countries",
    {
-    method: "GET",
     headers: {
      Authorization: "Bearer " + token,
      Accept: "application/json"
@@ -183,14 +259,12 @@ async function loadCountries(user) {
   }
 
   const countries = extractCountries(data);
-
   countrySelect.innerHTML = "";
 
   if (countries.length === 0) {
    countrySelect.innerHTML =
-    '<option value="">No countries returned by provider</option>';
-   countryStatus.textContent =
-    "The API responded, but no country list was found.";
+    '<option value="">No countries returned</option>';
+   countryStatus.textContent = "No country entries were returned.";
    return;
   }
 
@@ -202,44 +276,59 @@ async function loadCountries(user) {
   countries.forEach(item => {
    const option = document.createElement("option");
    const name = countryLabel(item);
+
    option.value = String(
     item.id ?? item.country_id ?? item.iso ?? item.code ?? name
    );
+
    option.textContent = name;
    countrySelect.appendChild(option);
   });
 
   countrySelect.disabled = false;
   countryStatus.textContent =
-   countries.length + " country entries received from SMSPool.";
+   countries.length + " country entries received.";
 
- } catch (error) {
+ } catch(error) {
   countrySelect.innerHTML =
    '<option value="">Unable to load countries</option>';
+
   countryStatus.textContent =
-   "Error: " + (error.message || "Request failed") +
-   ". Please try refreshing.";
+   "Error: " + (error.message || "Request failed");
  }
 }
 
 onAuthStateChanged(auth, user => {
  if (user) {
+  loginPanel.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+
   document.getElementById("email").textContent =
    user.email || "Signed in";
+
   loadCountries(user);
  } else {
-  document.getElementById("email").textContent =
-   "Please sign in again.";
+  dashboard.classList.add("hidden");
+  loginPanel.classList.remove("hidden");
+
   countryStatus.textContent = "No signed-in account.";
+  countrySelect.disabled = true;
  }
 });
 
 document.getElementById("logout").addEventListener("click", async () => {
+ const button = document.getElementById("logout");
+ const status = document.getElementById("logoutStatus");
+
+ button.disabled = true;
+ status.textContent = "Signing out...";
+
  try {
   await signOut(auth);
-  window.location.reload();
+  status.textContent = "Signed out successfully.";
  } catch(error) {
-  alert(error.message);
+  button.disabled = false;
+  status.textContent = "Sign-out failed: " + error.message;
  }
 });
 </script>
