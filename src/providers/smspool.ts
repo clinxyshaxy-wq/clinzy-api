@@ -1,3 +1,4 @@
+
 import type {
   NumberProvider,
   ProviderNumber
@@ -17,7 +18,11 @@ async function request(
 
   if (authenticated) {
     const key = process.env.SMSPOOL_API_KEY;
-    if (!key) throw new Error('SMSPOOL_API_KEY missing');
+
+    if (!key) {
+      throw new Error('SMSPOOL_API_KEY is missing in Render Environment');
+    }
+
     headers.Authorization = `Bearer ${key}`;
   }
 
@@ -27,30 +32,57 @@ async function request(
     body: new URLSearchParams(params)
   });
 
-  const data = await response.json();
+  const raw = await response.text();
 
-  if (!response.ok || data.success === 0) {
-    throw new Error(data.message || `SMSPool error ${response.status}`);
+  let data: any;
+
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    throw new Error(
+      `SMSPool returned invalid JSON. Endpoint: ${endpoint}. HTTP: ${response.status}`
+    );
+  }
+
+  if (!response.ok || data.success === 0 || data.success === false) {
+    throw new Error(
+      JSON.stringify({
+        provider: 'SMSPool',
+        endpoint,
+        status: response.status,
+        response: data
+      })
+    );
   }
 
   return data;
 }
 
-export async function getCountries() {
+export async function getCountries(): Promise<unknown[]> {
   const response = await fetch(`${API}/country/retrieve_all`);
-  if (!response.ok) throw new Error('Could not load countries');
+
+  if (!response.ok) {
+    throw new Error(`SMSPool countries error: ${response.status}`);
+  }
+
   return response.json();
 }
 
-export async function getRentalProducts() {
+export async function getRentalProducts(): Promise<any> {
   return request('/rental/retrieve_all');
 }
 
-export async function getRentalPricing() {
+export async function getRentalPricing(): Promise<any> {
   return request('/rental/retrieve_pricing');
 }
 
-export async function getRentalMessages(rentalCode: string) {
+export async function getRentalMessages(
+  rentalCode: string
+): Promise<any> {
+  if (!rentalCode) {
+    throw new Error('Rental code is required');
+  }
+
   return request(
     '/rental/retrieve_messages',
     { rental_code: rentalCode },
@@ -62,24 +94,32 @@ export const smsPoolProvider: NumberProvider = {
   id: 'smspool',
 
   async listCountries() {
-    return getCountries() as Promise<unknown[]>;
+    return getCountries();
   },
 
   async getBalance() {
     return request('/request/balance', {}, true);
   },
 
-  async rentNumber(productId: string, days: number) {
+  async rentNumber(
+    productId: string,
+    days: number
+  ): Promise<ProviderNumber> {
     throw new Error(
-      'Rental purchase adapter needs verified product mapping before orders are enabled.'
+      `Purchases are disabled. Product: ${productId}, duration: ${days} days.`
     );
   },
 
-  async renewNumber(providerNumberId: string, days: number) {
-    throw new Error('Rental renewal adapter not enabled yet.');
+  async renewNumber(
+    providerNumberId: string,
+    days: number
+  ): Promise<void> {
+    throw new Error('Rental renewal is not enabled yet.');
   },
 
-  async releaseNumber(providerNumberId: string) {
-    throw new Error('Rental release adapter not enabled yet.');
+  async releaseNumber(
+    providerNumberId: string
+  ): Promise<void> {
+    throw new Error('Rental release is not enabled yet.');
   }
 };
