@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import { randomUUID } from 'crypto';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -9,25 +10,40 @@ export const paymentsRouter = Router();
 const MIN_DEPOSIT_NAIRA = 100;
 const MAX_DEPOSIT_NAIRA = 1000000;
 
-function getPaystackSecret() {
-  return process.env.PAYSTACK_SECRET_KEY;
+function getFlutterwaveSecret() {
+  return process.env.FLUTTERWAVE_SECRET_KEY;
+}
+
+function nairaToKobo(amount: number): number {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error('INVALID_PAYMENT_AMOUNT');
+  }
+
+  const kobo = Math.round(amount * 100);
+
+  if (!Number.isSafeInteger(kobo)) {
+    throw new Error('INVALID_PAYMENT_AMOUNT');
+  }
+
+  return kobo;
 }
 
 /**
- * Credits a verified Paystack payment exactly once.
- * This function will also be used by the Paystack webhook.
+ * Credit a verified Flutterwave payment exactly once.
+ * Also used by the Flutterwave webhook.
  */
-export async function creditPaystackDeposit(data: {
+export async function creditFlutterwaveDeposit(data: {
   reference: string;
-  amount: number;
+  transactionId: string;
+  amountNaira: number;
   currency: string;
   status: string;
-  metadata?: any;
 }) {
   if (
-    data.status !== 'success' ||
+    data.status !== 'successful' ||
     data.currency !== 'NGN' ||
-    !data.reference
+    !data.reference ||
+    !data.transactionId
   ) {
     throw new Error('PAYMENT_NOT_SUCCESSFUL');
   }
@@ -40,12 +56,13 @@ export async function creditPaystackDeposit(data: {
   }
 
   const payment = paymentSnap.data()!;
-  const amountKobo = Number(data.amount);
+  const amountKobo = nairaToKobo(data.amountNaira);
 
   if (
-    payment.userId !== data.metadata?.uid ||
+    payment.provider !== 'flutterwave' ||
+    payment.reference !== data.reference ||
     payment.amountKobo !== amountKobo ||
-    payment.reference !== data.reference
+    payment.currency !== 'NGN'
   ) {
     throw new Error('PAYMENT_DETAILS_MISMATCH');
   }
@@ -82,8 +99,9 @@ export async function creditPaystackDeposit(data: {
       userId: payment.userId,
       type: 'deposit',
       status: 'success',
-      provider: 'paystack',
+      provider: 'flutterwave',
       reference: data.reference,
+      transactionId: data.transactionId,
       amountKobo,
       amountNaira: amountKobo / 100,
       currency: 'NGN',
@@ -92,6 +110,7 @@ export async function creditPaystackDeposit(data: {
 
     transaction.update(paymentRef, {
       status: 'credited',
+      transactionId: data.transactionId,
       creditedAt: FieldValue.serverTimestamp()
     });
 
@@ -100,12 +119,12 @@ export async function creditPaystackDeposit(data: {
 }
 
 /**
- * Initialize a wallet deposit.
+ * Initialize Flutterwave wallet checkout.
  * POST /v1/payments/initialize
  */
 paymentsRouter.post('/initialize', requireAuth, async (req, res) => {
   try {
-    const secret = getPaystackSecret();
+    const secret = getFlutterwaveSecret();
 
     if (!secret) {
       return res.status(503).json({
@@ -147,13 +166,13 @@ paymentsRouter.post('/initialize', requireAuth, async (req, res) => {
       amountKobo,
       amountNaira,
       currency: 'NGN',
-      provider: 'paystack',
+      provider: 'flutterwave',
       status: 'initializing',
       createdAt: FieldValue.serverTimestamp()
     });
 
     const response = await fetch(
-      'https://api.paystack.co/transaction/initialize',
+      'https://api.flutterwave.com/v3/payments',
       {
         method: 'POST',
         headers: {
@@ -161,12 +180,18 @@ paymentsRouter.post('/initialize', requireAuth, async (req, res) => {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          email,
-          amount: amountKobo,
+          tx_ref: reference,
+          amount: amountNaira,
           currency: 'NGN',
-          reference,
-          callback_url: 'https://clinzy-api.onrender.com/',
-          metadata: {
+          redirect_url: 'https://clinzy-api.onrender.com/',
+          customer: {
+            email
+          },
+          customizations: {
+            title: 'CLINZY NUMBERS',
+            description: 'Wallet funding'
+          },
+          meta: {
             uid: req.user!.uid,
             purpose: 'wallet_deposit'
           }
@@ -176,11 +201,17 @@ paymentsRouter.post('/initialize', requireAuth, async (req, res) => {
 
     const result: any = await response.json();
 
-    if (!response.ok || !result.status || !result.data?.authorization_url) {
+    if (
+      !response.ok ||
+      result.status !== 'success' ||
+      !result.data?.link
+    ) {
       await paymentRef.update({
         status: 'initialization_failed',
         updatedAt: FieldValue.serverTimestamp()
       });
+
+      console.error('Flutterwave initialization response:', result);
 
       return res.status(502).json({
         error: 'PAYMENT_INITIALIZATION_FAILED'
@@ -189,18 +220,17 @@ paymentsRouter.post('/initialize', requireAuth, async (req, res) => {
 
     await paymentRef.update({
       status: 'pending',
-      accessCode: result.data.access_code,
-      authorizationUrl: result.data.authorization_url,
+      authorizationUrl: result.data.link,
       updatedAt: FieldValue.serverTimestamp()
     });
 
     return res.json({
       ok: true,
       reference,
-      authorizationUrl: result.data.authorization_url
+      authorizationUrl: result.data.link
     });
   } catch (error) {
-    console.error('CLINZY payment initialization error:', error);
+    console.error('CLINZY Flutterwave initialization error:', error);
 
     return res.status(500).json({
       error: 'PAYMENT_INITIALIZATION_ERROR'
@@ -209,13 +239,14 @@ paymentsRouter.post('/initialize', requireAuth, async (req, res) => {
 });
 
 /**
- * Verify a payment directly with Paystack.
- * GET /v1/payments/verify/:reference
+ * Verify payment directly with Flutterwave.
+ * GET /v1/payments/verify/:reference?transaction_id=...
  */
 paymentsRouter.get('/verify/:reference', requireAuth, async (req, res) => {
   try {
-    const secret = getPaystackSecret();
+    const secret = getFlutterwaveSecret();
     const reference = String(req.params.reference || '');
+    const transactionId = String(req.query.transaction_id || '');
 
     if (!secret) {
       return res.status(503).json({
@@ -223,9 +254,14 @@ paymentsRouter.get('/verify/:reference', requireAuth, async (req, res) => {
       });
     }
 
-    if (!reference || reference.length > 100) {
+    if (
+      !reference ||
+      reference.length > 100 ||
+      !transactionId ||
+      transactionId.length > 100
+    ) {
       return res.status(400).json({
-        error: 'INVALID_REFERENCE'
+        error: 'PAYMENT_REFERENCE_OR_TRANSACTION_ID_MISSING'
       });
     }
 
@@ -234,7 +270,8 @@ paymentsRouter.get('/verify/:reference', requireAuth, async (req, res) => {
 
     if (
       !paymentSnap.exists ||
-      paymentSnap.data()?.userId !== req.user!.uid
+      paymentSnap.data()?.userId !== req.user!.uid ||
+      paymentSnap.data()?.provider !== 'flutterwave'
     ) {
       return res.status(404).json({
         error: 'PAYMENT_NOT_FOUND'
@@ -242,7 +279,7 @@ paymentsRouter.get('/verify/:reference', requireAuth, async (req, res) => {
     }
 
     const response = await fetch(
-      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+      `https://api.flutterwave.com/v3/transactions/${encodeURIComponent(transactionId)}/verify`,
       {
         headers: {
           Authorization: `Bearer ${secret}`
@@ -252,26 +289,41 @@ paymentsRouter.get('/verify/:reference', requireAuth, async (req, res) => {
 
     const result: any = await response.json();
 
-    if (!response.ok || !result.status || !result.data) {
+    if (
+      !response.ok ||
+      result.status !== 'success' ||
+      !result.data
+    ) {
       return res.status(502).json({
         error: 'PAYMENT_VERIFICATION_FAILED'
       });
     }
 
     const payment = result.data;
+    const storedPayment = paymentSnap.data()!;
+    const verifiedAmountKobo = nairaToKobo(Number(payment.amount));
 
     if (
-      payment.reference !== reference ||
+      String(payment.id) !== transactionId ||
+      payment.tx_ref !== reference ||
       payment.currency !== 'NGN' ||
-      Number(payment.amount) !== Number(paymentSnap.data()!.amountKobo) ||
-      payment.metadata?.uid !== req.user!.uid
+      verifiedAmountKobo !== Number(storedPayment.amountKobo) ||
+      (
+        payment.customer?.email &&
+        String(payment.customer.email).toLowerCase() !==
+          String(storedPayment.email).toLowerCase()
+      ) ||
+      (
+        payment.meta?.uid &&
+        payment.meta.uid !== req.user!.uid
+      )
     ) {
       return res.status(400).json({
         error: 'PAYMENT_DETAILS_MISMATCH'
       });
     }
 
-    if (payment.status !== 'success') {
+    if (payment.status !== 'successful') {
       return res.json({
         ok: true,
         status: payment.status,
@@ -279,25 +331,39 @@ paymentsRouter.get('/verify/:reference', requireAuth, async (req, res) => {
       });
     }
 
-    const credit = await creditPaystackDeposit({
-      reference: payment.reference,
-      amount: Number(payment.amount),
+    const credit = await creditFlutterwaveDeposit({
+      reference,
+      transactionId,
+      amountNaira: Number(payment.amount),
       currency: payment.currency,
-      status: payment.status,
-      metadata: payment.metadata
+      status: payment.status
     });
 
     return res.json({
       ok: true,
-      status: 'success',
+      status: 'successful',
       credited: credit.credited,
       alreadyCredited: credit.alreadyCredited
     });
   } catch (error) {
-    console.error('CLINZY payment verification error:', error);
+    console.error('CLINZY Flutterwave verification error:', error);
 
     return res.status(500).json({
       error: 'PAYMENT_VERIFICATION_ERROR'
     });
   }
 });
+
+/**
+ * Keep the old export temporarily so the existing webhook file
+ * continues to compile while we replace its Paystack handler.
+ */
+export async function creditPaystackDeposit(_data: {
+  reference: string;
+  amount: number;
+  currency: string;
+  status: string;
+  metadata?: any;
+}) {
+  throw new Error('PAYSTACK_PAYMENT_DISABLED');
+}
