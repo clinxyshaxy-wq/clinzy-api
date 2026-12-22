@@ -13,6 +13,7 @@ import { numbersRouter } from './routes/numbers';
 import { webhooksRouter } from './routes/webhooks';
 import { providerTestRouter } from './routes/provider-test';
 import { rentalsRouter } from './routes/rentals';
+import { walletRouter } from './routes/wallet';
 
 import { registerProvider } from './providers';
 import { smsPoolProvider } from './providers/smspool';
@@ -65,6 +66,7 @@ app.use('/v1/numbers', numbersRouter);
 app.use('/v1/webhooks', webhooksRouter);
 app.use('/v1/provider-test', providerTestRouter);
 app.use('/v1/rentals', rentalsRouter);
+app.use('/v1/wallet', walletRouter);
 
 app.use((_req, res) =>
   res.status(404).json({ error: 'NOT_FOUND' })
