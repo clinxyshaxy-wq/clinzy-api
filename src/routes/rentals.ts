@@ -6,12 +6,13 @@ import { requireAuth, requireAdmin } from '../middleware/auth';
 import {
   getRentalProducts,
   getRentalStock,
-  purchaseRental
+  purchaseRental,
+  getRentalMessages
 } from '../providers/smspool';
 
 export const rentalsRouter = Router();
 
-// Catalogue
+// Product catalogue
 rentalsRouter.get('/catalogue', requireAuth, async (_req, res, next) => {
   try {
     const result = await getRentalProducts();
@@ -20,7 +21,7 @@ rentalsRouter.get('/catalogue', requireAuth, async (_req, res, next) => {
       throw new Error('Invalid SMSPool catalogue response.');
     }
 
-    res.json({
+    return res.json({
       success: true,
       provider: 'SMSPool',
       currency: 'USD',
@@ -31,42 +32,67 @@ rentalsRouter.get('/catalogue', requireAuth, async (_req, res, next) => {
   }
 });
 
-// Stock check
+// Check stock
 rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
   try {
     const { productId, days } = req.body;
 
-    if (typeof productId !== 'string' || !Number.isInteger(days) || days < 1) {
+    if (
+      typeof productId !== 'string' ||
+      !Number.isInteger(days) ||
+      days < 1
+    ) {
       return res.status(400).json({ error: 'INVALID_RENTAL_SELECTION' });
     }
 
-    const result = await getRentalStock(productId, days);
+    const stock = await getRentalStock(productId, days);
 
     return res.json({
       success: true,
       provider: 'SMSPool',
       productId,
       days,
-      stock: result
+      stock
     });
   } catch (error) {
     next(error);
   }
 });
 
-// Admin-only one-number test purchase.
-// Charges the SMSPool supplier balance, NOT the customer wallet.
+// Admin-only seven-day test purchase.
+// Charges SMSPool supplier balance, not customer wallet.
 rentalsRouter.post(
   '/test-purchase',
   requireAuth,
   requireAdmin,
   async (req, res, next) => {
     try {
-      const productId = String(req.body?.productId || '11');
-      const days = Number(req.body?.days || 1);
+      const productId = String(req.body?.productId || '');
+      const days = Number(req.body?.days);
 
-      if (!Number.isInteger(days) || days < 1) {
-        return res.status(400).json({ error: 'INVALID_RENTAL_DURATION' });
+      if (!productId || days !== 7) {
+        return res.status(400).json({
+          error: 'TEST_PURCHASE_REQUIRES_PRODUCT_AND_7_DAYS'
+        });
+      }
+
+      // Prevent accidental repeat test purchases.
+      const previous = await db.collection('rentals')
+        .where('userId', '==', req.user!.uid)
+        .limit(50)
+        .get();
+
+      const existing = previous.docs.find(doc => {
+        const data = doc.data();
+        return data.testPurchase === true && data.status === 'active';
+      });
+
+      if (existing) {
+        return res.status(409).json({
+          error: 'TEST_NUMBER_ALREADY_PURCHASED',
+          rentalId: existing.id,
+          phoneNumber: existing.data().phoneNumber
+        });
       }
 
       const stock = await getRentalStock(productId, days);
@@ -93,7 +119,7 @@ rentalsRouter.post(
 
       return res.json({
         success: true,
-        message: 'Test number purchased successfully.',
+        message: 'Seven-day test number purchased.',
         rentalId: saved.id,
         phoneNumber: result.phonenumber,
         days,
@@ -104,3 +130,59 @@ rentalsRouter.post(
     }
   }
 );
+
+// List the signed-in user's numbers
+rentalsRouter.get('/mine', requireAuth, async (req, res, next) => {
+  try {
+    const snapshot = await db.collection('rentals')
+      .where('userId', '==', req.user!.uid)
+      .limit(50)
+      .get();
+
+    const rentals = snapshot.docs.map(doc => {
+      const data = doc.data();
+
+      return {
+        id: doc.id,
+        phoneNumber: data.phoneNumber,
+        provider: data.provider,
+        days: data.days,
+        status: data.status,
+        createdAt: data.createdAt
+      };
+    });
+
+    return res.json({ success: true, rentals });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Retrieve SMS for one of the signed-in user's numbers
+rentalsRouter.get('/:rentalId/messages', requireAuth, async (req, res, next) => {
+  try {
+    const doc = await db.collection('rentals')
+      .doc(req.params.rentalId)
+      .get();
+
+    if (!doc.exists || doc.data()?.userId !== req.user!.uid) {
+      return res.status(404).json({ error: 'RENTAL_NOT_FOUND' });
+    }
+
+    const rentalCode = doc.data()?.rentalCode;
+
+    if (!rentalCode) {
+      return res.status(400).json({ error: 'RENTAL_CODE_MISSING' });
+    }
+
+    const result = await getRentalMessages(rentalCode);
+
+    return res.json({
+      success: true,
+      provider: 'SMSPool',
+      messages: result.data ?? result.messages ?? result
+    });
+  } catch (error) {
+    next(error);
+  }
+});
