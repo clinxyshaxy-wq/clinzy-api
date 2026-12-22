@@ -1,1 +1,402 @@
-<button id="rentButton" disabled style="width:100%;margin-top:15px">RENT NUMBER — COMING SOON</button>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLINZY NUMBERS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08090d;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px;background:#11131a;border-bottom:1px solid #292d38}
+.brand{font-size:26px;font-weight:900;color:#ff3030;letter-spacing:2px}
+header p,.muted{color:#999;font-size:13px}
+main{max-width:950px;margin:auto;padding:20px}
+.card{background:#13151d;border:1px solid #292d38;border-radius:14px;padding:19px;margin-top:17px}
+.auth{max-width:440px;margin:40px auto}
+h3{font-size:15px;color:#ff4545}
+input,select{width:100%;padding:14px;background:#08090d;color:white;border:1px solid #414552;border-radius:8px;margin:8px 0}
+button{background:#ed2929;color:white;border:0;padding:14px 17px;border-radius:8px;font-weight:bold;cursor:pointer}
+button.secondary{background:#292d38}
+button:disabled{opacity:.45;cursor:not-allowed}
+.auth button{width:100%;margin-top:9px}
+.hidden{display:none!important}
+.status{font-size:13px;color:#aaa;line-height:1.6;overflow-wrap:anywhere}
+.notice{padding:14px;background:#251818;border:1px solid #653030;border-radius:9px;color:#ffbaba;font-size:13px;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.value{font-size:24px;font-weight:bold}
+.price{font-size:27px;font-weight:bold;margin:12px 0}
+.small{font-size:12px;color:#999;line-height:1.6}
+.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#08090d;padding:12px;border-radius:8px;font-size:12px}
+footer{text-align:center;padding:30px;color:#666;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="brand">CLINZY NUMBERS</div>
+ <p>PRIVATE NUMBERS. PRIVATE MESSAGES.</p>
+</header>
+
+<main>
+
+<section id="loginPanel" class="auth card hidden">
+ <h3>WELCOME TO CLINZY</h3>
+ <p class="muted">Sign in or create your account.</p>
+ <input id="emailInput" type="email" placeholder="Email address">
+ <input id="passwordInput" type="password" placeholder="Password">
+ <button id="loginButton">SIGN IN</button>
+ <button id="registerButton" class="secondary">CREATE ACCOUNT</button>
+ <button id="resetButton" class="secondary">FORGOT PASSWORD</button>
+ <p id="authStatus" class="status"></p>
+</section>
+
+<section id="dashboard" class="hidden">
+
+ <h2>Welcome to CLINZY</h2>
+ <p class="muted" id="email"></p>
+
+ <div class="grid">
+  <div class="card">
+   <h3>MY ACCOUNT</h3>
+   <div class="value">ACTIVE</div>
+   <p class="muted">Your CLINZY account</p>
+  </div>
+  <div class="card">
+   <h3>NUMBER RENTALS</h3>
+   <div class="value">0</div>
+   <p class="muted">Customer rental feature coming soon</p>
+  </div>
+  <div class="card">
+   <h3>INCOMING SMS</h3>
+   <div class="value">0</div>
+   <p class="muted">SMS inbox integration pending</p>
+  </div>
+ </div>
+
+ <div class="card">
+  <h3>RENT A PRIVATE NUMBER</h3>
+  <p class="muted">Select an available SMSPool product.</p>
+
+  <label for="country">Country / Rental product</label>
+  <select id="country" disabled>
+   <option>Loading catalogue...</option>
+  </select>
+  <p id="countryStatus" class="status">Waiting for catalogue...</p>
+
+  <label for="duration">Rental duration</label>
+  <select id="duration" disabled>
+   <option>Select a product first</option>
+  </select>
+
+  <div class="card">
+   <p class="muted">PROVIDER PRICE</p>
+   <div class="price" id="rentalPrice">—</div>
+   <p id="priceDescription" class="small">Choose a product and duration.</p>
+  </div>
+
+  <button id="checkStock" disabled style="width:100%;margin-top:12px">
+   CHECK NUMBER AVAILABILITY
+  </button>
+  <p id="stockStatus" class="status"></p>
+
+  <div class="notice">
+   Number purchases are not enabled yet. Checking prices and stock does not charge your account.
+  </div>
+
+  <button id="rentButton" disabled style="width:100%;margin-top:12px">
+   RENT NUMBER — COMING SOON
+  </button>
+  <p id="rentalStatus" class="status"></p>
+ </div>
+
+ <div class="card">
+  <h3>MY NUMBERS</h3>
+  <p class="muted">Your active rented numbers will appear here once rental management is connected.</p>
+ </div>
+
+ <div class="card">
+  <h3>INCOMING SMS</h3>
+  <p class="muted">Messages received by your numbers will appear here once SMS inbox integration is completed.</p>
+ </div>
+
+ <div class="card">
+  <h3>API CONNECTION</h3>
+  <button id="healthButton">CHECK API</button>
+  <p id="healthStatus" class="status"></p>
+ </div>
+
+ <button id="logout" class="secondary" style="margin-top:20px">SIGN OUT</button>
+ <p id="logoutStatus" class="status"></p>
+
+</section>
+</main>
+
+<footer>CLINZY TELECOM © 2026</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
+import {
+ getAuth,
+ onAuthStateChanged,
+ signInWithEmailAndPassword,
+ createUserWithEmailAndPassword,
+ sendPasswordResetEmail,
+ signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyB3fR6AZNcir7gFW1MotvgUo-_p-wp2feo",
+ authDomain: "clinzy-numbers.firebaseapp.com",
+ projectId: "clinzy-numbers",
+ storageBucket: "clinzy-numbers.firebasestorage.app",
+ messagingSenderId: "127262932286",
+ appId: "1:127262932286:web:62002e9c93a577c857406f",
+ measurementId: "G-1MN221Q0P1"
+};
+
+const API = "https://clinzy-api.onrender.com";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const $ = id => document.getElementById(id);
+
+let products = [];
+
+function message(id,text){
+ $(id).textContent = text;
+}
+
+$("loginButton").onclick = async () => {
+ const email = $("emailInput").value.trim();
+ const password = $("passwordInput").value;
+
+ if(!email || !password){
+  message("authStatus","Enter your email and password.");
+  return;
+ }
+
+ try{
+  message("authStatus","Signing in...");
+  await signInWithEmailAndPassword(auth,email,password);
+  message("authStatus","");
+ }catch(e){
+  message("authStatus",e.message);
+ }
+};
+
+$("registerButton").onclick = async () => {
+ const email = $("emailInput").value.trim();
+ const password = $("passwordInput").value;
+
+ if(!email || !password){
+  message("authStatus","Enter your email and password.");
+  return;
+ }
+
+ if(password.length < 6){
+  message("authStatus","Password must contain at least 6 characters.");
+  return;
+ }
+
+ try{
+  message("authStatus","Creating account...");
+  await createUserWithEmailAndPassword(auth,email,password);
+ }catch(e){
+  message("authStatus",e.message);
+ }
+};
+
+$("resetButton").onclick = async () => {
+ const email = $("emailInput").value.trim();
+
+ if(!email){
+  message("authStatus","Enter your email address first.");
+  return;
+ }
+
+ try{
+  await sendPasswordResetEmail(auth,email);
+  message("authStatus","Password reset email sent.");
+ }catch(e){
+  message("authStatus",e.message);
+ }
+};
+
+async function api(path,options={}){
+ const user = auth.currentUser;
+ if(!user) throw new Error("Please sign in first.");
+
+ const token = await user.getIdToken();
+
+ const response = await fetch(API+path,{
+  ...options,
+  headers:{
+   "Content-Type":"application/json",
+   "Authorization":"Bearer "+token,
+   ...(options.headers || {})
+  }
+ });
+
+ const data = await response.json();
+
+ if(!response.ok){
+  throw new Error(data.error || "Request failed.");
+ }
+
+ return data;
+}
+
+function clearSelection(){
+ $("duration").innerHTML='<option value="">Select duration</option>';
+ $("duration").disabled=true;
+ $("rentalPrice").textContent="—";
+ $("priceDescription").textContent="Choose a product and duration.";
+ $("checkStock").disabled=true;
+ message("stockStatus","");
+}
+
+async function loadCatalogue(){
+ const select=$("country");
+ select.disabled=true;
+ select.innerHTML='<option>Loading catalogue...</option>';
+ message("countryStatus","Connecting to CLINZY API...");
+
+ try{
+  const data=await api("/v1/rentals/catalogue");
+
+  if(!Array.isArray(data.products)){
+   throw new Error("Invalid catalogue response.");
+  }
+
+  products=data.products;
+  select.innerHTML='<option value="">Choose a product</option>';
+
+  products.forEach(product=>{
+   const option=document.createElement("option");
+   option.value=String(product.ID);
+   option.textContent=product.tag || product.name || ("Product "+product.ID);
+   select.appendChild(option);
+  });
+
+  select.disabled=products.length===0;
+  message("countryStatus",products.length+" products available.");
+  clearSelection();
+
+ }catch(e){
+  select.innerHTML='<option>Catalogue unavailable</option>';
+  message("countryStatus","Error: "+e.message);
+ }
+}
+
+$("country").addEventListener("change",()=>{
+ clearSelection();
+
+ const product=products.find(
+  p=>String(p.ID)===$("country").value
+ );
+
+ if(!product || !product.pricing) return;
+
+ const durations=Object.keys(product.pricing)
+  .sort((a,b)=>Number(a)-Number(b));
+
+ durations.forEach(days=>{
+  const option=document.createElement("option");
+  option.value=days;
+  option.textContent=days+(Number(days)===1?" day":" days");
+  $("duration").appendChild(option);
+ });
+
+ $("duration").disabled=durations.length===0;
+});
+
+$("duration").addEventListener("change",()=>{
+ const product=products.find(
+  p=>String(p.ID)===$("country").value
+ );
+
+ const days=$("duration").value;
+
+ if(!product || !days){
+  clearSelection();
+  return;
+ }
+
+ const price=product.pricing[days];
+
+ $("rentalPrice").textContent="$"+Number(price).toFixed(2)+" USD";
+ $("priceDescription").textContent=
+  (product.tag || product.name || "Selected product")+
+  " · "+days+" days · SMSPool price";
+
+ $("checkStock").disabled=false;
+ message("stockStatus","");
+});
+
+$("checkStock").onclick=async()=>{
+ const button=$("checkStock");
+ const productId=$("country").value;
+ const days=Number($("duration").value);
+
+ if(!productId || !days){
+  message("stockStatus","Choose a product and duration.");
+  return;
+ }
+
+ button.disabled=true;
+ message("stockStatus","Checking availability...");
+
+ try{
+  const data=await api("/v1/rentals/stock",{
+   method:"POST",
+   body:JSON.stringify({productId,days})
+  });
+
+  const stock=data.stock || {};
+  message(
+   "stockStatus",
+   "Stock response received. Available count: "+
+   (stock.count ?? "Not supplied")+
+   ". Provider price: "+(stock.price ?? "Not supplied")
+  );
+ }catch(e){
+  message("stockStatus","Stock check failed: "+e.message);
+ }finally{
+  button.disabled=false;
+ }
+};
+
+$("healthButton").onclick=async()=>{
+ try{
+  const response=await fetch(API+"/health");
+  const data=await response.json();
+  message("healthStatus",JSON.stringify(data,null,2));
+ }catch(e){
+  message("healthStatus","API connection failed: "+e.message);
+ }
+};
+
+$("logout").onclick=async()=>{
+ try{
+  await signOut(auth);
+  message("logoutStatus","Signed out.");
+ }catch(e){
+  message("logoutStatus",e.message);
+ }
+};
+
+onAuthStateChanged(auth,user=>{
+ if(user){
+  $("loginPanel").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  message("email",user.email || "Signed in");
+  loadCatalogue();
+ }else{
+  $("dashboard").classList.add("hidden");
+  $("loginPanel").classList.remove("hidden");
+ }
+});
+</script>
+</body>
+</html>
