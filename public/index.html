@@ -24,16 +24,15 @@ input,select{width:100%;padding:13px;background:#090909;color:white;border:1px s
 .section{margin-top:25px}
 .notice{padding:14px;background:#211616;border:1px solid #592626;border-radius:9px;color:#ffb1b1;font-size:13px;line-height:1.6}
 .status{margin-top:10px;font-size:13px;color:#aaa;line-height:1.5}
-.result{white-space:pre-wrap;overflow-wrap:anywhere;max-height:500px;overflow:auto;background:#090909;padding:12px;border-radius:8px;color:#ddd;font-size:12px}
+.result{white-space:pre-wrap;overflow-wrap:anywhere;max-height:350px;overflow:auto;background:#090909;padding:12px;border-radius:8px;color:#ddd;font-size:12px}
 footer{text-align:center;padding:30px;color:#666;font-size:12px}
 .auth{max-width:430px;margin:35px auto}
 .auth button{width:100%;margin-top:10px}
 .hidden{display:none!important}
-.deposit-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
-.deposit-actions button{flex:1}
 .method{padding:14px;border:1px solid #333;border-radius:9px;margin:9px 0;background:#101010}
 .method label{display:flex;align-items:center;gap:10px;cursor:pointer}
 .method input{width:auto;margin:0;accent-color:#ed2929}
+.price{font-size:26px;font-weight:bold;margin:12px 0;color:#fff}
 .small{font-size:12px;color:#999;line-height:1.5}
 </style>
 </head>
@@ -66,7 +65,7 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
   <div class="card">
    <h3>NAIRA BALANCE</h3>
    <div class="value">₦0.00</div>
-   <p class="muted">Your available Naira balance</p>
+   <p class="muted">Wallet integration pending</p>
   </div>
   <div class="card">
    <h3>ACTIVE NUMBERS</h3>
@@ -88,31 +87,18 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
 
  <section id="depositPage" class="section card hidden">
   <h3>ADD MONEY TO WALLET</h3>
-  <p class="muted">Choose an amount and your preferred payment method.</p>
-
   <label for="depositAmount">Deposit amount (₦)</label>
-  <input id="depositAmount" type="number" min="100" step="100" placeholder="Enter amount e.g. 5000">
+  <input id="depositAmount" type="number" min="100" step="100" placeholder="Enter amount">
 
   <h3 style="margin-top:20px">SELECT PAYMENT METHOD</h3>
-
-  <div class="method">
-   <label><input type="radio" name="paymentMethod" value="OPay"> OPay</label>
-  </div>
-  <div class="method">
-   <label><input type="radio" name="paymentMethod" value="PalmPay"> PalmPay</label>
-  </div>
-  <div class="method">
-   <label><input type="radio" name="paymentMethod" value="Moniepoint"> Moniepoint</label>
-  </div>
-  <div class="method">
-   <label><input type="radio" name="paymentMethod" value="Bank Transfer"> Bank Transfer</label>
-  </div>
-  <div class="method">
-   <label><input type="radio" name="paymentMethod" value="Card"> Debit Card</label>
-  </div>
+  <div class="method"><label><input type="radio" name="paymentMethod" value="OPay"> OPay</label></div>
+  <div class="method"><label><input type="radio" name="paymentMethod" value="PalmPay"> PalmPay</label></div>
+  <div class="method"><label><input type="radio" name="paymentMethod" value="Moniepoint"> Moniepoint</label></div>
+  <div class="method"><label><input type="radio" name="paymentMethod" value="Bank Transfer"> Bank Transfer</label></div>
+  <div class="method"><label><input type="radio" name="paymentMethod" value="Card"> Debit Card</label></div>
 
   <div class="notice">
-   Payment processing is not connected yet. No money will be collected through this screen until an approved payment integration is activated.
+   Payment processing is not connected yet. No money will be collected.
   </div>
 
   <button id="continuePayment" style="width:100%;margin-top:15px">CONTINUE</button>
@@ -122,27 +108,37 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
 
  <div class="section card">
   <h3>RENT A PRIVATE NUMBER</h3>
-  <label for="country">Choose country</label>
+
+  <p class="muted">Choose an available SMSPool rental product.</p>
+
+  <label for="country">Choose country / provider</label>
   <select id="country" disabled>
-   <option>Waiting for login...</option>
+   <option value="">Loading rental products...</option>
   </select>
-  <div class="status" id="countryStatus">Waiting for account...</div>
+  <p id="countryStatus" class="status">Waiting for catalogue...</p>
 
   <label for="duration">Rental duration</label>
   <select id="duration" disabled>
-   <option>Select duration</option>
+   <option value="">Select a country first</option>
   </select>
 
-  <p class="muted">Prices will be displayed in Nigerian Naira (₦).</p>
-  <div class="notice">
-   Number purchases are not enabled yet. Provider pricing and rental details must be verified first.
+  <div class="card" style="margin-top:15px;background:#101010">
+   <p class="muted">PROVIDER RENTAL PRICE</p>
+   <div class="price" id="rentalPrice">—</div>
+   <p class="small" id="priceDescription">Select a rental product and duration.</p>
   </div>
-  <button disabled>RENT NUMBER</button>
+
+  <div class="notice" style="margin-top:15px">
+   Purchases are currently disabled. This screen displays provider catalogue prices only. No number will be ordered or charged.
+  </div>
+
+  <button id="rentButton" disabled style="width:100%;margin-top:15px">RENT NUMBER — COMING SOON</button>
+  <p id="rentalStatus" class="status"></p>
  </div>
 
  <div class="section card">
   <h3>ADMIN – SMSPOOL CATALOGUE</h3>
-  <p class="muted">Check provider rental products and pricing. This does not purchase anything.</p>
+  <p class="muted">Administrator provider test. This does not purchase anything.</p>
   <button id="testProvider">CHECK RENTAL PRODUCTS</button>
   <p class="status" id="providerStatus"></p>
   <pre id="providerResult" class="result"></pre>
@@ -195,84 +191,104 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
-const loginPanel = document.getElementById("loginPanel");
-const dashboard = document.getElementById("dashboard");
-const authStatus = document.getElementById("authStatus");
-const countrySelect = document.getElementById("country");
-const countryStatus = document.getElementById("countryStatus");
-const depositPage = document.getElementById("depositPage");
+const $ = id => document.getElementById(id);
 
-const emailInput = document.getElementById("emailInput");
-const passwordInput = document.getElementById("passwordInput");
+const loginPanel = $("loginPanel");
+const dashboard = $("dashboard");
+const depositPage = $("depositPage");
+const countrySelect = $("country");
+const durationSelect = $("duration");
 
-document.getElementById("loginButton").addEventListener("click", async () => {
- const email = emailInput.value.trim();
- const password = passwordInput.value;
+let rentalProducts = [];
+
+$("loginButton").addEventListener("click", async () => {
+ const email = $("emailInput").value.trim();
+ const password = $("passwordInput").value;
+
  if (!email || !password) {
-  authStatus.textContent = "Enter your email and password.";
+  $("authStatus").textContent = "Enter your email and password.";
   return;
  }
+
  try {
-  authStatus.textContent = "Signing in...";
+  $("authStatus").textContent = "Signing in...";
   await signInWithEmailAndPassword(auth, email, password);
-  authStatus.textContent = "";
+  $("authStatus").textContent = "";
  } catch(error) {
-  authStatus.textContent = error.message;
+  $("authStatus").textContent = error.message;
  }
 });
 
-document.getElementById("registerButton").addEventListener("click", async () => {
- const email = emailInput.value.trim();
- const password = passwordInput.value;
+$("registerButton").addEventListener("click", async () => {
+ const email = $("emailInput").value.trim();
+ const password = $("passwordInput").value;
+
  if (!email || !password) {
-  authStatus.textContent = "Enter an email and password.";
+  $("authStatus").textContent = "Enter an email and password.";
   return;
  }
+
  try {
-  authStatus.textContent = "Creating account...";
+  $("authStatus").textContent = "Creating account...";
   await createUserWithEmailAndPassword(auth, email, password);
-  authStatus.textContent = "";
+  $("authStatus").textContent = "";
  } catch(error) {
-  authStatus.textContent = error.message;
+  $("authStatus").textContent = error.message;
  }
 });
 
-document.getElementById("resetButton").addEventListener("click", async () => {
- const email = emailInput.value.trim();
+$("resetButton").addEventListener("click", async () => {
+ const email = $("emailInput").value.trim();
+
  if (!email) {
-  authStatus.textContent = "Enter your email address first.";
+  $("authStatus").textContent = "Enter your email address first.";
   return;
  }
+
  try {
   await sendPasswordResetEmail(auth, email);
-  authStatus.textContent = "Password reset email sent.";
+  $("authStatus").textContent = "Password reset email sent.";
  } catch(error) {
-  authStatus.textContent = error.message;
+  $("authStatus").textContent = error.message;
  }
 });
 
-function extractCountries(data) {
- let list = data?.countries ?? data?.data ?? data;
- if (!Array.isArray(list) && list && typeof list === "object") {
-  list = Object.values(list);
- }
- if (!Array.isArray(list)) return [];
- return list.filter(item => item && typeof item === "object");
+function clearRentalSelection() {
+ durationSelect.innerHTML = '<option value="">Select duration</option>';
+ durationSelect.disabled = true;
+ $("rentalPrice").textContent = "—";
+ $("priceDescription").textContent = "Select a rental product and duration.";
 }
 
-function countryLabel(item) {
- return item.name || item.country_name || item.country ||
-  item.nicename || item.countryName || item.iso || item.code ||
-  "Unknown country";
+function populateRentalProducts(products) {
+ rentalProducts = products;
+
+ countrySelect.innerHTML = '<option value="">Select a country</option>';
+
+ products.forEach(product => {
+  const option = document.createElement("option");
+  option.value = String(product.ID);
+  option.textContent = product.tag || product.name;
+  countrySelect.appendChild(option);
+ });
+
+ countrySelect.disabled = products.length === 0;
+ $("countryStatus").textContent =
+  products.length + " rental products available in the catalogue.";
+
+ clearRentalSelection();
 }
 
-async function loadCountries(user) {
- countryStatus.textContent = "Loading countries from provider...";
+async function loadRentalProducts(user) {
  countrySelect.disabled = true;
+ countrySelect.innerHTML = '<option value="">Loading rental products...</option>';
+ $("countryStatus").textContent = "Connecting to CLINZY rental catalogue...";
+
  try {
   const token = await user.getIdToken();
+
   const response = await fetch(
-   "https://clinzy-api.onrender.com/v1/countries",
+   "https://clinzy-api.onrender.com/v1/rentals/catalogue",
    {
     headers: {
      Authorization: "Bearer " + token,
@@ -280,54 +296,99 @@ async function loadCountries(user) {
     }
    }
   );
+
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Could not load countries");
 
-  const countries = extractCountries(data);
-  countrySelect.innerHTML = "";
-
-  if (countries.length === 0) {
-   countrySelect.innerHTML = '<option value="">No countries returned</option>';
-   countryStatus.textContent = "No country entries were returned.";
-   return;
+  if (!response.ok) {
+   throw new Error(data.error || "Could not load rental catalogue.");
   }
 
-  const firstOption = document.createElement("option");
-  firstOption.value = "";
-  firstOption.textContent = "Select a country";
-  countrySelect.appendChild(firstOption);
+  if (
+   data.success !== true ||
+   !Array.isArray(data.products)
+  ) {
+   throw new Error("Invalid rental catalogue response.");
+  }
 
-  countries.forEach(item => {
-   const option = document.createElement("option");
-   const name = countryLabel(item);
-   option.value = String(item.id ?? item.country_id ?? item.iso ?? item.code ?? name);
-   option.textContent = name;
-   countrySelect.appendChild(option);
-  });
+  populateRentalProducts(data.products);
 
-  countrySelect.disabled = false;
-  countryStatus.textContent = countries.length + " country entries received.";
  } catch(error) {
-  countrySelect.innerHTML = '<option value="">Unable to load countries</option>';
-  countryStatus.textContent = "Error: " + (error.message || "Request failed");
+  countrySelect.innerHTML = '<option value="">Catalogue unavailable</option>';
+  countrySelect.disabled = true;
+  $("countryStatus").textContent = "Error: " + error.message;
  }
 }
 
-document.getElementById("addFundsButton").addEventListener("click", () => {
+countrySelect.addEventListener("change", () => {
+ clearRentalSelection();
+
+ const product = rentalProducts.find(
+  item => String(item.ID) === countrySelect.value
+ );
+
+ if (!product || !product.pricing) return;
+
+ const durations = Object.keys(product.pricing)
+  .filter(days => Number.isFinite(Number(days)))
+  .sort((a,b) => Number(a) - Number(b));
+
+ durationSelect.innerHTML = '<option value="">Select duration</option>';
+
+ durations.forEach(days => {
+  const option = document.createElement("option");
+  option.value = days;
+  option.textContent = days + (Number(days) === 1 ? " day" : " days");
+  durationSelect.appendChild(option);
+ });
+
+ durationSelect.disabled = durations.length === 0;
+
+ if (durations.length === 0) {
+  $("priceDescription").textContent = "No rental durations are listed for this product.";
+ }
+});
+
+durationSelect.addEventListener("change", () => {
+ const product = rentalProducts.find(
+  item => String(item.ID) === countrySelect.value
+ );
+
+ if (!product || !durationSelect.value) {
+  clearRentalSelection();
+  return;
+ }
+
+ const price = product.pricing[durationSelect.value];
+
+ if (price === undefined || !Number.isFinite(Number(price))) {
+  $("rentalPrice").textContent = "Unavailable";
+  $("priceDescription").textContent = "No price returned for this duration.";
+  return;
+ }
+
+ $("rentalPrice").textContent =
+  "$" + Number(price).toFixed(2) + " USD";
+
+ $("priceDescription").textContent =
+  (product.tag || product.name) +
+  " · " + durationSelect.value + " days · SMSPool catalogue price.";
+});
+
+$("addFundsButton").addEventListener("click", () => {
  depositPage.classList.remove("hidden");
  depositPage.scrollIntoView({behavior:"smooth",block:"start"});
- document.getElementById("paymentStatus").textContent = "";
+ $("paymentStatus").textContent = "";
 });
 
-document.getElementById("backToDashboard").addEventListener("click", () => {
+$("backToDashboard").addEventListener("click", () => {
  depositPage.classList.add("hidden");
- document.getElementById("addFundsButton").scrollIntoView({behavior:"smooth"});
+ $("addFundsButton").scrollIntoView({behavior:"smooth"});
 });
 
-document.getElementById("continuePayment").addEventListener("click", () => {
- const amount = Number(document.getElementById("depositAmount").value);
+$("continuePayment").addEventListener("click", () => {
+ const amount = Number($("depositAmount").value);
  const method = document.querySelector('input[name="paymentMethod"]:checked');
- const status = document.getElementById("paymentStatus");
+ const status = $("paymentStatus");
 
  if (!Number.isFinite(amount) || amount < 100) {
   status.textContent = "Enter a valid amount of at least ₦100.";
@@ -340,44 +401,44 @@ document.getElementById("continuePayment").addEventListener("click", () => {
  }
 
  status.textContent =
-  method.value + " payment integration is not active yet. Your ₦" +
-  amount.toLocaleString("en-NG") +
-  " deposit has not been charged.";
+  method.value + " payment integration is not active. Your ₦" +
+  amount.toLocaleString("en-NG") + " deposit has not been charged.";
 });
 
 onAuthStateChanged(auth, user => {
  if (user) {
   loginPanel.classList.add("hidden");
   dashboard.classList.remove("hidden");
-  document.getElementById("email").textContent = user.email || "Signed in";
-  loadCountries(user);
+  $("email").textContent = user.email || "Signed in";
+  loadRentalProducts(user);
  } else {
   dashboard.classList.add("hidden");
   depositPage.classList.add("hidden");
   loginPanel.classList.remove("hidden");
-  countryStatus.textContent = "No signed-in account.";
   countrySelect.disabled = true;
+  countrySelect.innerHTML = '<option value="">Sign in first</option>';
+  clearRentalSelection();
  }
 });
 
-document.getElementById("logout").addEventListener("click", async () => {
- const button = document.getElementById("logout");
- const status = document.getElementById("logoutStatus");
+$("logout").addEventListener("click", async () => {
+ const button = $("logout");
  button.disabled = true;
- status.textContent = "Signing out...";
+ $("logoutStatus").textContent = "Signing out...";
+
  try {
   await signOut(auth);
-  status.textContent = "Signed out successfully.";
+  $("logoutStatus").textContent = "Signed out successfully.";
  } catch(error) {
   button.disabled = false;
-  status.textContent = "Sign-out failed: " + error.message;
+  $("logoutStatus").textContent = "Sign-out failed: " + error.message;
  }
 });
 
-document.getElementById("testProvider").addEventListener("click", async () => {
- const button = document.getElementById("testProvider");
- const output = document.getElementById("providerResult");
- const status = document.getElementById("providerStatus");
+$("testProvider").addEventListener("click", async () => {
+ const button = $("testProvider");
+ const output = $("providerResult");
+ const status = $("providerStatus");
  const user = auth.currentUser;
 
  if (!user) {
@@ -391,10 +452,10 @@ document.getElementById("testProvider").addEventListener("click", async () => {
 
  try {
   const token = await user.getIdToken();
+
   const response = await fetch(
    "https://clinzy-api.onrender.com/v1/provider-test/smspool",
    {
-    method: "GET",
     headers: {
      Authorization: "Bearer " + token,
      Accept: "application/json"
@@ -403,13 +464,17 @@ document.getElementById("testProvider").addEventListener("click", async () => {
   );
 
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Catalogue request failed");
+
+  if (!response.ok) {
+   throw new Error(data.error || "Catalogue request failed.");
+  }
 
   output.textContent = JSON.stringify(data, null, 2);
   status.textContent = "Catalogue response received.";
+
  } catch(error) {
   status.textContent = "Catalogue test failed.";
-  output.textContent = error.message || "Unknown error";
+  output.textContent = error.message || "Unknown error.";
  } finally {
   button.disabled = false;
  }
