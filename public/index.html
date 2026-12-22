@@ -1,63 +1,191 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CLINZY NUMBERS</title>
 <style>
-  * { box-sizing: border-box; }
-
-  body {
-    margin: 0;
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    padding: 20px;
-    background: #080808;
-    color: white;
-    font-family: Arial, sans-serif;
-  }
-
-  .panel {
-    width: 100%;
-    max-width: 390px;
-    padding: 28px;
-    border: 1px solid #8b0000;
-    border-radius: 18px;
-    background: #151515;
-    box-shadow: 0 0 25px #65000055;
-  }
-
-  h1 { text-align: center; color: #ff2020; }
-  p { text-align: center; color: #cccccc; }
-
-  input, button {
-    width: 100%;
-    padding: 15px;
-    margin-top: 13px;
-    border-radius: 9px;
-    font-size: 16px;
-  }
-
-  input {
-    color: white;
-    background: #080808;
-    border: 1px solid #8b0000;
-  }
-
-  button {
-    border: 0;
-    background: #d00000;
-    color: white;
-    font-weight: bold;
-    cursor: pointer;
-  }
-
-  button:active { background: #ff3030; }
-  button:disabled { opacity: .6; }
-  .secondary { background: #410000; }
-
-  #message {
-    min-height: 24px;
-    text-align: center;
-    overflow-wrap: anywhere;
-    color: #ff7777;
-  }
-
-  .hidden { display: none; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #080808;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+.panel {
+  width: 100%;
+  max-width: 390px;
+  padding: 28px;
+  border: 1px solid #8b0000;
+  border-radius: 18px;
+  background: #151515;
+  box-shadow: 0 0 25px #65000055;
+}
+h1 { text-align: center; color: #ff2020; }
+p { text-align: center; color: #cccccc; }
+input, button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 13px;
+  border-radius: 9px;
+  font-size: 16px;
+}
+input {
+  color: white;
+  background: #080808;
+  border: 1px solid #8b0000;
+}
+button {
+  border: 0;
+  background: #d00000;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:disabled { opacity: .6; }
+.secondary { background: #410000; }
+#message {
+  min-height: 24px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: #ff7777;
+}
+.hidden { display: none; }
 </style>
+</head>
+<body>
+
+<main class="panel">
+  <h1>CLINZY NUMBERS</h1>
+  <p id="subtitle">Sign in to your account</p>
+
+  <form id="authForm">
+    <input id="email" type="email" placeholder="Email address" required>
+    <input id="password" type="password" placeholder="Password" required minlength="6">
+    <button id="submitBtn" type="submit">SIGN IN</button>
+  </form>
+
+  <button id="toggleBtn" class="secondary" type="button">Create an account</button>
+  <button id="resetBtn" class="secondary" type="button">Forgot password?</button>
+  <button id="logoutBtn" class="hidden secondary" type="button">SIGN OUT</button>
+  <p id="message" role="status"></p>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import {
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB3fR6AZNcir7gFW1MotvgUo-_p-wp2feo",
+  authDomain: "clinzy-numbers.firebaseapp.com",
+  projectId: "clinzy-numbers",
+  storageBucket: "clinzy-numbers.firebasestorage.app",
+  messagingSenderId: "127262932286",
+  appId: "1:127262932286:web:62002e9c93a577c857406f",
+  measurementId: "G-1MN221Q0P1"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+const form = document.getElementById("authForm");
+const email = document.getElementById("email");
+const password = document.getElementById("password");
+const submitBtn = document.getElementById("submitBtn");
+const toggleBtn = document.getElementById("toggleBtn");
+const resetBtn = document.getElementById("resetBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+const message = document.getElementById("message");
+const subtitle = document.getElementById("subtitle");
+
+let registering = false;
+
+function showMessage(text, error = true) {
+  message.textContent = text;
+  message.style.color = error ? "#ff7777" : "#86efac";
+}
+
+toggleBtn.addEventListener("click", () => {
+  registering = !registering;
+  submitBtn.textContent = registering ? "CREATE ACCOUNT" : "SIGN IN";
+  toggleBtn.textContent = registering ? "Back to sign in" : "Create an account";
+  subtitle.textContent = registering ? "Create your account" : "Sign in to your account";
+  showMessage("");
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  submitBtn.disabled = true;
+  showMessage("Please wait...", false);
+
+  try {
+    if (registering) {
+      await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
+    } else {
+      await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
+    }
+  } catch (error) {
+    const messages = {
+      "auth/invalid-email": "Please enter a valid email address.",
+      "auth/invalid-credential": "Incorrect email or password.",
+      "auth/user-not-found": "Account not found.",
+      "auth/email-already-in-use": "This email already has an account.",
+      "auth/weak-password": "Password must be at least 6 characters.",
+      "auth/network-request-failed": "Network error. Check your connection."
+    };
+    showMessage(messages[error.code] || error.message);
+  } finally {
+    submitBtn.disabled = false;
+  }
+});
+
+resetBtn.addEventListener("click", async () => {
+  if (!email.value.trim()) {
+    showMessage("Enter your email address first.");
+    return;
+  }
+  try {
+    await sendPasswordResetEmail(auth, email.value.trim());
+    showMessage("Password reset email sent. Check your inbox.", false);
+  } catch (error) {
+    showMessage(error.message);
+  }
+});
+
+logoutBtn.addEventListener("click", async () => {
+  await signOut(auth);
+  showMessage("Signed out successfully.", false);
+});
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    subtitle.textContent = "You're signed in!";
+    message.textContent = user.email;
+    message.style.color = "#86efac";
+    form.classList.add("hidden");
+    toggleBtn.classList.add("hidden");
+    resetBtn.classList.add("hidden");
+    logoutBtn.classList.remove("hidden");
+  } else {
+    form.classList.remove("hidden");
+    toggleBtn.classList.remove("hidden");
+    resetBtn.classList.remove("hidden");
+    logoutBtn.classList.add("hidden");
+    subtitle.textContent = "Sign in to your account";
+  }
+});
+</script>
+</body>
+</html>
