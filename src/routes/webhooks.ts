@@ -1,104 +1,64 @@
-import { Router } from 'express';
+
+import {
+  Router
+} from 'express';
+
 import {
   createHmac,
   timingSafeEqual
 } from 'crypto';
-import { FieldValue } from 'firebase-admin/firestore';
+
+import {
+  FieldValue
+} from 'firebase-admin/firestore';
+
 import { db } from '../firebase';
-import { creditPaystackDeposit } from './payments';
+import { creditFlutterwaveDeposit } from './payments';
 
 export const webhooksRouter = Router();
 
-const PAYSTACK_TOLERANCE_SECONDS = 300;
-
 /**
- * Verify Paystack's new webhook signing-secret format.
+ * Verify Flutterwave webhook Secret Hash.
  */
-function verifyPaystackSignature(
-  rawBody: Buffer,
+function verifyFlutterwaveSignature(
   header: string | undefined,
-  secret: string
+  secretHash: string
 ): boolean {
-  if (!header || !secret || !Buffer.isBuffer(rawBody)) {
+  if (!header || !secretHash) {
     return false;
   }
 
-  let timestamp: number | null = null;
-  const signatures: string[] = [];
+  const supplied = Buffer.from(header, 'utf8');
+  const expected = Buffer.from(secretHash, 'utf8');
 
-  for (const part of header.split(',')) {
-    const [key, ...remaining] = part.trim().split('=');
-    const value = remaining.join('=').trim();
-
-    if (key === 't') {
-      if (!/^\d+$/.test(value) || timestamp !== null) {
-        return false;
-      }
-
-      timestamp = Number(value);
-    }
-
-    if (key === 'v1') {
-      const separator = value.indexOf(':');
-
-      if (separator === -1) continue;
-
-      const keyId = value.slice(0, separator);
-      const signature = value.slice(separator + 1);
-
-      if (
-        /^whk_[a-zA-Z0-9]+$/.test(keyId) &&
-        /^[a-f0-9]{128}$/.test(signature)
-      ) {
-        signatures.push(signature);
-      }
-    }
-  }
-
-  if (timestamp === null || signatures.length === 0) {
-    return false;
-  }
-
-  const now = Math.floor(Date.now() / 1000);
-
-  if (
-    Math.abs(now - timestamp) >
-    PAYSTACK_TOLERANCE_SECONDS
-  ) {
-    return false;
-  }
-
-  const message = Buffer.concat([
-    Buffer.from(`${timestamp}.`, 'utf8'),
-    rawBody
-  ]);
-
-  const expected = createHmac('sha512', secret)
-    .update(message)
-    .digest();
-
-  return signatures.some(signature => {
-    const supplied = Buffer.from(signature, 'hex');
-
-    return (
-      supplied.length === expected.length &&
-      timingSafeEqual(expected, supplied)
-    );
-  });
+  return (
+    supplied.length === expected.length &&
+    timingSafeEqual(supplied, expected)
+  );
 }
 
 /**
- * PAYSTACK WEBHOOK
- * POST /v1/webhooks/paystack
+ * FLUTTERWAVE WEBHOOK
+ * POST /v1/webhooks/flutterwave
  */
-webhooksRouter.post('/paystack', async (req, res) => {
+webhooksRouter.post('/flutterwave', async (req, res) => {
   try {
-    const secret = process.env.PAYSTACK_WEBHOOK_SECRET;
+    const secretHash = process.env.FLUTTERWAVE_SECRET_HASH;
 
-    if (!secret) {
-      console.error('Paystack webhook secret is missing.');
+    if (!secretHash) {
+      console.error('Flutterwave webhook Secret Hash is missing.');
+
       return res.status(503).json({
-        error: 'PAYSTACK_WEBHOOK_NOT_CONFIGURED'
+        error: 'FLUTTERWAVE_WEBHOOK_NOT_CONFIGURED'
+      });
+    }
+
+    if (!verifyFlutterwaveSignature(
+      req.header('verif-hash'),
+      secretHash
+    )) {
+      return res.status(401).json({
+        error: 'INVALID_FLUTTERWAVE_SIGNATURE'
       });
     }
 
@@ -108,24 +68,9 @@ webhooksRouter.post('/paystack', async (req, res) => {
       });
     }
 
-    const signature = req.header('Paystack-Signature');
-
-    const valid = verifyPaystackSignature(
-      req.body,
-      signature,
-      secret
-    );
-
-    if (!valid) {
-      return res.status(401).json({
-        error: 'INVALID_PAYSTACK_SIGNATURE'
-      });
-    }
-
     const event = JSON.parse(req.body.toString('utf8'));
 
-    // Ignore events that do not credit customer wallets.
-    if (event.event !== 'charge.success') {
+    if (event.event !== 'charge.completed') {
       return res.status(200).json({
         ok: true,
         ignored: true
@@ -136,32 +81,85 @@ webhooksRouter.post('/paystack', async (req, res) => {
 
     if (
       !payment ||
-      !payment.reference ||
-      !payment.amount ||
-      !payment.currency ||
-      !payment.metadata
+      !payment.id ||
+      !payment.tx_ref ||
+      !payment.status
     ) {
       return res.status(400).json({
         error: 'INVALID_PAYMENT_EVENT'
       });
     }
 
-    await creditPaystackDeposit({
-      reference: String(payment.reference),
-      amount: Number(payment.amount),
-      currency: String(payment.currency),
-      status: String(payment.status),
-      metadata: payment.metadata
+    // Ignore unsuccessful payments.
+    if (payment.status !== 'successful') {
+      return res.status(200).json({
+        ok: true,
+        ignored: true
+      });
+    }
+
+    const secret = process.env.FLUTTERWAVE_SECRET_KEY;
+
+    if (!secret) {
+      return res.status(503).json({
+        error: 'FLUTTERWAVE_SECRET_NOT_CONFIGURED'
+      });
+    }
+
+    // Verify directly with Flutterwave before crediting.
+    const response = await fetch(
+      `https://api.flutterwave.com/v3/transactions/${encodeURIComponent(String(payment.id))}/verify`,
+      {
+        headers: {
+          Authorization: `Bearer ${secret}`
+        }
+      }
+    );
+
+    const result: any = await response.json();
+
+    if (
+      !response.ok ||
+      result.status !== 'success' ||
+      !result.data
+    ) {
+      console.error('Flutterwave webhook verification failed.');
+
+      return res.status(502).json({
+        error: 'PAYMENT_VERIFICATION_FAILED'
+      });
+    }
+
+    const verified = result.data;
+
+    if (
+      String(verified.id) !== String(payment.id) ||
+      verified.tx_ref !== String(payment.tx_ref) ||
+      verified.currency !== 'NGN' ||
+      verified.status !== 'successful'
+    ) {
+      return res.status(400).json({
+        error: 'PAYMENT_DETAILS_MISMATCH'
+      });
+    }
+
+    await creditFlutterwaveDeposit({
+      reference: String(verified.tx_ref),
+      transactionId: String(verified.id),
+      amountNaira: Number(verified.amount),
+      currency: String(verified.currency),
+      status: String(verified.status)
     });
 
     return res.status(200).json({
       ok: true
     });
+
   } catch (error) {
-    console.error('CLINZY Paystack webhook error:', error);
+    console.error('CLINZY Flutterwave webhook error:', error);
 
     return res.status(500).json({
-      error: 'PAYSTACK_WEBHOOK_PROCESSING_FAILED'
+      error: 'FLUTTERWAVE_WEBHOOK_PROCESSING_FAILED'
     });
   }
 });
@@ -249,8 +247,9 @@ webhooksRouter.post('/:provider', async (req, res) => {
     return res.status(200).json({
       ok: true
     });
+
   } catch (error) {
-    console.error('CLINZY webhook error:', error);
+    console.error('CLINZY SMS webhook error:', error);
 
     return res.status(400).json({
       error: 'WEBHOOK_FAILED'
