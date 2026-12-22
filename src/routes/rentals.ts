@@ -1,7 +1,6 @@
 
 import { Router } from 'express';
 import { FieldValue } from 'firebase-admin/firestore';
-import { randomUUID } from 'crypto';
 import { db } from '../firebase';
 import { requireAuth, requireAdmin } from '../middleware/auth';
 
@@ -17,10 +16,13 @@ export const rentalsRouter = Router();
 const MARKUP_PERCENT = 20;
 
 function getExchangeRate(): number {
-  const rate = Number(process.env.RENTAL_USD_NGN_RATE);
+  const rawRate = process.env.RENTAL_USD_NGN_RATE;
+  const rate = Number(rawRate);
 
-  if (!Number.isFinite(rate) || rate <= 0) {
-    throw new Error('RENTAL_USD_NGN_RATE is not configured in Render.');
+  if (!rawRate || !Number.isFinite(rate) || rate <= 0) {
+    throw new Error(
+      'RENTAL_USD_NGN_RATE is missing or invalid in Render.'
+    );
   }
 
   return rate;
@@ -34,6 +36,11 @@ function calculatePrice(providerUsd: number, rate: number): number {
   return Math.ceil(
     providerUsd * rate * (1 + MARKUP_PERCENT / 100) * 100
   );
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return String(error);
 }
 
 function isConfirmedProviderRejection(error: unknown): boolean {
@@ -52,7 +59,7 @@ function isConfirmedProviderRejection(error: unknown): boolean {
   }
 }
 
-// Product catalogue
+// PRODUCT CATALOGUE
 rentalsRouter.get('/catalogue', requireAuth, async (_req, res, next) => {
   try {
     const result = await getRentalProducts();
@@ -68,11 +75,12 @@ rentalsRouter.get('/catalogue', requireAuth, async (_req, res, next) => {
       products: result.data
     });
   } catch (error) {
+    console.error('CLINZY CATALOGUE ERROR:', getErrorMessage(error));
     next(error);
   }
 });
 
-// Check stock and show customer price
+// CHECK STOCK AND CUSTOMER PRICE
 rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
   try {
     const productId = String(req.body?.productId || '');
@@ -115,11 +123,12 @@ rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
       }
     });
   } catch (error) {
+    console.error('CLINZY STOCK CHECK ERROR:', getErrorMessage(error));
     next(error);
   }
 });
 
-// Customer purchase using CLINZY wallet
+// CUSTOMER PURCHASE
 rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
   const uid = req.user!.uid;
 
@@ -141,7 +150,7 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
 
     const rate = getExchangeRate();
 
-    // Confirm current supplier stock and price.
+    // CHECK SUPPLIER STOCK AND PRICE
     const stock = await getRentalStock(productId, days);
     const available = Number(stock.count ?? 0);
     const providerPriceUsd = Number(stock.price);
@@ -160,14 +169,13 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
 
     const chargeKobo = calculatePrice(providerPriceUsd, rate);
 
-    // Stable order ID prevents duplicate purchases on request retries.
     const orderId = `${uid}_${idempotencyKey}`;
     const orderRef = db.collection('rental_orders').doc(orderId);
     const walletRef = db.collection('wallets').doc(uid);
     const debitRef = db.collection('wallet_transactions')
       .doc(`${orderId}_debit`);
 
-    // Reserve customer funds exactly once.
+    // RESERVE WALLET FUNDS
     const reservation = await db.runTransaction(async transaction => {
       const orderDoc = await transaction.get(orderRef);
 
@@ -188,10 +196,10 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
         };
       }
 
-      transaction.update(walletRef, {
+      transaction.set(walletRef, {
         balanceKobo: balanceKobo - chargeKobo,
         updatedAt: FieldValue.serverTimestamp()
-      });
+      }, { merge: true });
 
       transaction.create(debitRef, {
         userId: uid,
@@ -241,19 +249,26 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
       });
     }
 
-    // Contact SMSPool after wallet funds have been reserved.
+    // CONTACT SMSPOOL
     let providerResult: any;
 
     try {
       providerResult = await purchaseRental(productId, days);
+
     } catch (providerError) {
+      const errorMessage = getErrorMessage(providerError);
+
+      console.error(
+        'CLINZY SMSPOOL PURCHASE ERROR:',
+        errorMessage
+      );
+
+      // CONFIRMED SUPPLIER REJECTION: REFUND
       if (isConfirmedProviderRejection(providerError)) {
-        // Refund only when SMSPool explicitly rejects the request.
         await db.runTransaction(async transaction => {
           const orderDoc = await transaction.get(orderRef);
 
           if (!orderDoc.exists) return;
-
           if (orderDoc.data()?.status !== 'processing') return;
 
           const walletDoc = await transaction.get(walletRef);
@@ -281,9 +296,7 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
 
           transaction.update(orderRef, {
             status: 'refunded',
-            failureReason: providerError instanceof Error
-              ? providerError.message
-              : 'Provider rejected purchase',
+            failureReason: errorMessage,
             refundedAt: FieldValue.serverTimestamp()
           });
         });
@@ -295,13 +308,10 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
         });
       }
 
-      // Network errors and server errors can have uncertain outcomes.
-      // Keep the debit reserved until the supplier outcome is checked.
+      // UNCERTAIN RESULT: DO NOT AUTOMATICALLY REFUND
       await orderRef.update({
         status: 'pending_review',
-        failureReason: providerError instanceof Error
-          ? providerError.message
-          : 'Uncertain provider response',
+        failureReason: errorMessage,
         updatedAt: FieldValue.serverTimestamp()
       });
 
@@ -313,7 +323,28 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
       });
     }
 
-    // Save the number and complete the order.
+    // VALIDATE SUPPLIER RESPONSE
+    if (!providerResult?.phonenumber || !providerResult?.rental_code) {
+      console.error(
+        'CLINZY SMSPOOL INVALID PURCHASE RESPONSE:',
+        JSON.stringify(providerResult)
+      );
+
+      await orderRef.update({
+        status: 'pending_review',
+        failureReason: 'SMSPool returned an incomplete purchase response.',
+        updatedAt: FieldValue.serverTimestamp()
+      });
+
+      return res.status(202).json({
+        success: false,
+        orderId,
+        status: 'pending_review',
+        message: 'Supplier response requires manual review. Do not retry.'
+      });
+    }
+
+    // SAVE NUMBER AND COMPLETE ORDER
     const rentalRef = db.collection('rentals').doc();
 
     await db.runTransaction(async transaction => {
@@ -349,11 +380,12 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
     });
 
   } catch (error) {
+    console.error('CLINZY PURCHASE ROUTE ERROR:', getErrorMessage(error));
     next(error);
   }
 });
 
-// Admin-only seven-day test purchase
+// ADMIN TEST PURCHASE
 rentalsRouter.post(
   '/test-purchase',
   requireAuth,
@@ -419,13 +451,15 @@ rentalsRouter.post(
         days,
         provider: 'SMSPool'
       });
+
     } catch (error) {
+      console.error('CLINZY TEST PURCHASE ERROR:', getErrorMessage(error));
       next(error);
     }
   }
 );
 
-// List signed-in user's numbers
+// LIST CUSTOMER NUMBERS
 rentalsRouter.get('/mine', requireAuth, async (req, res, next) => {
   try {
     const snapshot = await db.collection('rentals')
@@ -447,12 +481,14 @@ rentalsRouter.get('/mine', requireAuth, async (req, res, next) => {
     });
 
     return res.json({ success: true, rentals });
+
   } catch (error) {
+    console.error('CLINZY MY NUMBERS ERROR:', getErrorMessage(error));
     next(error);
   }
 });
 
-// Retrieve SMS for one of the signed-in user's numbers
+// RETRIEVE INCOMING SMS
 rentalsRouter.get('/:rentalId/messages', requireAuth, async (req, res, next) => {
   try {
     const doc = await db.collection('rentals')
@@ -480,7 +516,9 @@ rentalsRouter.get('/:rentalId/messages', requireAuth, async (req, res, next) => 
       provider: 'SMSPool',
       messages: result.data ?? result.messages ?? result
     });
+
   } catch (error) {
+    console.error('CLINZY SMS RETRIEVAL ERROR:', getErrorMessage(error));
     next(error);
   }
 });
