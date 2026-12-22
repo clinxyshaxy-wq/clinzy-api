@@ -3,189 +3,149 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CLINZY NUMBERS</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: #080808;
-  color: white;
-  font-family: Arial, sans-serif;
-}
-.panel {
-  width: 100%;
-  max-width: 390px;
-  padding: 28px;
-  border: 1px solid #8b0000;
-  border-radius: 18px;
-  background: #151515;
-  box-shadow: 0 0 25px #65000055;
-}
-h1 { text-align: center; color: #ff2020; }
-p { text-align: center; color: #cccccc; }
-input, button {
-  width: 100%;
-  padding: 15px;
-  margin-top: 13px;
-  border-radius: 9px;
-  font-size: 16px;
-}
-input {
-  color: white;
-  background: #080808;
-  border: 1px solid #8b0000;
-}
-button {
-  border: 0;
-  background: #d00000;
-  color: white;
-  font-weight: bold;
-  cursor: pointer;
-}
-button:disabled { opacity: .6; }
-.secondary { background: #410000; }
-#message {
-  min-height: 24px;
-  text-align: center;
-  overflow-wrap: anywhere;
-  color: #ff7777;
-}
-.hidden { display: none; }
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px;background:#151515;border-bottom:1px solid #292929}
+.brand{color:#ff3030;font-size:25px;font-weight:900;letter-spacing:2px}
+header p{color:#999;font-size:12px}
+main{max-width:950px;margin:auto;padding:20px}
+.welcome{font-size:23px;font-weight:bold;margin:15px 0 5px}
+.muted{color:#999;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:24px}
+.card{background:#151515;border:1px solid #292929;border-radius:13px;padding:19px}
+.card h3{margin:0 0 12px;color:#ff4545;font-size:15px}
+.value{font-size:24px;font-weight:bold}
+button{background:#ed2929;color:white;border:0;padding:13px 17px;border-radius:8px;font-weight:bold;cursor:pointer}
+button.secondary{background:#292929}
+button:disabled{opacity:.5}
+.section{margin-top:25px}
+input,select{width:100%;padding:13px;background:#090909;color:white;border:1px solid #444;border-radius:8px;margin:8px 0}
+.notice{padding:14px;background:#211616;border:1px solid #592626;border-radius:9px;color:#ffb1b1;font-size:13px;line-height:1.6}
+footer{text-align:center;padding:30px;color:#666;font-size:12px}
 </style>
 </head>
 <body>
 
-<main class="panel">
-  <h1>CLINZY NUMBERS</h1>
-  <p id="subtitle">Sign in to your account</p>
+<header>
+ <div class="brand">CLINZY NUMBERS</div>
+ <p>PRIVATE NUMBERS. PRIVATE MESSAGES.</p>
+</header>
 
-  <form id="authForm">
-    <input id="email" type="email" placeholder="Email address" required>
-    <input id="password" type="password" placeholder="Password" required minlength="6">
-    <button id="submitBtn" type="submit">SIGN IN</button>
-  </form>
+<main>
+ <div class="welcome">Welcome to CLINZY</div>
+ <div class="muted" id="email">Loading account...</div>
 
-  <button id="toggleBtn" class="secondary" type="button">Create an account</button>
-  <button id="resetBtn" class="secondary" type="button">Forgot password?</button>
-  <button id="logoutBtn" class="hidden secondary" type="button">SIGN OUT</button>
-  <p id="message" role="status"></p>
+ <div class="grid">
+  <div class="card">
+   <h3>NAIRA BALANCE</h3>
+   <div class="value">₦0.00</div>
+   <p class="muted">Your available Naira balance</p>
+  </div>
+
+  <div class="card">
+   <h3>ACTIVE NUMBERS</h3>
+   <div class="value">0</div>
+   <p class="muted">Your rented numbers</p>
+  </div>
+
+  <div class="card">
+   <h3>RECEIVED SMS</h3>
+   <div class="value">0</div>
+   <p class="muted">Your incoming messages</p>
+  </div>
+ </div>
+
+ <div class="section card">
+  <h3>FUND YOUR WALLET</h3>
+  <p class="muted">Add Naira to your CLINZY wallet.</p>
+  <div class="notice">
+   Wallet deposits are not active yet. Payment integration will be connected before accepting deposits.
+  </div>
+  <p class="muted">All wallet amounts will be displayed in ₦ NGN.</p>
+  <button disabled>ADD FUNDS</button>
+ </div>
+
+ <div class="section card">
+  <h3>RENT A PRIVATE NUMBER</h3>
+  <div class="notice">
+   Number rentals are not active yet. We are connecting and verifying our real number provider before accepting orders.
+  </div>
+
+  <label>Choose country</label>
+  <select disabled>
+   <option>Countries coming soon</option>
+  </select>
+
+  <label>Choose rental duration</label>
+  <select disabled>
+   <option>Select duration</option>
+  </select>
+
+  <p class="muted">Rental prices will be displayed in Nigerian Naira (₦).</p>
+  <button disabled>RENT NUMBER</button>
+ </div>
+
+ <div class="section card">
+  <h3>MY NUMBERS</h3>
+  <p class="muted">Your private rented numbers will appear here.</p>
+  <div class="notice">No active numbers yet.</div>
+ </div>
+
+ <div class="section card">
+  <h3>INCOMING SMS</h3>
+  <p class="muted">Messages received by your rented numbers will appear here.</p>
+  <div class="notice">Your SMS inbox is waiting for provider integration.</div>
+ </div>
+
+ <div class="section">
+  <button class="secondary" id="logout">SIGN OUT</button>
+ </div>
 </main>
+
+<footer>CLINZY TELECOM © 2026</footer>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import {
-  getAuth,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  sendPasswordResetEmail,
-  signOut
+ getAuth,
+ onAuthStateChanged,
+ signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyB3fR6AZNcir7gFW1MotvgUo-_p-wp2feo",
-  authDomain: "clinzy-numbers.firebaseapp.com",
-  projectId: "clinzy-numbers",
-  storageBucket: "clinzy-numbers.firebasestorage.app",
-  messagingSenderId: "127262932286",
-  appId: "1:127262932286:web:62002e9c93a577c857406f",
-  measurementId: "G-1MN221Q0P1"
+ apiKey: "AIzaSyB3fR6AZNcir7gFW1MotvgUo-_p-wp2feo",
+ authDomain: "clinzy-numbers.firebaseapp.com",
+ projectId: "clinzy-numbers",
+ storageBucket: "clinzy-numbers.firebasestorage.app",
+ messagingSenderId: "127262932286",
+ appId: "1:127262932286:web:62002e9c93a577c857406f",
+ measurementId: "G-1MN221Q0P1"
 };
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
-const form = document.getElementById("authForm");
-const email = document.getElementById("email");
-const password = document.getElementById("password");
-const submitBtn = document.getElementById("submitBtn");
-const toggleBtn = document.getElementById("toggleBtn");
-const resetBtn = document.getElementById("resetBtn");
-const logoutBtn = document.getElementById("logoutBtn");
-const message = document.getElementById("message");
-const subtitle = document.getElementById("subtitle");
-
-let registering = false;
-
-function showMessage(text, error = true) {
-  message.textContent = text;
-  message.style.color = error ? "#ff7777" : "#86efac";
-}
-
-toggleBtn.addEventListener("click", () => {
-  registering = !registering;
-  submitBtn.textContent = registering ? "CREATE ACCOUNT" : "SIGN IN";
-  toggleBtn.textContent = registering ? "Back to sign in" : "Create an account";
-  subtitle.textContent = registering ? "Create your account" : "Sign in to your account";
-  showMessage("");
+onAuthStateChanged(auth, user => {
+ if(user) {
+  document.getElementById("email").textContent =
+   user.email || "Signed in";
+ } else {
+  window.location.reload();
+ }
 });
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  submitBtn.disabled = true;
-  showMessage("Please wait...", false);
-
-  try {
-    if (registering) {
-      await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
-    } else {
-      await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
-    }
-  } catch (error) {
-    const messages = {
-      "auth/invalid-email": "Please enter a valid email address.",
-      "auth/invalid-credential": "Incorrect email or password.",
-      "auth/user-not-found": "Account not found.",
-      "auth/email-already-in-use": "This email already has an account.",
-      "auth/weak-password": "Password must be at least 6 characters.",
-      "auth/network-request-failed": "Network error. Check your connection."
-    };
-    showMessage(messages[error.code] || error.message);
-  } finally {
-    submitBtn.disabled = false;
-  }
-});
-
-resetBtn.addEventListener("click", async () => {
-  if (!email.value.trim()) {
-    showMessage("Enter your email address first.");
-    return;
-  }
-  try {
-    await sendPasswordResetEmail(auth, email.value.trim());
-    showMessage("Password reset email sent. Check your inbox.", false);
-  } catch (error) {
-    showMessage(error.message);
-  }
-});
-
-logoutBtn.addEventListener("click", async () => {
+document.getElementById("logout").addEventListener("click", async () => {
+ try {
   await signOut(auth);
-  showMessage("Signed out successfully.", false);
-});
-
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    subtitle.textContent = "You're signed in!";
-    message.textContent = user.email;
-    message.style.color = "#86efac";
-    form.classList.add("hidden");
-    toggleBtn.classList.add("hidden");
-    resetBtn.classList.add("hidden");
-    logoutBtn.classList.remove("hidden");
-  } else {
-    form.classList.remove("hidden");
-    toggleBtn.classList.remove("hidden");
-    resetBtn.classList.remove("hidden");
-    logoutBtn.classList.add("hidden");
-    subtitle.textContent = "Sign in to your account";
-  }
+  window.location.reload();
+ } catch(error) {
+  alert(error.message);
+ }
 });
 </script>
+
 </body>
 </html>
