@@ -1,65 +1,919 @@
-async function verifyPaymentReturn() {
-  if (paymentReturnHandled) return;
 
-  const params = new URLSearchParams(window.location.search);
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLINZY NUMBERS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08090d;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px;background:#11131a;border-bottom:1px solid #292d38}
+.brand{font-size:26px;font-weight:900;color:#ff3030;letter-spacing:2px}
+header p,.muted{color:#999;font-size:13px}
+main{max-width:950px;margin:auto;padding:20px}
+.card{background:#13151d;border:1px solid #292d38;border-radius:14px;padding:19px;margin-top:17px}
+.auth{max-width:440px;margin:40px auto}
+h3{font-size:15px;color:#ff4545}
+input,select{width:100%;padding:14px;background:#08090d;color:white;border:1px solid #414552;border-radius:8px;margin:8px 0}
+button{background:#ed2929;color:white;border:0;padding:14px 17px;border-radius:8px;font-weight:bold;cursor:pointer}
+button.secondary{background:#292d38}
+button:disabled{opacity:.45;cursor:not-allowed}
+.auth button{width:100%;margin-top:9px}
+.hidden{display:none!important}
+.status{font-size:13px;color:#aaa;line-height:1.6;overflow-wrap:anywhere}
+.notice{padding:14px;background:#251818;border:1px solid #653030;border-radius:9px;color:#ffbaba;font-size:13px;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.value{font-size:24px;font-weight:bold}
+.price{font-size:27px;font-weight:bold;margin:12px 0}
+.small{font-size:12px;color:#999;line-height:1.6}
+.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#08090d;padding:12px;border-radius:8px;font-size:12px;margin-top:10px}
+.rental{background:#08090d;border:1px solid #343844;border-radius:10px;padding:14px;margin-top:12px}
+.rental strong{color:#fff;font-size:17px}
+.sms{border-left:3px solid #ed2929;padding:10px;margin-top:10px;background:#08090d;border-radius:5px}
+footer{text-align:center;padding:30px;color:#666;font-size:12px}
+.wallet-balance{font-size:34px;font-weight:900;color:#fff;margin:12px 0}
+.transaction{padding:12px;border-bottom:1px solid #292d38;font-size:13px;overflow-wrap:anywhere}
+.transaction:last-child{border-bottom:0}
+</style>
+</head>
+<body>
 
-  const reference =
-    params.get("tx_ref") || params.get("reference");
+<header>
+ <div class="brand">CLINZY NUMBERS</div>
+ <p>PRIVATE NUMBERS. PRIVATE MESSAGES.</p>
+</header>
 
-  const transactionId = params.get("transaction_id");
+<main>
 
-  if (!reference && !transactionId) return;
+<section id="loginPanel" class="auth card hidden">
+ <h3>WELCOME TO CLINZY</h3>
+ <p class="muted">Sign in or create your account.</p>
+ <input id="emailInput" type="email" placeholder="Email address">
+ <input id="passwordInput" type="password" placeholder="Password">
+ <button id="loginButton">SIGN IN</button>
+ <button id="registerButton" class="secondary">CREATE ACCOUNT</button>
+ <button id="resetButton" class="secondary">FORGOT PASSWORD</button>
+ <p id="authStatus" class="status"></p>
+</section>
 
-  paymentReturnHandled = true;
+<section id="dashboard" class="hidden">
 
-  if (!reference || !transactionId) {
-    message(
-      "walletStatus",
-      "Payment reference missing. Contact CLINZY support before retrying."
-    );
-    return;
-  }
+ <h2>Welcome to CLINZY</h2>
+ <p class="muted" id="email"></p>
 
-  message(
-    "walletStatus",
-    "Verifying your Flutterwave payment..."
-  );
+ <div class="card">
+  <h3>MY CLINZY WALLET</h3>
+  <div class="wallet-balance" id="walletBalance">₦0.00</div>
+  <p class="muted">Available wallet balance</p>
 
-  try {
-    const data = await api(
-      "/v1/payments/verify/" +
-      encodeURIComponent(reference) +
-      "?transaction_id=" +
-      encodeURIComponent(transactionId)
-    );
+  <label for="depositAmount">Deposit amount (NGN)</label>
+  <input id="depositAmount" type="number" min="100" max="1000000" step="1" placeholder="Enter amount (minimum ₦100)">
 
-    if (data.status === "successful") {
-      message(
-        "walletStatus",
-        data.credited
-          ? "Payment successful! Your wallet has been credited."
-          : "Payment already credited or awaiting confirmation."
-      );
-    } else {
-      message(
-        "walletStatus",
-        "Payment status: " + String(data.status || "pending")
-      );
-    }
+  <button id="addFunds" style="width:100%;margin-top:8px">
+   ADD FUNDS WITH FLUTTERWAVE
+  </button>
 
-    await loadWallet();
-    await loadWalletTransactions();
+  <button id="refreshWallet" class="secondary" style="width:100%;margin-top:10px">
+   REFRESH WALLET
+  </button>
 
-  } catch (e) {
-    message(
-      "walletStatus",
-      "Payment verification failed: " + e.message
-    );
-  }
+  <p id="walletStatus" class="status">Loading wallet...</p>
 
-  window.history.replaceState(
-    {},
-    document.title,
-    window.location.pathname
-  );
+  <h3>TRANSACTION HISTORY</h3>
+  <div id="walletTransactions">
+   <p class="small">Loading transactions...</p>
+  </div>
+ </div>
+
+ <div class="grid">
+  <div class="card">
+   <h3>MY ACCOUNT</h3>
+   <div class="value">ACTIVE</div>
+   <p class="muted">Your CLINZY account</p>
+  </div>
+  <div class="card">
+   <h3>NUMBER RENTALS</h3>
+   <div class="value" id="rentalCount">0</div>
+   <p class="muted">Your rented numbers</p>
+  </div>
+  <div class="card">
+   <h3>INCOMING SMS</h3>
+   <div class="value" id="smsCount">0</div>
+   <p class="muted">Messages retrieved</p>
+  </div>
+ </div>
+
+ <div class="card">
+  <h3>RENT A PRIVATE NUMBER</h3>
+  <p class="muted">Choose a country/product and rental duration.</p>
+
+  <label for="country">Country / Rental product</label>
+  <select id="country" disabled>
+   <option>Loading catalogue...</option>
+  </select>
+  <p id="countryStatus" class="status">Waiting for catalogue...</p>
+
+  <label for="duration">Rental duration</label>
+  <select id="duration" disabled>
+   <option>Select a product first</option>
+  </select>
+
+  <div class="card">
+   <p class="muted">CLINZY CUSTOMER PRICE</p>
+   <div class="price" id="rentalPrice">—</div>
+   <p id="priceDescription" class="small">Choose a product and duration.</p>
+   <p id="providerPrice" class="small"></p>
+  </div>
+
+  <button id="checkStock" disabled style="width:100%;margin-top:12px">
+   CHECK NUMBER AVAILABILITY
+  </button>
+
+  <p id="stockStatus" class="status"></p>
+
+  <button id="rentButton" disabled style="width:100%;margin-top:12px">
+   BUY NUMBER
+  </button>
+
+  <p id="purchaseStatus" class="status"></p>
+
+  <div class="notice">
+   Your CLINZY wallet will only be charged after you confirm the displayed price. Do not close the page while a purchase is processing.
+  </div>
+ </div>
+
+ <div class="card">
+  <h3>ADMIN TEST RENTAL</h3>
+  <p class="muted">Admin-only test. Select a product above and choose 7 days.</p>
+  <div class="notice">
+   This order charges the SMSPool supplier balance, not your CLINZY customer wallet. Confirm the current supplier price and balance before ordering.
+  </div>
+  <button id="testPurchase" style="width:100%;margin-top:12px">
+   BUY ONE 7-DAY TEST NUMBER
+  </button>
+  <p id="testStatus" class="status"></p>
+ </div>
+
+ <div class="card">
+  <h3>MY NUMBERS</h3>
+  <button id="refreshNumbers" class="secondary">REFRESH MY NUMBERS</button>
+  <p id="numbersStatus" class="status">Loading your numbers...</p>
+  <div id="numbersList"></div>
+ </div>
+
+ <div class="card">
+  <h3>INCOMING SMS</h3>
+  <p class="muted">Select CHECK SMS beside a number to retrieve its messages.</p>
+  <p id="inboxStatus" class="status"></p>
+  <div id="inboxList"></div>
+ </div>
+
+ <div class="card">
+  <h3>API CONNECTION</h3>
+  <button id="healthButton">CHECK API</button>
+  <p id="healthStatus" class="status"></p>
+ </div>
+
+ <button id="logout" class="secondary" style="margin-top:20px">SIGN OUT</button>
+</section>
+</main>
+
+<footer>CLINZY TELECOM © 2026</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
+import {
+ getAuth,
+ onAuthStateChanged,
+ signInWithEmailAndPassword,
+ createUserWithEmailAndPassword,
+ sendPasswordResetEmail,
+ signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyB3fR6AZNcir7gFW1MotvgUo-_p-wp2feo",
+ authDomain: "clinzy-numbers.firebaseapp.com",
+ projectId: "clinzy-numbers",
+ storageBucket: "clinzy-numbers.firebasestorage.app",
+ messagingSenderId: "127262932286",
+ appId: "1:127262932286:web:62002e9c93a577c857406f",
+ measurementId: "G-1MN221Q0P1"
+};
+
+const API = "https://clinzy-api.onrender.com";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const $ = id => document.getElementById(id);
+
+let products = [];
+let rentals = [];
+let totalMessages = 0;
+let paymentReturnHandled = false;
+let currentQuote = null;
+let purchaseInProgress = false;
+
+function message(id,text){
+ $(id).textContent = text;
 }
+
+function formatNaira(amount){
+ return new Intl.NumberFormat("en-NG",{
+  style:"currency",
+  currency:"NGN"
+ }).format(Number(amount)||0);
+}
+
+$("loginButton").onclick = async () => {
+ const email=$("emailInput").value.trim();
+ const password=$("passwordInput").value;
+
+ if(!email || !password){
+  message("authStatus","Enter your email and password.");
+  return;
+ }
+
+ try{
+  message("authStatus","Signing in...");
+  await signInWithEmailAndPassword(auth,email,password);
+ }catch(e){
+  message("authStatus",e.message);
+ }
+};
+
+$("registerButton").onclick = async () => {
+ const email=$("emailInput").value.trim();
+ const password=$("passwordInput").value;
+
+ if(!email || !password){
+  message("authStatus","Enter your email and password.");
+  return;
+ }
+
+ if(password.length<6){
+  message("authStatus","Password must contain at least 6 characters.");
+  return;
+ }
+
+ try{
+  message("authStatus","Creating account...");
+  await createUserWithEmailAndPassword(auth,email,password);
+ }catch(e){
+  message("authStatus",e.message);
+ }
+};
+
+$("resetButton").onclick = async () => {
+ const email=$("emailInput").value.trim();
+
+ if(!email){
+  message("authStatus","Enter your email address first.");
+  return;
+ }
+
+ try{
+  await sendPasswordResetEmail(auth,email);
+  message("authStatus","Password reset email sent.");
+ }catch(e){
+  message("authStatus",e.message);
+ }
+};
+
+async function api(path,options={}){
+ const user=auth.currentUser;
+ if(!user) throw new Error("Please sign in first.");
+
+ const token=await user.getIdToken();
+
+ const response=await fetch(API+path,{
+  ...options,
+  headers:{
+   "Content-Type":"application/json",
+   "Authorization":"Bearer "+token,
+   ...(options.headers||{})
+  }
+ });
+
+ let data={};
+
+ try{
+  data=await response.json();
+ }catch{
+  throw new Error("The server returned an invalid response.");
+ }
+
+ if(!response.ok){
+  const error=new Error(
+   data.error || data.message || "Request failed."
+  );
+  error.data=data;
+  error.status=response.status;
+  throw error;
+ }
+
+ return data;
+}
+
+// WALLET
+async function loadWallet(){
+ message("walletStatus","Loading wallet balance...");
+
+ try{
+  const data=await api("/v1/wallet");
+  $("walletBalance").textContent=formatNaira(data.balanceNaira);
+  message("walletStatus","Wallet balance updated.");
+ }catch(e){
+  message("walletStatus","Could not load wallet: "+e.message);
+ }
+}
+
+async function loadWalletTransactions(){
+ const container=$("walletTransactions");
+ container.replaceChildren();
+
+ try{
+  const data=await api("/v1/wallet/transactions");
+  const transactions=Array.isArray(data.transactions)?data.transactions:[];
+
+  if(!transactions.length){
+   const empty=document.createElement("p");
+   empty.className="small";
+   empty.textContent="No transactions yet.";
+   container.appendChild(empty);
+   return;
+  }
+
+  transactions.forEach(item=>{
+   const row=document.createElement("div");
+   row.className="transaction";
+
+   const type=document.createElement("strong");
+   type.textContent=String(item.type||item.description||"Wallet transaction");
+
+   const amount=document.createElement("div");
+   amount.textContent=formatNaira(Number(item.amountKobo||0)/100);
+
+   const status=document.createElement("p");
+   status.className="small";
+   status.textContent="Status: "+String(item.status||"Recorded");
+
+   row.append(type,amount,status);
+   container.appendChild(row);
+  });
+ }catch(e){
+  const error=document.createElement("p");
+  error.className="small";
+  error.textContent="Could not load transactions: "+e.message;
+  container.appendChild(error);
+ }
+}
+
+$("refreshWallet").onclick=async()=>{
+ $("refreshWallet").disabled=true;
+ await loadWallet();
+ await loadWalletTransactions();
+ $("refreshWallet").disabled=false;
+};
+
+// FLUTTERWAVE DEPOSIT
+$("addFunds").onclick=async()=>{
+ const button=$("addFunds");
+ const amount=Number($("depositAmount").value);
+
+ if(!Number.isSafeInteger(amount)||amount<100||amount>1000000){
+  message("walletStatus","Enter a whole amount between ₦100 and ₦1,000,000.");
+  return;
+ }
+
+ button.disabled=true;
+ message("walletStatus","Connecting to Flutterwave...");
+
+ try{
+  const data=await api("/v1/payments/initialize",{
+   method:"POST",
+   body:JSON.stringify({amountNaira:amount})
+  });
+
+  if(!data.authorizationUrl){
+   throw new Error("Flutterwave did not return a payment link.");
+  }
+
+  message("walletStatus","Opening secure Flutterwave checkout...");
+  window.location.href=data.authorizationUrl;
+
+ }catch(e){
+  message("walletStatus","Payment initialization failed: "+e.message);
+  button.disabled=false;
+ }
+};
+
+// FLUTTERWAVE PAYMENT RETURN VERIFICATION
+async function verifyPaymentReturn(){
+ if(paymentReturnHandled) return;
+
+ const params=new URLSearchParams(window.location.search);
+
+ const reference =
+  params.get("tx_ref") || params.get("reference");
+
+ const transactionId = params.get("transaction_id");
+
+ if(!reference && !transactionId) return;
+
+ paymentReturnHandled=true;
+
+ if(!reference || !transactionId){
+  message(
+   "walletStatus",
+   "Payment reference missing. Contact CLINZY support before retrying."
+  );
+  return;
+ }
+
+ message(
+  "walletStatus",
+  "Verifying your Flutterwave payment..."
+ );
+
+ try{
+  const data=await api(
+   "/v1/payments/verify/" +
+   encodeURIComponent(reference) +
+   "?transaction_id=" +
+   encodeURIComponent(transactionId)
+  );
+
+  if(data.status==="successful"){
+   message(
+    "walletStatus",
+    data.credited
+     ? "Payment successful! Your wallet has been credited."
+     : "Payment already credited or awaiting confirmation."
+   );
+  }else{
+   message(
+    "walletStatus",
+    "Payment status: "+String(data.status||"pending")
+   );
+  }
+
+  await loadWallet();
+  await loadWalletTransactions();
+
+ }catch(e){
+  message(
+   "walletStatus",
+   "Payment verification failed: "+e.message
+  );
+ }
+
+ window.history.replaceState(
+  {},
+  document.title,
+  window.location.pathname
+ );
+}
+
+// RENTAL SELECTION
+function clearSelection(){
+ currentQuote=null;
+ $("duration").innerHTML='<option value="">Select duration</option>';
+ $("duration").disabled=true;
+ $("rentalPrice").textContent="—";
+ $("providerPrice").textContent="";
+ $("priceDescription").textContent="Choose a product and duration.";
+ $("checkStock").disabled=true;
+ $("rentButton").disabled=true;
+ message("stockStatus","");
+ message("purchaseStatus","");
+}
+
+async function loadCatalogue(){
+ const select=$("country");
+ select.disabled=true;
+ select.innerHTML='<option>Loading catalogue...</option>';
+ message("countryStatus","Connecting to CLINZY API...");
+
+ try{
+  const data=await api("/v1/rentals/catalogue");
+
+  if(!Array.isArray(data.products)){
+   throw new Error("Invalid catalogue response.");
+  }
+
+  products=data.products;
+  select.innerHTML='<option value="">Choose a product</option>';
+
+  products.forEach(product=>{
+   const option=document.createElement("option");
+   option.value=String(product.ID);
+   option.textContent=product.tag||product.name||("Product "+product.ID);
+   select.appendChild(option);
+  });
+
+  select.disabled=products.length===0;
+  message("countryStatus",products.length+" products available.");
+  clearSelection();
+
+ }catch(e){
+  select.innerHTML='<option>Catalogue unavailable</option>';
+  message("countryStatus","Error: "+e.message);
+ }
+}
+
+$("country").addEventListener("change",()=>{
+ clearSelection();
+
+ const product=products.find(p=>String(p.ID)===$("country").value);
+ if(!product||!product.pricing) return;
+
+ const durations=Object.keys(product.pricing)
+  .sort((a,b)=>Number(a)-Number(b));
+
+ durations.forEach(days=>{
+  const option=document.createElement("option");
+  option.value=days;
+  option.textContent=days+(Number(days)===1?" day":" days");
+  $("duration").appendChild(option);
+ });
+
+ $("duration").disabled=durations.length===0;
+});
+
+$("duration").addEventListener("change",()=>{
+ currentQuote=null;
+ $("rentButton").disabled=true;
+ $("checkStock").disabled=false;
+ message("stockStatus","");
+ message("purchaseStatus","");
+
+ const product=products.find(p=>String(p.ID)===$("country").value);
+ const days=$("duration").value;
+
+ if(!product||!days){
+  $("rentalPrice").textContent="—";
+  return;
+ }
+
+ $("rentalPrice").textContent="Check availability";
+ $("providerPrice").textContent="";
+ $("priceDescription").textContent=
+  (product.tag||product.name||"Selected product")+
+  " · "+days+" days. Check stock for the final CLINZY price.";
+});
+
+// STOCK CHECK AND AUTHORITATIVE PRICE
+$("checkStock").onclick=async()=>{
+ const button=$("checkStock");
+ const productId=$("country").value;
+ const days=Number($("duration").value);
+
+ if(!productId||!days){
+  message("stockStatus","Choose a product and duration.");
+  return;
+ }
+
+ button.disabled=true;
+ $("rentButton").disabled=true;
+ currentQuote=null;
+ message("stockStatus","Checking supplier availability and CLINZY price...");
+
+ try{
+  const data=await api("/v1/rentals/stock",{
+   method:"POST",
+   body:JSON.stringify({productId,days})
+  });
+
+  const stock=data.stock||{};
+  const pricing=data.pricing||{};
+  const count=Number(stock.count||0);
+
+  if(!pricing.customerPriceNaira||!Number.isFinite(Number(pricing.customerPriceNaira))){
+   throw new Error("CLINZY selling price was not returned by the server.");
+  }
+
+  if(count<1){
+   $("rentalPrice").textContent=formatNaira(pricing.customerPriceNaira);
+   message("stockStatus","No numbers currently available for this selection.");
+   return;
+  }
+
+  currentQuote={
+   productId,
+   days,
+   customerPriceNaira:Number(pricing.customerPriceNaira),
+   providerPriceUsd:Number(pricing.providerPriceUsd),
+   stockCount:count
+  };
+
+  $("rentalPrice").textContent=formatNaira(pricing.customerPriceNaira);
+  $("providerPrice").textContent=
+   "Supplier price: $"+Number(pricing.providerPriceUsd).toFixed(2)+
+   " USD · CLINZY markup: "+Number(pricing.markupPercent)+"%";
+
+  $("priceDescription").textContent=
+   "Final customer price for "+days+" days. Price checked with supplier.";
+
+  message("stockStatus","Available numbers: "+count+". You can now purchase.");
+  $("rentButton").disabled=false;
+
+ }catch(e){
+  message("stockStatus","Stock check failed: "+e.message);
+  $("rentButton").disabled=true;
+ }finally{
+  button.disabled=false;
+ }
+};
+
+// CUSTOMER PURCHASE
+$("rentButton").onclick=async()=>{
+ if(purchaseInProgress) return;
+
+ if(!currentQuote){
+  message("purchaseStatus","Check availability and price first.");
+  return;
+ }
+
+ const quote=currentQuote;
+
+ const confirmed=confirm(
+  "CONFIRM CLINZY PURCHASE\n\n"+
+  "Product: "+quote.productId+"\n"+
+  "Duration: "+quote.days+" days\n"+
+  "Price: "+formatNaira(quote.customerPriceNaira)+"\n\n"+
+  "This amount will be deducted from your CLINZY wallet. Continue?"
+ );
+
+ if(!confirmed) return;
+
+ const button=$("rentButton");
+ purchaseInProgress=true;
+ button.disabled=true;
+ $("checkStock").disabled=true;
+ button.textContent="PURCHASING...";
+ message("purchaseStatus","Processing your purchase. Please wait. Do not press again.");
+
+ try{
+  const idempotencyKey=crypto.randomUUID();
+
+  const result=await api("/v1/rentals/purchase",{
+   method:"POST",
+   body:JSON.stringify({
+    productId:quote.productId,
+    days:quote.days,
+    idempotencyKey
+   })
+  });
+
+  if(result.status==="pending_review"){
+   message("purchaseStatus",
+    "Your order is being checked. Order ID: "+result.orderId+
+    ". Do not submit another purchase for this order."
+   );
+  }else if(result.success&&result.phoneNumber){
+   message("purchaseStatus",
+    "PURCHASE SUCCESSFUL! Your number: "+result.phoneNumber+
+    " · Charged: "+formatNaira(result.chargedNaira)+
+    " · Order: "+result.orderId
+   );
+
+   currentQuote=null;
+   $("rentalPrice").textContent="—";
+   $("providerPrice").textContent="";
+   $("priceDescription").textContent="Choose another product and duration.";
+
+   await loadWallet();
+   await loadWalletTransactions();
+   await loadMyNumbers();
+  }else{
+   message("purchaseStatus",
+    result.message||"The order was submitted. Check your order status before trying again."
+   );
+  }
+
+ }catch(e){
+  const details=e.data||{};
+
+  if(details.refunded){
+   message("purchaseStatus","Purchase rejected. Your wallet has been refunded.");
+   await loadWallet();
+   await loadWalletTransactions();
+  }else if(details.error==="INSUFFICIENT_WALLET_BALANCE"){
+   message("purchaseStatus",
+    "Insufficient wallet balance. Your balance is "+
+    formatNaira(details.balanceNaira)+
+    " and the required amount is "+formatNaira(details.requiredNaira)+"."
+   );
+  }else{
+   message("purchaseStatus",
+    "Purchase request failed: "+e.message+
+    " Check MY NUMBERS and your wallet before attempting another purchase."
+   );
+  }
+
+ }finally{
+  purchaseInProgress=false;
+  button.textContent="BUY NUMBER";
+  button.disabled=!currentQuote;
+  $("checkStock").disabled=false;
+ }
+};
+
+// ADMIN TEST PURCHASE
+$("testPurchase").onclick=async()=>{
+ const productId=$("country").value;
+ const days=Number($("duration").value);
+ const button=$("testPurchase");
+
+ if(!productId){
+  message("testStatus","Choose a product first.");
+  return;
+ }
+
+ if(days!==7){
+  message("testStatus","Choose 7 days in the duration selector.");
+  return;
+ }
+
+ if(!confirm("This will attempt to buy ONE 7-day number using your SMSPool supplier balance. Continue only if the supplier balance is funded and you accept the provider charge. Continue?")){
+  return;
+ }
+
+ button.disabled=true;
+ message("testStatus","Sending test purchase request. Please wait.");
+
+ try{
+  const result=await api("/v1/rentals/test-purchase",{
+   method:"POST",
+   body:JSON.stringify({productId,days:7})
+  });
+
+  message("testStatus",
+   "SUCCESS! Number: "+result.phoneNumber+
+   " | Rental ID: "+result.rentalId
+  );
+
+  await loadMyNumbers();
+
+ }catch(e){
+  message("testStatus","Purchase not completed: "+e.message);
+ }finally{
+  button.disabled=false;
+ }
+};
+
+// MY NUMBERS
+async function loadMyNumbers(){
+ message("numbersStatus","Loading your numbers...");
+ $("numbersList").innerHTML="";
+ $("inboxList").innerHTML="";
+ totalMessages=0;
+ message("smsCount","0");
+
+ try{
+  const data=await api("/v1/rentals/mine");
+  rentals=Array.isArray(data.rentals)?data.rentals:[];
+
+  $("rentalCount").textContent=rentals.length;
+
+  if(!rentals.length){
+   message("numbersStatus","No rented numbers found yet.");
+   return;
+  }
+
+  message("numbersStatus",rentals.length+" number(s) found.");
+
+  rentals.forEach(rental=>{
+   const card=document.createElement("div");
+   card.className="rental";
+
+   const number=document.createElement("strong");
+   number.textContent=rental.phoneNumber||"Number unavailable";
+
+   const details=document.createElement("p");
+   details.className="small";
+   details.textContent=
+    "Provider: "+(rental.provider||"SMSPool")+
+    " · Duration: "+(rental.days||"-")+" days"+
+    " · Status: "+(rental.status||"Unknown");
+
+   const check=document.createElement("button");
+   check.textContent="CHECK SMS";
+   check.style.marginTop="8px";
+   check.onclick=()=>loadMessages(rental.id,check);
+
+   card.append(number,details,check);
+   $("numbersList").appendChild(card);
+  });
+
+ }catch(e){
+  $("rentalCount").textContent="0";
+  message("numbersStatus","Could not load numbers: "+e.message);
+ }
+}
+
+// INCOMING SMS
+async function loadMessages(rentalId,button){
+ if(button){
+  button.disabled=true;
+  button.textContent="CHECKING...";
+ }
+
+ message("inboxStatus","Retrieving messages...");
+
+ try{
+  const data=await api(
+   "/v1/rentals/"+encodeURIComponent(rentalId)+"/messages"
+  );
+
+  const messages=Array.isArray(data.messages)
+   ?data.messages
+   :data.messages?[data.messages]:[];
+
+  const previous=$("inboxList").querySelector('[data-rental="'+rentalId+'"]');
+  if(previous) previous.remove();
+
+  const group=document.createElement("div");
+  group.className="rental";
+  group.dataset.rental=rentalId;
+
+  const heading=document.createElement("h3");
+  heading.textContent="SMS RESULTS";
+  group.appendChild(heading);
+
+  if(!messages.length){
+   const empty=document.createElement("p");
+   empty.className="small";
+   empty.textContent="No messages received yet. Try checking again later.";
+   group.appendChild(empty);
+  }else{
+   messages.forEach(item=>{
+    const sms=document.createElement("div");
+    sms.className="sms";
+
+    const content=document.createElement("div");
+    content.textContent=typeof item==="string"
+     ?item:JSON.stringify(item,null,2);
+
+    sms.appendChild(content);
+    group.appendChild(sms);
+   });
+  }
+
+  $("inboxList").prepend(group);
+  totalMessages=messages.length;
+  message("smsCount",String(totalMessages));
+  message("inboxStatus",messages.length+" message(s) retrieved.");
+
+ }catch(e){
+  message("inboxStatus","SMS retrieval failed: "+e.message);
+ }finally{
+  if(button){
+   button.disabled=false;
+   button.textContent="CHECK SMS";
+  }
+ }
+}
+
+$("refreshNumbers").onclick=loadMyNumbers;
+
+$("healthButton").onclick=async()=>{
+ try{
+  const response=await fetch(API+"/health");
+  const data=await response.json();
+  message("healthStatus",JSON.stringify(data,null,2));
+ }catch(e){
+  message("healthStatus","API connection failed: "+e.message);
+ }
+};
+
+$("logout").onclick=async()=>{
+ try{
+  await signOut(auth);
+ }catch(e){
+  message("email","Sign out error: "+e.message);
+ }
+};
+
+onAuthStateChanged(auth,user=>{
+ if(user){
+  $("loginPanel").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  message("email",user.email||"Signed in");
+
+  loadWallet();
+  loadWalletTransactions();
+  verifyPaymentReturn();
+  loadCatalogue();
+  loadMyNumbers();
+
+ }else{
+  $("dashboard").classList.add("hidden");
+  $("loginPanel").classList.remove("hidden");
+ }
+});
+</script>
+</body>
+</html>
