@@ -20,7 +20,7 @@ async function request(
     const key = process.env.SMSPOOL_API_KEY;
 
     if (!key) {
-      throw new Error('SMSPOOL_API_KEY is missing in Render Environment');
+      throw new Error('SMSPOOL_API_KEY is missing in Render.');
     }
 
     headers.Authorization = `Bearer ${key}`;
@@ -40,19 +40,22 @@ async function request(
     data = JSON.parse(raw);
   } catch {
     throw new Error(
-      `SMSPool returned invalid JSON. Endpoint: ${endpoint}. HTTP: ${response.status}`
+      `SMSPool invalid response at ${endpoint}: HTTP ${response.status}`
     );
   }
 
-  if (!response.ok || data.success === 0 || data.success === false) {
-    throw new Error(
-      JSON.stringify({
-        provider: 'SMSPool',
-        endpoint,
-        status: response.status,
-        response: data
-      })
-    );
+  if (
+    !response.ok ||
+    data.success === 0 ||
+    data.success === false ||
+    data.success === '0'
+  ) {
+    throw new Error(JSON.stringify({
+      provider: 'SMSPool',
+      endpoint,
+      status: response.status,
+      response: data
+    }));
   }
 
   return data;
@@ -69,18 +72,22 @@ export async function getCountries(): Promise<unknown[]> {
 }
 
 export async function getRentalProducts(): Promise<any> {
-  return request('/rental/retrieve_all');
+  return request('/rental/retrieve_all', {
+    type: '1'
+  });
 }
 
 export async function getRentalPricing(): Promise<any> {
-  return request('/rental/retrieve_pricing');
+  return request('/rental/retrieve_pricing', {
+    type: '1'
+  });
 }
 
 export async function getRentalMessages(
   rentalCode: string
 ): Promise<any> {
   if (!rentalCode) {
-    throw new Error('Rental code is required');
+    throw new Error('Rental code is required.');
   }
 
   return request(
@@ -106,7 +113,7 @@ export const smsPoolProvider: NumberProvider = {
     days: number
   ): Promise<ProviderNumber> {
     throw new Error(
-      `Purchases are disabled. Product: ${productId}, duration: ${days} days.`
+      'Purchases remain disabled until rental product mapping is verified.'
     );
   },
 
