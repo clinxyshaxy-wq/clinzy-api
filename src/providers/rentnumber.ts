@@ -14,12 +14,16 @@ function getApiKey(): string {
 async function request(
   endpoint: string,
   method: 'GET' | 'POST' = 'GET',
-  body?: Record<string, unknown>
+  body?: Record<string, unknown>,
+  authenticated = true
 ): Promise<any> {
   const headers: Record<string, string> = {
-    Accept: 'application/json',
-    'X-API-KEY': getApiKey()
+    Accept: 'application/json'
   };
+
+  if (authenticated) {
+    headers['X-API-KEY'] = getApiKey();
+  }
 
   if (body) {
     headers['Content-Type'] = 'application/json';
@@ -39,13 +43,16 @@ async function request(
     data = JSON.parse(raw);
   } catch {
     throw new Error(
-      `RentNumber returned invalid JSON. HTTP ${response.status}`
+      `RentNumber HTTP ${response.status}; ` +
+      `Content-Type: ${response.headers.get('content-type')}; ` +
+      `Response: ${raw.slice(0, 300)}`
     );
   }
 
   if (!response.ok || data.success !== true) {
     throw new Error(JSON.stringify({
       provider: 'RentNumber',
+      endpoint,
       status: response.status,
       response: data
     }));
@@ -54,22 +61,18 @@ async function request(
   return data;
 }
 
-// Check RentNumber wallet balance
 export async function getRentNumberBalance(): Promise<any> {
   return request('/balance');
 }
 
-// List supported services
 export async function getRentNumberServices(): Promise<any> {
-  return request('/services');
+  return request('/services', 'GET', undefined, false);
 }
 
-// List supported countries
 export async function getRentNumberCountries(): Promise<any> {
-  return request('/countries');
+  return request('/countries', 'GET', undefined, false);
 }
 
-// Get live prices and stock for a service
 export async function getRentNumberPrices(
   serviceSlug: string,
   countryId?: number
@@ -87,7 +90,6 @@ export async function getRentNumberPrices(
   );
 }
 
-// Purchase a temporary number
 export async function purchaseRentNumber(
   pricingId: number,
   maxPrice: number
@@ -107,7 +109,6 @@ export async function purchaseRentNumber(
   });
 }
 
-// Retrieve number status and incoming SMS
 export async function getRentNumberMessages(
   rentalId: string | number
 ): Promise<any> {
@@ -118,7 +119,6 @@ export async function getRentNumberMessages(
   return request(`/rental/${encodeURIComponent(String(rentalId))}`);
 }
 
-// Cancel an eligible rental
 export async function cancelRentNumber(
   rentalId: string | number
 ): Promise<any> {
