@@ -97,6 +97,43 @@ export async function getRentalStock(
   }, true);
 }
 
+// Rental ordering function.
+// Not connected to customer purchases yet.
+export async function purchaseRental(
+  productId: string,
+  days: number,
+  serviceId?: string
+): Promise<any> {
+  if (!productId || !Number.isInteger(days) || days < 1) {
+    throw new Error('Valid rental product ID and duration are required.');
+  }
+
+  const params: Record<string, string> = {
+    rental_id: productId,
+    days: String(days)
+  };
+
+  if (serviceId) {
+    params.service_id = serviceId;
+  }
+
+  const result = await request(
+    '/purchase/rental',
+    params,
+    true
+  );
+
+  if (
+    result.success !== 1 ||
+    !result.phonenumber ||
+    !result.rental_code
+  ) {
+    throw new Error('SMSPool returned an incomplete rental order response.');
+  }
+
+  return result;
+}
+
 export async function getRentalMessages(
   rentalCode: string
 ): Promise<any> {
@@ -123,23 +160,23 @@ export const smsPoolProvider: NumberProvider = {
   },
 
   async rentNumber(
-    productId: string,
-    days: number
+    _productId: string,
+    _days: number
   ): Promise<ProviderNumber> {
     throw new Error(
-      'Purchases remain disabled until rental ordering is verified.'
+      'Customer purchases remain disabled until secure order handling is completed.'
     );
   },
 
   async renewNumber(
-    providerNumberId: string,
-    days: number
+    _providerNumberId: string,
+    _days: number
   ): Promise<void> {
     throw new Error('Rental renewal is not enabled yet.');
   },
 
   async releaseNumber(
-    providerNumberId: string
+    _providerNumberId: string
   ): Promise<void> {
     throw new Error('Rental release is not enabled yet.');
   }
