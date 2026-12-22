@@ -82,26 +82,26 @@ footer{text-align:center;padding:30px;color:#69758b;font-size:12px}
   <div class="card"><h3>INCOMING SMS</h3><div class="value" id="smsCount">0</div></div>
  </div>
 
- <!-- RENTNUMBER OTP MARKETPLACE -->
+ <!-- SOCIOSMS OTP MARKETPLACE -->
  <div class="card">
-  <span class="section-tag">NEW MARKETPLACE</span>
+  <span class="section-tag">SOCIOSMS</span>
   <h3>BUY TEMPORARY OTP NUMBERS</h3>
-  <p class="muted">Choose a service and country. Prices and availability come from RentNumber.</p>
+  <p class="muted">Choose a service and country. Prices and availability come from SocioSMS.</p>
 
   <label for="otpService">Select service</label>
   <select id="otpService" disabled><option>Loading services...</option></select>
 
   <label for="otpCountry">Select country</label>
-  <select id="otpCountry" disabled><option>Loading countries...</option></select>
+  <select id="otpCountry" disabled><option>Select a service first</option></select>
 
   <button id="otpPriceButton" disabled style="width:100%;margin-top:10px">CHECK LIVE PRICES</button>
-  <p id="otpStatus" class="status">Loading RentNumber marketplace...</p>
+  <p id="otpStatus" class="status">Loading SocioSMS marketplace...</p>
 
   <div id="otpPriceList"></div>
   <p id="otpPurchaseStatus" class="status"></p>
 
   <div class="notice">
-   OTP purchases use your CLINZY wallet. Always confirm the service, country and displayed price before purchasing. If an order is marked pending review, do not submit it again.
+   OTP purchases use your CLINZY wallet. Confirm the service, country and displayed price before purchasing. If an order is marked pending review, do not submit it again.
   </div>
  </div>
 
@@ -338,60 +338,96 @@ async function verifyPaymentReturn(){
  window.history.replaceState({},document.title,window.location.pathname);
 }
 
-// RENTNUMBER SERVICES AND COUNTRIES
+// SOCIOSMS SERVICES AND COUNTRIES
 async function loadOtpServices(){
  const select=$("otpService");
  select.disabled=true;
  select.innerHTML="<option>Loading services...</option>";
+
  try{
   const data=await api("/v1/rentals/otp/services");
   otpServices=Array.isArray(data.services)?data.services:[];
+
   select.innerHTML='<option value="">Choose a service</option>';
+
   otpServices.forEach(item=>{
+   const slug=String(item.slug||item.service||item.id||"");
+   const name=String(item.name||item.service_name||item.slug||item.service||"Service");
+
+   if(!slug)return;
+
    const option=document.createElement("option");
-   option.value=String(item.slug||"");
-   option.textContent=String(item.name||item.slug||"Service");
+   option.value=slug;
+   option.textContent=name;
    select.appendChild(option);
   });
+
   select.disabled=!otpServices.length;
-  message("otpStatus",otpServices.length+" services loaded.");
+  message("otpStatus",otpServices.length+" SocioSMS services loaded. Choose a service.");
+
  }catch(e){
   select.innerHTML='<option>Services unavailable</option>';
-  message("otpStatus","Could not load services: "+e.message);
+  message("otpStatus","Could not load SocioSMS services: "+e.message);
  }
 }
 
 async function loadOtpCountries(){
+ const service=$("otpService").value;
  const select=$("otpCountry");
+
+ otpCountries=[];
+ otpPrices=[];
+ $("otpPriceList").replaceChildren();
+ $("otpPriceButton").disabled=true;
+
+ if(!service){
+  select.innerHTML='<option value="">Select a service first</option>';
+  select.disabled=true;
+  return;
+ }
+
  select.disabled=true;
  select.innerHTML="<option>Loading countries...</option>";
+ message("otpStatus","Loading countries for "+service+"...");
+
  try{
-  const data=await api("/v1/rentals/otp/countries");
+  const query=new URLSearchParams({service});
+  const data=await api("/v1/rentals/otp/countries?"+query.toString());
+
   otpCountries=Array.isArray(data.countries)?data.countries:[];
+
   select.innerHTML='<option value="">Choose a country</option>';
+
   otpCountries.forEach(item=>{
+   const code=String(item.iso_code||item.country_code||item.id||"");
+   const name=String(item.name||item.country_name||code);
+
+   if(!code)return;
+
    const option=document.createElement("option");
-   option.value=String(item.id);
-   option.textContent=(item.flag?item.flag+" ":"")+(item.name||item.iso_code||"Country");
+   option.value=code;
+   option.textContent=(item.flag?item.flag+" ":"")+name+
+    (item.stock!=null?" · Stock: "+item.stock:"");
    select.appendChild(option);
   });
+
   select.disabled=!otpCountries.length;
-  message("otpStatus",otpCountries.length+" countries loaded. Choose a service and country.");
+  message("otpStatus",otpCountries.length+" countries loaded. Choose a country.");
+
  }catch(e){
   select.innerHTML='<option>Countries unavailable</option>';
   message("otpStatus","Could not load countries: "+e.message);
  }
 }
 
-$("otpService").onchange=()=>{
- $("otpPriceList").replaceChildren();
- otpPrices=[];
- $("otpPriceButton").disabled=!$("otpService").value||!$("otpCountry").value;
- message("otpPurchaseStatus","");
+$("otpService").onchange=async()=>{
+ $("otpPurchaseStatus").textContent="";
+ await loadOtpCountries();
 };
+
 $("otpCountry").onchange=()=>{
- $("otpPriceList").replaceChildren();
  otpPrices=[];
+ $("otpPriceList").replaceChildren();
  $("otpPriceButton").disabled=!$("otpService").value||!$("otpCountry").value;
  message("otpPurchaseStatus","");
 };
@@ -399,55 +435,85 @@ $("otpCountry").onchange=()=>{
 $("otpPriceButton").onclick=async()=>{
  const service=$("otpService").value;
  const countryId=$("otpCountry").value;
- if(!service||!countryId){message("otpStatus","Choose a service and country.");return}
+
+ if(!service||!countryId){
+  message("otpStatus","Choose a service and country.");
+  return;
+ }
+
  const button=$("otpPriceButton");
  button.disabled=true;
  $("otpPriceList").replaceChildren();
- message("otpStatus","Checking live RentNumber prices...");
+ message("otpStatus","Checking live SocioSMS prices...");
+
  try{
   const query=new URLSearchParams({service,countryId});
   const data=await api("/v1/rentals/otp/prices?"+query.toString());
+
   otpPrices=Array.isArray(data.prices)?data.prices:[];
+
   if(!otpPrices.length){
-   message("otpStatus","No prices or stock returned for this selection.");
+   message("otpStatus","No prices or available numbers for this selection.");
    return;
   }
-  message("otpStatus",otpPrices.length+" live option(s) returned. Select one to purchase.");
+
+  message("otpStatus",otpPrices.length+" live option(s) found.");
+
   otpPrices.forEach(item=>{
    const card=document.createElement("div");
    card.className="rental";
+
    const heading=document.createElement("strong");
-   heading.textContent=(item.provider_name||"Available number")+" · "+(item.rental_type||"OTP");
+   heading.textContent=String(item.server_name||item.server||"Available number");
+
    const country=document.createElement("p");
    country.className="small";
-   country.textContent=(item.flag||"")+" "+(item.country_name||"Selected country");
+   country.textContent=(item.flag||"")+" "+String(item.country_name||"Selected country");
+
    const price=document.createElement("div");
    price.className="price";
-   price.textContent=item.customer_price_naira==null?"Price unavailable":formatNaira(item.customer_price_naira);
+   price.textContent=item.customer_price_naira==null
+    ?"Price unavailable"
+    :formatNaira(item.customer_price_naira);
+
    const stock=document.createElement("p");
    stock.className="small";
-   stock.textContent="Available stock: "+(item.stock==null?"Check at purchase":item.stock);
+   stock.textContent="Available stock: "+(item.stock==null?"Not specified":item.stock);
+
    const buy=document.createElement("button");
    buy.textContent="BUY THIS NUMBER";
    buy.style.width="100%";
-   buy.disabled=item.customer_price_naira==null||(item.stock!=null&&Number(item.stock)<1);
+
+   const availablePrice=Number(item.customer_price_naira);
+   const availableStock=item.stock==null||Number(item.stock)>0;
+
+   buy.disabled=!Number.isFinite(availablePrice)||availablePrice<=0||!availableStock;
    buy.onclick=()=>purchaseOtp(item,buy);
+
    card.append(heading,country,price,stock,buy);
    $("otpPriceList").appendChild(card);
   });
- }catch(e){message("otpStatus","Price check failed: "+e.message)}
- finally{button.disabled=false}
+
+ }catch(e){
+  message("otpStatus","Price check failed: "+e.message);
+ }finally{
+  button.disabled=!$("otpService").value||!$("otpCountry").value;
+ }
 };
 
 async function purchaseOtp(item,button){
  if(otpPurchaseInProgress)return;
+
  const serviceSlug=$("otpService").value;
  const countryId=$("otpCountry").value;
+ const pricingId=String(item.pricingId||item.server||item.id||"");
  const price=Number(item.customer_price_naira);
- if(!serviceSlug||!countryId||!item.id||!Number.isFinite(price)){
-  message("otpPurchaseStatus","Invalid selection. Refresh prices and try again.");
+
+ if(!serviceSlug||!countryId||!pricingId||!Number.isFinite(price)||price<=0){
+  message("otpPurchaseStatus","Invalid selection. Refresh live prices.");
   return;
  }
+
  const confirmed=confirm(
   "CONFIRM OTP PURCHASE\n\n"+
   "Service: "+serviceSlug+"\n"+
@@ -455,24 +521,28 @@ async function purchaseOtp(item,button){
   "Price: "+formatNaira(price)+"\n\n"+
   "This amount will be deducted from your CLINZY wallet. Continue?"
  );
+
  if(!confirmed)return;
 
  otpPurchaseInProgress=true;
  button.disabled=true;
  button.textContent="PURCHASING...";
- message("otpPurchaseStatus","Contacting RentNumber. Please do not press again.");
+
+ message("otpPurchaseStatus","Contacting SocioSMS. Please do not press again.");
+
  try{
   const result=await api("/v1/rentals/otp/purchase",{
    method:"POST",
    body:JSON.stringify({
     serviceSlug,
     countryId,
-    pricingId:String(item.id),
+    pricingId,
     idempotencyKey:makeKey()
    })
   });
+
   if(result.status==="pending_review"){
-   message("otpPurchaseStatus","Order pending review. Order ID: "+result.orderId+". Do not buy again for this request.");
+   message("otpPurchaseStatus","Order pending review. Order ID: "+result.orderId+". Do not submit again.");
   }else if(result.success&&result.phoneNumber){
    message("otpPurchaseStatus","SUCCESS! Your number: "+result.phoneNumber+" · Charged: "+formatNaira(result.chargedNaira));
    await loadWallet();
@@ -481,17 +551,21 @@ async function purchaseOtp(item,button){
   }else{
    message("otpPurchaseStatus",result.message||"Order submitted. Check My Numbers before trying again.");
   }
+
  }catch(e){
   const details=e.data||{};
+
   if(details.error==="INSUFFICIENT_WALLET_BALANCE"){
    message("otpPurchaseStatus","Insufficient wallet balance. Balance: "+formatNaira(details.balanceNaira)+". Required: "+formatNaira(details.requiredNaira)+".");
   }else if(details.error==="OTP_PRICE_NO_LONGER_AVAILABLE"||details.error==="OTP_OUT_OF_STOCK"){
    message("otpPurchaseStatus","This option is no longer available. Refresh live prices.");
   }else{
-   message("otpPurchaseStatus","Purchase response: "+e.message+". Check My Numbers and wallet before trying again.");
+   message("otpPurchaseStatus","Purchase response: "+e.message+". Check My Numbers and wallet before retrying.");
   }
+
   await loadWallet();
   await loadWalletTransactions();
+
  }finally{
   otpPurchaseInProgress=false;
   button.disabled=false;
@@ -678,7 +752,8 @@ async function loadMyNumbers(){
    check.style.marginTop="8px";
    check.onclick=()=>loadMessages(rental.id,check);
    card.append(number,details,check);
-   if(rental.provider==="rentnumber"&&rental.status==="active"){
+
+   if((rental.provider==="rentnumber"||rental.provider==="sociosms")&&rental.status==="active"){
     const cancel=document.createElement("button");
     cancel.className="danger";
     cancel.textContent="CANCEL / REQUEST REFUND";
@@ -686,6 +761,7 @@ async function loadMyNumbers(){
     cancel.onclick=()=>cancelOtpRental(rental.id,cancel);
     card.appendChild(cancel);
    }
+
    $("numbersList").appendChild(card);
   });
  }catch(e){
@@ -695,7 +771,7 @@ async function loadMyNumbers(){
 }
 
 async function cancelOtpRental(rentalId,button){
- if(!confirm("Request cancellation from RentNumber? A wallet refund happens only if the supplier confirms it."))return;
+ if(!confirm("Request cancellation from the number provider? A wallet refund happens only if the supplier confirms it."))return;
  button.disabled=true;
  button.textContent="REQUESTING...";
  try{
@@ -799,7 +875,6 @@ onAuthStateChanged(auth,user=>{
   verifyPaymentReturn();
   loadCatalogue();
   loadOtpServices();
-  loadOtpCountries();
   loadMyNumbers();
  }else{
   $("dashboard").classList.add("hidden");
