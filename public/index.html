@@ -27,7 +27,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .value{font-size:24px;font-weight:bold}
 .price{font-size:27px;font-weight:bold;margin:12px 0}
 .small{font-size:12px;color:#999;line-height:1.6}
-.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#08090d;padding:12px;border-radius:8px;font-size:12px}
+.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#08090d;padding:12px;border-radius:8px;font-size:12px;margin-top:10px}
+.rental{background:#08090d;border:1px solid #343844;border-radius:10px;padding:14px;margin-top:12px}
+.rental strong{color:#fff;font-size:17px}
+.sms{border-left:3px solid #ed2929;padding:10px;margin-top:10px;background:#08090d;border-radius:5px}
 footer{text-align:center;padding:30px;color:#666;font-size:12px}
 </style>
 </head>
@@ -64,13 +67,13 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
   </div>
   <div class="card">
    <h3>NUMBER RENTALS</h3>
-   <div class="value">0</div>
-   <p class="muted">Customer rental feature coming soon</p>
+   <div class="value" id="rentalCount">0</div>
+   <p class="muted">Your rented numbers</p>
   </div>
   <div class="card">
    <h3>INCOMING SMS</h3>
-   <div class="value">0</div>
-   <p class="muted">SMS inbox integration pending</p>
+   <div class="value" id="smsCount">0</div>
+   <p class="muted">Messages retrieved</p>
   </div>
  </div>
 
@@ -101,23 +104,38 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
   <p id="stockStatus" class="status"></p>
 
   <div class="notice">
-   Number purchases are not enabled yet. Checking prices and stock does not charge your account.
+   Customer purchases are not enabled yet. Stock checks do not charge your account.
   </div>
 
   <button id="rentButton" disabled style="width:100%;margin-top:12px">
-   RENT NUMBER — COMING SOON
+   CUSTOMER RENTALS COMING SOON
   </button>
-  <p id="rentalStatus" class="status"></p>
+ </div>
+
+ <div class="card">
+  <h3>ADMIN TEST RENTAL</h3>
+  <p class="muted">Admin-only test. Select a product above and choose 7 days.</p>
+  <div class="notice">
+   This order charges the SMSPool supplier balance, not your CLINZY customer wallet. The expected provider price is $12 for the previously checked product. Confirm the current price and supplier balance before ordering.
+  </div>
+  <button id="testPurchase" style="width:100%;margin-top:12px">
+   BUY ONE 7-DAY TEST NUMBER
+  </button>
+  <p id="testStatus" class="status"></p>
  </div>
 
  <div class="card">
   <h3>MY NUMBERS</h3>
-  <p class="muted">Your active rented numbers will appear here once rental management is connected.</p>
+  <button id="refreshNumbers" class="secondary">REFRESH MY NUMBERS</button>
+  <p id="numbersStatus" class="status">Loading your numbers...</p>
+  <div id="numbersList"></div>
  </div>
 
  <div class="card">
   <h3>INCOMING SMS</h3>
-  <p class="muted">Messages received by your numbers will appear here once SMS inbox integration is completed.</p>
+  <p class="muted">Select CHECK SMS beside a number to retrieve its messages.</p>
+  <p id="inboxStatus" class="status"></p>
+  <div id="inboxList"></div>
  </div>
 
  <div class="card">
@@ -127,8 +145,6 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
  </div>
 
  <button id="logout" class="secondary" style="margin-top:20px">SIGN OUT</button>
- <p id="logoutStatus" class="status"></p>
-
 </section>
 </main>
 
@@ -162,14 +178,16 @@ const auth = getAuth(app);
 const $ = id => document.getElementById(id);
 
 let products = [];
+let rentals = [];
+let totalMessages = 0;
 
 function message(id,text){
  $(id).textContent = text;
 }
 
 $("loginButton").onclick = async () => {
- const email = $("emailInput").value.trim();
- const password = $("passwordInput").value;
+ const email=$("emailInput").value.trim();
+ const password=$("passwordInput").value;
 
  if(!email || !password){
   message("authStatus","Enter your email and password.");
@@ -179,22 +197,21 @@ $("loginButton").onclick = async () => {
  try{
   message("authStatus","Signing in...");
   await signInWithEmailAndPassword(auth,email,password);
-  message("authStatus","");
  }catch(e){
   message("authStatus",e.message);
  }
 };
 
 $("registerButton").onclick = async () => {
- const email = $("emailInput").value.trim();
- const password = $("passwordInput").value;
+ const email=$("emailInput").value.trim();
+ const password=$("passwordInput").value;
 
  if(!email || !password){
   message("authStatus","Enter your email and password.");
   return;
  }
 
- if(password.length < 6){
+ if(password.length<6){
   message("authStatus","Password must contain at least 6 characters.");
   return;
  }
@@ -208,7 +225,7 @@ $("registerButton").onclick = async () => {
 };
 
 $("resetButton").onclick = async () => {
- const email = $("emailInput").value.trim();
+ const email=$("emailInput").value.trim();
 
  if(!email){
   message("authStatus","Enter your email address first.");
@@ -224,24 +241,24 @@ $("resetButton").onclick = async () => {
 };
 
 async function api(path,options={}){
- const user = auth.currentUser;
+ const user=auth.currentUser;
  if(!user) throw new Error("Please sign in first.");
 
- const token = await user.getIdToken();
+ const token=await user.getIdToken();
 
- const response = await fetch(API+path,{
+ const response=await fetch(API+path,{
   ...options,
   headers:{
    "Content-Type":"application/json",
    "Authorization":"Bearer "+token,
-   ...(options.headers || {})
+   ...(options.headers||{})
   }
  });
 
- const data = await response.json();
+ const data=await response.json();
 
  if(!response.ok){
-  throw new Error(data.error || "Request failed.");
+  throw new Error(data.error || data.message || "Request failed.");
  }
 
  return data;
@@ -292,14 +309,10 @@ async function loadCatalogue(){
 $("country").addEventListener("change",()=>{
  clearSelection();
 
- const product=products.find(
-  p=>String(p.ID)===$("country").value
- );
-
+ const product=products.find(p=>String(p.ID)===$("country").value);
  if(!product || !product.pricing) return;
 
- const durations=Object.keys(product.pricing)
-  .sort((a,b)=>Number(a)-Number(b));
+ const durations=Object.keys(product.pricing).sort((a,b)=>Number(a)-Number(b));
 
  durations.forEach(days=>{
   const option=document.createElement("option");
@@ -312,10 +325,7 @@ $("country").addEventListener("change",()=>{
 });
 
 $("duration").addEventListener("change",()=>{
- const product=products.find(
-  p=>String(p.ID)===$("country").value
- );
-
+ const product=products.find(p=>String(p.ID)===$("country").value);
  const days=$("duration").value;
 
  if(!product || !days){
@@ -353,12 +363,10 @@ $("checkStock").onclick=async()=>{
    body:JSON.stringify({productId,days})
   });
 
-  const stock=data.stock || {};
-  message(
-   "stockStatus",
-   "Stock response received. Available count: "+
-   (stock.count ?? "Not supplied")+
-   ". Provider price: "+(stock.price ?? "Not supplied")
+  const stock=data.stock||{};
+  message("stockStatus",
+   "Available count: "+(stock.count??"Not supplied")+
+   ". Provider price: "+(stock.price??"Not supplied")
   );
  }catch(e){
   message("stockStatus","Stock check failed: "+e.message);
@@ -366,6 +374,169 @@ $("checkStock").onclick=async()=>{
   button.disabled=false;
  }
 };
+
+// Admin-only test purchase
+$("testPurchase").onclick=async()=>{
+ const productId=$("country").value;
+ const days=Number($("duration").value);
+ const button=$("testPurchase");
+
+ if(!productId){
+  message("testStatus","Choose a product first.");
+  return;
+ }
+
+ if(days!==7){
+  message("testStatus","Choose 7 days in the duration selector.");
+  return;
+ }
+
+ if(!confirm("This will attempt to buy ONE 7-day number using your SMSPool supplier balance. Continue only if the supplier balance is funded and you accept the provider charge. Continue?")){
+  return;
+ }
+
+ button.disabled=true;
+ message("testStatus","Sending test purchase request. Please wait. Do not press again.");
+
+ try{
+  const result=await api("/v1/rentals/test-purchase",{
+   method:"POST",
+   body:JSON.stringify({productId,days:7})
+  });
+
+  message("testStatus",
+   "SUCCESS! Number: "+result.phoneNumber+
+   " | Rental ID: "+result.rentalId
+  );
+
+  await loadMyNumbers();
+
+ }catch(e){
+  message("testStatus","Purchase not completed: "+e.message);
+ }finally{
+  button.disabled=false;
+ }
+};
+
+// Load user's numbers
+async function loadMyNumbers(){
+ message("numbersStatus","Loading your numbers...");
+ $("numbersList").innerHTML="";
+ $("inboxList").innerHTML="";
+ totalMessages=0;
+ message("smsCount","0");
+
+ try{
+  const data=await api("/v1/rentals/mine");
+  rentals=Array.isArray(data.rentals)?data.rentals:[];
+
+  $("rentalCount").textContent=rentals.length;
+
+  if(!rentals.length){
+   message("numbersStatus","No rented numbers found yet.");
+   return;
+  }
+
+  message("numbersStatus",rentals.length+" number(s) found.");
+
+  rentals.forEach(rental=>{
+   const card=document.createElement("div");
+   card.className="rental";
+
+   const number=document.createElement("strong");
+   number.textContent=rental.phoneNumber||"Number unavailable";
+
+   const details=document.createElement("p");
+   details.className="small";
+   details.textContent=
+    "Provider: "+(rental.provider||"SMSPool")+
+    " · Duration: "+(rental.days||"-")+" days"+
+    " · Status: "+(rental.status||"Unknown");
+
+   const check=document.createElement("button");
+   check.textContent="CHECK SMS";
+   check.style.marginTop="8px";
+
+   check.onclick=()=>loadMessages(rental.id,check);
+
+   card.append(number,details,check);
+   $("numbersList").appendChild(card);
+  });
+
+ }catch(e){
+  $("rentalCount").textContent="0";
+  message("numbersStatus","Could not load numbers: "+e.message);
+ }
+}
+
+// Retrieve SMS for a rental
+async function loadMessages(rentalId,button){
+ if(button){
+  button.disabled=true;
+  button.textContent="CHECKING...";
+ }
+
+ message("inboxStatus","Retrieving messages...");
+
+ try{
+  const data=await api(
+   "/v1/rentals/"+encodeURIComponent(rentalId)+"/messages"
+  );
+
+  const messages=Array.isArray(data.messages)
+   ?data.messages
+   :data.messages
+    ?[data.messages]
+    :[];
+
+  const previous=$("inboxList").querySelector('[data-rental="'+rentalId+'"]');
+  if(previous) previous.remove();
+
+  const group=document.createElement("div");
+  group.className="rental";
+  group.dataset.rental=rentalId;
+
+  const heading=document.createElement("h3");
+  heading.textContent="SMS RESULTS";
+  group.appendChild(heading);
+
+  if(!messages.length){
+   const empty=document.createElement("p");
+   empty.className="small";
+   empty.textContent="No messages received yet. Try checking again later.";
+   group.appendChild(empty);
+  }else{
+   messages.forEach(item=>{
+    const sms=document.createElement("div");
+    sms.className="sms";
+
+    const content=document.createElement("div");
+    content.textContent=
+     typeof item==="string"
+      ?item
+      :JSON.stringify(item,null,2);
+
+    sms.appendChild(content);
+    group.appendChild(sms);
+   });
+  }
+
+  $("inboxList").prepend(group);
+  totalMessages=messages.length;
+  message("smsCount",String(totalMessages));
+  message("inboxStatus",messages.length+" message(s) retrieved.");
+
+ }catch(e){
+  message("inboxStatus","SMS retrieval failed: "+e.message);
+ }finally{
+  if(button){
+   button.disabled=false;
+   button.textContent="CHECK SMS";
+  }
+ }
+}
+
+$("refreshNumbers").onclick=loadMyNumbers;
 
 $("healthButton").onclick=async()=>{
  try{
@@ -380,9 +551,8 @@ $("healthButton").onclick=async()=>{
 $("logout").onclick=async()=>{
  try{
   await signOut(auth);
-  message("logoutStatus","Signed out.");
  }catch(e){
-  message("logoutStatus",e.message);
+  message("email","Sign out error: "+e.message);
  }
 };
 
@@ -390,8 +560,9 @@ onAuthStateChanged(auth,user=>{
  if(user){
   $("loginPanel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
-  message("email",user.email || "Signed in");
+  message("email",user.email||"Signed in");
   loadCatalogue();
+  loadMyNumbers();
  }else{
   $("dashboard").classList.add("hidden");
   $("loginPanel").classList.remove("hidden");
