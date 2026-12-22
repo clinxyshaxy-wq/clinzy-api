@@ -1,4 +1,3 @@
-
 import type {
   NumberProvider,
   ProviderNumber
@@ -83,6 +82,10 @@ export async function getRentalPricing(): Promise<any> {
   });
 }
 
+export async function getRentalStock(): Promise<any> {
+  return request('/rental/stock', {}, true);
+}
+
 export async function getRentalMessages(
   rentalCode: string
 ): Promise<any> {
@@ -113,7 +116,7 @@ export const smsPoolProvider: NumberProvider = {
     days: number
   ): Promise<ProviderNumber> {
     throw new Error(
-      'Purchases remain disabled until rental product mapping is verified.'
+      'Purchases remain disabled until rental ordering is verified.'
     );
   },
 
