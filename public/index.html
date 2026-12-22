@@ -1,43 +1,65 @@
-async function verifyPaymentReturn(){
- if(paymentReturnHandled)return;
+async function verifyPaymentReturn() {
+  if (paymentReturnHandled) return;
 
- const params=new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(window.location.search);
 
- const reference=params.get("tx_ref")||params.get("reference");
- const transactionId=params.get("transaction_id");
+  const reference =
+    params.get("tx_ref") || params.get("reference");
 
- if(!reference&&!transactionId)return;
+  const transactionId = params.get("transaction_id");
 
- paymentReturnHandled=true;
+  if (!reference && !transactionId) return;
 
- if(!reference||!transactionId){
-  message("walletStatus","Payment reference missing. Contact CLINZY support before retrying.");
-  return;
- }
+  paymentReturnHandled = true;
 
- message("walletStatus","Verifying your Flutterwave payment...");
-
- try{
-  const data=await api(
-   "/v1/payments/verify/"+
-   encodeURIComponent(reference)+
-   "?transaction_id="+encodeURIComponent(transactionId)
-  );
-
-  if(data.status==="successful"){
-   message("walletStatus",data.credited
-    ?"Payment successful! Your wallet has been credited."
-    :"Payment already credited or awaiting confirmation.");
-  }else{
-   message("walletStatus","Payment status: "+String(data.status||"pending"));
+  if (!reference || !transactionId) {
+    message(
+      "walletStatus",
+      "Payment reference missing. Contact CLINZY support before retrying."
+    );
+    return;
   }
 
-  await loadWallet();
-  await loadWalletTransactions();
+  message(
+    "walletStatus",
+    "Verifying your Flutterwave payment..."
+  );
 
- }catch(e){
-  message("walletStatus","Payment verification failed: "+e.message);
- }
+  try {
+    const data = await api(
+      "/v1/payments/verify/" +
+      encodeURIComponent(reference) +
+      "?transaction_id=" +
+      encodeURIComponent(transactionId)
+    );
 
- window.history.replaceState({},document.title,window.location.pathname);
+    if (data.status === "successful") {
+      message(
+        "walletStatus",
+        data.credited
+          ? "Payment successful! Your wallet has been credited."
+          : "Payment already credited or awaiting confirmation."
+      );
+    } else {
+      message(
+        "walletStatus",
+        "Payment status: " + String(data.status || "pending")
+      );
+    }
+
+    await loadWallet();
+    await loadWalletTransactions();
+
+  } catch (e) {
+    message(
+      "walletStatus",
+      "Payment verification failed: " + e.message
+    );
+  }
+
+  window.history.replaceState(
+    {},
+    document.title,
+    window.location.pathname
+  );
 }
