@@ -97,8 +97,7 @@ export async function getRentalStock(
   }, true);
 }
 
-// Rental ordering function.
-// Not connected to customer purchases yet.
+// Purchase rental from SMSPool
 export async function purchaseRental(
   productId: string,
   days: number,
@@ -109,7 +108,7 @@ export async function purchaseRental(
   }
 
   const params: Record<string, string> = {
-    rental_id: productId,
+    id: productId,
     days: String(days)
   };
 
@@ -134,6 +133,7 @@ export async function purchaseRental(
   return result;
 }
 
+// Retrieve incoming SMS
 export async function getRentalMessages(
   rentalCode: string
 ): Promise<any> {
