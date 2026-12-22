@@ -1,6 +1,4 @@
-
-import dotenv from 'dotenv';
-dotenv.config();
+import 'dotenv/config';
 
 import express, { ErrorRequestHandler } from 'express';
 import cors from 'cors';
@@ -14,80 +12,102 @@ import { webhooksRouter } from './routes/webhooks';
 import { providerTestRouter } from './routes/provider-test';
 import { rentalsRouter } from './routes/rentals';
 import { walletRouter } from './routes/wallet';
+import { paymentsRouter } from './routes/payments';
 
 import { registerProvider } from './providers';
 import { smsPoolProvider } from './providers/smspool';
 
 const app = express();
+const PORT = Number(process.env.PORT) || 8080;
 
+// Register SMS provider
 registerProvider(smsPoolProvider);
 
+// Security headers
 app.use(helmet({
-  contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      scriptSrc: [
-        "'self'",
-        "'unsafe-inline'",
-        "https://www.gstatic.com"
-      ],
-      styleSrc: ["'self'", "'unsafe-inline'"],
-      connectSrc: [
-        "'self'",
-        "https://identitytoolkit.googleapis.com",
-        "https://securetoken.googleapis.com",
-        "https://www.googleapis.com"
-      ],
-      imgSrc: ["'self'", "data:"],
-      fontSrc: ["'self'", "data:"],
-      objectSrc: ["'none'"],
-      baseUri: ["'self'"],
-      frameAncestors: ["'none'"]
-    }
-  }
+  contentSecurityPolicy: false
 }));
+
+// CORS
+const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
 
 app.use(cors({
-  origin: process.env.ALLOWED_ORIGINS?.split(',').map(x => x.trim()) ?? false
+  origin: allowedOrigins.length
+    ? allowedOrigins
+    : true,
+  credentials: true
 }));
 
+// Preserve raw request body for webhook signature verification
 app.use('/v1/webhooks', express.raw({
   type: 'application/json',
   limit: '256kb'
 }));
 
-app.use(express.json({ limit: '256kb' }));
+// JSON request parser
+app.use(express.json({
+  limit: '256kb'
+}));
 
+// Website files
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Health
 app.use('/health', healthRouter);
+
+// Countries
 app.use('/v1/countries', countriesRouter);
+
+// Numbers
 app.use('/v1/numbers', numbersRouter);
+
+// Webhooks
 app.use('/v1/webhooks', webhooksRouter);
-app.use('/v1/provider-test', providerTestRouter);
+
+// Provider testing
+app.use('/v1/admin/provider-test', providerTestRouter);
+
+// Rentals
 app.use('/v1/rentals', rentalsRouter);
+
+// Wallet
 app.use('/v1/wallet', walletRouter);
 
-app.use((_req, res) =>
-  res.status(404).json({ error: 'NOT_FOUND' })
-);
+// Paystack payments
+app.use('/v1/payments', paymentsRouter);
 
-const errors: ErrorRequestHandler = (err: any, _req, res, _next) => {
-  const status = Number(err?.status) || 500;
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({
+    error: 'NOT_FOUND',
+    path: req.path
+  });
+});
 
-  if (status >= 500) console.error('CLINZY API error:', err);
+// Error handler
+const errorHandler: ErrorRequestHandler = (
+  error,
+  req,
+  res,
+  next
+) => {
+  console.error('CLINZY API error:', error);
 
-  res.status(status).json({
-    error: status >= 500
-      ? 'INTERNAL_SERVER_ERROR'
-      : err.message || 'REQUEST_FAILED'
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  return res.status(500).json({
+    error: 'INTERNAL_SERVER_ERROR'
   });
 };
 
-app.use(errors);
+app.use(errorHandler);
 
-const port = Number(process.env.PORT || 8080);
-
-app.listen(port, () =>
-  console.log(`CLINZY API listening on port ${port}`)
-);
+// Start server
+app.listen(PORT, () => {
+  console.log(`CLINZY API running on port ${PORT}`);
+});
