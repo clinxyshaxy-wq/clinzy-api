@@ -30,9 +30,7 @@ function getExchangeRate(): number {
   const rate = Number(rawRate);
 
   if (!rawRate || !Number.isFinite(rate) || rate <= 0) {
-    throw new Error(
-      'RENTAL_USD_NGN_RATE is missing or invalid in Render.'
-    );
+    throw new Error('RENTAL_USD_NGN_RATE is missing or invalid in Render.');
   }
 
   return rate;
@@ -86,7 +84,7 @@ function isConfirmedProviderRejection(error: unknown): boolean {
 }
 
 // ======================================================
-// SMSPOOL: EXISTING PRIVATE NUMBER CATALOGUE
+// SMSPOOL: PRIVATE NUMBER CATALOGUE
 // ======================================================
 
 rentalsRouter.get('/catalogue', requireAuth, async (_req, res, next) => {
@@ -110,6 +108,7 @@ rentalsRouter.get('/catalogue', requireAuth, async (_req, res, next) => {
 });
 
 // SMSPOOL: CHECK STOCK AND CUSTOMER PRICE
+
 rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
   try {
     const productId = String(req.body?.productId || '');
@@ -158,6 +157,7 @@ rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
 });
 
 // SMSPOOL: CUSTOMER PURCHASE
+
 rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
   const uid = req.user!.uid;
 
@@ -178,7 +178,6 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
     }
 
     const rate = getExchangeRate();
-
     const stock = await getRentalStock(productId, days);
     const available = Number(stock.count ?? 0);
     const providerPriceUsd = Number(stock.price);
@@ -268,7 +267,7 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
       });
     }
 
-    if (reservation.insufficient) {
+    if ('insufficient' in reservation && reservation.insufficient) {
       return res.status(400).json({
         error: 'INSUFFICIENT_WALLET_BALANCE',
         balanceNaira: reservation.balanceKobo / 100,
@@ -403,6 +402,7 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
 // ======================================================
 
 // GET OTP SERVICES
+
 rentalsRouter.get('/otp/services', requireAuth, async (_req, res, next) => {
   try {
     const result = await getRentNumberServices();
@@ -419,6 +419,7 @@ rentalsRouter.get('/otp/services', requireAuth, async (_req, res, next) => {
 });
 
 // GET OTP COUNTRIES
+
 rentalsRouter.get('/otp/countries', requireAuth, async (_req, res, next) => {
   try {
     const result = await getRentNumberCountries();
@@ -435,6 +436,7 @@ rentalsRouter.get('/otp/countries', requireAuth, async (_req, res, next) => {
 });
 
 // CHECK LIVE OTP PRICES
+
 rentalsRouter.get('/otp/prices', requireAuth, async (req, res, next) => {
   try {
     const serviceSlug = String(req.query.service || '');
@@ -451,14 +453,31 @@ rentalsRouter.get('/otp/prices', requireAuth, async (req, res, next) => {
       });
     }
 
-    const result = await getRentNumberPrices(serviceSlug, countryId);
+    // FIX: RENTNUMBER WRAPPER EXPECTS A NUMBER
+    const result = await getRentNumberPrices(
+      serviceSlug,
+      countryId ? Number(countryId) : undefined
+    );
+
+    const prices = getDataArray(result).map(item => {
+      const supplierPrice = Number(item.final_price);
+
+      return {
+        ...item,
+        customer_price_naira:
+          Number.isFinite(supplierPrice) && supplierPrice > 0
+            ? calculateOtpPrice(supplierPrice) / 100
+            : null,
+        markup_percent: OTP_MARKUP_PERCENT
+      };
+    });
 
     return res.json({
       success: true,
       provider: 'RentNumber',
       service: serviceSlug,
       countryId: countryId || null,
-      prices: getDataArray(result)
+      prices
     });
   } catch (error) {
     console.error('CLINZY OTP PRICE ERROR:', getErrorMessage(error));
@@ -467,6 +486,7 @@ rentalsRouter.get('/otp/prices', requireAuth, async (req, res, next) => {
 });
 
 // PURCHASE OTP NUMBER
+
 rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
   const uid = req.user!.uid;
 
@@ -488,9 +508,10 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
     }
 
     // RECHECK SUPPLIER PRICE ON THE SERVER
+
     const priceResult = await getRentNumberPrices(
       serviceSlug,
-      countryId
+      Number(countryId)
     );
 
     const availablePrices = getDataArray(priceResult);
@@ -523,7 +544,6 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
 
     const chargeKobo = calculateOtpPrice(supplierPrice);
 
-    // SEPARATE ID PREFIX TO AVOID SMSPOOL ORDER COLLISIONS
     const orderId = `otp_${uid}_${idempotencyKey}`;
     const orderRef = db.collection('rental_orders').doc(orderId);
     const walletRef = db.collection('wallets').doc(uid);
@@ -531,6 +551,7 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
       .doc(`${orderId}_debit`);
 
     // RESERVE CUSTOMER WALLET FUNDS
+
     const reservation = await db.runTransaction(async transaction => {
       const orderDoc = await transaction.get(orderRef);
 
@@ -596,7 +617,7 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
       });
     }
 
-    if (reservation.insufficient) {
+    if ('insufficient' in reservation && reservation.insufficient) {
       return res.status(400).json({
         error: 'INSUFFICIENT_WALLET_BALANCE',
         balanceNaira: reservation.balanceKobo / 100,
@@ -605,11 +626,12 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
     }
 
     // CONTACT RENTNUMBER
+
     let providerResult: any;
 
     try {
       providerResult = await purchaseRentNumber(
-        pricingId,
+        Number(pricingId),
         supplierPrice
       );
     } catch (providerError) {
@@ -617,7 +639,6 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
 
       console.error('CLINZY RENTNUMBER PURCHASE ERROR:', errorMessage);
 
-      // UNKNOWN RESULT: DO NOT RISK A DOUBLE PURCHASE OR FALSE REFUND
       await orderRef.update({
         status: 'pending_review',
         failureReason: errorMessage,
@@ -653,6 +674,7 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
     }
 
     // SAVE OTP NUMBER
+
     const rentalRef = db.collection('rentals').doc();
 
     await db.runTransaction(async transaction => {
@@ -830,7 +852,6 @@ rentalsRouter.get('/:rentalId/messages', requireAuth, async (req, res, next) => 
 
     const rental = doc.data()!;
 
-    // RENTNUMBER OTP
     if (rental.provider === 'rentnumber') {
       if (!rental.providerRentalId) {
         return res.status(400).json({
@@ -853,7 +874,6 @@ rentalsRouter.get('/:rentalId/messages', requireAuth, async (req, res, next) => 
       });
     }
 
-    // SMSPOOL RENTAL
     const rentalCode = rental.rentalCode;
 
     if (!rentalCode) {
@@ -930,22 +950,35 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
     }
 
     const walletRef = db.collection('wallets').doc(uid);
+    const orderId = String(rental.orderId || rentalRef.id);
     const refundRef = db.collection('wallet_transactions')
-      .doc(`${rental.orderId}_refund`);
+      .doc(`${orderId}_refund`);
+
+    const orderRef = rental.orderId
+      ? db.collection('rental_orders').doc(String(rental.orderId))
+      : null;
 
     const refundResult = await db.runTransaction(async transaction => {
       const latestRental = await transaction.get(rentalRef);
       const existingRefund = await transaction.get(refundRef);
+      const walletDoc = await transaction.get(walletRef);
+
+      // READ ORDER BEFORE WRITING, AND ALLOW IT TO BE MISSING
+      const orderDoc = orderRef
+        ? await transaction.get(orderRef)
+        : null;
 
       if (!latestRental.exists) {
         return { refunded: false, reason: 'RENTAL_NOT_FOUND' };
       }
 
-      if (existingRefund.exists || latestRental.data()?.status === 'refunded') {
+      if (
+        existingRefund.exists ||
+        latestRental.data()?.status === 'refunded'
+      ) {
         return { refunded: true, alreadyRefunded: true };
       }
 
-      const walletDoc = await transaction.get(walletRef);
       const currentBalance = Number(
         walletDoc.data()?.balanceKobo ?? 0
       );
@@ -960,7 +993,7 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
         type: 'otp_refund',
         amountKobo,
         status: 'completed',
-        orderId: rental.orderId || rentalRef.id,
+        orderId,
         rentalId: rentalRef.id,
         createdAt: FieldValue.serverTimestamp()
       });
@@ -970,14 +1003,11 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
         refundedAt: FieldValue.serverTimestamp()
       });
 
-      if (rental.orderId) {
-        transaction.update(
-          db.collection('rental_orders').doc(rental.orderId),
-          {
-            status: 'refunded',
-            refundedAt: FieldValue.serverTimestamp()
-          }
-        );
+      if (orderRef && orderDoc?.exists) {
+        transaction.update(orderRef, {
+          status: 'refunded',
+          refundedAt: FieldValue.serverTimestamp()
+        });
       }
 
       return { refunded: true, alreadyRefunded: false };
