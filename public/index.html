@@ -1,5 +1,4 @@
 
-<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -138,8 +137,14 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
 
  <div class="section card">
   <h3>ADMIN – SMSPOOL CATALOGUE</h3>
-  <p class="muted">Administrator provider test. This does not purchase anything.</p>
-  <button id="testProvider">CHECK RENTAL PRODUCTS</button>
+  <p class="muted">Administrator provider test. These checks do not purchase anything.</p>
+
+  <button id="testProvider" style="width:100%">CHECK RENTAL PRODUCTS</button>
+
+  <button id="checkStock" class="secondary" style="width:100%;margin-top:10px">
+   CHECK LIVE STOCK
+  </button>
+
   <p class="status" id="providerStatus"></p>
   <pre id="providerResult" class="result"></pre>
  </div>
@@ -474,6 +479,51 @@ $("testProvider").addEventListener("click", async () => {
 
  } catch(error) {
   status.textContent = "Catalogue test failed.";
+  output.textContent = error.message || "Unknown error.";
+ } finally {
+  button.disabled = false;
+ }
+});
+
+$("checkStock").addEventListener("click", async () => {
+ const button = $("checkStock");
+ const output = $("providerResult");
+ const status = $("providerStatus");
+ const user = auth.currentUser;
+
+ if (!user) {
+  status.textContent = "Please sign in first.";
+  return;
+ }
+
+ button.disabled = true;
+ status.textContent = "Checking SMSPool live stock...";
+ output.textContent = "";
+
+ try {
+  const token = await user.getIdToken();
+
+  const response = await fetch(
+   "https://clinzy-api.onrender.com/v1/provider-test/stock",
+   {
+    headers: {
+     Authorization: "Bearer " + token,
+     Accept: "application/json"
+    }
+   }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+   throw new Error(data.error || "Stock check failed.");
+  }
+
+  output.textContent = JSON.stringify(data, null, 2);
+  status.textContent = "Live stock response received.";
+
+ } catch(error) {
+  status.textContent = "Stock check failed.";
   output.textContent = error.message || "Unknown error.";
  } finally {
   button.disabled = false;
