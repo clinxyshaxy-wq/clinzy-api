@@ -14,16 +14,14 @@ providerTestRouter.get(
   requireAdmin,
   async (_req, res, next) => {
     try {
-      const [countries, products] = await Promise.all([
-        getCountries(),
-        getRentalProducts()
-      ]);
+      const products = await getRentalProducts();
+      const countries = await getCountries();
 
       res.json({
         ok: true,
         provider: 'SMSPool',
-        countries,
-        rentalProducts: products
+        rentalProducts: products,
+        countryCount: countries.length
       });
     } catch (error) {
       next(error);
