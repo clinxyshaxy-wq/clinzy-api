@@ -12,6 +12,7 @@ import { countriesRouter } from './routes/countries';
 import { numbersRouter } from './routes/numbers';
 import { webhooksRouter } from './routes/webhooks';
 import { providerTestRouter } from './routes/provider-test';
+import { rentalsRouter } from './routes/rentals';
 
 import { registerProvider } from './providers';
 import { smsPoolProvider } from './providers/smspool';
@@ -20,7 +21,6 @@ const app = express();
 
 registerProvider(smsPoolProvider);
 
-// Allow the Firebase SDK and login module to run securely
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -64,6 +64,7 @@ app.use('/v1/countries', countriesRouter);
 app.use('/v1/numbers', numbersRouter);
 app.use('/v1/webhooks', webhooksRouter);
 app.use('/v1/provider-test', providerTestRouter);
+app.use('/v1/rentals', rentalsRouter);
 
 app.use((_req, res) =>
   res.status(404).json({ error: 'NOT_FOUND' })
