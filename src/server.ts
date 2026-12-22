@@ -5,7 +5,6 @@ dotenv.config();
 import express, { ErrorRequestHandler } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-
 import path from 'path';
 
 import { healthRouter } from './routes/health';
@@ -34,9 +33,10 @@ app.use('/v1/webhooks', express.raw({
 
 app.use(express.json({ limit: '256kb' }));
 
-// Serve CLINZY NUMBERS website
-app.use(express.static(path.join(process.cwd(), 'public')));
+// Serve website files copied into dist/public during build
+app.use(express.static(path.join(__dirname, 'public')));
 
+// API routes
 app.use('/health', healthRouter);
 app.use('/v1/countries', countriesRouter);
 app.use('/v1/numbers', numbersRouter);
@@ -50,7 +50,9 @@ app.use((_req, res) =>
 const errors: ErrorRequestHandler = (err: any, _req, res, _next) => {
   const status = Number(err?.status) || 500;
 
-  if (status >= 500) console.error('CLINZY API error:', err);
+  if (status >= 500) {
+    console.error('CLINZY API error:', err);
+  }
 
   res.status(status).json({
     error: status >= 500
@@ -63,6 +65,6 @@ app.use(errors);
 
 const port = Number(process.env.PORT || 8080);
 
-app.listen(port, () =>
-  console.log(`CLINZY API listening on port ${port}`)
-);
+app.listen(port, () => {
+  console.log(`CLINZY API listening on port ${port}`);
+});
