@@ -1,3 +1,4 @@
+
 import 'dotenv/config';
 
 import express, { ErrorRequestHandler } from 'express';
@@ -24,9 +25,11 @@ const PORT = Number(process.env.PORT) || 8080;
 registerProvider(smsPoolProvider);
 
 // Security headers
-app.use(helmet({
-  contentSecurityPolicy: false
-}));
+app.use(
+  helmet({
+    contentSecurityPolicy: false
+  })
+);
 
 // CORS
 const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '')
@@ -34,26 +37,40 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '')
   .map(origin => origin.trim())
   .filter(Boolean);
 
-app.use(cors({
-  origin: allowedOrigins.length
-    ? allowedOrigins
-    : true,
-  credentials: true
-}));
+app.use(
+  cors({
+    origin: allowedOrigins.length ? allowedOrigins : true,
+    credentials: true
+  })
+);
 
-// Preserve raw request body for webhook signature verification
-app.use('/v1/webhooks', express.raw({
-  type: 'application/json',
-  limit: '256kb'
-}));
+// Preserve raw request body for webhook verification
+app.use(
+  '/v1/webhooks',
+  express.raw({
+    type: 'application/json',
+    limit: '256kb'
+  })
+);
 
 // JSON request parser
-app.use(express.json({
-  limit: '256kb'
-}));
+app.use(
+  express.json({
+    limit: '256kb'
+  })
+);
 
 // Website files
-app.use(express.static(path.join(__dirname, 'public')));
+const publicDirectory = path.resolve(process.cwd(), 'public');
+
+app.use(express.static(publicDirectory));
+
+// Website homepage
+app.get('/', (req, res, next) => {
+  res.sendFile(path.join(publicDirectory, 'index.html'), error => {
+    if (error) next(error);
+  });
+});
 
 // Health
 app.use('/health', healthRouter);
@@ -76,7 +93,7 @@ app.use('/v1/rentals', rentalsRouter);
 // Wallet
 app.use('/v1/wallet', walletRouter);
 
-// Paystack payments
+// Payments
 app.use('/v1/payments', paymentsRouter);
 
 // 404 handler
@@ -110,4 +127,5 @@ app.use(errorHandler);
 // Start server
 app.listen(PORT, () => {
   console.log(`CLINZY API running on port ${PORT}`);
+  console.log(`Website directory: ${publicDirectory}`);
 });
