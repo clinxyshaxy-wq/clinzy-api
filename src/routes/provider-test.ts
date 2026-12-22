@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import {
   requireAuth,
@@ -37,13 +38,29 @@ providerTestRouter.get(
   '/stock',
   requireAuth,
   requireAdmin,
-  async (_req, res, next) => {
+  async (req, res, next) => {
     try {
-      const stock = await getRentalStock();
+      const productId = String(req.query.id || '');
+      const days = Number(req.query.days);
+
+      if (
+        !productId ||
+        !Number.isInteger(days) ||
+        days < 1
+      ) {
+        res.status(400).json({
+          error: 'PRODUCT_AND_DURATION_REQUIRED'
+        });
+        return;
+      }
+
+      const stock = await getRentalStock(productId, days);
 
       res.json({
         ok: true,
         provider: 'SMSPool',
+        productId,
+        days,
         stock
       });
     } catch (error) {
