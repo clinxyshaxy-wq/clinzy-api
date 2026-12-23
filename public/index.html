@@ -81,6 +81,16 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
   <div id="walletTransactions"><p class="small">Loading transactions...</p></div>
  </div>
 
+ <!-- ADMIN-ONLY SOCIOSMS PROVIDER BALANCE -->
+ <div id="socioProviderCard" class="card hidden">
+  <h3>SOCIOSMS PROVIDER BALANCE</h3>
+  <p class="muted">Admin-only live supplier balance for SocioSMS OTP numbers.</p>
+  <div class="wallet-balance" id="socioProviderBalance">—</div>
+  <p class="muted">Available SocioSMS balance (NGN)</p>
+  <button id="refreshSocioBalance" style="width:100%;margin-top:8px">REFRESH BALANCE</button>
+  <p id="socioProviderStatus" class="status"></p>
+ </div>
+
  <div class="grid">
   <div class="card"><h3>MY ACCOUNT</h3><div class="value">ACTIVE</div><p class="muted">Your CLINZY account</p></div>
   <div class="card"><h3>NUMBER RENTALS</h3><div class="value" id="rentalCount">0</div><p class="muted">Your rented numbers</p></div>
@@ -173,6 +183,7 @@ const auth=getAuth(app);
 const $=id=>document.getElementById(id);
 let products=[],rentals=[],totalMessages=0,paymentReturnHandled=false,currentQuote=null,purchaseInProgress=false;
 let socioServices=[],socioCountries=[],socioPrices=[],socioPurchaseBusy=false;
+let socioBalanceRequestId=0,socioBalanceBusy=false,lastSocioBalanceUid=null;
 
 function message(id,text){$(id).textContent=text}
 function formatNaira(amount){return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN"}).format(Number(amount)||0)}
@@ -185,6 +196,73 @@ async function api(path,options={}){
  if(!response.ok){const error=new Error(data.error||data.message||"Request failed.");error.data=data;error.status=response.status;throw error}
  return data;
 }
+
+// ADMIN-ONLY SOCIOSMS PROVIDER BALANCE
+function clearSocioProviderBalance(hideCard=true){
+ socioBalanceRequestId++;
+ socioBalanceBusy=false;
+ lastSocioBalanceUid=null;
+ $("socioProviderBalance").textContent="—";
+ message("socioProviderStatus","");
+ if(hideCard)$("socioProviderCard").classList.add("hidden");
+}
+function parseSocioProviderBalance(data){
+ const candidates=[
+  data?.balanceNaira,
+  data?.wallet?.balance_ngn,
+  data?.wallet?.balanceNaira,
+  data?.wallet?.balance,
+  data?.balance_ngn
+ ];
+ for(const value of candidates){
+  if(value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value))){
+   return Number(value);
+  }
+ }
+ return null;
+}
+async function loadSocioProviderBalance(isManualRefresh=false){
+ const user=auth.currentUser;
+ if(!user){
+  clearSocioProviderBalance(true);
+  return;
+ }
+ if(socioBalanceBusy){
+  if(!isManualRefresh)return;
+ }
+ const requestId=++socioBalanceRequestId;
+ socioBalanceBusy=true;
+ lastSocioBalanceUid=user.uid;
+ const button=$("refreshSocioBalance");
+ if(button)button.disabled=true;
+ if(isManualRefresh)message("socioProviderStatus","Refreshing live SocioSMS supplier balance...");
+ else message("socioProviderStatus","Checking admin access and loading supplier balance...");
+ try{
+  const data=await api("/v1/admin/provider-test/sociosms");
+  if(requestId!==socioBalanceRequestId||auth.currentUser?.uid!==user.uid)return;
+  const balance=parseSocioProviderBalance(data);
+  if(balance===null)throw new Error("The SocioSMS API did not return a recognized balance.");
+  $("socioProviderBalance").textContent=formatNaira(balance);
+  $("socioProviderCard").classList.remove("hidden");
+  message("socioProviderStatus","Live SocioSMS supplier balance loaded successfully.");
+ }catch(e){
+  if(requestId!==socioBalanceRequestId||auth.currentUser?.uid!==user.uid)return;
+  $("socioProviderBalance").textContent="—";
+  if(e.status===401||e.status===403){
+   $("socioProviderCard").classList.add("hidden");
+   message("socioProviderStatus","Admin access is required to view the SocioSMS supplier balance.");
+  }else{
+   $("socioProviderCard").classList.remove("hidden");
+   message("socioProviderStatus","Could not load SocioSMS balance: "+e.message);
+  }
+ }finally{
+  if(requestId===socioBalanceRequestId){
+   socioBalanceBusy=false;
+   if(button)button.disabled=false;
+  }
+ }
+}
+$("refreshSocioBalance").onclick=()=>loadSocioProviderBalance(true);
 
 $("loginButton").onclick=async()=>{
  const email=$("emailInput").value.trim(),password=$("passwordInput").value;
@@ -492,7 +570,11 @@ onAuthStateChanged(auth,user=>{
  if(user){
   $("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");message("email",user.email||"Signed in");
   loadWallet();loadWalletTransactions();verifyPaymentReturn();loadCatalogue();loadMyNumbers();loadSocioServices();
- }else{$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden")}
+  loadSocioProviderBalance();
+ }else{
+  $("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");
+  clearSocioProviderBalance(true);
+ }
 });
 </script>
 </body>
