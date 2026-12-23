@@ -1,3 +1,4 @@
+
 const BASE_URL = 'https://sociosms.com/api/public/v1';
 
 function getApiKey(): string {
@@ -48,6 +49,16 @@ async function request(
   }
 
   return data;
+}
+
+// Check SocioSMS supplier wallet balance
+export async function getSocioWallet() {
+  return request('/wallet');
+}
+
+// Get recent supplier transactions
+export async function getSocioTransactions(limit = 20) {
+  return request(`/transactions?limit=${limit}`);
 }
 
 export async function getSocioServices() {
