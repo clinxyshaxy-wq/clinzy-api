@@ -193,10 +193,15 @@ rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
     const rate = getExchangeRate();
     const customerPriceKobo = calculatePrice(providerPriceUsd, rate);
 
+    // FIX: Create the expiry timestamp once so the database
+    // and frontend receive the exact same expiry time.
+
+    const now = Date.now();
+    const quoteExpiresAtMs = now + RENTAL_QUOTE_LIFETIME_MS;
+
     let quoteId: string | null = null;
 
     if (stockCount > 0) {
-      const now = Date.now();
       const quoteRef = db.collection('rentalQuotes').doc();
 
       await quoteRef.create({
@@ -211,9 +216,7 @@ rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
         amountKobo: customerPriceKobo,
         status: 'active',
         createdAt: Timestamp.fromMillis(now),
-        expiresAt: Timestamp.fromMillis(
-          now + RENTAL_QUOTE_LIFETIME_MS
-        )
+        expiresAt: Timestamp.fromMillis(quoteExpiresAtMs)
       });
 
       quoteId = quoteRef.id;
@@ -225,7 +228,15 @@ rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
       productId,
       days,
       quoteId,
+
+      // FIX: Frontend expects an actual expiry timestamp.
+      expiresAt: quoteId
+        ? new Date(quoteExpiresAtMs).toISOString()
+        : null,
+
+      // Keep the existing field for compatibility.
       quoteExpiresInSeconds: quoteId ? 300 : null,
+
       stock: {
         count: stockCount,
         price: providerPriceUsd
