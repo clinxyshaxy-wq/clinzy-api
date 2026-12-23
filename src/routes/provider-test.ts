@@ -11,8 +11,14 @@ import {
   getRentalStock
 } from '../providers/smspool';
 
+import {
+  getSocioWallet,
+  getSocioTransactions
+} from '../providers/sociosms';
+
 export const providerTestRouter = Router();
 
+// SMSPOOL CONNECTION TEST
 providerTestRouter.get(
   '/smspool',
   requireAuth,
@@ -34,6 +40,7 @@ providerTestRouter.get(
   }
 );
 
+// SMSPOOL STOCK TEST
 providerTestRouter.get(
   '/stock',
   requireAuth,
@@ -62,6 +69,54 @@ providerTestRouter.get(
         productId,
         days,
         stock
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// SOCIOSMS WALLET BALANCE
+providerTestRouter.get(
+  '/sociosms',
+  requireAuth,
+  requireAdmin,
+  async (_req, res, next) => {
+    try {
+      const wallet = await getSocioWallet();
+
+      res.json({
+        ok: true,
+        provider: 'SocioSMS',
+        balanceNaira: Number(wallet.balance_ngn),
+        currency: 'NGN',
+        wallet
+      });
+    } catch (error) {
+      console.error('CLINZY SOCIOSMS WALLET ERROR:', error);
+      next(error);
+    }
+  }
+);
+
+// SOCIOSMS TRANSACTION HISTORY
+providerTestRouter.get(
+  '/sociosms/transactions',
+  requireAuth,
+  requireAdmin,
+  async (req, res, next) => {
+    try {
+      const limit = Math.min(
+        50,
+        Math.max(1, Number(req.query.limit) || 20)
+      );
+
+      const result = await getSocioTransactions(limit);
+
+      res.json({
+        ok: true,
+        provider: 'SocioSMS',
+        transactions: result.transactions || []
       });
     } catch (error) {
       next(error);
