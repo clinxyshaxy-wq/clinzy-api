@@ -1,6 +1,5 @@
-
 import { Router } from 'express';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { db } from '../firebase';
 import { requireAuth, requireAdmin } from '../middleware/auth';
 
@@ -24,6 +23,7 @@ export const rentalsRouter = Router();
 
 const MARKUP_PERCENT = 20;
 const OTP_MARKUP_PERCENT = 20;
+const RENTAL_QUOTE_LIFETIME_MS = 5 * 60 * 1000;
 
 function getExchangeRate(): number {
   const rawRate = process.env.RENTAL_USD_NGN_RATE;
@@ -84,6 +84,50 @@ function isConfirmedProviderRejection(error: unknown): boolean {
   }
 }
 
+function validStockCount(value: unknown): number | null {
+  const count = Number(value);
+
+  if (!Number.isFinite(count) || !Number.isInteger(count) || count < 0) {
+    return null;
+  }
+
+  return count;
+}
+
+function quoteHasExpired(quote: any): boolean {
+  const expiresAt = quote?.expiresAt;
+
+  if (
+    !expiresAt ||
+    typeof expiresAt.toMillis !== 'function'
+  ) {
+    return true;
+  }
+
+  return Date.now() >= expiresAt.toMillis();
+}
+
+function rentalQuoteMatchesLiveData(
+  quote: any,
+  productId: string,
+  days: number,
+  stockCount: number,
+  providerPriceUsd: number,
+  exchangeRate: number,
+  amountKobo: number
+): boolean {
+  return (
+    quote?.provider === 'smspool' &&
+    quote?.productId === productId &&
+    Number(quote?.days) === days &&
+    Number(quote?.stockCount) === stockCount &&
+    Number(quote?.providerPriceUsd) === providerPriceUsd &&
+    Number(quote?.exchangeRate) === exchangeRate &&
+    Number(quote?.markupPercent) === MARKUP_PERCENT &&
+    Number(quote?.amountKobo) === amountKobo
+  );
+}
+
 // ======================================================
 // SMSPOOL: PRIVATE NUMBER CATALOGUE
 // ======================================================
@@ -109,22 +153,35 @@ rentalsRouter.get('/catalogue', requireAuth, async (_req, res, next) => {
 });
 
 // ======================================================
-// SMSPOOL: CHECK STOCK AND CUSTOMER PRICE
+// SMSPOOL: CHECK STOCK AND CREATE FIVE-MINUTE QUOTE
 // ======================================================
 
 rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
   try {
-    const productId = String(req.body?.productId || '');
+    const productId = String(req.body?.productId || '').trim();
     const days = Number(req.body?.days);
 
-    if (!productId || !Number.isInteger(days) || days < 1) {
+    if (
+      !productId ||
+      productId.length > 80 ||
+      !Number.isInteger(days) ||
+      days < 1 ||
+      days > 365
+    ) {
       return res.status(400).json({
         error: 'INVALID_RENTAL_SELECTION'
       });
     }
 
     const stock = await getRentalStock(productId, days);
-    const providerPriceUsd = Number(stock.price);
+    const stockCount = validStockCount(stock?.count);
+    const providerPriceUsd = Number(stock?.price);
+
+    if (stockCount === null) {
+      return res.status(502).json({
+        error: 'PROVIDER_STOCK_UNAVAILABLE'
+      });
+    }
 
     if (!Number.isFinite(providerPriceUsd) || providerPriceUsd <= 0) {
       return res.status(502).json({
@@ -135,13 +192,52 @@ rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
     const rate = getExchangeRate();
     const customerPriceKobo = calculatePrice(providerPriceUsd, rate);
 
+    // FIX: Create the expiry timestamp once so the database
+    // and frontend receive the exact same expiry time.
+
+    const now = Date.now();
+    const quoteExpiresAtMs = now + RENTAL_QUOTE_LIFETIME_MS;
+
+    let quoteId: string | null = null;
+
+    if (stockCount > 0) {
+      const quoteRef = db.collection('rentalQuotes').doc();
+
+      await quoteRef.create({
+        userId: req.user!.uid,
+        provider: 'smspool',
+        productId,
+        days,
+        providerPriceUsd,
+        exchangeRate: rate,
+        markupPercent: MARKUP_PERCENT,
+        stockCount,
+        amountKobo: customerPriceKobo,
+        status: 'active',
+        createdAt: Timestamp.fromMillis(now),
+        expiresAt: Timestamp.fromMillis(quoteExpiresAtMs)
+      });
+
+      quoteId = quoteRef.id;
+    }
+
     return res.json({
       success: true,
       provider: 'SMSPool',
       productId,
       days,
+      quoteId,
+
+      // FIX: Frontend expects an actual expiry timestamp.
+      expiresAt: quoteId
+        ? new Date(quoteExpiresAtMs).toISOString()
+        : null,
+
+      // Keep the existing field for compatibility.
+      quoteExpiresInSeconds: quoteId ? 300 : null,
+
       stock: {
-        count: Number(stock.count ?? 0),
+        count: stockCount,
         price: providerPriceUsd
       },
       pricing: {
@@ -160,21 +256,19 @@ rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
 });
 
 // ======================================================
-// SMSPOOL: CUSTOMER PURCHASE
+// SMSPOOL: CUSTOMER PURCHASE USING EXACT CONFIRMED QUOTE
 // ======================================================
 
 rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
   const uid = req.user!.uid;
 
   try {
-    const productId = String(req.body?.productId || '');
-    const days = Number(req.body?.days);
+    const quoteId = String(req.body?.quoteId || '').trim();
     const idempotencyKey = String(req.body?.idempotencyKey || '');
 
     if (
-      !productId ||
-      !Number.isInteger(days) ||
-      days < 1 ||
+      !quoteId ||
+      quoteId.length > 150 ||
       !/^[a-zA-Z0-9_-]{12,80}$/.test(idempotencyKey)
     ) {
       return res.status(400).json({
@@ -182,33 +276,125 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
       });
     }
 
-    const rate = getExchangeRate();
-    const stock = await getRentalStock(productId, days);
-    const available = Number(stock.count ?? 0);
-    const providerPriceUsd = Number(stock.price);
-
-    if (available < 1) {
-      return res.status(409).json({
-        error: 'NO_STOCK_AVAILABLE'
-      });
-    }
-
-    if (!Number.isFinite(providerPriceUsd) || providerPriceUsd <= 0) {
-      return res.status(502).json({
-        error: 'PROVIDER_PRICE_UNAVAILABLE'
-      });
-    }
-
-    const chargeKobo = calculatePrice(providerPriceUsd, rate);
-
     const orderId = `${uid}_${idempotencyKey}`;
     const orderRef = db.collection('rental_orders').doc(orderId);
+    const quoteRef = db.collection('rentalQuotes').doc(quoteId);
     const walletRef = db.collection('wallets').doc(uid);
     const debitRef = db.collection('wallet_transactions')
       .doc(`${orderId}_debit`);
 
+    // Return an existing idempotent order before checking quote expiry.
+
+    const previousOrder = await orderRef.get();
+
+    if (previousOrder.exists) {
+      const existing = previousOrder.data() || {};
+
+      return res.status(200).json({
+        success: existing.status === 'completed',
+        orderId,
+        status: existing.status,
+        phoneNumber: existing.phoneNumber || null,
+        message: 'This purchase request has already been submitted.'
+      });
+    }
+
+    const quoteSnapshot = await quoteRef.get();
+
+    if (!quoteSnapshot.exists) {
+      return res.status(409).json({
+        error: 'PRICE_CONFIRMATION_REQUIRED',
+        message: 'Your price confirmation is unavailable. Refresh and confirm again.'
+      });
+    }
+
+    const quote = quoteSnapshot.data()!;
+
+    if (
+      quote.userId !== uid ||
+      quote.provider !== 'smspool' ||
+      quote.status !== 'active' ||
+      quoteHasExpired(quote)
+    ) {
+      return res.status(409).json({
+        error: 'PRICE_CONFIRMATION_REQUIRED',
+        message: 'Your price confirmation has expired or is no longer valid. Refresh and confirm again.'
+      });
+    }
+
+    const productId = String(quote.productId || '');
+    const days = Number(quote.days);
+
+    if (
+      !productId ||
+      !Number.isInteger(days) ||
+      days < 1 ||
+      days > 365
+    ) {
+      return res.status(409).json({
+        error: 'PRICE_CONFIRMATION_REQUIRED',
+        message: 'The confirmed rental selection is invalid. Refresh and confirm again.'
+      });
+    }
+
+    // Recheck live supplier stock and price before wallet debit.
+
+    const liveStock = await getRentalStock(productId, days);
+    const liveStockCount = validStockCount(liveStock?.count);
+    const liveProviderPriceUsd = Number(liveStock?.price);
+
+    if (
+      liveStockCount === null ||
+      !Number.isFinite(liveProviderPriceUsd) ||
+      liveProviderPriceUsd <= 0
+    ) {
+      return res.status(409).json({
+        error: 'PRICE_CONFIRMATION_REQUIRED',
+        message: 'Live supplier stock or price could not be confirmed. Refresh and confirm again.'
+      });
+    }
+
+    if (liveStockCount < 1) {
+      return res.status(409).json({
+        error: 'PRICE_CONFIRMATION_REQUIRED',
+        message: 'This rental is now out of stock. Refresh and confirm again.'
+      });
+    }
+
+    const liveRate = getExchangeRate();
+    const liveChargeKobo = calculatePrice(
+      liveProviderPriceUsd,
+      liveRate
+    );
+
+    if (
+      quoteHasExpired(quote) ||
+      !rentalQuoteMatchesLiveData(
+        quote,
+        productId,
+        days,
+        liveStockCount,
+        liveProviderPriceUsd,
+        liveRate,
+        liveChargeKobo
+      )
+    ) {
+      return res.status(409).json({
+        error: 'PRICE_CONFIRMATION_REQUIRED',
+        message: 'The supplier price, stock or exchange rate has changed. Refresh and confirm the new price.'
+      });
+    }
+
+    const chargeKobo = liveChargeKobo;
+    const providerPriceUsd = liveProviderPriceUsd;
+    const rate = liveRate;
+
+    // Atomically claim quote, reserve wallet funds and create order.
+
     const reservation = await db.runTransaction(async transaction => {
       const orderDoc = await transaction.get(orderRef);
+      const currentQuoteDoc = await transaction.get(quoteRef);
+      const walletDoc = await transaction.get(walletRef);
 
       if (orderDoc.exists) {
         return {
@@ -217,15 +403,46 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
         };
       }
 
-      const walletDoc = await transaction.get(walletRef);
-      const balanceKobo = Number(walletDoc.data()?.balanceKobo ?? 0);
+      if (!currentQuoteDoc.exists) {
+        return { quoteInvalid: true };
+      }
 
-      if (balanceKobo < chargeKobo) {
+      const currentQuote = currentQuoteDoc.data()!;
+
+      if (
+        currentQuote.userId !== uid ||
+        currentQuote.provider !== 'smspool' ||
+        currentQuote.status !== 'active' ||
+        quoteHasExpired(currentQuote) ||
+        !rentalQuoteMatchesLiveData(
+          currentQuote,
+          productId,
+          days,
+          liveStockCount,
+          providerPriceUsd,
+          rate,
+          chargeKobo
+        )
+      ) {
+        return { quoteInvalid: true };
+      }
+
+      const balanceKobo = Number(
+        walletDoc.data()?.balanceKobo ?? 0
+      );
+
+      if (!Number.isFinite(balanceKobo) || balanceKobo < chargeKobo) {
         return {
           insufficient: true,
-          balanceKobo
+          balanceKobo: Number.isFinite(balanceKobo) ? balanceKobo : 0
         };
       }
+
+      transaction.update(quoteRef, {
+        status: 'consumed',
+        consumedAt: FieldValue.serverTimestamp(),
+        orderId
+      });
 
       transaction.set(walletRef, {
         balanceKobo: balanceKobo - chargeKobo,
@@ -246,9 +463,11 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
         productId,
         days,
         provider: 'smspool',
+        quoteId,
         providerPriceUsd,
         exchangeRate: rate,
         markupPercent: MARKUP_PERCENT,
+        stockCount: liveStockCount,
         amountKobo: chargeKobo,
         status: 'processing',
         createdAt: FieldValue.serverTimestamp()
@@ -272,6 +491,13 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
       });
     }
 
+    if ('quoteInvalid' in reservation && reservation.quoteInvalid) {
+      return res.status(409).json({
+        error: 'PRICE_CONFIRMATION_REQUIRED',
+        message: 'This quote has already been used or has expired. Refresh and confirm again.'
+      });
+    }
+
     if ('insufficient' in reservation && reservation.insufficient) {
       return res.status(400).json({
         error: 'INSUFFICIENT_WALLET_BALANCE',
@@ -279,6 +505,8 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
         requiredNaira: chargeKobo / 100
       });
     }
+
+    // Only the exact confirmed product and duration are purchased.
 
     let providerResult: any;
 
@@ -292,11 +520,15 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
       if (isConfirmedProviderRejection(providerError)) {
         await db.runTransaction(async transaction => {
           const orderDoc = await transaction.get(orderRef);
+          const walletDoc = await transaction.get(walletRef);
+          const refundRef = db.collection('wallet_transactions')
+            .doc(`${orderId}_refund`);
+          const refundDoc = await transaction.get(refundRef);
 
           if (!orderDoc.exists) return;
           if (orderDoc.data()?.status !== 'processing') return;
+          if (refundDoc.exists) return;
 
-          const walletDoc = await transaction.get(walletRef);
           const currentBalance = Number(
             walletDoc.data()?.balanceKobo ?? 0
           );
@@ -306,18 +538,14 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
             updatedAt: FieldValue.serverTimestamp()
           }, { merge: true });
 
-          transaction.create(
-            db.collection('wallet_transactions')
-              .doc(`${orderId}_refund`),
-            {
-              userId: uid,
-              type: 'rental_refund',
-              amountKobo: chargeKobo,
-              status: 'completed',
-              orderId,
-              createdAt: FieldValue.serverTimestamp()
-            }
-          );
+          transaction.create(refundRef, {
+            userId: uid,
+            type: 'rental_refund',
+            amountKobo: chargeKobo,
+            status: 'completed',
+            orderId,
+            createdAt: FieldValue.serverTimestamp()
+          });
 
           transaction.update(orderRef, {
             status: 'refunded',
@@ -425,7 +653,6 @@ rentalsRouter.get('/otp/services', requireAuth, async (_req, res, next) => {
 });
 
 // GET OTP COUNTRIES
-// Pass service in query, e.g. ?service=whatsapp
 
 rentalsRouter.get('/otp/countries', requireAuth, async (req, res, next) => {
   try {
@@ -467,8 +694,6 @@ rentalsRouter.get('/otp/countries', requireAuth, async (req, res, next) => {
 });
 
 // CHECK LIVE OTP PRICES
-// countryId now means ISO country code, e.g. NG.
-// Returned id/pricingId means SocioSMS server, e.g. A.
 
 rentalsRouter.get('/otp/prices', requireAuth, async (req, res, next) => {
   try {
@@ -545,8 +770,6 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
     const country = countryId.toUpperCase();
     const server = pricingId;
 
-    // RECHECK LIVE SUPPLIER PRICE AND STOCK
-
     const priceResult = await getSocioPrices(serviceSlug, country);
     const availablePrices = getArray(priceResult, 'servers');
 
@@ -583,8 +806,6 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
     const walletRef = db.collection('wallets').doc(uid);
     const debitRef = db.collection('wallet_transactions')
       .doc(`${orderId}_debit`);
-
-    // RESERVE CUSTOMER WALLET FUNDS
 
     const reservation = await db.runTransaction(async transaction => {
       const orderDoc = await transaction.get(orderRef);
@@ -659,8 +880,6 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
       });
     }
 
-    // CONTACT SOCIOSMS
-
     let providerResult: any;
 
     try {
@@ -674,9 +893,6 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
       const errorMessage = getErrorMessage(providerError);
 
       console.error('CLINZY SOCIOSMS PURCHASE ERROR:', errorMessage);
-
-      // An uncertain result must not trigger an automatic refund
-      // or another purchase attempt.
 
       await orderRef.update({
         status: 'pending_review',
@@ -694,10 +910,7 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
 
     const socioRental = providerResult?.rental || providerResult;
 
-    if (
-      !socioRental?.id ||
-      !socioRental?.phone
-    ) {
+    if (!socioRental?.id || !socioRental?.phone) {
       await orderRef.update({
         status: 'pending_review',
         failureReason: 'SocioSMS returned an incomplete purchase response.',
@@ -712,8 +925,6 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
         message: 'Supplier response requires review. Do not retry this order.'
       });
     }
-
-    // SAVE OTP NUMBER
 
     const rentalRef = db.collection('rentals').doc();
 
@@ -905,9 +1116,6 @@ rentalsRouter.get('/:rentalId/messages', requireAuth, async (req, res, next) => 
       );
 
       const socioRental = result?.rental || result;
-
-      // Save updated status and received code when available.
-
       const update: Record<string, any> = {};
 
       if (socioRental?.status) {
@@ -995,9 +1203,6 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
       String(rental.providerRentalId)
     );
 
-    // SocioSMS may queue a cancellation. Do not credit the customer
-    // until the provider confirms the actual refund.
-
     if (result?.queued === true || result?.status === 'cancelling') {
       await rentalRef.update({
         status: 'cancelling',
@@ -1024,9 +1229,6 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
         message: 'SocioSMS has not confirmed a refund. Your wallet has not been credited.'
       });
     }
-
-    // Refund the exact amount charged to the customer, including
-    // the markup, after the supplier confirms its refund.
 
     const amountKobo = Number(rental.amountKobo);
 
