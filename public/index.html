@@ -478,29 +478,158 @@ $("socioCountry").addEventListener("change",async()=>{
  await refreshSocioPrices();
 });
 $("socioPrice").addEventListener("change",updateSocioSelection);
+
+// UPDATED SOCIOSMS PURCHASE HANDLER
 $("socioBuy").onclick=async()=>{
  if(socioPurchaseBusy)return;
- const serviceSlug=$("socioService").value,countryId=$("socioCountry").value,pricingId=$("socioPrice").value;
- if(!serviceSlug||!countryId||!pricingId){message("socioStatus","Choose a service, country and server first.");return}
- const selected=socioPrices.find((p,i)=>String(p.pricingId??p.server??p.id??i)===pricingId);
+
+ const serviceSlug=$("socioService").value;
+ const countryId=$("socioCountry").value;
+ const pricingId=$("socioPrice").value;
+
+ if(!serviceSlug||!countryId||!pricingId){
+  message("socioStatus","Choose a service, country and server first.");
+  return;
+ }
+
+ const selected=socioPrices.find((p,i)=>
+  String(p.pricingId??p.server??p.id??i)===pricingId
+ );
+
  const selectedStock=selected?parseSocioStock(selected.stock):null;
- if(!selected||selectedStock===null||selectedStock<1){message("socioStatus","This server does not have confirmed available stock. Refresh prices before buying.");return}
- const displayedPrice=selected?.customer_price_naira??selected?.final_price;
- if(!confirm("Confirm OTP number purchase?\n\nService: "+serviceSlug+"\nCountry: "+countryId+"\nServer: "+String(selected?.server??"—")+"\nDisplayed price: "+formatNaira(displayedPrice)+"\n\nYour CLINZY wallet will be charged if the supplier confirms the purchase."))return;
- const button=$("socioBuy");socioPurchaseBusy=true;button.disabled=true;button.textContent="PURCHASING...";message("socioStatus","Submitting purchase. Please wait; do not retry while it is processing.");
+
+ if(!selected||selectedStock===null||selectedStock<1){
+  message("socioStatus","Stock is not confirmed. Refresh prices before buying.");
+  return;
+ }
+
+ const displayedPrice=selected.customer_price_naira??selected.final_price;
+
+ if(!confirm(
+  "CONFIRM OTP PURCHASE\n\n"+
+  "Service: "+serviceSlug+"\n"+
+  "Country: "+countryId+"\n"+
+  "Server: "+String(selected.server??"—")+"\n"+
+  "Price: "+formatNaira(displayedPrice)+
+  "\n\nYour CLINZY wallet will be charged if the supplier confirms the purchase."
+ ))return;
+
+ const button=$("socioBuy");
+ socioPurchaseBusy=true;
+ button.disabled=true;
+ button.textContent="PURCHASING...";
+ message("socioStatus","Purchase submitted. Please wait. Do not retry.");
+
  try{
-  const result=await api("/v1/rentals/otp/purchase",{method:"POST",body:JSON.stringify({serviceSlug,countryId,pricingId,idempotencyKey:crypto.randomUUID()})});
-  const resultBox=document.createElement("div");resultBox.className="rental";
-  const heading=document.createElement("strong");heading.textContent=result.phoneNumber||"OTP number purchased";
-  const details=document.createElement("p");details.className="small";details.textContent="Rental ID: "+String(result.rentalId||"—")+" · Status: "+String(result.status||"pending")+" · Charged: "+formatNaira(result.chargedNaira);
-  const check=document.createElement("button");check.textContent="CHECK OTP";check.style.marginTop="8px";check.onclick=()=>loadMessages(result.rentalId,check);
-  const cancel=document.createElement("button");cancel.className="secondary";cancel.textContent="CANCEL NUMBER";cancel.style.margin="8px 0 0 8px";cancel.onclick=()=>cancelSocioRental(result.rentalId,cancel);
-  resultBox.append(heading,details,check,cancel);$("socioResult").prepend(resultBox);
-  message("socioStatus","Purchase submitted successfully. Your number is shown below.");
-  await loadWallet();await loadWalletTransactions();await loadMyNumbers();
- }catch(e){message("socioStatus","Purchase failed or needs review: "+e.message+". Check MY NUMBERS and wallet before trying again.")}
- finally{socioPurchaseBusy=false;button.textContent="BUY OTP NUMBER";updateSocioSelection()}
+  const result=await api("/v1/rentals/otp/purchase",{
+   method:"POST",
+   body:JSON.stringify({
+    serviceSlug,
+    countryId,
+    pricingId,
+    idempotencyKey:crypto.randomUUID()
+   })
+  });
+
+  if(result.status==="pending_review"||result.pendingReview===true){
+   message(
+    "socioStatus",
+    "ORDER PENDING REVIEW. No confirmed number has been issued yet. Order ID: "+
+    String(result.orderId||"—")+
+    ". Please wait for verification. Do not purchase again."
+   );
+
+   await loadWallet();
+   await loadWalletTransactions();
+   await loadMyNumbers();
+   return;
+  }
+
+  if(result.status==="refunded"||result.refunded===true){
+   message("socioStatus","Purchase was rejected. Your wallet refund has been recorded.");
+   await loadWallet();
+   await loadWalletTransactions();
+   await loadMyNumbers();
+   return;
+  }
+
+  if(
+   result.success!==true||
+   !result.phoneNumber||
+   !result.rentalId
+  ){
+   message(
+    "socioStatus",
+    "PURCHASE NOT CONFIRMED. No OTP number will be displayed until the provider confirms it. Order ID: "+
+    String(result.orderId||"—")+
+    ". Check your wallet and MY NUMBERS before trying again."
+   );
+
+   await loadWallet();
+   await loadWalletTransactions();
+   await loadMyNumbers();
+   return;
+  }
+
+  const resultBox=document.createElement("div");
+  resultBox.className="rental";
+
+  const heading=document.createElement("strong");
+  heading.textContent=result.phoneNumber;
+
+  const details=document.createElement("p");
+  details.className="small";
+  details.textContent=
+   "Rental ID: "+String(result.rentalId)+
+   " · Status: "+String(result.status||"confirmed")+
+   " · Charged: "+formatNaira(result.chargedNaira);
+
+  const check=document.createElement("button");
+  check.textContent="CHECK OTP";
+  check.style.marginTop="8px";
+  check.onclick=()=>loadMessages(result.rentalId,check);
+
+  const cancel=document.createElement("button");
+  cancel.className="secondary";
+  cancel.textContent="CANCEL NUMBER";
+  cancel.style.margin="8px 0 0 8px";
+  cancel.onclick=()=>cancelSocioRental(result.rentalId,cancel);
+
+  resultBox.append(heading,details,check,cancel);
+  $("socioResult").prepend(resultBox);
+
+  message("socioStatus","PURCHASE CONFIRMED. Your OTP number is ready.");
+
+  await loadWallet();
+  await loadWalletTransactions();
+  await loadMyNumbers();
+
+ }catch(e){
+  const d=e.data||{};
+
+  if(d.refunded===true){
+   message("socioStatus","Purchase rejected. Your wallet has been refunded.");
+  }else if(d.status==="pending_review"||e.status===202){
+   message("socioStatus","Your order requires review. Do not purchase again. Order ID: "+String(d.orderId||"—"));
+  }else{
+   message(
+    "socioStatus",
+    "Purchase could not be confirmed: "+e.message+
+    ". Check your wallet and MY NUMBERS before retrying."
+   );
+  }
+
+  await loadWallet();
+  await loadWalletTransactions();
+  await loadMyNumbers();
+
+ }finally{
+  socioPurchaseBusy=false;
+  button.textContent="BUY OTP NUMBER";
+  updateSocioSelection();
+ }
 };
+
 async function cancelSocioRental(rentalId,button){
  if(!rentalId||!confirm("Request cancellation for this OTP number? A refund is made only if the supplier confirms it."))return;
  button.disabled=true;button.textContent="CANCELLING...";
