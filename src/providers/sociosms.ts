@@ -35,8 +35,16 @@ async function request(
   try {
     data = JSON.parse(raw);
   } catch {
+    if (!response.ok) {
+      throw new Error(JSON.stringify({
+        provider: 'SocioSMS',
+        status: response.status,
+        response: raw.slice(0, 500)
+      }));
+    }
+
     throw new Error(
-      `SocioSMS returned HTTP ${response.status}: ${raw.slice(0, 300)}`
+      `SocioSMS returned an invalid JSON response (HTTP ${response.status}).`
     );
   }
 
@@ -61,16 +69,19 @@ export async function getSocioTransactions(limit = 20) {
   return request(`/transactions?limit=${limit}`);
 }
 
+// Get available services
 export async function getSocioServices() {
   return request('/services');
 }
 
+// Get available countries
 export async function getSocioCountries(service: string) {
   return request(
     `/countries?service=${encodeURIComponent(service)}`
   );
 }
 
+// Get available prices
 export async function getSocioPrices(
   service: string,
   country: string
@@ -80,6 +91,7 @@ export async function getSocioPrices(
   );
 }
 
+// Purchase temporary OTP number
 export async function purchaseSocioNumber(
   service: string,
   country: string,
@@ -96,12 +108,14 @@ export async function purchaseSocioNumber(
   });
 }
 
+// Get rental details and incoming SMS
 export async function getSocioRental(rentalId: string) {
   return request(
     `/rentals/${encodeURIComponent(rentalId)}`
   );
 }
 
+// Cancel temporary OTP number
 export async function cancelSocioRental(rentalId: string) {
   return request(
     `/rentals/${encodeURIComponent(rentalId)}/cancel`,
@@ -109,6 +123,7 @@ export async function cancelSocioRental(rentalId: string) {
   );
 }
 
+// Finish temporary OTP number
 export async function finishSocioRental(rentalId: string) {
   return request(
     `/rentals/${encodeURIComponent(rentalId)}/finish`,
