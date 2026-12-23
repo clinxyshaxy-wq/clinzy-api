@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { db } from '../firebase';
@@ -79,6 +80,35 @@ function isConfirmedProviderRejection(error: unknown): boolean {
       Number(details.status) >= 400 &&
       Number(details.status) < 500
     );
+  } catch {
+    return false;
+  }
+}
+
+// SocioSMS: only refund when the supplier explicitly confirms
+// that the purchase was rejected and no number was created.
+
+function isConfirmedSocioSMSRejection(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+
+  try {
+    const details = JSON.parse(error.message);
+
+    if (details.provider !== 'SocioSMS') {
+      return false;
+    }
+
+    const status = Number(details.status);
+    const code = String(details.response?.error?.code || '');
+
+    const confirmedRejections: Record<number, string[]> = {
+      400: ['service_unsupported', 'country_unsupported'],
+      402: ['insufficient_funds'],
+      409: ['price_changed'],
+      503: ['no_numbers']
+    };
+
+    return confirmedRejections[status]?.includes(code) === true;
   } catch {
     return false;
   }
@@ -192,9 +222,6 @@ rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
     const rate = getExchangeRate();
     const customerPriceKobo = calculatePrice(providerPriceUsd, rate);
 
-    // FIX: Create the expiry timestamp once so the database
-    // and frontend receive the exact same expiry time.
-
     const now = Date.now();
     const quoteExpiresAtMs = now + RENTAL_QUOTE_LIFETIME_MS;
 
@@ -227,15 +254,10 @@ rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
       productId,
       days,
       quoteId,
-
-      // FIX: Frontend expects an actual expiry timestamp.
       expiresAt: quoteId
         ? new Date(quoteExpiresAtMs).toISOString()
         : null,
-
-      // Keep the existing field for compatibility.
       quoteExpiresInSeconds: quoteId ? 300 : null,
-
       stock: {
         count: stockCount,
         price: providerPriceUsd
@@ -282,8 +304,6 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
     const walletRef = db.collection('wallets').doc(uid);
     const debitRef = db.collection('wallet_transactions')
       .doc(`${orderId}_debit`);
-
-    // Return an existing idempotent order before checking quote expiry.
 
     const previousOrder = await orderRef.get();
 
@@ -337,8 +357,6 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
       });
     }
 
-    // Recheck live supplier stock and price before wallet debit.
-
     const liveStock = await getRentalStock(productId, days);
     const liveStockCount = validStockCount(liveStock?.count);
     const liveProviderPriceUsd = Number(liveStock?.price);
@@ -388,8 +406,6 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
     const chargeKobo = liveChargeKobo;
     const providerPriceUsd = liveProviderPriceUsd;
     const rate = liveRate;
-
-    // Atomically claim quote, reserve wallet funds and create order.
 
     const reservation = await db.runTransaction(async transaction => {
       const orderDoc = await transaction.get(orderRef);
@@ -506,8 +522,6 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
       });
     }
 
-    // Only the exact confirmed product and duration are purchased.
-
     let providerResult: any;
 
     try {
@@ -519,10 +533,11 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
 
       if (isConfirmedProviderRejection(providerError)) {
         await db.runTransaction(async transaction => {
-          const orderDoc = await transaction.get(orderRef);
-          const walletDoc = await transaction.get(walletRef);
           const refundRef = db.collection('wallet_transactions')
             .doc(`${orderId}_refund`);
+
+          const orderDoc = await transaction.get(orderRef);
+          const walletDoc = await transaction.get(walletRef);
           const refundDoc = await transaction.get(refundRef);
 
           if (!orderDoc.exists) return;
@@ -820,10 +835,10 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
       const walletDoc = await transaction.get(walletRef);
       const balanceKobo = Number(walletDoc.data()?.balanceKobo ?? 0);
 
-      if (balanceKobo < chargeKobo) {
+      if (!Number.isFinite(balanceKobo) || balanceKobo < chargeKobo) {
         return {
           insufficient: true,
-          balanceKobo
+          balanceKobo: Number.isFinite(balanceKobo) ? balanceKobo : 0
         };
       }
 
@@ -894,6 +909,97 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
 
       console.error('CLINZY SOCIOSMS PURCHASE ERROR:', errorMessage);
 
+      if (isConfirmedSocioSMSRejection(providerError)) {
+        const refundRef = db.collection('wallet_transactions')
+          .doc(`${orderId}_refund`);
+
+        const refundResult = await db.runTransaction(async transaction => {
+          // Read all documents before writing anything.
+          const orderDoc = await transaction.get(orderRef);
+          const walletDoc = await transaction.get(walletRef);
+          const refundDoc = await transaction.get(refundRef);
+
+          if (!orderDoc.exists) {
+            return { refunded: false };
+          }
+
+          const orderData = orderDoc.data() || {};
+
+          if (orderData.status === 'refunded' || refundDoc.exists) {
+            return { refunded: true };
+          }
+
+          if (orderData.status !== 'processing') {
+            return { refunded: false };
+          }
+
+          const amountKobo = Number(orderData.amountKobo);
+
+          if (!Number.isFinite(amountKobo) || amountKobo <= 0) {
+            return { refunded: false };
+          }
+
+          const currentBalance = Number(
+            walletDoc.data()?.balanceKobo ?? 0
+          );
+
+          if (!Number.isFinite(currentBalance) || currentBalance < 0) {
+            return { refunded: false };
+          }
+
+          transaction.set(walletRef, {
+            balanceKobo: currentBalance + amountKobo,
+            updatedAt: FieldValue.serverTimestamp()
+          }, { merge: true });
+
+          transaction.create(refundRef, {
+            userId: uid,
+            type: 'otp_refund',
+            amountKobo,
+            status: 'completed',
+            orderId,
+            createdAt: FieldValue.serverTimestamp()
+          });
+
+          transaction.update(orderRef, {
+            status: 'refunded',
+            failureReason: errorMessage,
+            refundedAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp()
+          });
+
+          return { refunded: true };
+        });
+
+        if (refundResult.refunded) {
+          return res.status(502).json({
+            success: false,
+            orderId,
+            status: 'refunded',
+            refunded: true,
+            message: 'SocioSMS rejected the purchase. Your CLINZY wallet has been refunded.'
+          });
+        }
+
+        // Never tell the customer they were refunded unless the
+        // wallet credit and refund record were safely committed.
+        await orderRef.update({
+          status: 'pending_review',
+          failureReason: errorMessage,
+          updatedAt: FieldValue.serverTimestamp()
+        });
+
+        return res.status(202).json({
+          success: false,
+          orderId,
+          status: 'pending_review',
+          refunded: false,
+          message: 'The supplier rejected the purchase, but the refund requires review. Do not retry this order.'
+        });
+      }
+
+      // Timeouts and unknown errors are ambiguous. The provider
+      // may have created a number, so do not automatically refund.
       await orderRef.update({
         status: 'pending_review',
         failureReason: errorMessage,
