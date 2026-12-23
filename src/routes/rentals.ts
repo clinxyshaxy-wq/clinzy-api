@@ -85,9 +85,6 @@ function isConfirmedProviderRejection(error: unknown): boolean {
   }
 }
 
-// SocioSMS: only refund when the supplier explicitly confirms
-// that the purchase was rejected and no number was created.
-
 function isConfirmedSocioSMSRejection(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
 
@@ -533,11 +530,10 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
 
       if (isConfirmedProviderRejection(providerError)) {
         await db.runTransaction(async transaction => {
-          const refundRef = db.collection('wallet_transactions')
-            .doc(`${orderId}_refund`);
-
           const orderDoc = await transaction.get(orderRef);
           const walletDoc = await transaction.get(walletRef);
+          const refundRef = db.collection('wallet_transactions')
+            .doc(`${orderId}_refund`);
           const refundDoc = await transaction.get(refundRef);
 
           if (!orderDoc.exists) return;
@@ -910,68 +906,80 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
       console.error('CLINZY SOCIOSMS PURCHASE ERROR:', errorMessage);
 
       if (isConfirmedSocioSMSRejection(providerError)) {
-        const refundRef = db.collection('wallet_transactions')
-          .doc(`${orderId}_refund`);
+        let safelyRefunded = false;
 
-        const refundResult = await db.runTransaction(async transaction => {
-          // Read all documents before writing anything.
-          const orderDoc = await transaction.get(orderRef);
-          const walletDoc = await transaction.get(walletRef);
-          const refundDoc = await transaction.get(refundRef);
+        try {
+          await db.runTransaction(async transaction => {
+            const refundRef = db.collection('wallet_transactions')
+              .doc(`${orderId}_refund`);
 
-          if (!orderDoc.exists) {
-            return { refunded: false };
-          }
+            const orderDoc = await transaction.get(orderRef);
+            const walletDoc = await transaction.get(walletRef);
+            const refundDoc = await transaction.get(refundRef);
 
-          const orderData = orderDoc.data() || {};
+            if (!orderDoc.exists || !walletDoc.exists) {
+              throw new Error('REFUND_RECORD_MISSING');
+            }
 
-          if (orderData.status === 'refunded' || refundDoc.exists) {
-            return { refunded: true };
-          }
+            const orderData = orderDoc.data() || {};
 
-          if (orderData.status !== 'processing') {
-            return { refunded: false };
-          }
+            if (
+              orderData.status === 'refunded' ||
+              refundDoc.exists
+            ) {
+              safelyRefunded = true;
+              return;
+            }
 
-          const amountKobo = Number(orderData.amountKobo);
+            if (orderData.status !== 'processing') {
+              throw new Error('ORDER_NOT_PROCESSING');
+            }
 
-          if (!Number.isFinite(amountKobo) || amountKobo <= 0) {
-            return { refunded: false };
-          }
+            const refundAmount = Number(orderData.amountKobo);
+            const walletData = walletDoc.data() || {};
+            const currentBalance = Number(walletData.balanceKobo);
 
-          const currentBalance = Number(
-            walletDoc.data()?.balanceKobo ?? 0
+            if (
+              !Number.isFinite(refundAmount) ||
+              refundAmount <= 0 ||
+              !Number.isFinite(currentBalance) ||
+              currentBalance < 0
+            ) {
+              throw new Error('INVALID_REFUND_VALUES');
+            }
+
+            transaction.update(walletRef, {
+              balanceKobo: currentBalance + refundAmount,
+              updatedAt: FieldValue.serverTimestamp()
+            });
+
+            transaction.create(refundRef, {
+              userId: uid,
+              orderId,
+              amountKobo: refundAmount,
+              type: 'otp_refund',
+              status: 'completed',
+              provider: 'SocioSMS',
+              createdAt: FieldValue.serverTimestamp()
+            });
+
+            transaction.update(orderRef, {
+              status: 'refunded',
+              failureReason: errorMessage.slice(0, 1000),
+              refundedAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp()
+            });
+
+            safelyRefunded = true;
+          });
+        } catch (refundError) {
+          console.error(
+            'CLINZY SOCIOSMS REFUND TRANSACTION ERROR:',
+            getErrorMessage(refundError)
           );
+        }
 
-          if (!Number.isFinite(currentBalance) || currentBalance < 0) {
-            return { refunded: false };
-          }
-
-          transaction.set(walletRef, {
-            balanceKobo: currentBalance + amountKobo,
-            updatedAt: FieldValue.serverTimestamp()
-          }, { merge: true });
-
-          transaction.create(refundRef, {
-            userId: uid,
-            type: 'otp_refund',
-            amountKobo,
-            status: 'completed',
-            orderId,
-            createdAt: FieldValue.serverTimestamp()
-          });
-
-          transaction.update(orderRef, {
-            status: 'refunded',
-            failureReason: errorMessage,
-            refundedAt: FieldValue.serverTimestamp(),
-            updatedAt: FieldValue.serverTimestamp()
-          });
-
-          return { refunded: true };
-        });
-
-        if (refundResult.refunded) {
+        if (safelyRefunded) {
           return res.status(502).json({
             success: false,
             orderId,
@@ -980,54 +988,38 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
             message: 'SocioSMS rejected the purchase. Your CLINZY wallet has been refunded.'
           });
         }
-
-        // Never tell the customer they were refunded unless the
-        // wallet credit and refund record were safely committed.
-        await orderRef.update({
-          status: 'pending_review',
-          failureReason: errorMessage,
-          updatedAt: FieldValue.serverTimestamp()
-        });
-
-        return res.status(202).json({
-          success: false,
-          orderId,
-          status: 'pending_review',
-          refunded: false,
-          message: 'The supplier rejected the purchase, but the refund requires review. Do not retry this order.'
-        });
       }
 
-      // Timeouts and unknown errors are ambiguous. The provider
-      // may have created a number, so do not automatically refund.
-      await orderRef.update({
+      await orderRef.set({
         status: 'pending_review',
-        failureReason: errorMessage,
+        failureReason: errorMessage.slice(0, 1000),
         updatedAt: FieldValue.serverTimestamp()
-      });
+      }, { merge: true });
 
       return res.status(202).json({
         success: false,
         orderId,
         status: 'pending_review',
-        message: 'The supplier response is being checked. Do not retry this order.'
+        refunded: false,
+        message: 'Purchase status needs review. Your wallet has not been automatically refunded.'
       });
     }
 
     const socioRental = providerResult?.rental || providerResult;
 
     if (!socioRental?.id || !socioRental?.phone) {
-      await orderRef.update({
+      await orderRef.set({
         status: 'pending_review',
         failureReason: 'SocioSMS returned an incomplete purchase response.',
         providerResponse: providerResult || null,
         updatedAt: FieldValue.serverTimestamp()
-      });
+      }, { merge: true });
 
       return res.status(202).json({
         success: false,
         orderId,
         status: 'pending_review',
+        refunded: false,
         message: 'Supplier response requires review. Do not retry this order.'
       });
     }
@@ -1076,6 +1068,16 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
 
   } catch (error) {
     console.error('CLINZY OTP PURCHASE ERROR:', getErrorMessage(error));
+
+    if (error instanceof Error && error.message.startsWith('otp_')) {
+      return res.status(202).json({
+        success: false,
+        status: 'pending_review',
+        refunded: false,
+        message: 'Purchase requires review. No automatic refund was made.'
+      });
+    }
+
     next(error);
   }
 });
