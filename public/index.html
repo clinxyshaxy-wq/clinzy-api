@@ -416,8 +416,13 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
   <label class="funding-amount-label" for="socioFundingAmount">AMOUNT YOU PLAN TO TRANSFER (NGN)</label>
   <input id="socioFundingAmount" type="number" min="1" step="1" placeholder="Enter transfer amount">
 
+  <button type="button" id="copySocioDetailsOpenOpay" style="width:100%;margin-top:12px">
+   COPY DETAILS & OPEN OPAY
+  </button>
+  <p id="socioOpayStatus" class="status" aria-live="polite"></p>
+
   <div class="funding-note">
-   Transfer manually from your bank app to the account details above. This amount is only a reference and does not initiate a transfer or confirm payment. After completing the transfer, refresh the supplier balance to check whether SocioSMS has credited your wallet.
+   Transfer manually from your bank app to the account details above. The OPay button copies the account details and amount for you; it does not initiate a transfer or confirm payment. Open OPay yourself, complete the transfer, then return here and refresh the supplier balance to check whether SocioSMS has credited your wallet.
   </div>
 
   <button id="refreshSocioBalance" style="margin-top:14px">↻ REFRESH SUPPLIER BALANCE</button>
@@ -779,7 +784,7 @@ $("toggleBalance").onclick=()=>{balanceHidden=!balanceHidden;renderWalletBalance
 
 async function copyText(value,button,label){
  const text=String(value??"").trim();
- if(!text)return;
+ if(!text)return false;
  const original=label||button?.textContent||"COPY";
  try{
   if(navigator.clipboard&&window.isSecureContext){
@@ -795,9 +800,11 @@ async function copyText(value,button,label){
    button.textContent="COPIED!";
    setTimeout(()=>{button.textContent=original},1400);
   }
+  return true;
  }catch(e){
   if(button)button.textContent="COPY FAILED";
   setTimeout(()=>{if(button)button.textContent=original},1600);
+  return false;
  }
 }
 
@@ -811,6 +818,51 @@ $("copySocioAccount").onclick=()=>copyText(
 $("copySocioName").onclick=()=>copyText(
  "Validify SMS Socio SMS",$("copySocioName"),"COPY ACCOUNT NAME"
 );
+
+/* COPY FUNDING DETAILS FOR OPAY */
+$("copySocioDetailsOpenOpay").onclick=async()=>{
+ const button=$("copySocioDetailsOpenOpay");
+ const amountInput=$("socioFundingAmount");
+ const amount=Number(amountInput.value);
+
+ if(!Number.isSafeInteger(amount)||amount<1){
+  message("socioOpayStatus","Enter a valid transfer amount first.");
+  amountInput.focus();
+  return;
+ }
+
+ const transferDetails=[
+  "CLINZY SMS SUPPLIER FUNDING",
+  "BANK NAME: Moniepoint Microfinance Bank",
+  "ACCOUNT NUMBER: 1086268787",
+  "ACCOUNT NAME: Validify SMS Socio SMS",
+  "AMOUNT: "+formatNaira(amount),
+  "",
+  "Please verify the account name and amount before confirming your transfer."
+ ].join("\n");
+
+ button.disabled=true;
+ button.textContent="COPYING DETAILS...";
+
+ try{
+  const copied=await copyText(transferDetails,null);
+  if(!copied)throw new Error("Clipboard copy failed.");
+
+  button.textContent="DETAILS COPIED!";
+  message(
+   "socioOpayStatus",
+   "Transfer details copied. Open OPay manually, enter the Moniepoint account details and amount, then complete the transfer. Return here and refresh supplier balance after payment."
+  );
+ }catch(error){
+  button.textContent="COPY FAILED";
+  message("socioOpayStatus","Could not copy the transfer details. Please try again.");
+ }finally{
+  setTimeout(()=>{
+   button.disabled=false;
+   button.textContent="COPY DETAILS & OPEN OPAY";
+  },1800);
+ }
+};
 
 async function api(path,options={}){
  const user=auth.currentUser;
