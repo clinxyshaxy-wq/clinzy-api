@@ -171,7 +171,6 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
  .stat{padding:11px 8px}.stat strong{font-size:19px}
  .social-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
  .social{padding:12px 4px}.social .logo{width:38px;height:38px;font-size:19px}
- .welcome h1{font-size:20px}
 }
 @media(max-width:370px){
  .brand{font-size:13px}.header-language{max-width:77px;min-width:68px}
@@ -251,8 +250,7 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
 <div class="page active" id="homePage">
  <div class="welcome">
   <div>
-   <p class="greeting-line" id="welcomeGreeting">Good morning, CLINZY User</p>
-   <h1>Welcome to CLINZY</h1>
+   <p class="greeting-line" id="welcomeGreeting">Good morning, CLINZY User — welcome back</p>
    <p class="muted">Your private number dashboard</p>
   </div>
   <span class="online">● ACCOUNT</span>
@@ -649,7 +647,7 @@ languageSelect.addEventListener("change",()=>{
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import {
  getAuth,onAuthStateChanged,signInWithEmailAndPassword,
- sendPasswordResetEmail,signOut
+ sendPasswordResetEmail,signOut,updateProfile
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 const firebaseConfig={
@@ -682,15 +680,27 @@ const terminalRentalStatuses=new Set([
 
 /* PERSONALIZED TIME-BASED GREETING */
 let currentCustomerName="CLINZY User";
+
 function updateGreeting(){
  const hour=new Date().getHours();
  let greeting="Good night";
- if(hour>=5&&hour<12)greeting="Good morning";
- else if(hour>=12&&hour<17)greeting="Good afternoon";
- else if(hour>=17&&hour<21)greeting="Good evening";
+
+ if(hour>=5&&hour<12){
+  greeting="Good morning";
+ }else if(hour>=12&&hour<17){
+  greeting="Good afternoon";
+ }else if(hour>=17&&hour<21){
+  greeting="Good evening";
+ }
+
  const greetingElement=$("welcomeGreeting");
- if(greetingElement)greetingElement.textContent=greeting+", "+currentCustomerName;
+
+ if(greetingElement){
+  greetingElement.textContent=
+   greeting+", "+currentCustomerName+" — welcome back";
+ }
 }
+
 updateGreeting();
 setInterval(updateGreeting,30000);
 
@@ -810,6 +820,14 @@ $("createAccountButton").onclick=async()=>{
   }
   message("authStatus","Account created. Signing you in...");
   await signInWithEmailAndPassword(auth,email,password);
+
+  if(auth.currentUser){
+   await updateProfile(auth.currentUser,{displayName:username});
+   currentCustomerName=username;
+   $("profileName").textContent=username;
+   $("profileAvatar").textContent=username.charAt(0).toUpperCase();
+   updateGreeting();
+  }
  }catch(e){
   const errorMessage=e.message||"Account creation failed. Please try again.";
   if(errorMessage.toLowerCase().includes("email-already-in-use")||errorMessage.toLowerCase().includes("email already exists")||errorMessage.toLowerCase().includes("email is already registered"))message("authStatus","This email address is already registered. Please sign in instead.");
@@ -1312,7 +1330,7 @@ onAuthStateChanged(auth,user=>{
   $("dashboard").classList.remove("hidden");
   $("bottomNav").classList.remove("hidden");
 
-  currentCustomerName=user.displayName||user.email?.split("@")[0]||"CLINZY User";
+  currentCustomerName=user.displayName||"CLINZY User";
   $("profileName").textContent=currentCustomerName;
   $("profileEmail").textContent=user.email||"";
   $("profileAvatar").textContent=currentCustomerName.trim().charAt(0).toUpperCase()||"C";
