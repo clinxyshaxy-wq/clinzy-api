@@ -14,6 +14,7 @@ import { providerTestRouter } from './routes/provider-test';
 import { rentalsRouter } from './routes/rentals';
 import { walletRouter } from './routes/wallet';
 import { paymentsRouter } from './routes/payments';
+import { registrationRouter } from './routes/registration';
 
 import { registerProvider } from './providers';
 import { smsPoolProvider } from './providers/smspool';
@@ -71,6 +72,9 @@ app.get('/', (req, res, next) => {
     if (error) next(error);
   });
 });
+
+// Customer registration
+app.use('/v1/auth', registrationRouter);
 
 // Health
 app.use('/health', healthRouter);
