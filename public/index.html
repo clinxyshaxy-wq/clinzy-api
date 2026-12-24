@@ -4,46 +4,170 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b16">
 <title>CLINZY NUMBERS</title>
 <style>
+:root{
+ --bg:#070a13;
+ --surface:#101525;
+ --surface2:#151d31;
+ --border:rgba(133,157,210,.16);
+ --blue:#438bff;
+ --purple:#865cff;
+ --text:#f4f7ff;
+ --muted:#8994ad;
+ --green:#39d9a1;
+}
 *{box-sizing:border-box}
-html{width:100%;overflow-x:hidden}
-body{width:100%;min-width:0;margin:0;overflow-x:hidden;background:#08090d;color:#fff;font-family:Arial,sans-serif}
-header{width:100%;padding:22px 16px;background:#11131a;border-bottom:1px solid #292d38}
-.brand{font-size:26px;font-weight:900;color:#438bff;letter-spacing:2px}
-header p,.muted{color:#999;font-size:13px}
-main{width:100%;max-width:950px;margin:0 auto;padding:20px}
-.card{width:100%;min-width:0;background:#13151d;border:1px solid #292d38;border-radius:14px;padding:19px;margin-top:17px}
-.auth{max-width:440px;margin:40px auto}
-h3{font-size:15px;color:#438bff}
-input,select{width:100%;min-width:0;max-width:100%;padding:14px;background:#08090d;color:white;border:1px solid #414552;border-radius:8px;margin:8px 0}
-button{max-width:100%;background:#2878ed;color:white;border:0;padding:14px 17px;border-radius:8px;font-weight:bold;cursor:pointer}
-button.secondary{background:#292d38}
-button:disabled{opacity:.45;cursor:not-allowed}
-.auth button{width:100%;margin-top:9px}
+html{width:100%;overflow-x:hidden;scroll-behavior:smooth}
+body{
+ width:100%;min-width:0;margin:0;overflow-x:hidden;
+ background:
+ radial-gradient(ellipse at 15% 0%,rgba(50,100,255,.13),transparent 38%),
+ radial-gradient(ellipse at 90% 10%,rgba(130,75,255,.11),transparent 35%),
+ var(--bg);
+ color:var(--text);
+ font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+}
+header{
+ position:relative;width:100%;padding:25px 20px;
+ background:linear-gradient(110deg,#101a32,#111126 70%,#17132c);
+ border-bottom:1px solid var(--border);
+}
+header:after{
+ content:"";position:absolute;bottom:0;left:0;width:100%;height:1px;
+ background:linear-gradient(90deg,transparent,var(--blue),var(--purple),transparent);
+ opacity:.65;
+}
+.brand{
+ display:flex;align-items:center;gap:11px;
+ font-size:25px;font-weight:950;letter-spacing:1.4px;
+ color:#fff;
+}
+.brand:before{
+ content:"C";display:grid;place-items:center;width:39px;height:39px;
+ border-radius:13px;
+ background:linear-gradient(135deg,var(--blue),var(--purple));
+ box-shadow:0 5px 22px rgba(67,139,255,.3);
+ color:white;font-size:23px;
+}
+header p,.muted{color:var(--muted);font-size:13px;line-height:1.6}
+header p{margin:8px 0 0 50px;letter-spacing:2px;font-size:10px}
+main{width:100%;max-width:980px;margin:0 auto;padding:22px}
+h1,h2,h3{letter-spacing:.2px}
+h2{font-size:24px;margin:15px 0 5px}
+h3{font-size:14px;color:#78aaff;letter-spacing:1px;font-weight:800}
+.card{
+ width:100%;min-width:0;
+ background:linear-gradient(145deg,rgba(21,29,49,.97),rgba(13,18,32,.98));
+ border:1px solid var(--border);
+ border-radius:19px;padding:20px;margin-top:17px;
+ box-shadow:0 12px 35px rgba(0,0,0,.17);
+}
+.auth{max-width:440px;margin:45px auto}
+.auth h3{font-size:19px}
+input,select{
+ display:block;width:100%;min-width:0;max-width:100%;
+ padding:15px 14px;margin:9px 0;
+ background:#080e1c;color:white;
+ border:1px solid #2a3857;border-radius:12px;
+ outline:none;font-size:14px;
+ transition:border .2s,box-shadow .2s;
+}
+input:focus,select:focus{
+ border-color:var(--blue);
+ box-shadow:0 0 0 3px rgba(67,139,255,.12);
+}
+input::placeholder{color:#68748d}
+select option{background:#101525;color:white}
+label{display:block;margin-top:14px;color:#c5cee1;font-size:12px;font-weight:700}
+button{
+ max-width:100%;min-height:45px;
+ background:linear-gradient(110deg,#347df0,#5968ff);
+ color:white;border:0;padding:13px 17px;
+ border-radius:12px;font-weight:800;font-size:12px;
+ letter-spacing:.5px;cursor:pointer;
+ box-shadow:0 5px 16px rgba(52,125,240,.16);
+ transition:transform .15s,filter .15s,opacity .15s;
+}
+button:active{transform:scale(.985)}
+button:hover{filter:brightness(1.1)}
+button.secondary{
+ background:#202a40;color:#d8e3ff;
+ border:1px solid #354361;box-shadow:none;
+}
+button:disabled{opacity:.42;cursor:not-allowed;transform:none}
+.auth button{width:100%;margin-top:10px}
 .hidden{display:none!important}
-.status{font-size:13px;color:#aaa;line-height:1.6;overflow-wrap:anywhere}
-.notice{padding:14px;background:#101d32;border:1px solid #244a7e;border-radius:9px;color:#c5dcff;font-size:13px;line-height:1.6}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.value{font-size:24px;font-weight:bold}
-.price{font-size:27px;font-weight:bold;margin:12px 0}
-.small{font-size:12px;color:#999;line-height:1.6}
-.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#08090d;padding:12px;border-radius:8px;font-size:12px;margin-top:10px}
-.rental{background:#08090d;border:1px solid #343844;border-radius:10px;padding:14px;margin-top:12px;min-width:0;overflow-wrap:anywhere}
-.rental strong{color:#fff;font-size:17px}
-.sms{border-left:3px solid #438bff;padding:10px;margin-top:10px;background:#08090d;border-radius:5px;overflow-wrap:anywhere}
-footer{text-align:center;padding:30px;color:#666;font-size:12px}
-.wallet-balance{font-size:clamp(25px,8vw,34px);font-weight:900;color:#fff;margin:12px 0;overflow-wrap:anywhere}
-.transaction{padding:12px;border-bottom:1px solid #292d38;font-size:13px;overflow-wrap:anywhere}
+.status{
+ font-size:12px;color:#a8b5ce;line-height:1.7;
+ overflow-wrap:anywhere;margin-top:10px;
+}
+.notice{
+ padding:15px;background:rgba(39,107,210,.11);
+ border:1px solid rgba(67,139,255,.28);
+ border-radius:13px;color:#c8dcff;font-size:12px;line-height:1.7;
+ margin-top:15px;
+}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:13px}
+.grid .card{margin-top:15px}
+.value{font-size:25px;font-weight:900;color:#fff}
+.price{font-size:29px;font-weight:900;margin:13px 0;color:#8db7ff}
+.small{font-size:11px;color:var(--muted);line-height:1.7}
+.result{
+ white-space:pre-wrap;overflow-wrap:anywhere;background:#080e1c;
+ padding:13px;border-radius:10px;font-size:12px;margin-top:10px;
+}
+.rental{
+ background:linear-gradient(130deg,#0b1222,#10182b);
+ border:1px solid #2b3a5b;border-radius:14px;
+ padding:15px;margin-top:12px;min-width:0;overflow-wrap:anywhere;
+}
+.rental strong{color:#fff;font-size:17px;overflow-wrap:anywhere}
+.sms{
+ border-left:3px solid var(--blue);padding:13px;margin-top:10px;
+ background:#0b1221;border-radius:7px;overflow-wrap:anywhere;
+}
+footer{text-align:center;padding:30px;color:#64708a;font-size:11px}
+.wallet-balance{
+ font-size:clamp(27px,8vw,38px);font-weight:950;color:#fff;
+ margin:14px 0;overflow-wrap:anywhere;letter-spacing:-1px;
+}
+.transaction{
+ padding:13px 4px;border-bottom:1px solid var(--border);
+ font-size:12px;overflow-wrap:anywhere;
+}
 .transaction:last-child{border-bottom:0}
-@media(max-width:600px){
- header{padding:16px}
- .brand{font-size:22px}
- main{padding:10px}
- .card{padding:14px;margin-top:12px}
- .grid{grid-template-columns:1fr;gap:0}
- .auth{margin:20px auto}
+#socioProviderCard{
+ border-color:rgba(134,92,255,.4);
+ background:linear-gradient(145deg,rgba(38,26,73,.45),rgba(13,18,32,.98));
+}
+#socioProviderCard h3{color:#b69aff}
+#socioProviderCard button{
+ background:linear-gradient(110deg,#7650e8,#a05bff);
+}
+#socioResult{margin-top:12px}
+#dashboard>button#logout{width:100%}
+#healthStatus{overflow-wrap:anywhere}
+a{transition:filter .2s}
+a:hover{filter:brightness(1.15)}
+@media(max-width:650px){
+ header{padding:19px 16px}
+ .brand{font-size:21px}
+ header p{margin-left:49px}
+ main{padding:11px}
+ .card{padding:16px;margin-top:13px;border-radius:16px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .grid .card{padding:13px;margin-top:10px}
+ .grid .value{font-size:21px}
+ .auth{margin:23px auto}
  button{width:100%}
+ .price{font-size:25px}
+}
+@media(max-width:390px){
+ .grid{grid-template-columns:1fr}
+ .brand{font-size:19px}
+ .card{padding:14px}
 }
 </style>
 </head>
@@ -81,14 +205,13 @@ footer{text-align:center;padding:30px;color:#666;font-size:12px}
   <div id="walletTransactions"><p class="small">Loading transactions...</p></div>
  </div>
 
- <!-- ADMIN-ONLY SOCIOSMS PROVIDER BALANCE -->
  <div id="socioProviderCard" class="card hidden">
   <h3>SOCIOSMS PROVIDER BALANCE</h3>
   <p class="muted">Admin-only live supplier balance for SocioSMS OTP numbers.</p>
   <div class="wallet-balance" id="socioProviderBalance">—</div>
   <p class="muted">Available SocioSMS balance (NGN)</p>
   <button id="refreshSocioBalance" style="width:100%;margin-top:8px">REFRESH BALANCE</button>
-  <a href="https://sociosms.com/" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;background:#2878ed;color:white;padding:14px;border-radius:8px;text-decoration:none;font-weight:bold;margin-top:10px">ADD FUNDS TO SOCIOSMS</a>
+  <a href="https://sociosms.com/" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;background:linear-gradient(110deg,#7650e8,#a05bff);color:white;padding:14px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:10px;font-size:12px">ADD FUNDS TO SOCIOSMS</a>
   <p id="socioProviderStatus" class="status"></p>
  </div>
 
@@ -479,32 +602,22 @@ $("socioCountry").addEventListener("change",async()=>{
 });
 $("socioPrice").addEventListener("change",updateSocioSelection);
 
-// UPDATED SOCIOSMS PURCHASE HANDLER
 $("socioBuy").onclick=async()=>{
  if(socioPurchaseBusy)return;
-
  const serviceSlug=$("socioService").value;
  const countryId=$("socioCountry").value;
  const pricingId=$("socioPrice").value;
-
  if(!serviceSlug||!countryId||!pricingId){
   message("socioStatus","Choose a service, country and server first.");
   return;
  }
-
- const selected=socioPrices.find((p,i)=>
-  String(p.pricingId??p.server??p.id??i)===pricingId
- );
-
+ const selected=socioPrices.find((p,i)=>String(p.pricingId??p.server??p.id??i)===pricingId);
  const selectedStock=selected?parseSocioStock(selected.stock):null;
-
  if(!selected||selectedStock===null||selectedStock<1){
   message("socioStatus","Stock is not confirmed. Refresh prices before buying.");
   return;
  }
-
  const displayedPrice=selected.customer_price_naira??selected.final_price;
-
  if(!confirm(
   "CONFIRM OTP PURCHASE\n\n"+
   "Service: "+serviceSlug+"\n"+
@@ -513,13 +626,11 @@ $("socioBuy").onclick=async()=>{
   "Price: "+formatNaira(displayedPrice)+
   "\n\nYour CLINZY wallet will be charged if the supplier confirms the purchase."
  ))return;
-
  const button=$("socioBuy");
  socioPurchaseBusy=true;
  button.disabled=true;
  button.textContent="PURCHASING...";
  message("socioStatus","Purchase submitted. Please wait. Do not retry.");
-
  try{
   const result=await api("/v1/rentals/otp/purchase",{
    method:"POST",
@@ -530,99 +641,51 @@ $("socioBuy").onclick=async()=>{
     idempotencyKey:crypto.randomUUID()
    })
   });
-
   if(result.status==="pending_review"||result.pendingReview===true){
-   message(
-    "socioStatus",
-    "ORDER PENDING REVIEW. No confirmed number has been issued yet. Order ID: "+
-    String(result.orderId||"—")+
-    ". Please wait for verification. Do not purchase again."
-   );
-
-   await loadWallet();
-   await loadWalletTransactions();
-   await loadMyNumbers();
+   message("socioStatus","ORDER PENDING REVIEW. No confirmed number has been issued yet. Order ID: "+String(result.orderId||"—")+". Please wait for verification. Do not purchase again.");
+   await loadWallet();await loadWalletTransactions();await loadMyNumbers();
    return;
   }
-
   if(result.status==="refunded"||result.refunded===true){
    message("socioStatus","Purchase was rejected. Your wallet refund has been recorded.");
-   await loadWallet();
-   await loadWalletTransactions();
-   await loadMyNumbers();
+   await loadWallet();await loadWalletTransactions();await loadMyNumbers();
    return;
   }
-
-  if(
-   result.success!==true||
-   !result.phoneNumber||
-   !result.rentalId
-  ){
-   message(
-    "socioStatus",
-    "PURCHASE NOT CONFIRMED. No OTP number will be displayed until the provider confirms it. Order ID: "+
-    String(result.orderId||"—")+
-    ". Check your wallet and MY NUMBERS before trying again."
-   );
-
-   await loadWallet();
-   await loadWalletTransactions();
-   await loadMyNumbers();
+  if(result.success!==true||!result.phoneNumber||!result.rentalId){
+   message("socioStatus","PURCHASE NOT CONFIRMED. No OTP number will be displayed until the provider confirms it. Order ID: "+String(result.orderId||"—")+". Check your wallet and MY NUMBERS before trying again.");
+   await loadWallet();await loadWalletTransactions();await loadMyNumbers();
    return;
   }
-
   const resultBox=document.createElement("div");
   resultBox.className="rental";
-
   const heading=document.createElement("strong");
   heading.textContent=result.phoneNumber;
-
   const details=document.createElement("p");
   details.className="small";
-  details.textContent=
-   "Rental ID: "+String(result.rentalId)+
-   " · Status: "+String(result.status||"confirmed")+
-   " · Charged: "+formatNaira(result.chargedNaira);
-
+  details.textContent="Rental ID: "+String(result.rentalId)+" · Status: "+String(result.status||"confirmed")+" · Charged: "+formatNaira(result.chargedNaira);
   const check=document.createElement("button");
   check.textContent="CHECK OTP";
   check.style.marginTop="8px";
   check.onclick=()=>loadMessages(result.rentalId,check);
-
   const cancel=document.createElement("button");
   cancel.className="secondary";
   cancel.textContent="CANCEL NUMBER";
   cancel.style.margin="8px 0 0 8px";
   cancel.onclick=()=>cancelSocioRental(result.rentalId,cancel);
-
   resultBox.append(heading,details,check,cancel);
   $("socioResult").prepend(resultBox);
-
   message("socioStatus","PURCHASE CONFIRMED. Your OTP number is ready.");
-
-  await loadWallet();
-  await loadWalletTransactions();
-  await loadMyNumbers();
-
+  await loadWallet();await loadWalletTransactions();await loadMyNumbers();
  }catch(e){
   const d=e.data||{};
-
   if(d.refunded===true){
    message("socioStatus","Purchase rejected. Your wallet has been refunded.");
   }else if(d.status==="pending_review"||e.status===202){
    message("socioStatus","Your order requires review. Do not purchase again. Order ID: "+String(d.orderId||"—"));
   }else{
-   message(
-    "socioStatus",
-    "Purchase could not be confirmed: "+e.message+
-    ". Check your wallet and MY NUMBERS before retrying."
-   );
+   message("socioStatus","Purchase could not be confirmed: "+e.message+". Check your wallet and MY NUMBERS before retrying.");
   }
-
-  await loadWallet();
-  await loadWalletTransactions();
-  await loadMyNumbers();
-
+  await loadWallet();await loadWalletTransactions();await loadMyNumbers();
  }finally{
   socioPurchaseBusy=false;
   button.textContent="BUY OTP NUMBER";
