@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -115,7 +116,7 @@ label{display:block;margin-top:14px;color:#c5cee1;font-size:11px;font-weight:750
 .auth button{width:100%;margin-top:9px}
 .auth-switch{text-align:center;margin-top:15px;font-size:12px;color:var(--muted)}
 .auth-switch button{display:inline;width:auto;min-height:0;padding:5px 7px;background:transparent;box-shadow:none;color:#8db7ff}
-.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);padding:9px 5px calc(9px + env(safe-area-inset-bottom));background:rgba(10,15,29,.98);border-top:1px solid var(--border)}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:60;display:grid;grid-template-columns:repeat(3,1fr);padding:9px 5px calc(9px + env(safe-area-inset-bottom));background:rgba(10,15,29,.98);border-top:1px solid var(--border)}
 .nav-item{background:transparent;box-shadow:none;border:0;border-radius:12px;color:#8994ad;min-height:49px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:9px;letter-spacing:0}
 .nav-item .nav-icon{font-size:18px}
 .nav-item.active{color:#83b3ff;background:#438bff16}
@@ -130,6 +131,15 @@ label{display:block;margin-top:14px;color:#c5cee1;font-size:11px;font-weight:750
 .copy-button{min-height:36px;padding:9px 12px;margin:8px 7px 0 0;font-size:10px}
 .copy-button.secondary{background:#202c46}
 .sms-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.profile-card{display:flex;align-items:center;gap:14px}
+.profile-avatar{width:58px;height:58px;flex:0 0 58px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(135deg,var(--blue),var(--purple));font-size:25px;font-weight:950}
+.profile-info{min-width:0;flex:1}
+.profile-info strong{font-size:17px;overflow-wrap:anywhere}
+.profile-info p{margin:5px 0 0;overflow-wrap:anywhere}
+.profile-credit{margin-top:16px;padding:13px;border-radius:13px;background:#080e1c;border:1px solid var(--border)}
+.profile-credit strong{display:block;font-size:21px;margin-top:5px}
+.policy-text{font-size:13px;line-height:1.8;color:#c5cee1}
+.policy-text h3{margin-top:22px}
 footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
 @media(max-width:650px){
  header{padding:12px 14px}.brand{font-size:17px}
@@ -151,7 +161,7 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
  <div class="brand"><div class="brand-icon">C</div>CLINZY NUMBERS</div>
  <div class="header-actions">
   <button class="icon-button" id="notificationButton" aria-label="Notifications">♧<span class="notification-dot"></span></button>
-  <button class="icon-button" id="menuButton" aria-label="Menu">☰</button>
+  <button class="icon-button" id="menuButton" aria-label="Profile">☰</button>
  </div>
 </header>
 
@@ -252,7 +262,7 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
 </div>
 
 <div class="page" id="rentPage">
- <h1>Rent a number</h1>
+ <h1>Services</h1>
  <p class="muted">Choose your provider, service, country and available price.</p>
  <div class="provider socio">
   <h3>CLINZY SMS NUMBERS</h3>
@@ -326,16 +336,42 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
 </div>
 
 <div class="page" id="menuPage">
- <h1>Account menu</h1>
- <p class="muted">Your CLINZY account and settings.</p>
+ <h1>My profile</h1>
+ <p class="muted">Manage your CLINZY account and preferences.</p>
+
  <div class="card">
-  <h3>ACCOUNT</h3>
-  <p id="menuEmail" class="muted"></p>
-  <button class="menu-link" onclick="showPage('homePage')">Home <span>›</span></button>
-  <button class="menu-link" onclick="showPage('rentPage')">Rent numbers <span>›</span></button>
+  <div class="profile-card">
+   <div class="profile-avatar" id="profileAvatar">C</div>
+   <div class="profile-info">
+    <strong id="profileName">CLINZY User</strong>
+    <p class="muted" id="profileEmail"></p>
+   </div>
+  </div>
+  <div class="profile-credit">
+   <span class="small">AVAILABLE CLINZY CREDIT</span>
+   <strong id="profileCredit">₦0.00</strong>
+  </div>
+  <button class="menu-link" onclick="showPage('homePage')">Add funds <span>›</span></button>
   <button class="menu-link" onclick="showPage('numbersPage')">My numbers <span>›</span></button>
-  <button class="menu-link" onclick="showPage('inboxPage')">Incoming SMS <span>›</span></button>
  </div>
+
+ <div class="card">
+  <h3>LANGUAGE</h3>
+  <p class="muted">Choose your preferred display language.</p>
+  <select id="languageSelect">
+   <option value="en">English</option>
+   <option value="pidgin">Nigerian Pidgin</option>
+  </select>
+ </div>
+
+ <div class="card">
+  <h3>ACCOUNT & SUPPORT</h3>
+  <button class="menu-link" onclick="showPage('termsPage')">Terms of Use <span>›</span></button>
+  <button class="menu-link" onclick="showPage('privacyPage')">Privacy Policy <span>›</span></button>
+  <button class="menu-link" onclick="showPage('supportPage')">Support <span>›</span></button>
+  <button class="menu-link" onclick="showPage('developerPage')">Developer API <span>›</span></button>
+ </div>
+
  <div class="card">
   <h3>API CONNECTION</h3>
   <button id="healthButton">CHECK API</button>
@@ -343,15 +379,104 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
  </div>
  <button id="logout" class="secondary" style="width:100%;margin-top:10px">SIGN OUT</button>
 </div>
+
+<div class="page" id="termsPage">
+ <h1>Terms of Use</h1>
+ <p class="muted">CLINZY NUMBERS · Terms for using our service</p>
+ <div class="card policy-text">
+  <h3>1. ACCEPTING THESE TERMS</h3>
+  <p>By creating an account or using CLINZY NUMBERS, you agree to these Terms of Use. If you do not agree, stop using the service.</p>
+
+  <h3>2. ACCOUNT RESPONSIBILITY</h3>
+  <p>You are responsible for keeping your login details secure and for activity carried out through your account. Do not share your password or allow another person to access your account without permission.</p>
+
+  <h3>3. NUMBER RENTALS</h3>
+  <p>Number availability, supported services, countries, prices and rental durations may change. A number is not considered purchased until the order is confirmed by CLINZY.</p>
+  <p>You are responsible for checking that the selected service and country meet your needs before purchasing.</p>
+
+  <h3>4. CANCELLATIONS AND REFUNDS</h3>
+  <p><strong>Customer-requested cancellation after a successful number purchase is non-refundable.</strong> Please check your selected service, country, number and price before confirming your purchase.</p>
+  <p>This policy does not remove any refund rights that apply where CLINZY or a supplier fails to provide the purchased service, where a payment is taken without a completed purchase, or where applicable law requires a refund.</p>
+  <p>Where a supplier confirms a failed or refundable order, the refund will be handled according to the applicable order and payment process.</p>
+
+  <h3>5. WALLET AND PAYMENTS</h3>
+  <p>Wallet deposits and payments are processed through the payment options made available on CLINZY. Payment confirmation may be required before wallet credit becomes available. Do not repeat a payment while an earlier payment is still being verified.</p>
+
+  <h3>6. ACCEPTABLE USE</h3>
+  <p>You must not use CLINZY to commit fraud, impersonate another person, bypass security controls, or violate the terms or laws applicable to any third-party service.</p>
+
+  <h3>7. SERVICE AVAILABILITY</h3>
+  <p>We may update, suspend or discontinue parts of the service when needed for maintenance, security, supplier availability or operational reasons.</p>
+
+  <h3>8. CHANGES</h3>
+  <p>These terms may be updated from time to time. Continued use of CLINZY after an update means you accept the revised terms.</p>
+ </div>
+ <button class="secondary" onclick="showPage('menuPage')">BACK TO PROFILE</button>
+</div>
+
+<div class="page" id="privacyPage">
+ <h1>Privacy Policy</h1>
+ <p class="muted">How CLINZY handles account and service information</p>
+ <div class="card policy-text">
+  <h3>1. INFORMATION USED</h3>
+  <p>CLINZY may process information needed to provide the service, including your email address, username, account authentication details, wallet transactions, rental orders, rented numbers and incoming SMS information.</p>
+
+  <h3>2. HOW INFORMATION IS USED</h3>
+  <p>This information is used to manage your account, authenticate requests, process wallet deposits and purchases, provide rented-number and inbox features, prevent misuse, and provide customer support.</p>
+
+  <h3>3. SERVICE PROVIDERS</h3>
+  <p>CLINZY uses third-party services to operate parts of the platform. These include Firebase for authentication, Flutterwave for payment processing, and number or SMS suppliers for rental and message delivery. Those providers process information as needed to provide their services under their own terms and privacy policies.</p>
+
+  <h3>4. ACCOUNT SECURITY</h3>
+  <p>Do not share your password or account access tokens. CLINZY uses authenticated requests for account-related API operations. No online service can guarantee absolute security.</p>
+
+  <h3>5. DATA SHARING</h3>
+  <p>Information may be sent to the relevant payment or number supplier when required to complete a transaction or provide a requested service. Do not use the platform to submit information you are not authorised to share.</p>
+
+  <h3>6. RETENTION</h3>
+  <p>Information may be retained as needed to operate your account, maintain transaction records, resolve disputes, meet security needs and comply with applicable legal obligations. Specific retention periods may depend on the relevant service provider and legal requirements.</p>
+
+  <h3>7. YOUR QUESTIONS</h3>
+  <p>If you have a privacy question or request concerning your account information, contact CLINZY support using the support contact made available by the platform.</p>
+
+  <h3>8. POLICY UPDATES</h3>
+  <p>This policy may be updated as the service changes. The latest version will be displayed on this page.</p>
+ </div>
+ <button class="secondary" onclick="showPage('menuPage')">BACK TO PROFILE</button>
+</div>
+
+<div class="page" id="supportPage">
+ <h1>Support</h1>
+ <p class="muted">Need help with your CLINZY account?</p>
+ <div class="card">
+  <h3>HOW TO GET HELP</h3>
+  <p class="policy-text">For help with a deposit, number purchase, cancellation or missing OTP, use the order details shown in your account when contacting CLINZY support.</p>
+  <div class="notice">Support contact details have not yet been configured on this page. Please check the official CLINZY contact channel provided to you by the service operator.</div>
+  <p class="small">When requesting help, include your registered email address and relevant order or rental ID. Never send your password, payment PIN or authentication code.</p>
+ </div>
+ <button class="secondary" onclick="showPage('menuPage')">BACK TO PROFILE</button>
+</div>
+
+<div class="page" id="developerPage">
+ <h1>Developer API</h1>
+ <p class="muted">API connection information</p>
+ <div class="card">
+  <h3>CLINZY API BASE URL</h3>
+  <div class="result" id="apiBaseText">https://clinzy-api.onrender.com</div>
+  <button class="copy-button" id="copyApiBase">COPY API URL</button>
+  <div class="notice">API account requests require Firebase authentication and a valid Bearer ID token. Keep authentication tokens private.</div>
+  <h3>IMPORTANT</h3>
+  <p class="small">This is the API base address currently configured in the CLINZY website. It is not a public API documentation page. API access and available endpoints depend on backend permissions.</p>
+ </div>
+ <button class="secondary" onclick="showPage('menuPage')">BACK TO PROFILE</button>
+</div>
 </section>
 </main>
 
 <nav class="bottom-nav hidden" id="bottomNav">
- <button class="nav-item active" data-page="homePage"><span class="nav-icon">⌂</span>Home</button>
- <button class="nav-item" data-page="rentPage"><span class="nav-icon">＋</span>Rent</button>
- <button class="nav-item" data-page="numbersPage"><span class="nav-icon">▣</span>My Numbers</button>
- <button class="nav-item" data-page="inboxPage"><span class="nav-icon">✉</span>Inbox</button>
- <button class="nav-item" data-page="menuPage"><span class="nav-icon">☰</span>Menu</button>
+ <button class="nav-item active" data-page="homePage"><span class="nav-icon">⌂</span><span data-label="home">Home</span></button>
+ <button class="nav-item" data-page="rentPage"><span class="nav-icon">＋</span><span data-label="services">Services</span></button>
+ <button class="nav-item" data-page="inboxPage"><span class="nav-icon">✉</span><span data-label="inbox">Inbox</span></button>
 </nav>
 
 <div class="drawer-backdrop" id="notificationBackdrop">
@@ -363,7 +488,7 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
   <div class="drawer-content">
    <h3>WALLET TRANSACTION HISTORY</h3>
    <div id="walletTransactions"><p class="small">Loading transactions...</p></div>
-   <div class="notice">Your transaction history is private and available here whenever you open notifications.</div>
+   <div class="notice">Your transaction history is available here whenever you open notifications.</div>
   </div>
  </aside>
 </div>
@@ -408,6 +533,27 @@ document.getElementById("backToLoginButton").onclick=()=>{
  document.getElementById("authStatus").textContent="";
  document.getElementById("authStatus").className="status";
 };
+
+/* LANGUAGE SETTING: TRANSLATES THE MAIN NAVIGATION LABELS */
+const languageSelect=document.getElementById("languageSelect");
+const languageLabels={
+ en:{home:"Home",services:"Services",inbox:"Inbox"},
+ pidgin:{home:"Home",services:"Services",inbox:"Inbox"}
+};
+function applyLanguage(language){
+ const labels=languageLabels[language]||languageLabels.en;
+ document.querySelectorAll("[data-label]").forEach(el=>{
+  const key=el.dataset.label;
+  if(labels[key])el.textContent=labels[key];
+ });
+}
+const savedLanguage=localStorage.getItem("clinzyLanguage")||"en";
+languageSelect.value=savedLanguage;
+applyLanguage(savedLanguage);
+languageSelect.addEventListener("change",()=>{
+ localStorage.setItem("clinzyLanguage",languageSelect.value);
+ applyLanguage(languageSelect.value);
+});
 </script>
 
 <script type="module">
@@ -465,6 +611,8 @@ function renderWalletBalance(){
  $("walletBalance").textContent=balanceHidden?"₦••••••":actualWalletBalance;
  $("toggleBalance").textContent=balanceHidden?"◉":"◎";
  $("toggleBalance").setAttribute("aria-label",balanceHidden?"Show wallet balance":"Hide wallet balance");
+ const profileCredit=$("profileCredit");
+ if(profileCredit)profileCredit.textContent=balanceHidden?"₦••••••":actualWalletBalance;
 }
 $("toggleBalance").onclick=()=>{balanceHidden=!balanceHidden;renderWalletBalance()};
 
@@ -872,11 +1020,11 @@ $("socioBuy").onclick=async()=>{
  }finally{socioPurchaseBusy=false;button.textContent="BUY OTP NUMBER";updateSocioSelection()}
 };
 async function cancelSocioRental(rentalId,button){
- if(!rentalId||!confirm("Request cancellation for this OTP number? A refund is made only if the supplier confirms it."))return;
+ if(!rentalId||!confirm("Cancel this purchased number? Customer-requested cancellation after a successful purchase is non-refundable. Provider failure and applicable legal refund rights are not affected. Continue?"))return;
  button.disabled=true;button.textContent="CANCELLING...";
  try{
   const result=await api("/v1/rentals/"+encodeURIComponent(rentalId)+"/cancel",{method:"POST",body:JSON.stringify({})});
-  message("socioStatus",result.message||"Cancellation submitted. Refund depends on supplier confirmation.");
+  message("socioStatus",result.message||"Cancellation submitted. Customer-requested cancellation after a successful purchase is non-refundable. Provider failure and applicable legal refund rights are not affected.");
   otpReceived.add(String(rentalId));
   await loadWallet();await loadWalletTransactions();await loadMyNumbers();
  }catch(e){message("socioStatus","Cancellation failed: "+e.message)}
@@ -1013,7 +1161,6 @@ async function loadMessages(rentalId,button,automatic=false){
     const buttons=card.querySelectorAll("button");
     return buttons.length&&buttons[0].nextElementSibling;
    });
-   // Refresh the number list so the CHECK SMS button reflects the received OTP.
    if(rental){
     const details=numberCard?.querySelector(".small");
     if(details&&!details.textContent.includes("OTP received"))details.textContent+=" · OTP received";
@@ -1041,6 +1188,9 @@ $("logout").onclick=async()=>{
  try{await signOut(auth)}catch(e){message("healthStatus","Sign out error: "+e.message)}
 };
 
+// DEVELOPER API COPY
+$("copyApiBase").onclick=()=>copyText(API,$("copyApiBase"),"COPY API URL");
+
 // LIVE CLINZY SMS PRICE REFRESH
 let socioRefreshBusy=false;
 setInterval(async()=>{
@@ -1055,6 +1205,12 @@ onAuthStateChanged(auth,user=>{
   $("loginPanel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   $("bottomNav").classList.remove("hidden");
+
+  const profileName=user.displayName||user.email?.split("@")[0]||"CLINZY User";
+  $("profileName").textContent=profileName;
+  $("profileEmail").textContent=user.email||"";
+  $("profileAvatar").textContent=profileName.trim().charAt(0).toUpperCase()||"C";
+
   message("menuEmail",user.email||"");
   loadWallet();loadWalletTransactions();verifyPaymentReturn();
   loadCatalogue();loadMyNumbers();loadSocioServices();
