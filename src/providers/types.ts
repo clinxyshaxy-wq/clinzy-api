@@ -1,5 +1,6 @@
 
 export type ProviderId = string;
+export type GatewayId = string;
 
 export interface ProviderNumber {
   id: string;
@@ -21,15 +22,39 @@ export interface IncomingSms {
 
 export interface NumberProvider {
   id: ProviderId;
+
   listCountries(): Promise<unknown[]>;
+
   getBalance(): Promise<unknown>;
+
   rentNumber(
     productId: string,
     days: number
   ): Promise<ProviderNumber>;
+
   renewNumber(
     providerNumberId: string,
     days: number
   ): Promise<void>;
-  releaseNumber(providerNumberId: string): Promise<void>;
+
+  releaseNumber(
+    providerNumberId: string
+  ): Promise<void>;
+}
+
+/**
+ * CLINZY incoming SMS gateway interface.
+ * Provider-specific adapters will implement this.
+ */
+export interface SmsWebhookGateway {
+  id: GatewayId;
+
+  verifyWebhook(
+    rawBody: Buffer,
+    signature?: string
+  ): boolean;
+
+  parseIncomingSms(
+    payload: unknown
+  ): IncomingSms;
 }
