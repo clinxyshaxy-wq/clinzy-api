@@ -121,6 +121,51 @@ label{display:block;margin-top:14px;color:#c5cee1;font-size:11px;font-weight:750
 #authStatus.auth-info{color:#a9caff;background:#438bff16;border:1px solid #438bff44}
 .notice{padding:14px;background:#276bd21c;border:1px solid #438bff45;border-radius:13px;color:#c8dcff;font-size:11px;line-height:1.7;margin-top:13px}
 .price{font-size:28px;font-weight:950;margin:12px 0;color:#8db7ff}
+
+/* LIVE SOCIOSMS CUSTOMER PRICE */
+.socio-live-price-card{
+ background:linear-gradient(135deg,#172d55,#282052);
+ border:1px solid #638fff66;
+ border-radius:15px;
+ padding:16px;
+ margin:12px 0;
+}
+.socio-live-price-label{
+ color:#a9caff;
+ font-size:10px;
+ font-weight:850;
+ letter-spacing:1px;
+}
+.socio-live-price{
+ font-size:30px;
+ font-weight:950;
+ color:#fff;
+ margin:9px 0 5px;
+}
+.socio-live-price-note{
+ color:#aab9d6;
+ font-size:11px;
+ line-height:1.6;
+}
+.funding-detail{
+ background:#080e1c;
+ border:1px solid var(--border);
+ border-radius:12px;
+ padding:13px;
+ margin-top:10px;
+}
+.funding-detail span{
+ display:block;
+ color:var(--muted);
+ font-size:10px;
+ margin-bottom:5px;
+}
+.funding-detail strong{
+ display:block;
+ font-size:14px;
+ overflow-wrap:anywhere;
+}
+
 .result,.sms{white-space:pre-wrap;overflow-wrap:anywhere;background:#080e1c;padding:13px;border-radius:10px;font-size:12px;margin-top:10px}
 .sms{border-left:3px solid var(--blue)}
 .transaction{padding:13px 4px;border-bottom:1px solid var(--border);font-size:12px}
@@ -162,20 +207,6 @@ label{display:block;margin-top:14px;color:#c5cee1;font-size:11px;font-weight:750
 .support-contact{display:flex;align-items:center;justify-content:center;gap:9px}
 .support-contact svg{width:17px;height:17px}
 footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
-
-/* SUPPLIER FUNDING PANEL */
-.funding-details{
- background:#080e1c;border:1px solid #344365;border-radius:14px;
- padding:14px;margin-top:14px;
-}
-.funding-row{margin-bottom:13px}
-.funding-row:last-child{margin-bottom:0}
-.funding-label{display:block;color:#8994ad;font-size:10px;font-weight:800;letter-spacing:.8px;margin-bottom:6px}
-.funding-value{font-size:14px;font-weight:850;overflow-wrap:anywhere}
-.funding-account{font-size:23px;letter-spacing:1px;color:#fff}
-.funding-copy{width:auto;min-height:34px;padding:8px 11px;margin-top:7px}
-.funding-amount-label{margin-top:16px}
-.funding-note{padding:12px;background:#438bff12;border:1px solid #438bff35;border-radius:12px;color:#c8dcff;font-size:11px;line-height:1.7;margin-top:12px}
 @media(max-width:650px){
  header{padding:12px 10px}.brand{font-size:15px;gap:7px}.brand-icon{width:35px;height:35px}
  .header-actions{gap:6px}.header-language{max-width:91px;min-width:75px;padding:0 5px;font-size:11px!important}
@@ -357,6 +388,15 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
   <select id="socioCountry" disabled><option value="">Choose a service first</option></select>
   <label for="socioPrice">Server / available price</label>
   <select id="socioPrice" disabled><option value="">Choose a country first</option></select>
+
+  <div class="socio-live-price-card">
+   <div class="socio-live-price-label">CLINZY CUSTOMER PRICE</div>
+   <div class="socio-live-price" id="socioLiveCustomerPrice">—</div>
+   <div class="socio-live-price-note" id="socioLivePriceNote">
+    Select a service, country and server to see the live price.
+   </div>
+  </div>
+
   <p id="socioPriceInfo" class="status"></p>
   <button id="socioBuy" disabled>BUY OTP NUMBER</button>
   <p id="socioStatus" class="status"></p>
@@ -389,43 +429,43 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
   <p class="muted">Admin-only live supplier balance.</p>
   <div class="wallet-balance" id="socioProviderBalance">—</div>
   <p class="muted">Available supplier balance (NGN)</p>
+  <button id="refreshSocioBalance">REFRESH BALANCE</button>
+  <a href="https://sociosms.com/" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;background:linear-gradient(110deg,#7650e8,#a05bff);color:white;padding:14px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:10px;font-size:12px">ADD FUNDS TO CLINZY SMS</a>
 
-  <div class="funding-details">
-   <h3>FUND CLINZY SMS SUPPLIER WALLET</h3>
-   <p class="muted">Transfer funds to this SocioSMS Moniepoint account.</p>
+  <div class="rental" id="socioFundingDetails">
+   <h3>SUPPLIER FUNDING DETAILS</h3>
+   <p class="muted">Use these details to fund the CLINZY SMS supplier account.</p>
 
-   <div class="funding-row">
-    <span class="funding-label">BANK NAME</span>
-    <div class="funding-value">Moniepoint Microfinance Bank</div>
-    <button type="button" class="secondary funding-copy" id="copySocioBank">COPY BANK NAME</button>
+   <div class="funding-detail">
+    <span>BANK NAME</span>
+    <strong>Moniepoint Microfinance Bank</strong>
+    <button class="copy-button secondary" id="copySocioBank">COPY BANK NAME</button>
    </div>
 
-   <div class="funding-row">
-    <span class="funding-label">ACCOUNT NUMBER</span>
-    <div class="funding-value funding-account">1086268787</div>
-    <button type="button" class="funding-copy" id="copySocioAccount">COPY ACCOUNT NUMBER</button>
+   <div class="funding-detail">
+    <span>ACCOUNT NUMBER</span>
+    <strong>1086268787</strong>
+    <button class="copy-button secondary" id="copySocioAccount">COPY ACCOUNT NUMBER</button>
    </div>
 
-   <div class="funding-row">
-    <span class="funding-label">ACCOUNT NAME</span>
-    <div class="funding-value">Validify SMS Socio SMS</div>
-    <button type="button" class="secondary funding-copy" id="copySocioName">COPY ACCOUNT NAME</button>
+   <div class="funding-detail">
+    <span>ACCOUNT NAME</span>
+    <strong>Validify SMS Socio SMS</strong>
+    <button class="copy-button secondary" id="copySocioAccountName">COPY ACCOUNT NAME</button>
    </div>
+
+   <a href="https://www.opayweb.com/"
+      target="_blank"
+      rel="noopener noreferrer"
+      id="openOpayButton"
+      style="display:block;text-align:center;background:linear-gradient(110deg,#347df0,#7657f5);color:white;padding:14px;border-radius:12px;text-decoration:none;font-weight:850;margin-top:14px;font-size:12px">
+    OPEN OPay
+   </a>
+
+   <p class="small">If the OPay app does not open, open OPay manually and transfer to the Moniepoint account details above. Confirm the account name before sending money.</p>
+   <p class="small">Supplier funding is separate from your personal CLINZY customer wallet deposit.</p>
   </div>
 
-  <label class="funding-amount-label" for="socioFundingAmount">AMOUNT YOU PLAN TO TRANSFER (NGN)</label>
-  <input id="socioFundingAmount" type="number" min="1" step="1" placeholder="Enter transfer amount">
-
-  <button type="button" id="copySocioDetailsOpenOpay" style="width:100%;margin-top:12px">
-   COPY DETAILS & OPEN OPAY
-  </button>
-  <p id="socioOpayStatus" class="status" aria-live="polite"></p>
-
-  <div class="funding-note">
-   Transfer manually from your bank app to the account details above. The OPay button copies the account details and amount for you; it does not initiate a transfer or confirm payment. Open OPay yourself, complete the transfer, then return here and refresh the supplier balance to check whether SocioSMS has credited your wallet.
-  </div>
-
-  <button id="refreshSocioBalance" style="margin-top:14px">↻ REFRESH SUPPLIER BALANCE</button>
   <p id="socioProviderStatus" class="status"></p>
  </div>
 
@@ -784,7 +824,7 @@ $("toggleBalance").onclick=()=>{balanceHidden=!balanceHidden;renderWalletBalance
 
 async function copyText(value,button,label){
  const text=String(value??"").trim();
- if(!text)return false;
+ if(!text)return;
  const original=label||button?.textContent||"COPY";
  try{
   if(navigator.clipboard&&window.isSecureContext){
@@ -800,69 +840,11 @@ async function copyText(value,button,label){
    button.textContent="COPIED!";
    setTimeout(()=>{button.textContent=original},1400);
   }
-  return true;
  }catch(e){
   if(button)button.textContent="COPY FAILED";
   setTimeout(()=>{if(button)button.textContent=original},1600);
-  return false;
  }
 }
-
-/* SOCIOSMS MONIEPOINT FUNDING DETAILS — COPY BUTTONS */
-$("copySocioBank").onclick=()=>copyText(
- "Moniepoint Microfinance Bank",$("copySocioBank"),"COPY BANK NAME"
-);
-$("copySocioAccount").onclick=()=>copyText(
- "1086268787",$("copySocioAccount"),"COPY ACCOUNT NUMBER"
-);
-$("copySocioName").onclick=()=>copyText(
- "Validify SMS Socio SMS",$("copySocioName"),"COPY ACCOUNT NAME"
-);
-
-/* COPY FUNDING DETAILS FOR OPAY */
-$("copySocioDetailsOpenOpay").onclick=async()=>{
- const button=$("copySocioDetailsOpenOpay");
- const amountInput=$("socioFundingAmount");
- const amount=Number(amountInput.value);
-
- if(!Number.isSafeInteger(amount)||amount<1){
-  message("socioOpayStatus","Enter a valid transfer amount first.");
-  amountInput.focus();
-  return;
- }
-
- const transferDetails=[
-  "CLINZY SMS SUPPLIER FUNDING",
-  "BANK NAME: Moniepoint Microfinance Bank",
-  "ACCOUNT NUMBER: 1086268787",
-  "ACCOUNT NAME: Validify SMS Socio SMS",
-  "AMOUNT: "+formatNaira(amount),
-  "",
-  "Please verify the account name and amount before confirming your transfer."
- ].join("\n");
-
- button.disabled=true;
- button.textContent="COPYING DETAILS...";
-
- try{
-  const copied=await copyText(transferDetails,null);
-  if(!copied)throw new Error("Clipboard copy failed.");
-
-  button.textContent="DETAILS COPIED!";
-  message(
-   "socioOpayStatus",
-   "Transfer details copied. Open OPay manually, enter the Moniepoint account details and amount, then complete the transfer. Return here and refresh supplier balance after payment."
-  );
- }catch(error){
-  button.textContent="COPY FAILED";
-  message("socioOpayStatus","Could not copy the transfer details. Please try again.");
- }finally{
-  setTimeout(()=>{
-   button.disabled=false;
-   button.textContent="COPY DETAILS & OPEN OPAY";
-  },1800);
- }
-};
 
 async function api(path,options={}){
  const user=auth.currentUser;
@@ -1045,6 +1027,25 @@ async function loadSocioProviderBalance(manual=false){
 }
 $("refreshSocioBalance").onclick=()=>loadSocioProviderBalance(true);
 
+// CLINZY SMS SUPPLIER ACCOUNT COPY BUTTONS
+$("copySocioBank").onclick=()=>copyText(
+ "Moniepoint Microfinance Bank",
+ $("copySocioBank"),
+ "COPY BANK NAME"
+);
+
+$("copySocioAccount").onclick=()=>copyText(
+ "1086268787",
+ $("copySocioAccount"),
+ "COPY ACCOUNT NUMBER"
+);
+
+$("copySocioAccountName").onclick=()=>copyText(
+ "Validify SMS Socio SMS",
+ $("copySocioAccountName"),
+ "COPY ACCOUNT NAME"
+);
+
 // SMSPOOL RENTALS
 function clearSelection(){
  currentQuote=null;$("duration").innerHTML='<option value="">Select duration</option>';
@@ -1154,7 +1155,10 @@ $("socioService").addEventListener("change",async()=>{
  const service=$("socioService").value,country=$("socioCountry"),price=$("socioPrice");
  country.innerHTML='<option value="">Loading countries...</option>';country.disabled=true;
  price.innerHTML='<option value="">Choose a country first</option>';price.disabled=true;
- $("socioPriceInfo").textContent="";$("socioBuy").disabled=true;
+ $("socioPriceInfo").textContent="";
+ $("socioLiveCustomerPrice").textContent="—";
+ $("socioLivePriceNote").textContent="Select a service, country and server to see the live price.";
+ $("socioBuy").disabled=true;
  if(!service){country.innerHTML='<option value="">Choose a service first</option>';return}
  try{
   const data=await api("/v1/rentals/otp/countries?service="+encodeURIComponent(service));
@@ -1194,15 +1198,50 @@ async function refreshSocioPrices(showMessage=true){
  }catch(e){message("socioStatus","Live price/stock refresh failed: "+e.message)}
 }
 function updateSocioSelection(){
- const selected=socioPrices.find((p,i)=>String(p.pricingId??p.server??p.id??i)===$("socioPrice").value);
+ const selected=socioPrices.find((p,i)=>
+  String(p.pricingId??p.server??p.id??i)===$("socioPrice").value
+ );
+
  const stock=selected?parseSocioStock(selected.stock):null;
- $("socioBuy").disabled=!selected||stock===null||stock<1||socioPurchaseBusy;
- if(!selected){message("socioPriceInfo","Choose a server with available numbers.");return}
- message("socioPriceInfo","Server "+String(selected.server??"—")+" · CLINZY price: "+formatNaira(selected.customer_price_naira??selected.final_price)+" · Supplier price: "+formatNaira(selected.final_price)+" · Available: "+(stock===null?"Stock not confirmed":stock.toLocaleString()));
+ const priceElement=$("socioLiveCustomerPrice");
+ const noteElement=$("socioLivePriceNote");
+
+ $("socioBuy").disabled=
+  !selected||stock===null||stock<1||socioPurchaseBusy;
+
+ if(!selected){
+  priceElement.textContent="—";
+  noteElement.textContent="Select a server to see its live CLINZY customer price.";
+  message("socioPriceInfo","Choose a server with available numbers.");
+  return;
+ }
+
+ const customerPrice=selected.customer_price_naira??selected.final_price;
+
+ if(customerPrice===null||customerPrice===undefined||!Number.isFinite(Number(customerPrice))){
+  priceElement.textContent="Unavailable";
+  noteElement.textContent="The supplier did not return a valid customer price.";
+ }else{
+  priceElement.textContent=formatNaira(customerPrice);
+  noteElement.textContent=
+   "Live price for Server "+String(selected.server??"—")+
+   ". This price updates when the supplier price changes.";
+ }
+
+ message(
+  "socioPriceInfo",
+  "Server "+String(selected.server??"—")+
+  " · Supplier price: "+formatNaira(selected.final_price)+
+  " · Available: "+(stock===null?"Stock not confirmed":stock.toLocaleString())
+ );
 }
 $("socioCountry").addEventListener("change",async()=>{
- $("socioBuy").disabled=true;$("socioPrice").innerHTML='<option value="">Loading prices...</option>';
- $("socioPrice").disabled=true;await refreshSocioPrices();
+ $("socioBuy").disabled=true;
+ $("socioLiveCustomerPrice").textContent="—";
+ $("socioLivePriceNote").textContent="Loading the live CLINZY customer price...";
+ $("socioPrice").innerHTML='<option value="">Loading prices...</option>';
+ $("socioPrice").disabled=true;
+ await refreshSocioPrices();
 });
 $("socioPrice").addEventListener("change",updateSocioSelection);
 $("socioBuy").onclick=async()=>{
