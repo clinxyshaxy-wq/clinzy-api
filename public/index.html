@@ -3,42 +3,50 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080b16">
 <title>CLINZY NUMBERS</title>
 
 <style>
 :root{
- --bg:#080b16;
- --panel:#11182b;
- --panel2:#151f36;
- --border:rgba(140,160,220,.15);
- --blue:#438bff;
- --purple:#865cff;
- --text:#f4f7ff;
- --muted:#8994ad;
- --green:#39d9a1;
- --red:#ff647c;
+ --bg:#080b16;--panel:#11182b;--panel2:#151f36;
+ --border:rgba(140,160,220,.15);--blue:#438bff;
+ --purple:#865cff;--text:#f4f7ff;--muted:#8994ad;
+ --green:#39d9a1;--red:#ff647c;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;overflow-x:hidden}
+html{
+ overflow-x:hidden;
+ scroll-behavior:auto;
+ -webkit-text-size-adjust:100%;
+}
 body{
- margin:0;background:
+ margin:0;
+ background:
  radial-gradient(ellipse at 10% 0%,rgba(50,100,255,.14),transparent 36%),
  radial-gradient(ellipse at 90% 10%,rgba(130,75,255,.12),transparent 35%),
  var(--bg);
  color:var(--text);
  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
  min-width:0;overflow-x:hidden;
+ overscroll-behavior-y:contain;
+ -webkit-tap-highlight-color:transparent;
 }
 button,input,select{font:inherit}
-button{cursor:pointer}
+button{
+ cursor:pointer;
+ touch-action:manipulation;
+ -webkit-appearance:none;
+ appearance:none;
+}
+button:focus-visible,input:focus-visible,select:focus-visible{
+ outline:2px solid var(--blue);outline-offset:2px;
+}
 header{
  position:sticky;top:0;z-index:50;
  display:flex;align-items:center;justify-content:space-between;
  padding:15px 20px;
- background:rgba(9,13,27,.92);
- backdrop-filter:blur(18px);
+ background:rgba(9,13,27,.96);
  border-bottom:1px solid var(--border);
 }
 .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:950;letter-spacing:1px}
@@ -59,8 +67,7 @@ header{
 }
 main{max-width:1100px;margin:auto;padding:20px 20px 105px}
 .page{display:none}
-.page.active{display:block;animation:appear .2s ease}
-@keyframes appear{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}
+.page.active{display:block}
 h1,h2,h3,p{margin-top:0}
 h1{font-size:27px;margin-bottom:5px}
 h2{font-size:20px;margin-bottom:6px}
@@ -83,11 +90,17 @@ h3{font-size:12px;letter-spacing:1.2px;color:#91b8ff;font-weight:850}
 }
 .wallet-card:after{
  content:"";position:absolute;width:180px;height:180px;border-radius:50%;
- background:#ffffff0b;right:-65px;top:-75px;
+ background:#ffffff0b;right:-65px;top:-75px;pointer-events:none;
 }
 .wallet-card h3{color:#d6e3ff}
 .wallet-balance{font-size:clamp(30px,8vw,40px);font-weight:950;letter-spacing:-1px;margin:12px 0}
 .wallet-card .muted{color:#d0d9f5}
+.balance-row{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.balance-toggle{
+ width:40px;height:38px;min-height:38px;padding:5px;
+ background:#ffffff18;border:1px solid #ffffff30;box-shadow:none;
+ font-size:18px;
+}
 .wallet-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 button{
  min-height:43px;border:0;border-radius:12px;padding:12px 15px;
@@ -102,7 +115,8 @@ button.secondary{
 input,select{
  width:100%;min-width:0;max-width:100%;display:block;
  padding:14px;margin:9px 0;background:#080e1c;color:white;
- border:1px solid #2a3857;border-radius:12px;outline:none;font-size:13px;
+ border:1px solid #2a3857;border-radius:12px;outline:none;
+ font-size:16px!important;
 }
 input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #438bff20}
 input::placeholder{color:#68748d}
@@ -117,6 +131,7 @@ label{display:block;margin-top:14px;color:#c5cee1;font-size:11px;font-weight:750
  background:linear-gradient(145deg,#17223a,#101728);
  border:1px solid var(--border);border-radius:16px;
  padding:15px 7px;text-align:center;min-width:0;
+ cursor:pointer;touch-action:manipulation;
 }
 .social .logo{
  width:43px;height:43px;border-radius:14px;margin:0 auto 9px;
@@ -125,7 +140,6 @@ label{display:block;margin-top:14px;color:#c5cee1;font-size:11px;font-weight:750
 }
 .social strong{display:block;font-size:10px;overflow-wrap:anywhere}
 .social small{display:block;font-size:9px;color:var(--muted);margin-top:4px}
-.social:active{transform:scale(.97)}
 .section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .section-heading h2{margin:0}
 .provider{
@@ -161,11 +175,16 @@ label{display:block;margin-top:14px;color:#c5cee1;font-size:11px;font-weight:750
 .auth{max-width:440px;margin:35px auto}
 .auth h2{color:#fff}
 .auth button{width:100%;margin-top:9px}
+.auth-switch{text-align:center;margin-top:15px;font-size:12px;color:var(--muted)}
+.auth-switch button{
+ display:inline;width:auto;min-height:0;padding:5px 7px;
+ background:transparent;box-shadow:none;color:#8db7ff;
+}
 .bottom-nav{
  position:fixed;bottom:0;left:0;right:0;z-index:60;
  display:grid;grid-template-columns:repeat(5,1fr);
  padding:9px 5px calc(9px + env(safe-area-inset-bottom));
- background:rgba(10,15,29,.96);backdrop-filter:blur(20px);
+ background:rgba(10,15,29,.98);
  border-top:1px solid var(--border);
 }
 .nav-item{
@@ -185,9 +204,7 @@ label{display:block;margin-top:14px;color:#c5cee1;font-size:11px;font-weight:750
  position:absolute;right:0;top:0;height:100%;width:min(420px,92vw);
  background:#101729;border-left:1px solid var(--border);
  padding:22px 18px;overflow-y:auto;
- transform:translateX(100%);transition:transform .25s;
 }
-.drawer-backdrop.open .drawer{transform:translateX(0)}
 .drawer-head{display:flex;justify-content:space-between;align-items:center}
 .drawer-head button{width:40px;padding:8px}
 .drawer h3{margin-top:24px}
@@ -215,11 +232,13 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
  .social-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .grid{grid-template-columns:1fr}
 }
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
 </style>
 </head>
 
 <body>
-
 <header>
  <div class="brand"><div class="brand-icon">C</div>CLINZY NUMBERS</div>
  <div class="header-actions">
@@ -229,33 +248,51 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
 </header>
 
 <main>
-
 <section id="loginPanel" class="auth card hidden">
- <h2>WELCOME TO CLINZY</h2>
- <p class="muted">Private numbers. Private messages.</p>
- <input id="emailInput" type="email" placeholder="Email address">
- <input id="passwordInput" type="password" placeholder="Password">
- <button id="loginButton">SIGN IN</button>
- <button id="registerButton" class="secondary">CREATE ACCOUNT</button>
- <button id="resetButton" class="secondary">FORGOT PASSWORD</button>
- <p id="authStatus" class="status"></p>
+ <div id="loginForm">
+  <h2>WELCOME TO CLINZY</h2>
+  <p class="muted">Private numbers. Private messages.</p>
+  <label for="emailInput">Email address</label>
+  <input id="emailInput" type="email" autocomplete="email" placeholder="Email address">
+  <label for="passwordInput">Password</label>
+  <input id="passwordInput" type="password" autocomplete="current-password" placeholder="Password">
+  <button id="loginButton">SIGN IN</button>
+  <button id="showRegisterButton" class="secondary">CREATE ACCOUNT</button>
+  <button id="resetButton" class="secondary">FORGOT PASSWORD</button>
+ </div>
+
+ <div id="registerForm" class="hidden">
+  <h2>CREATE YOUR ACCOUNT</h2>
+  <p class="muted">Join CLINZY NUMBERS.</p>
+  <label for="registerEmail">Email address</label>
+  <input id="registerEmail" type="email" autocomplete="email" placeholder="Enter your email">
+  <label for="registerUsername">Username</label>
+  <input id="registerUsername" type="text" autocomplete="username" minlength="3" maxlength="20" placeholder="Choose a username">
+  <p class="small">3–20 characters. Letters, numbers and underscores only.</p>
+  <label for="registerPassword">Password</label>
+  <input id="registerPassword" type="password" autocomplete="new-password" placeholder="Create a strong password">
+  <p class="small">At least 8 characters, including uppercase, lowercase and a number.</p>
+  <label for="confirmPassword">Confirm password</label>
+  <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter password again">
+  <button id="createAccountButton">CREATE ACCOUNT</button>
+  <button id="backToLoginButton" class="secondary">BACK TO SIGN IN</button>
+ </div>
+ <p id="authStatus" class="status" aria-live="polite"></p>
 </section>
 
 <section id="dashboard" class="hidden">
-
-<!-- HOME -->
 <div class="page active" id="homePage">
  <div class="welcome">
-  <div>
-   <h1>Welcome to CLINZY</h1>
-   <p class="muted" id="email"></p>
-  </div>
+  <div><h1>Welcome to CLINZY</h1><p class="muted">Your private number dashboard</p></div>
   <span class="online">● ACCOUNT</span>
  </div>
 
  <div class="card wallet-card">
   <h3>MY CLINZY WALLET</h3>
-  <div class="wallet-balance" id="walletBalance">₦0.00</div>
+  <div class="balance-row">
+   <div class="wallet-balance" id="walletBalance">₦0.00</div>
+   <button id="toggleBalance" class="balance-toggle" aria-label="Hide wallet balance">◉</button>
+  </div>
   <p class="muted">Available wallet balance</p>
   <label for="depositAmount">Deposit amount (NGN)</label>
   <input id="depositAmount" type="number" min="100" max="1000000" step="1" placeholder="Enter amount (minimum ₦100)">
@@ -263,7 +300,7 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
    <button id="addFunds">＋ ADD FUNDS</button>
    <button id="refreshWallet" class="secondary">↻ REFRESH</button>
   </div>
-  <p id="walletStatus" class="status">Loading wallet...</p>
+  <p id="walletStatus" class="status" aria-live="polite">Loading wallet...</p>
  </div>
 
  <div class="grid">
@@ -285,17 +322,23 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
    <div class="social" data-service="Google"><div class="logo" style="color:#69a4ff">G</div><strong>Google</strong><small>OTP numbers</small></div>
    <div class="social" data-service="Snapchat"><div class="logo" style="color:#ffe36a">👻</div><strong>Snapchat</strong><small>OTP numbers</small></div>
    <div class="social" data-service="Discord"><div class="logo" style="color:#9c9dff">◉</div><strong>Discord</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="YouTube"><div class="logo" style="color:#ff6464">▶</div><strong>YouTube</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="Reddit"><div class="logo" style="color:#ff875b">r</div><strong>Reddit</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="Microsoft"><div class="logo" style="color:#70aaff">▦</div><strong>Microsoft</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="Apple"><div class="logo">●</div><strong>Apple</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="LinkedIn"><div class="logo" style="color:#63b5ff">in</div><strong>LinkedIn</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="Pinterest"><div class="logo" style="color:#ff697f">P</div><strong>Pinterest</strong><small>OTP numbers</small></div>
    <div class="social" data-service="Other"><div class="logo">＋</div><strong>More</strong><small>Other services</small></div>
   </div>
  </div>
 
  <div class="card">
   <h2>Number providers</h2>
-  <p class="muted">Choose the available CLINZY number service.</p>
+  <p class="muted">Choose your preferred number service.</p>
   <div class="provider socio">
-   <h3>SOCIOSMS OTP</h3>
+   <h3>CLINZY SMS</h3>
    <p>Temporary OTP numbers for supported services and countries.</p>
-   <button onclick="showPage('rentPage')">EXPLORE SOCIOSMS</button>
+   <button onclick="showPage('rentPage')">EXPLORE CLINZY SMS</button>
   </div>
   <div class="provider sms">
    <h3>SMSPOOL RENTALS</h3>
@@ -305,13 +348,12 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
  </div>
 </div>
 
-<!-- RENT -->
 <div class="page" id="rentPage">
  <h1>Rent a number</h1>
  <p class="muted">Choose your provider, service, country and available price.</p>
 
  <div class="provider socio">
-  <h3>SOCIOSMS OTP NUMBERS</h3>
+  <h3>CLINZY SMS NUMBERS</h3>
   <p>Choose a service and country to receive an OTP.</p>
   <label for="socioService">Service</label>
   <select id="socioService"><option value="">Loading services...</option></select>
@@ -347,12 +389,12 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
  </div>
 
  <div id="socioProviderCard" class="card hidden">
-  <h3>SOCIOSMS PROVIDER BALANCE</h3>
+  <h3>CLINZY SMS SUPPLIER BALANCE</h3>
   <p class="muted">Admin-only live supplier balance.</p>
   <div class="wallet-balance" id="socioProviderBalance">—</div>
-  <p class="muted">Available SocioSMS balance (NGN)</p>
+  <p class="muted">Available supplier balance (NGN)</p>
   <button id="refreshSocioBalance">REFRESH BALANCE</button>
-  <a href="https://sociosms.com/" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;background:linear-gradient(110deg,#7650e8,#a05bff);color:white;padding:14px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:10px;font-size:12px">ADD FUNDS TO SOCIOSMS</a>
+  <a href="https://sociosms.com/" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;background:linear-gradient(110deg,#7650e8,#a05bff);color:white;padding:14px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:10px;font-size:12px">ADD FUNDS TO CLINZY SMS</a>
   <p id="socioProviderStatus" class="status"></p>
  </div>
 
@@ -365,7 +407,6 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
  </div>
 </div>
 
-<!-- MY NUMBERS -->
 <div class="page" id="numbersPage">
  <h1>My numbers</h1>
  <p class="muted">Manage your rented numbers.</p>
@@ -376,7 +417,6 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
  </div>
 </div>
 
-<!-- INBOX -->
 <div class="page" id="inboxPage">
  <h1>Incoming SMS</h1>
  <p class="muted">Your received messages and OTP codes.</p>
@@ -386,7 +426,6 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
  </div>
 </div>
 
-<!-- MENU -->
 <div class="page" id="menuPage">
  <h1>Account menu</h1>
  <p class="muted">Your CLINZY account and settings.</p>
@@ -405,7 +444,6 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
  </div>
  <button id="logout" class="secondary" style="width:100%;margin-top:10px">SIGN OUT</button>
 </div>
-
 </section>
 </main>
 
@@ -436,9 +474,10 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
 <script>
 function showPage(id){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- const page=document.getElementById(id);if(page)page.classList.add("active");
+ const page=document.getElementById(id);
+ if(page)page.classList.add("active");
  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
- window.scrollTo({top:0,behavior:"smooth"});
+ window.scrollTo(0,0);
 }
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll(".social").forEach(el=>el.addEventListener("click",()=>{
@@ -446,9 +485,11 @@ document.querySelectorAll(".social").forEach(el=>el.addEventListener("click",()=
  showPage("rentPage");
  const select=document.getElementById("socioService");
  if(select){
-  const option=[...select.options].find(o=>o.textContent.toLowerCase().includes(service.toLowerCase())||o.value.toLowerCase()===service.toLowerCase());
-  if(option)select.value=option.value;
-  select.dispatchEvent(new Event("change"));
+  const option=[...select.options].find(o=>
+   o.textContent.toLowerCase().includes(service.toLowerCase())||
+   o.value.toLowerCase()===service.toLowerCase()
+  );
+  if(option){select.value=option.value;select.dispatchEvent(new Event("change"));}
  }
 }));
 const notificationBackdrop=document.getElementById("notificationBackdrop");
@@ -456,13 +497,23 @@ document.getElementById("notificationButton").onclick=()=>notificationBackdrop.c
 document.getElementById("closeNotifications").onclick=()=>notificationBackdrop.classList.remove("open");
 notificationBackdrop.addEventListener("click",e=>{if(e.target===notificationBackdrop)notificationBackdrop.classList.remove("open")});
 document.getElementById("menuButton").onclick=()=>showPage("menuPage");
+document.getElementById("showRegisterButton").onclick=()=>{
+ document.getElementById("loginForm").classList.add("hidden");
+ document.getElementById("registerForm").classList.remove("hidden");
+ document.getElementById("authStatus").textContent="";
+};
+document.getElementById("backToLoginButton").onclick=()=>{
+ document.getElementById("registerForm").classList.add("hidden");
+ document.getElementById("loginForm").classList.remove("hidden");
+ document.getElementById("authStatus").textContent="";
+};
 </script>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import {
  getAuth,onAuthStateChanged,signInWithEmailAndPassword,
- createUserWithEmailAndPassword,sendPasswordResetEmail,signOut
+ sendPasswordResetEmail,signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 const firebaseConfig={
@@ -481,41 +532,108 @@ let products=[],rentals=[],totalMessages=0,paymentReturnHandled=false;
 let currentQuote=null,purchaseInProgress=false;
 let socioServices=[],socioCountries=[],socioPrices=[],socioPurchaseBusy=false;
 let socioBalanceRequestId=0,socioBalanceBusy=false;
+let balanceHidden=false,actualWalletBalance="₦0.00";
 
 function message(id,text){$(id).textContent=text}
-function formatNaira(amount){return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN"}).format(Number(amount)||0)}
+function formatNaira(amount){
+ return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN"}).format(Number(amount)||0);
+}
+function renderWalletBalance(){
+ $("walletBalance").textContent=balanceHidden?"₦••••••":actualWalletBalance;
+ $("toggleBalance").textContent=balanceHidden?"◉":"◎";
+ $("toggleBalance").setAttribute("aria-label",balanceHidden?"Show wallet balance":"Hide wallet balance");
+}
+$("toggleBalance").onclick=()=>{
+ balanceHidden=!balanceHidden;renderWalletBalance();
+};
 
 async function api(path,options={}){
- const user=auth.currentUser;if(!user)throw new Error("Please sign in first.");
+ const user=auth.currentUser;
+ if(!user)throw new Error("Please sign in first.");
  const token=await user.getIdToken();
  const response=await fetch(API+path,{
   ...options,
   headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...(options.headers||{})}
  });
- let data={};try{data=await response.json()}catch{throw new Error("The server returned an invalid response.")}
- if(!response.ok){const e=new Error(data.error||data.message||"Request failed.");e.data=data;e.status=response.status;throw e}
+ let data={};
+ try{data=await response.json()}catch{throw new Error("The server returned an invalid response.")}
+ if(!response.ok){
+  const e=new Error(data.message||data.error||"Request failed.");
+  e.data=data;e.status=response.status;throw e;
+ }
  return data;
 }
 
-// AUTHENTICATION
+// CUSTOMER LOGIN
 $("loginButton").onclick=async()=>{
  const email=$("emailInput").value.trim(),password=$("passwordInput").value;
  if(!email||!password){message("authStatus","Enter your email and password.");return}
- try{message("authStatus","Signing in...");await signInWithEmailAndPassword(auth,email,password)}
- catch(e){message("authStatus",e.message)}
+ const button=$("loginButton");button.disabled=true;
+ try{
+  message("authStatus","Signing in...");
+  await signInWithEmailAndPassword(auth,email,password);
+ }catch(e){message("authStatus",e.message)}
+ finally{button.disabled=false}
 };
-$("registerButton").onclick=async()=>{
- const email=$("emailInput").value.trim(),password=$("passwordInput").value;
- if(!email||!password){message("authStatus","Enter your email and password.");return}
- if(password.length<6){message("authStatus","Password must contain at least 6 characters.");return}
- try{message("authStatus","Creating account...");await createUserWithEmailAndPassword(auth,email,password)}
- catch(e){message("authStatus",e.message)}
+
+// CUSTOMER REGISTRATION THROUGH BACKEND
+$("createAccountButton").onclick=async()=>{
+ const email=$("registerEmail").value.trim();
+ const username=$("registerUsername").value.trim();
+ const password=$("registerPassword").value;
+ const confirmPassword=$("confirmPassword").value;
+ const button=$("createAccountButton");
+
+ if(!email||!username||!password||!confirmPassword){
+  message("authStatus","Complete all registration fields.");return;
+ }
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+  message("authStatus","Enter a valid email address.");return;
+ }
+ if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)){
+  message("authStatus","Username must be 3–20 letters, numbers or underscores.");return;
+ }
+ if(password.length<8||!/[A-Z]/.test(password)||!/[a-z]/.test(password)||!/[0-9]/.test(password)){
+  message("authStatus","Password needs at least 8 characters, uppercase, lowercase and a number.");return;
+ }
+ if(password!==confirmPassword){
+  message("authStatus","Your passwords do not match.");return;
+ }
+
+ button.disabled=true;button.textContent="CREATING ACCOUNT...";
+ try{
+  message("authStatus","Creating your CLINZY account...");
+  const response=await fetch(API+"/v1/auth/register",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({email,username,password})
+  });
+  let data={};
+  try{data=await response.json()}catch{}
+  if(!response.ok){
+   if(data.error==="USERNAME_TAKEN")throw new Error("That username is already taken. Choose another.");
+   if(data.error==="EMAIL_ALREADY_EXISTS")throw new Error("An account already exists with this email.");
+   if(data.error==="WEAK_PASSWORD")throw new Error(data.message||"Choose a stronger password.");
+   if(data.error==="INVALID_USERNAME")throw new Error(data.message||"That username is not valid.");
+   throw new Error(data.message||data.error||"Registration failed. Please try again.");
+  }
+
+  message("authStatus","Account created. Signing you in...");
+  await signInWithEmailAndPassword(auth,email,password);
+ }catch(e){
+  message("authStatus",e.message);
+ }finally{
+  button.disabled=false;button.textContent="CREATE ACCOUNT";
+ }
 };
+
 $("resetButton").onclick=async()=>{
  const email=$("emailInput").value.trim();
  if(!email){message("authStatus","Enter your email address first.");return}
- try{await sendPasswordResetEmail(auth,email);message("authStatus","Password reset email sent.")}
- catch(e){message("authStatus",e.message)}
+ try{
+  await sendPasswordResetEmail(auth,email);
+  message("authStatus","Password reset email sent.");
+ }catch(e){message("authStatus",e.message)}
 };
 
 // WALLET
@@ -523,7 +641,8 @@ async function loadWallet(){
  message("walletStatus","Loading wallet balance...");
  try{
   const data=await api("/v1/wallet");
-  $("walletBalance").textContent=formatNaira(data.balanceNaira);
+  actualWalletBalance=formatNaira(data.balanceNaira);
+  renderWalletBalance();
   message("walletStatus","Wallet balance updated.");
  }catch(e){message("walletStatus","Could not load wallet: "+e.message)}
 }
@@ -532,7 +651,10 @@ async function loadWalletTransactions(){
  try{
   const data=await api("/v1/wallet/transactions");
   const items=Array.isArray(data.transactions)?data.transactions:[];
-  if(!items.length){const p=document.createElement("p");p.className="small";p.textContent="No transactions yet.";container.appendChild(p);return}
+  if(!items.length){
+   const p=document.createElement("p");p.className="small";p.textContent="No transactions yet.";
+   container.appendChild(p);return;
+  }
   items.forEach(item=>{
    const row=document.createElement("div");row.className="transaction";
    const type=document.createElement("strong");type.textContent=String(item.type||item.description||"Wallet transaction");
@@ -540,12 +662,15 @@ async function loadWalletTransactions(){
    const status=document.createElement("p");status.className="small";status.textContent="Status: "+String(item.status||"Recorded");
    row.append(type,amount,status);container.appendChild(row);
   });
- }catch(e){const p=document.createElement("p");p.className="small";p.textContent="Could not load transactions: "+e.message;container.appendChild(p)}
+ }catch(e){
+  const p=document.createElement("p");p.className="small";
+  p.textContent="Could not load transactions: "+e.message;container.appendChild(p);
+ }
 }
 $("refreshWallet").onclick=async()=>{
- $("refreshWallet").disabled=true;
- await loadWallet();await loadWalletTransactions();
- $("refreshWallet").disabled=false;
+ const b=$("refreshWallet");if(b.disabled)return;b.disabled=true;
+ try{await loadWallet();await loadWalletTransactions()}
+ finally{b.disabled=false}
 };
 $("addFunds").onclick=async()=>{
  const button=$("addFunds"),amount=Number($("depositAmount").value);
@@ -567,7 +692,9 @@ async function verifyPaymentReturn(){
  const transactionId=params.get("transaction_id");
  if(!reference&&!transactionId)return;
  paymentReturnHandled=true;
- if(!reference||!transactionId){message("walletStatus","Payment reference missing. Contact CLINZY support before retrying.");return}
+ if(!reference||!transactionId){
+  message("walletStatus","Payment reference missing. Contact CLINZY support before retrying.");return;
+ }
  message("walletStatus","Verifying your Flutterwave payment...");
  try{
   const data=await api("/v1/payments/verify/"+encodeURIComponent(reference)+"?transaction_id="+encodeURIComponent(transactionId));
@@ -577,7 +704,7 @@ async function verifyPaymentReturn(){
  window.history.replaceState({},document.title,window.location.pathname);
 }
 
-// ADMIN-ONLY SOCIOSMS BALANCE
+// ADMIN-ONLY CLINZY SMS SUPPLIER BALANCE
 function clearSocioProviderBalance(hideCard=true){
  socioBalanceRequestId++;socioBalanceBusy=false;
  $("socioProviderBalance").textContent="—";message("socioProviderStatus","");
@@ -601,10 +728,10 @@ async function loadSocioProviderBalance(manual=false){
   const data=await api("/v1/admin/provider-test/sociosms");
   if(requestId!==socioBalanceRequestId||auth.currentUser?.uid!==user.uid)return;
   const balance=parseSocioProviderBalance(data);
-  if(balance===null)throw new Error("The SocioSMS API did not return a recognized balance.");
+  if(balance===null)throw new Error("The supplier API did not return a recognized balance.");
   $("socioProviderBalance").textContent=formatNaira(balance);
   $("socioProviderCard").classList.remove("hidden");
-  message("socioProviderStatus","Live SocioSMS supplier balance loaded.");
+  message("socioProviderStatus","Live CLINZY SMS supplier balance loaded.");
  }catch(e){
   if(requestId!==socioBalanceRequestId||auth.currentUser?.uid!==user.uid)return;
   $("socioProviderBalance").textContent="—";
@@ -613,7 +740,7 @@ async function loadSocioProviderBalance(manual=false){
    message("socioProviderStatus","Admin access is required.");
   }else{
    $("socioProviderCard").classList.remove("hidden");
-   message("socioProviderStatus","Could not load balance: "+e.message);
+   message("socioProviderStatus","Could not load supplier balance: "+e.message);
   }
  }finally{
   if(requestId===socioBalanceRequestId){socioBalanceBusy=false;button.disabled=false}
@@ -645,7 +772,10 @@ async function loadCatalogue(){
   });
   select.disabled=products.length===0;
   message("countryStatus",products.length+" products available.");clearSelection();
- }catch(e){select.innerHTML='<option>Catalogue unavailable</option>';message("countryStatus","Error: "+e.message)}
+ }catch(e){
+  select.innerHTML='<option>Catalogue unavailable</option>';
+  message("countryStatus","Error: "+e.message);
+ }
 }
 $("country").addEventListener("change",()=>{
  clearSelection();
@@ -662,7 +792,8 @@ $("duration").addEventListener("change",()=>{
  message("stockStatus","");message("purchaseStatus","");
  const p=products.find(x=>String(x.ID)===$("country").value),days=$("duration").value;
  if(!p||!days){$("rentalPrice").textContent="—";return}
- $("rentalPrice").textContent="Check availability";$("providerPrice").textContent="";
+ $("rentalPrice").textContent="Check availability";
+ $("providerPrice").textContent="";
  $("priceDescription").textContent=(p.tag||p.name||"Selected product")+" · "+days+" days. Check stock for final CLINZY price.";
 });
 $("checkStock").onclick=async()=>{
@@ -673,30 +804,45 @@ $("checkStock").onclick=async()=>{
  try{
   const data=await api("/v1/rentals/stock",{method:"POST",body:JSON.stringify({productId,days})});
   const stock=data.stock||{},pricing=data.pricing||{},count=Number(stock.count||0);
+  if(!data.quoteId)throw new Error("The server did not return a purchase quote. Please try again.");
   if(pricing.customerPriceNaira==null||!Number.isFinite(Number(pricing.customerPriceNaira)))throw new Error("CLINZY selling price was not returned.");
   if(count<1){
    $("rentalPrice").textContent=formatNaira(pricing.customerPriceNaira);
    message("stockStatus","No numbers currently available.");return;
   }
-  currentQuote={productId,days,customerPriceNaira:Number(pricing.customerPriceNaira),providerPriceUsd:Number(pricing.providerPriceUsd),stockCount:count};
+  currentQuote={
+   quoteId:data.quoteId,productId,days,
+   customerPriceNaira:Number(pricing.customerPriceNaira),
+   providerPriceUsd:Number(pricing.providerPriceUsd),
+   stockCount:count,expiresAt:data.expiresAt||null
+  };
   $("rentalPrice").textContent=formatNaira(pricing.customerPriceNaira);
   $("providerPrice").textContent="Supplier price: $"+Number(pricing.providerPriceUsd).toFixed(2)+" USD · CLINZY markup: "+Number(pricing.markupPercent)+"%";
   $("priceDescription").textContent="Final customer price for "+days+" days.";
-  message("stockStatus","Available numbers: "+count+". You can now purchase.");
+  message("stockStatus","Available numbers: "+count+". Quote ready. Complete your purchase soon.");
   $("rentButton").disabled=false;
- }catch(e){message("stockStatus","Stock check failed: "+e.message);$("rentButton").disabled=true}
- finally{button.disabled=false}
+ }catch(e){
+  message("stockStatus","Stock check failed: "+e.message);
+  $("rentButton").disabled=true;
+ }finally{button.disabled=false}
 };
 $("rentButton").onclick=async()=>{
  if(purchaseInProgress)return;
  if(!currentQuote){message("purchaseStatus","Check availability and price first.");return}
  const q=currentQuote;
+ if(q.expiresAt&&Date.parse(q.expiresAt)<=Date.now()){
+  currentQuote=null;$("rentButton").disabled=true;
+  message("purchaseStatus","Your stock quote has expired. Check availability again.");return;
+ }
  if(!confirm("CONFIRM CLINZY PURCHASE\n\nProduct: "+q.productId+"\nDuration: "+q.days+" days\nPrice: "+formatNaira(q.customerPriceNaira)+"\n\nDeduct this amount from your CLINZY wallet?"))return;
  const button=$("rentButton");purchaseInProgress=true;
  button.disabled=true;$("checkStock").disabled=true;button.textContent="PURCHASING...";
  message("purchaseStatus","Processing your purchase. Please wait. Do not press again.");
  try{
-  const result=await api("/v1/rentals/purchase",{method:"POST",body:JSON.stringify({productId:q.productId,days:q.days,idempotencyKey:crypto.randomUUID()})});
+  const result=await api("/v1/rentals/purchase",{
+   method:"POST",
+   body:JSON.stringify({quoteId:q.quoteId,idempotencyKey:crypto.randomUUID()})
+  });
   if(result.status==="pending_review"){
    message("purchaseStatus","Your order is being checked. Order ID: "+result.orderId+". Do not submit another purchase.");
   }else if(result.success&&result.phoneNumber){
@@ -709,10 +855,17 @@ $("rentButton").onclick=async()=>{
   }
  }catch(e){
   const d=e.data||{};
-  if(d.refunded){message("purchaseStatus","Purchase rejected. Your wallet has been refunded.");await loadWallet();await loadWalletTransactions()}
-  else if(d.error==="INSUFFICIENT_WALLET_BALANCE"){
+  if(d.refunded){
+   message("purchaseStatus","Purchase rejected. Your wallet has been refunded.");
+   await loadWallet();await loadWalletTransactions();
+  }else if(d.error==="INSUFFICIENT_WALLET_BALANCE"){
    message("purchaseStatus","Insufficient wallet balance. Balance: "+formatNaira(d.balanceNaira)+". Required: "+formatNaira(d.requiredNaira)+".");
-  }else message("purchaseStatus","Purchase request failed: "+e.message+". Check MY NUMBERS and wallet before retrying.");
+  }else if(d.error==="QUOTE_EXPIRED"||d.error==="INVALID_QUOTE"){
+   currentQuote=null;
+   message("purchaseStatus","Your quote expired or is no longer valid. Check availability again.");
+  }else{
+   message("purchaseStatus","Purchase request failed: "+e.message+". Check MY NUMBERS and wallet before retrying.");
+  }
  }finally{
   purchaseInProgress=false;button.textContent="BUY NUMBER";
   button.disabled=!currentQuote;$("checkStock").disabled=false;
@@ -732,7 +885,7 @@ $("testPurchase").onclick=async()=>{
  finally{button.disabled=false}
 };
 
-// SOCIOSMS OTP
+// CLINZY SMS (SOCIOSMS PROVIDER)
 function optionLabel(item){
  return item.name||item.title||item.service||item.slug||item.iso_code||item.country||item.label||("Option "+(item.id??""));
 }
@@ -750,7 +903,10 @@ async function loadSocioServices(){
   });
   select.disabled=!socioServices.length;
   message("socioStatus",socioServices.length?socioServices.length+" services loaded.":"No services currently available.");
- }catch(e){select.innerHTML='<option value="">Services unavailable</option>';message("socioStatus","Could not load services: "+e.message)}
+ }catch(e){
+  select.innerHTML='<option value="">Services unavailable</option>';
+  message("socioStatus","Could not load services: "+e.message);
+ }
 }
 $("socioService").addEventListener("change",async()=>{
  const service=$("socioService").value,country=$("socioCountry"),price=$("socioPrice");
@@ -770,7 +926,10 @@ $("socioService").addEventListener("change",async()=>{
   });
   country.disabled=!socioCountries.length;
   if(!socioCountries.length)message("socioStatus","No countries available for this service.");
- }catch(e){country.innerHTML='<option value="">Could not load countries</option>';message("socioStatus","Country loading failed: "+e.message)}
+ }catch(e){
+  country.innerHTML='<option value="">Could not load countries</option>';
+  message("socioStatus","Country loading failed: "+e.message);
+ }
 });
 function parseSocioStock(value){
  if(value===null||value===undefined||String(value).trim()==="")return null;
@@ -800,7 +959,7 @@ async function refreshSocioPrices(showMessage=true){
 function updateSocioSelection(){
  const selected=socioPrices.find((p,i)=>String(p.pricingId??p.server??p.id??i)===$("socioPrice").value);
  const stock=selected?parseSocioStock(selected.stock):null;
- $("socioBuy").disabled=!selected||stock===null||stock<1;
+ $("socioBuy").disabled=!selected||stock===null||stock<1||socioPurchaseBusy;
  if(!selected){message("socioPriceInfo","Choose a server with available numbers.");return}
  message("socioPriceInfo","Server "+String(selected.server??"—")+" · CLINZY price: "+formatNaira(selected.customer_price_naira??selected.final_price)+" · Supplier price: "+formatNaira(selected.final_price)+" · Available: "+(stock===null?"Stock not confirmed":stock.toLocaleString()));
 }
@@ -835,7 +994,7 @@ $("socioBuy").onclick=async()=>{
    await loadWallet();await loadWalletTransactions();await loadMyNumbers();return;
   }
   if(result.success!==true||!result.phoneNumber||!result.rentalId){
-   message("socioStatus","PURCHASE NOT CONFIRMED. No OTP number will be displayed until confirmed. Check wallet and MY NUMBERS before retrying.");
+   message("socioStatus","PURCHASE NOT CONFIRMED. Check wallet and MY NUMBERS before retrying.");
    await loadWallet();await loadWalletTransactions();await loadMyNumbers();return;
   }
   const box=document.createElement("div");box.className="rental";
@@ -886,7 +1045,7 @@ async function loadMyNumbers(){
    const card=document.createElement("div");card.className="rental";
    const number=document.createElement("strong");number.textContent=r.phoneNumber||"Number unavailable";
    const details=document.createElement("p");details.className="small";
-   details.textContent="Provider: "+(r.provider||"SMSPool")+" · Duration: "+(r.days||"-")+" days · Status: "+(r.status||"Unknown");
+   details.textContent="Provider: "+(r.provider||"SMSPool")+" · Duration: "+(r.days||"-")+" days · Status: "+(r.status||"Unknown")+(r.expiresAt?" · Expires: "+new Date(r.expiresAt).toLocaleString():"");
    const check=document.createElement("button");check.textContent="CHECK SMS";check.style.marginTop="8px";
    check.onclick=()=>loadMessages(r.id,check);
    card.append(number,details,check);$("numbersList").appendChild(card);
@@ -900,7 +1059,7 @@ async function loadMessages(rentalId,button){
   const data=await api("/v1/rentals/"+encodeURIComponent(rentalId)+"/messages");
   let messages=Array.isArray(data.messages)?data.messages:(data.messages?[data.messages]:[]);
   if(!messages.length&&(data.code||data.message||data.sms))messages=[{code:data.code,message:data.message,sms:data.sms,status:data.status}];
-  const previous=$("inboxList").querySelector('[data-rental="'+CSS.escape(String(rentalId))+'"]');
+  const previous=[...$("inboxList").children].find(el=>el.dataset.rental===String(rentalId));
   if(previous)previous.remove();
   const group=document.createElement("div");group.className="rental";group.dataset.rental=String(rentalId);
   const heading=document.createElement("h3");heading.textContent="SMS / OTP RESULTS";group.appendChild(heading);
@@ -919,25 +1078,28 @@ async function loadMessages(rentalId,button){
   $("inboxList").prepend(group);
   totalMessages+=messages.length;message("smsCount",String(totalMessages));
   message("inboxStatus",messages.length+" message result(s) retrieved.");
-  document.querySelectorAll(".nav-item").forEach(b=>{if(b.dataset.page==="inboxPage")b.classList.add("has-message")});
  }catch(e){message("inboxStatus","SMS retrieval failed: "+e.message)}
  finally{if(button){button.disabled=false;button.textContent="CHECK SMS"}}
 }
 $("refreshNumbers").onclick=loadMyNumbers;
 $("healthButton").onclick=async()=>{
- try{const response=await fetch(API+"/health"),data=await response.json();message("healthStatus",JSON.stringify(data,null,2))}
- catch(e){message("healthStatus","API connection failed: "+e.message)}
+ try{
+  const response=await fetch(API+"/health"),data=await response.json();
+  message("healthStatus",JSON.stringify(data,null,2));
+ }catch(e){message("healthStatus","API connection failed: "+e.message)}
 };
 $("logout").onclick=async()=>{
- try{await signOut(auth)}catch(e){message("email","Sign out error: "+e.message)}
+ try{await signOut(auth)}
+ catch(e){message("healthStatus","Sign out error: "+e.message)}
 };
 
-// REFRESH SOCIOSMS STOCK
+// LIVE CLINZY SMS PRICE REFRESH
 let socioRefreshBusy=false;
 setInterval(async()=>{
  if(!auth.currentUser||$("dashboard").classList.contains("hidden")||!$("socioCountry").value||socioRefreshBusy)return;
  socioRefreshBusy=true;
- try{await refreshSocioPrices(false)}finally{socioRefreshBusy=false}
+ try{await refreshSocioPrices(false)}
+ finally{socioRefreshBusy=false}
 },15000);
 
 // AUTH STATE
@@ -946,7 +1108,6 @@ onAuthStateChanged(auth,user=>{
   $("loginPanel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   $("bottomNav").classList.remove("hidden");
-  message("email",user.email||"Signed in");
   message("menuEmail",user.email||"");
   loadWallet();loadWalletTransactions();verifyPaymentReturn();
   loadCatalogue();loadMyNumbers();loadSocioServices();
