@@ -159,6 +159,30 @@ label{display:block;margin-top:14px;color:#c5cee1;font-size:11px;font-weight:750
 }
 .rental strong{color:#fff;font-size:17px}
 .status{font-size:12px;color:#a8b5ce;line-height:1.7;overflow-wrap:anywhere;margin-top:10px}
+
+/* AUTHENTICATION MESSAGE COLORS */
+#authStatus{
+ padding:10px;
+ border-radius:10px;
+ font-size:12px;
+ line-height:1.6;
+}
+#authStatus.auth-error{
+ color:#ff647c;
+ background:#ff647c16;
+ border:1px solid #ff647c55;
+}
+#authStatus.auth-success{
+ color:#39d9a1;
+ background:#39d9a116;
+ border:1px solid #39d9a155;
+}
+#authStatus.auth-info{
+ color:#a9caff;
+ background:#438bff16;
+ border:1px solid #438bff44;
+}
+
 .notice{
  padding:14px;background:#276bd21c;border:1px solid #438bff45;
  border-radius:13px;color:#c8dcff;font-size:11px;line-height:1.7;margin-top:13px;
@@ -501,11 +525,13 @@ document.getElementById("showRegisterButton").onclick=()=>{
  document.getElementById("loginForm").classList.add("hidden");
  document.getElementById("registerForm").classList.remove("hidden");
  document.getElementById("authStatus").textContent="";
+ document.getElementById("authStatus").className="status";
 };
 document.getElementById("backToLoginButton").onclick=()=>{
  document.getElementById("registerForm").classList.add("hidden");
  document.getElementById("loginForm").classList.remove("hidden");
  document.getElementById("authStatus").textContent="";
+ document.getElementById("authStatus").className="status";
 };
 </script>
 
@@ -534,7 +560,36 @@ let socioServices=[],socioCountries=[],socioPrices=[],socioPurchaseBusy=false;
 let socioBalanceRequestId=0,socioBalanceBusy=false;
 let balanceHidden=false,actualWalletBalance="₦0.00";
 
-function message(id,text){$(id).textContent=text}
+function message(id,text){
+ const element=$(id);
+ if(!element)return;
+
+ element.textContent=text;
+
+ if(id==="authStatus"){
+  element.classList.remove("auth-error","auth-success","auth-info");
+
+  const successMessages=[
+   "Account created",
+   "Password reset email sent"
+  ];
+
+  const infoMessages=[
+   "Signing in...",
+   "Creating your CLINZY account...",
+   "Account created. Signing you in..."
+  ];
+
+  if(successMessages.some(x=>text.includes(x))){
+   element.classList.add("auth-success");
+  }else if(infoMessages.some(x=>text.includes(x))){
+   element.classList.add("auth-info");
+  }else{
+   element.classList.add("auth-error");
+  }
+ }
+}
+
 function formatNaira(amount){
  return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN"}).format(Number(amount)||0);
 }
@@ -572,7 +627,24 @@ $("loginButton").onclick=async()=>{
  try{
   message("authStatus","Signing in...");
   await signInWithEmailAndPassword(auth,email,password);
- }catch(e){message("authStatus",e.message)}
+ }catch(e){
+  const code=e.code||"";
+
+  if(
+   code==="auth/wrong-password"||
+   code==="auth/invalid-credential"
+  ){
+   message("authStatus","Incorrect password. Please try again.");
+  }else if(code==="auth/user-not-found"){
+   message("authStatus","No account found with this email address.");
+  }else if(code==="auth/invalid-email"){
+   message("authStatus","Please enter a valid email address.");
+  }else if(code==="auth/too-many-requests"){
+   message("authStatus","Too many attempts. Please wait and try again.");
+  }else{
+   message("authStatus",e.message||"Sign in failed. Please try again.");
+  }
+ }
  finally{button.disabled=false}
 };
 
@@ -594,10 +666,10 @@ $("createAccountButton").onclick=async()=>{
   message("authStatus","Username must be 3–20 letters, numbers or underscores.");return;
  }
  if(password.length<8||!/[A-Z]/.test(password)||!/[a-z]/.test(password)||!/[0-9]/.test(password)){
-  message("authStatus","Password needs at least 8 characters, uppercase, lowercase and a number.");return;
+  message("authStatus","Weak password. Use at least 8 characters with uppercase, lowercase and a number.");return;
  }
  if(password!==confirmPassword){
-  message("authStatus","Your passwords do not match.");return;
+  message("authStatus","Passwords do not match. Please enter the same password twice.");return;
  }
 
  button.disabled=true;button.textContent="CREATING ACCOUNT...";
@@ -613,7 +685,7 @@ $("createAccountButton").onclick=async()=>{
   if(!response.ok){
    if(data.error==="USERNAME_TAKEN")throw new Error("That username is already taken. Choose another.");
    if(data.error==="EMAIL_ALREADY_EXISTS")throw new Error("An account already exists with this email.");
-   if(data.error==="WEAK_PASSWORD")throw new Error(data.message||"Choose a stronger password.");
+   if(data.error==="WEAK_PASSWORD")throw new Error("Weak password. "+(data.message||"Choose a stronger password."));
    if(data.error==="INVALID_USERNAME")throw new Error(data.message||"That username is not valid.");
    throw new Error(data.message||data.error||"Registration failed. Please try again.");
   }
@@ -633,7 +705,9 @@ $("resetButton").onclick=async()=>{
  try{
   await sendPasswordResetEmail(auth,email);
   message("authStatus","Password reset email sent.");
- }catch(e){message("authStatus",e.message)}
+ }catch(e){
+  message("authStatus",e.message);
+ }
 };
 
 // WALLET
