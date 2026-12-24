@@ -1,7 +1,5 @@
 
-import {
-  Router
-} from 'express';
+import { Router } from 'express';
 
 import {
   createHmac,
@@ -14,19 +12,15 @@ import {
 
 import { db } from '../firebase';
 import { creditFlutterwaveDeposit } from './payments';
+import { clinzyGateway } from '../providers/clinzy-gateway';
 
 export const webhooksRouter = Router();
 
-/**
- * Verify Flutterwave webhook Secret Hash.
- */
 function verifyFlutterwaveSignature(
   header: string | undefined,
   secretHash: string
 ): boolean {
-  if (!header || !secretHash) {
-    return false;
-  }
+  if (!header || !secretHash) return false;
 
   const supplied = Buffer.from(header, 'utf8');
   const expected = Buffer.from(secretHash, 'utf8');
@@ -46,8 +40,6 @@ webhooksRouter.post('/flutterwave', async (req, res) => {
     const secretHash = process.env.FLUTTERWAVE_SECRET_HASH;
 
     if (!secretHash) {
-      console.error('Flutterwave webhook Secret Hash is missing.');
-
       return res.status(503).json({
         error: 'FLUTTERWAVE_WEBHOOK_NOT_CONFIGURED'
       });
@@ -90,7 +82,6 @@ webhooksRouter.post('/flutterwave', async (req, res) => {
       });
     }
 
-    // Ignore unsuccessful payments.
     if (payment.status !== 'successful') {
       return res.status(200).json({
         ok: true,
@@ -106,7 +97,6 @@ webhooksRouter.post('/flutterwave', async (req, res) => {
       });
     }
 
-    // Verify directly with Flutterwave before crediting.
     const response = await fetch(
       `https://api.flutterwave.com/v3/transactions/${encodeURIComponent(String(payment.id))}/verify`,
       {
@@ -123,8 +113,6 @@ webhooksRouter.post('/flutterwave', async (req, res) => {
       result.status !== 'success' ||
       !result.data
     ) {
-      console.error('Flutterwave webhook verification failed.');
-
       return res.status(502).json({
         error: 'PAYMENT_VERIFICATION_FAILED'
       });
@@ -151,15 +139,147 @@ webhooksRouter.post('/flutterwave', async (req, res) => {
       status: String(verified.status)
     });
 
-    return res.status(200).json({
-      ok: true
-    });
+    return res.status(200).json({ ok: true });
 
   } catch (error) {
     console.error('CLINZY Flutterwave webhook error:', error);
 
     return res.status(500).json({
       error: 'FLUTTERWAVE_WEBHOOK_PROCESSING_FAILED'
+    });
+  }
+});
+
+/**
+ * CLINZY OWN GATEWAY
+ * POST /v1/webhooks/clinzy-gateway
+ */
+webhooksRouter.post('/clinzy-gateway', async (req, res) => {
+  try {
+    if (!Buffer.isBuffer(req.body)) {
+      return res.status(400).json({
+        error: 'RAW_BODY_REQUIRED'
+      });
+    }
+
+    let validSignature = false;
+
+    try {
+      validSignature = clinzyGateway.verifyWebhook(
+        req.body,
+        req.header('x-clinzy-signature')
+      );
+    } catch {
+      return res.status(503).json({
+        error: 'CLINZY_GATEWAY_NOT_CONFIGURED'
+      });
+    }
+
+    if (!validSignature) {
+      return res.status(401).json({
+        error: 'INVALID_CLINZY_SIGNATURE'
+      });
+    }
+
+    let payload: unknown;
+
+    try {
+      payload = JSON.parse(req.body.toString('utf8'));
+    } catch {
+      return res.status(400).json({
+        error: 'INVALID_JSON'
+      });
+    }
+
+    let sms;
+
+    try {
+      sms = clinzyGateway.parseIncomingSms(payload);
+    } catch {
+      return res.status(400).json({
+        error: 'INVALID_CLINZY_SMS_MESSAGE'
+      });
+    }
+
+    // Support both existing number field names.
+    let numberQuery = await db.collection('numbers')
+      .where('phoneNumber', '==', sms.phoneNumber)
+      .limit(1)
+      .get();
+
+    if (numberQuery.empty) {
+      numberQuery = await db.collection('numbers')
+        .where('e164', '==', sms.phoneNumber)
+        .limit(1)
+        .get();
+    }
+
+    if (numberQuery.empty) {
+      return res.status(404).json({
+        error: 'NUMBER_NOT_FOUND'
+      });
+    }
+
+    const numberDoc = numberQuery.docs[0];
+    const numberData = numberDoc.data();
+
+    if (!numberData.assignedTo) {
+      return res.status(404).json({
+        error: 'NUMBER_NOT_ASSIGNED'
+      });
+    }
+
+    if (
+      numberData.isDemo === true ||
+      (
+        numberData.status &&
+        numberData.status !== 'assigned'
+      )
+    ) {
+      return res.status(403).json({
+        error: 'NUMBER_NOT_ACTIVE_FOR_REAL_SMS'
+      });
+    }
+
+    const safeMessageId = encodeURIComponent(
+      sms.providerMessageId
+    );
+
+    const messageRef = db.collection('sms_messages')
+      .doc(`clinzy-gateway_${safeMessageId}`);
+
+    try {
+      await messageRef.create({
+        numberId: numberDoc.id,
+        userId: numberData.assignedTo,
+        provider: 'clinzy-gateway',
+        messageId: sms.providerMessageId,
+        from: sms.sender,
+        to: sms.phoneNumber,
+        text: sms.message,
+        receivedAt: sms.receivedAt
+      });
+    } catch (error: any) {
+      if (error.code === 6) {
+        return res.status(200).json({
+          ok: true,
+          duplicate: true
+        });
+      }
+
+      throw error;
+    }
+
+    return res.status(200).json({
+      ok: true,
+      delivered: true
+    });
+
+  } catch (error) {
+    console.error('CLINZY Gateway webhook error:', error);
+
+    return res.status(500).json({
+      error: 'CLINZY_GATEWAY_WEBHOOK_FAILED'
     });
   }
 });
@@ -244,9 +364,7 @@ webhooksRouter.post('/:provider', async (req, res) => {
       if (error.code !== 6) throw error;
     });
 
-    return res.status(200).json({
-      ok: true
-    });
+    return res.status(200).json({ ok: true });
 
   } catch (error) {
     console.error('CLINZY SMS webhook error:', error);
