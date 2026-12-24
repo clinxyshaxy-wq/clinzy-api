@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -161,6 +162,20 @@ label{display:block;margin-top:14px;color:#c5cee1;font-size:11px;font-weight:750
 .support-contact{display:flex;align-items:center;justify-content:center;gap:9px}
 .support-contact svg{width:17px;height:17px}
 footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
+
+/* SUPPLIER FUNDING PANEL */
+.funding-details{
+ background:#080e1c;border:1px solid #344365;border-radius:14px;
+ padding:14px;margin-top:14px;
+}
+.funding-row{margin-bottom:13px}
+.funding-row:last-child{margin-bottom:0}
+.funding-label{display:block;color:#8994ad;font-size:10px;font-weight:800;letter-spacing:.8px;margin-bottom:6px}
+.funding-value{font-size:14px;font-weight:850;overflow-wrap:anywhere}
+.funding-account{font-size:23px;letter-spacing:1px;color:#fff}
+.funding-copy{width:auto;min-height:34px;padding:8px 11px;margin-top:7px}
+.funding-amount-label{margin-top:16px}
+.funding-note{padding:12px;background:#438bff12;border:1px solid #438bff35;border-radius:12px;color:#c8dcff;font-size:11px;line-height:1.7;margin-top:12px}
 @media(max-width:650px){
  header{padding:12px 10px}.brand{font-size:15px;gap:7px}.brand-icon{width:35px;height:35px}
  .header-actions{gap:6px}.header-language{max-width:91px;min-width:75px;padding:0 5px;font-size:11px!important}
@@ -374,8 +389,38 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
   <p class="muted">Admin-only live supplier balance.</p>
   <div class="wallet-balance" id="socioProviderBalance">—</div>
   <p class="muted">Available supplier balance (NGN)</p>
-  <button id="refreshSocioBalance">REFRESH BALANCE</button>
-  <a href="https://sociosms.com/" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;background:linear-gradient(110deg,#7650e8,#a05bff);color:white;padding:14px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:10px;font-size:12px">ADD FUNDS TO CLINZY SMS</a>
+
+  <div class="funding-details">
+   <h3>FUND CLINZY SMS SUPPLIER WALLET</h3>
+   <p class="muted">Transfer funds to this SocioSMS Moniepoint account.</p>
+
+   <div class="funding-row">
+    <span class="funding-label">BANK NAME</span>
+    <div class="funding-value">Moniepoint Microfinance Bank</div>
+    <button type="button" class="secondary funding-copy" id="copySocioBank">COPY BANK NAME</button>
+   </div>
+
+   <div class="funding-row">
+    <span class="funding-label">ACCOUNT NUMBER</span>
+    <div class="funding-value funding-account">1086268787</div>
+    <button type="button" class="funding-copy" id="copySocioAccount">COPY ACCOUNT NUMBER</button>
+   </div>
+
+   <div class="funding-row">
+    <span class="funding-label">ACCOUNT NAME</span>
+    <div class="funding-value">Validify SMS Socio SMS</div>
+    <button type="button" class="secondary funding-copy" id="copySocioName">COPY ACCOUNT NAME</button>
+   </div>
+  </div>
+
+  <label class="funding-amount-label" for="socioFundingAmount">AMOUNT YOU PLAN TO TRANSFER (NGN)</label>
+  <input id="socioFundingAmount" type="number" min="1" step="1" placeholder="Enter transfer amount">
+
+  <div class="funding-note">
+   Transfer manually from your bank app to the account details above. This amount is only a reference and does not initiate a transfer or confirm payment. After completing the transfer, refresh the supplier balance to check whether SocioSMS has credited your wallet.
+  </div>
+
+  <button id="refreshSocioBalance" style="margin-top:14px">↻ REFRESH SUPPLIER BALANCE</button>
   <p id="socioProviderStatus" class="status"></p>
  </div>
 
@@ -755,6 +800,17 @@ async function copyText(value,button,label){
   setTimeout(()=>{if(button)button.textContent=original},1600);
  }
 }
+
+/* SOCIOSMS MONIEPOINT FUNDING DETAILS — COPY BUTTONS */
+$("copySocioBank").onclick=()=>copyText(
+ "Moniepoint Microfinance Bank",$("copySocioBank"),"COPY BANK NAME"
+);
+$("copySocioAccount").onclick=()=>copyText(
+ "1086268787",$("copySocioAccount"),"COPY ACCOUNT NUMBER"
+);
+$("copySocioName").onclick=()=>copyText(
+ "Validify SMS Socio SMS",$("copySocioName"),"COPY ACCOUNT NAME"
+);
 
 async function api(path,options={}){
  const user=auth.currentUser;
