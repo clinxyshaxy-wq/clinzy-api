@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -195,7 +196,6 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
    <option value="ja">日本語</option>
    <option value="hi">हिन्दी</option>
   </select>
-
   <button class="icon-button" id="notificationButton" aria-label="Notifications">
    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
@@ -203,7 +203,6 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
    </svg>
    <span class="notification-dot"></span>
   </button>
-
   <button class="icon-button" id="menuButton" aria-label="View profile" title="View profile">
    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <circle cx="12" cy="12" r="9.2"/>
@@ -410,7 +409,6 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
 <div class="page" id="menuPage">
  <h1>My profile</h1>
  <p class="muted">Manage your CLINZY account and preferences.</p>
-
  <div class="card">
   <div class="profile-card">
    <div class="profile-avatar" id="profileAvatar">C</div>
@@ -431,7 +429,6 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
   <h3>ACCOUNT & SUPPORT</h3>
   <button class="menu-link" onclick="showPage('termsPage')">Terms of Use <span>›</span></button>
   <button class="menu-link" onclick="showPage('privacyPage')">Privacy Policy <span>›</span></button>
-
   <button class="menu-link" onclick="showPage('supportPage')">
    <span class="menu-link-label">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -444,7 +441,6 @@ footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
    </span>
    <span>›</span>
   </button>
-
   <button class="menu-link" onclick="showPage('developerPage')">Developer API <span>›</span></button>
  </div>
 
@@ -684,23 +680,12 @@ let currentCustomerName="CLINZY User";
 function updateGreeting(){
  const hour=new Date().getHours();
  let greeting="Good night";
-
- if(hour>=5&&hour<12){
-  greeting="Good morning";
- }else if(hour>=12&&hour<17){
-  greeting="Good afternoon";
- }else if(hour>=17&&hour<21){
-  greeting="Good evening";
- }
-
+ if(hour>=5&&hour<12)greeting="Good morning";
+ else if(hour>=12&&hour<17)greeting="Good afternoon";
+ else if(hour>=17&&hour<21)greeting="Good evening";
  const greetingElement=$("welcomeGreeting");
-
- if(greetingElement){
-  greetingElement.textContent=
-   greeting+", "+currentCustomerName+" — welcome back";
- }
+ if(greetingElement)greetingElement.textContent=greeting+", "+currentCustomerName+" — welcome back";
 }
-
 updateGreeting();
 setInterval(updateGreeting,30000);
 
@@ -820,7 +805,6 @@ $("createAccountButton").onclick=async()=>{
   }
   message("authStatus","Account created. Signing you in...");
   await signInWithEmailAndPassword(auth,email,password);
-
   if(auth.currentUser){
    await updateProfile(auth.currentUser,{displayName:username});
    currentCustomerName=username;
@@ -1161,7 +1145,7 @@ function rentalIsTerminal(rental){
  return terminalRentalStatuses.has(status)||Boolean(rental?.cancelledAt||rental?.completedAt||rental?.refundedAt);
 }
 function rentalHasOtp(rental){
- return Boolean(rental?.code||rental?.otp||rental?.smsCode||otpReceived.has(String(rental?.id)));
+ return Boolean(rental?.code||rental?.otp||rental?.smsCode||rental?.otpReceived||otpReceived.has(String(rental?.id)));
 }
 function stopOtpPolling(){
  if(otpPollingTimer){clearInterval(otpPollingTimer);otpPollingTimer=null}
@@ -1182,8 +1166,12 @@ async function pollActiveRentals(){
    if(!auth.currentUser)break;
    const id=String(rental.id);
    otpPollBusy.add(id);
-   try{await loadMessages(rental.id,null,true)}
-   finally{otpPollBusy.delete(id)}
+   try{
+    // FIX: loadMessages no longer rejects its own polling request.
+    await loadMessages(rental.id,null,true);
+   }finally{
+    otpPollBusy.delete(id);
+   }
   }
  }finally{otpPollingBusy=false}
 }
@@ -1201,19 +1189,36 @@ async function loadMyNumbers(){
   }
   message("numbersStatus",rentals.length+" number(s) found. Automatic OTP checking is active.");
   rentals.forEach(r=>{
-   const card=document.createElement("div");card.className="rental";
-   const number=document.createElement("strong");number.textContent=r.phoneNumber||"Number unavailable";
-   const details=document.createElement("p");details.className="small";
+   const card=document.createElement("div");
+   card.className="rental";
+   // FIX: uniquely identify each rental card for its own OTP result.
+   card.dataset.rental=String(r.id);
+
+   const number=document.createElement("strong");
+   number.textContent=r.phoneNumber||"Number unavailable";
+
+   const details=document.createElement("p");
+   details.className="small";
    details.textContent="Provider: "+(r.provider||"SMSPool")+" · Duration: "+(r.days||"-")+" days · Status: "+(r.status||"Unknown")+(r.expiresAt?" · Expires: "+new Date(r.expiresAt).toLocaleString():"");
-   const actions=document.createElement("div");actions.className="sms-actions";
-   const copyNumber=document.createElement("button");copyNumber.className="copy-button secondary";copyNumber.textContent="COPY NUMBER";
+
+   const actions=document.createElement("div");
+   actions.className="sms-actions";
+
+   const copyNumber=document.createElement("button");
+   copyNumber.className="copy-button secondary";
+   copyNumber.textContent="COPY NUMBER";
    copyNumber.disabled=!r.phoneNumber;
    copyNumber.onclick=()=>copyText(r.phoneNumber,copyNumber,"COPY NUMBER");
-   const check=document.createElement("button");check.className="copy-button";check.textContent="CHECK SMS";
+
+   const check=document.createElement("button");
+   check.className="copy-button";
+   check.textContent=rentalHasOtp(r)?"OTP RECEIVED":"CHECK SMS";
    check.disabled=rentalIsTerminal(r)||rentalHasOtp(r);
    check.onclick=()=>loadMessages(r.id,check);
+
    actions.append(copyNumber,check);
-   card.append(number,details,actions);$("numbersList").appendChild(card);
+   card.append(number,details,actions);
+   $("numbersList").appendChild(card);
   });
   startOtpPolling();
   pollActiveRentals();
@@ -1222,91 +1227,221 @@ async function loadMyNumbers(){
   message("numbersStatus","Could not load numbers: "+e.message);
  }
 }
+
+/* Extract only clearly labelled OTP codes.
+   Avoid copying unrelated phone numbers or order numbers. */
+function extractOtpFromMessage(body){
+ const text=String(body||"");
+ const patterns=[
+  /(?:OTP|verification|security|login|confirmation)\s*(?:verification\s*)?(?:code)?\s*(?:is|:|-)?\s*(\d{4,8})/i,
+  /\bcode\s*(?:is|:|-)?\s*(\d{4,8})\b/i,
+  /\b(\d{4,8})\s*(?:is your|is the)\s*(?:OTP|verification|security)\s*code\b/i
+ ];
+ for(const pattern of patterns){
+  const match=text.match(pattern);
+  if(match)return match[1];
+ }
+ return "";
+}
+
+function normalizeMessages(data){
+ if(Array.isArray(data.messages))return data.messages;
+ if(data.messages&&typeof data.messages==="object")return [data.messages];
+ if(Array.isArray(data.sms))return data.sms;
+ if(data.sms&&typeof data.sms==="object")return [data.sms];
+ if(data.code||data.otp||data.smsCode||data.verificationCode||data.message||data.sms){
+  return [{
+   code:data.code||data.otp||data.smsCode||data.verificationCode||"",
+   message:data.message||"",
+   sms:data.sms||"",
+   status:data.status||""
+  }];
+ }
+ return [];
+}
+
 async function loadMessages(rentalId,button,automatic=false){
  const id=String(rentalId);
- if(otpPollBusy.has(id)&&automatic)return;
- if(button){button.disabled=true;button.textContent=automatic?"CHECKING...":"CHECKING..."}
+
+ // FIX: Do not return just because pollActiveRentals has locked this ID.
+ // The polling lock is managed by pollActiveRentals itself.
+
+ if(button){
+  button.disabled=true;
+  button.textContent="CHECKING...";
+ }
  if(!automatic)message("inboxStatus","Retrieving messages...");
+
  try{
   const data=await api("/v1/rentals/"+encodeURIComponent(rentalId)+"/messages");
-  let messages=Array.isArray(data.messages)?data.messages:(data.messages?[data.messages]:[]);
-  if(!messages.length&&(data.code||data.otp||data.message||data.sms)){
-   messages=[{code:data.code||data.otp,message:data.message,sms:data.sms,status:data.status}];
-  }
+  const messages=normalizeMessages(data);
+
   const previous=[...$("inboxList").children].find(el=>el.dataset.rental===id);
   if(previous)previous.remove();
-  const group=document.createElement("div");group.className="rental";group.dataset.rental=id;
-  const heading=document.createElement("h3");heading.textContent="SMS / OTP RESULTS";
+
+  const group=document.createElement("div");
+  group.className="rental";
+  group.dataset.rental=id;
+
+  const heading=document.createElement("h3");
+  heading.textContent="SMS / OTP RESULTS";
   group.appendChild(heading);
+
   let foundOtp=false;
+  let displayedCount=0;
+
   if(!messages.length){
-   const empty=document.createElement("p");empty.className="small";
+   const empty=document.createElement("p");
+   empty.className="small";
    empty.textContent="No messages received yet. CLINZY will check again automatically.";
    group.appendChild(empty);
   }else{
    messages.forEach(item=>{
-    const sms=document.createElement("div");sms.className="sms";
+    const sms=document.createElement("div");
+    sms.className="sms";
+
+    let otp="";
+    let body="";
+
     if(item&&typeof item==="object"){
-     const otp=item.code||item.otp||item.smsCode||item.verificationCode;
+     otp=String(item.code||item.otp||item.smsCode||item.verificationCode||"").trim();
+     body=String(item.message||item.sms||item.text||"").trim();
+
+     // Extract an OTP from the SMS body if the supplier didn't return a code field.
+     if(!otp&&body)otp=extractOtpFromMessage(body);
+
      if(otp){
       foundOtp=true;
-      const code=document.createElement("strong");code.textContent="OTP: "+String(otp);
+
+      const code=document.createElement("strong");
+      code.textContent="OTP: "+otp;
       sms.appendChild(code);
-      const copyOtp=document.createElement("button");copyOtp.className="copy-button";
+
+      const copyOtp=document.createElement("button");
+      copyOtp.className="copy-button";
       copyOtp.textContent="COPY OTP";
       copyOtp.onclick=()=>copyText(otp,copyOtp,"COPY OTP");
       sms.appendChild(copyOtp);
      }
-     const body=item.message||item.sms||item.text||"";
+
      if(body){
-      const content=document.createElement("div");content.textContent=String(body);sms.appendChild(content);
+      const content=document.createElement("div");
+      content.style.marginTop="8px";
+      content.textContent=body;
+      sms.appendChild(content);
+
+      const actions=document.createElement("div");
+      actions.className="sms-actions";
+
+      const copySms=document.createElement("button");
+      copySms.className="copy-button secondary";
+      copySms.textContent="COPY SMS";
+      copySms.onclick=()=>copyText(body,copySms,"COPY SMS");
+      actions.appendChild(copySms);
+      sms.appendChild(actions);
      }
+
      if(item.status){
-      const status=document.createElement("p");status.className="small";
-      status.textContent="Status: "+String(item.status);sms.appendChild(status);
+      const status=document.createElement("p");
+      status.className="small";
+      status.textContent="Status: "+String(item.status);
+      sms.appendChild(status);
      }
+
      if(!otp&&!body){
       const content=document.createElement("div");
-      content.textContent=JSON.stringify(item,null,2);sms.appendChild(content);
+      content.textContent=JSON.stringify(item,null,2);
+      sms.appendChild(content);
      }
     }else{
-     const content=document.createElement("div");content.textContent=String(item);sms.appendChild(content);
+     body=String(item);
+     const content=document.createElement("div");
+     content.textContent=body;
+     sms.appendChild(content);
+
+     const actions=document.createElement("div");
+     actions.className="sms-actions";
+
+     const copySms=document.createElement("button");
+     copySms.className="copy-button secondary";
+     copySms.textContent="COPY SMS";
+     copySms.onclick=()=>copyText(body,copySms,"COPY SMS");
+     actions.appendChild(copySms);
+     sms.appendChild(actions);
+
+     const extracted=extractOtpFromMessage(body);
+     if(extracted){
+      foundOtp=true;
+      const code=document.createElement("strong");
+      code.textContent="OTP: "+extracted;
+      sms.prepend(code);
+
+      const copyOtp=document.createElement("button");
+      copyOtp.className="copy-button";
+      copyOtp.textContent="COPY OTP";
+      copyOtp.onclick=()=>copyText(extracted,copyOtp,"COPY OTP");
+      sms.insertBefore(copyOtp,content);
+     }
     }
+
     group.appendChild(sms);
+    displayedCount++;
    });
   }
+
   $("inboxList").prepend(group);
+
   if(foundOtp){
    otpReceived.add(id);
+
    const rental=rentals.find(r=>String(r.id)===id);
    if(rental)rental.otpReceived=true;
+
    message("inboxStatus","OTP received! Automatic checking stopped for this number.");
-   const numberCard=[...$("numbersList").children].find(card=>{
-    const buttons=card.querySelectorAll("button");
-    return buttons.length&&buttons[0].nextElementSibling;
-   });
-   if(rental){
-    const details=numberCard?.querySelector(".small");
-    if(details&&!details.textContent.includes("OTP received"))details.textContent+=" · OTP received";
-    const checkButtons=numberCard?.querySelectorAll("button");
-    if(checkButtons?.[1]){checkButtons[1].disabled=true;checkButtons[1].textContent="OTP RECEIVED"}
+
+   // FIX: Update only the card belonging to this rental.
+   const numberCard=[...$("numbersList").children].find(card=>card.dataset.rental===id);
+
+   if(numberCard){
+    const details=numberCard.querySelector(".small");
+    if(details&&!details.textContent.includes("OTP received")){
+     details.textContent+=" · OTP received";
+    }
+
+    const checkButton=numberCard.querySelectorAll("button")[1];
+    if(checkButton){
+     checkButton.disabled=true;
+     checkButton.textContent="OTP RECEIVED";
+    }
    }
   }else if(!automatic){
-   message("inboxStatus",messages.length+" message result(s) retrieved. Automatic checking continues.");
+   message("inboxStatus",displayedCount+" message result(s) retrieved. Automatic checking continues.");
   }
+
   totalMessages=Math.max(totalMessages,messages.length);
-  message("smsCount",String(totalMessages));
+  $("smsCount").textContent=String(totalMessages);
+
  }catch(e){
   if(!automatic)message("inboxStatus","SMS retrieval failed: "+e.message);
  }finally{
-  if(button){button.disabled=false;button.textContent="CHECK SMS"}
+  if(button){
+   button.disabled=false;
+   button.textContent="CHECK SMS";
+  }
  }
 }
+
 $("refreshNumbers").onclick=loadMyNumbers;
+
 $("healthButton").onclick=async()=>{
- try{const response=await fetch(API+"/health"),data=await response.json();message("healthStatus",JSON.stringify(data,null,2))}
- catch(e){message("healthStatus","API connection failed: "+e.message)}
+ try{
+  const response=await fetch(API+"/health"),data=await response.json();
+  message("healthStatus",JSON.stringify(data,null,2));
+ }catch(e){
+  message("healthStatus","API connection failed: "+e.message);
+ }
 };
+
 $("logout").onclick=async()=>{
  stopOtpPolling();
  try{await signOut(auth)}catch(e){message("healthStatus","Sign out error: "+e.message)}
@@ -1336,12 +1471,17 @@ onAuthStateChanged(auth,user=>{
   $("profileAvatar").textContent=currentCustomerName.trim().charAt(0).toUpperCase()||"C";
   updateGreeting();
 
-  loadWallet();loadWalletTransactions();verifyPaymentReturn();
-  loadCatalogue();loadMyNumbers();loadSocioServices();
+  loadWallet();
+  loadWalletTransactions();
+  verifyPaymentReturn();
+  loadCatalogue();
+  loadMyNumbers();
+  loadSocioServices();
   loadSocioProviderBalance();
  }else{
   stopOtpPolling();
-  otpPollBusy.clear();otpReceived.clear();
+  otpPollBusy.clear();
+  otpReceived.clear();
   rentals=[];
   currentCustomerName="CLINZY User";
   $("dashboard").classList.add("hidden");
