@@ -155,12 +155,11 @@ registrationRouter.post('/register', async (req, res) => {
       });
     }
 
-    if (
-      error?.code === 'auth/email-already-exists'
-    ) {
+    // Reject emails that are already registered.
+    if (error?.code === 'auth/email-already-exists') {
       return res.status(409).json({
         error: 'EMAIL_ALREADY_EXISTS',
-        message: 'An account already exists with this email.'
+        message: 'This email address is already registered. Please sign in instead.'
       });
     }
 
