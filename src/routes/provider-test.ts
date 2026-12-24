@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 import {
   requireAuth,
@@ -15,6 +14,12 @@ import {
   getSocioWallet,
   getSocioTransactions
 } from '../providers/sociosms';
+
+import {
+  getRentNumberBalance,
+  getRentNumberServices,
+  getRentNumberCountries
+} from '../providers/rentnumber';
 
 export const providerTestRouter = Router();
 
@@ -119,6 +124,56 @@ providerTestRouter.get(
         transactions: result.transactions || []
       });
     } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// RENTNUMBER CONNECTION AND BALANCE TEST
+providerTestRouter.get(
+  '/rentnumber',
+  requireAuth,
+  requireAdmin,
+  async (_req, res, next) => {
+    try {
+      const balance = await getRentNumberBalance();
+
+      res.json({
+        ok: true,
+        provider: 'RentNumber',
+        balance: balance.balance,
+        currency: balance.currency,
+        message: 'RentNumber connection successful'
+      });
+    } catch (error) {
+      console.error('CLINZY RENTNUMBER ERROR:', error);
+      next(error);
+    }
+  }
+);
+
+// RENTNUMBER SERVICES AND COUNTRIES TEST
+providerTestRouter.get(
+  '/rentnumber/catalogue',
+  requireAuth,
+  requireAdmin,
+  async (_req, res, next) => {
+    try {
+      const [services, countries] = await Promise.all([
+        getRentNumberServices(),
+        getRentNumberCountries()
+      ]);
+
+      res.json({
+        ok: true,
+        provider: 'RentNumber',
+        services: services.data || [],
+        countries: countries.data || [],
+        serviceCount: (services.data || []).length,
+        countryCount: (countries.data || []).length
+      });
+    } catch (error) {
+      console.error('CLINZY RENTNUMBER CATALOGUE ERROR:', error);
       next(error);
     }
   }
