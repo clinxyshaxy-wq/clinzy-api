@@ -6,180 +6,233 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080b16">
 <title>CLINZY NUMBERS</title>
+
 <style>
 :root{
- --bg:#070a13;
- --surface:#101525;
- --surface2:#151d31;
- --border:rgba(133,157,210,.16);
+ --bg:#080b16;
+ --panel:#11182b;
+ --panel2:#151f36;
+ --border:rgba(140,160,220,.15);
  --blue:#438bff;
  --purple:#865cff;
  --text:#f4f7ff;
  --muted:#8994ad;
  --green:#39d9a1;
+ --red:#ff647c;
 }
 *{box-sizing:border-box}
-html{width:100%;overflow-x:hidden;scroll-behavior:smooth}
+html{scroll-behavior:smooth;overflow-x:hidden}
 body{
- width:100%;min-width:0;margin:0;overflow-x:hidden;
- background:
- radial-gradient(ellipse at 15% 0%,rgba(50,100,255,.13),transparent 38%),
- radial-gradient(ellipse at 90% 10%,rgba(130,75,255,.11),transparent 35%),
+ margin:0;background:
+ radial-gradient(ellipse at 10% 0%,rgba(50,100,255,.14),transparent 36%),
+ radial-gradient(ellipse at 90% 10%,rgba(130,75,255,.12),transparent 35%),
  var(--bg);
  color:var(--text);
  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ min-width:0;overflow-x:hidden;
 }
+button,input,select{font:inherit}
+button{cursor:pointer}
 header{
- position:relative;width:100%;padding:25px 20px;
- background:linear-gradient(110deg,#101a32,#111126 70%,#17132c);
+ position:sticky;top:0;z-index:50;
+ display:flex;align-items:center;justify-content:space-between;
+ padding:15px 20px;
+ background:rgba(9,13,27,.92);
+ backdrop-filter:blur(18px);
  border-bottom:1px solid var(--border);
 }
-header:after{
- content:"";position:absolute;bottom:0;left:0;width:100%;height:1px;
- background:linear-gradient(90deg,transparent,var(--blue),var(--purple),transparent);
- opacity:.65;
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:950;letter-spacing:1px}
+.brand-icon{
+ display:grid;place-items:center;width:39px;height:39px;
+ border-radius:13px;background:linear-gradient(135deg,var(--blue),var(--purple));
+ box-shadow:0 5px 22px #438bff40;font-size:23px;
 }
-.brand{
- display:flex;align-items:center;gap:11px;
- font-size:25px;font-weight:950;letter-spacing:1.4px;
- color:#fff;
+.header-actions{display:flex;align-items:center;gap:10px}
+.icon-button{
+ position:relative;width:43px;height:43px;border-radius:14px;
+ background:#151e34;border:1px solid var(--border);
+ color:white;font-size:20px;display:grid;place-items:center;
 }
-.brand:before{
- content:"C";display:grid;place-items:center;width:39px;height:39px;
- border-radius:13px;
- background:linear-gradient(135deg,var(--blue),var(--purple));
- box-shadow:0 5px 22px rgba(67,139,255,.3);
- color:white;font-size:23px;
+.notification-dot{
+ position:absolute;right:8px;top:7px;width:8px;height:8px;
+ background:#ff647c;border-radius:50%;border:1px solid #11182b;
 }
-header p,.muted{color:var(--muted);font-size:13px;line-height:1.6}
-header p{margin:8px 0 0 50px;letter-spacing:2px;font-size:10px}
-main{width:100%;max-width:980px;margin:0 auto;padding:22px}
-h1,h2,h3{letter-spacing:.2px}
-h2{font-size:24px;margin:15px 0 5px}
-h3{font-size:14px;color:#78aaff;letter-spacing:1px;font-weight:800}
+main{max-width:1100px;margin:auto;padding:20px 20px 105px}
+.page{display:none}
+.page.active{display:block;animation:appear .2s ease}
+@keyframes appear{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}
+h1,h2,h3,p{margin-top:0}
+h1{font-size:27px;margin-bottom:5px}
+h2{font-size:20px;margin-bottom:6px}
+h3{font-size:12px;letter-spacing:1.2px;color:#91b8ff;font-weight:850}
+.muted,.small{color:var(--muted);font-size:12px;line-height:1.7}
+.welcome{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 20px}
+.welcome p{margin:5px 0 0}
+.online{
+ background:#123a35;color:#5ce4b5;border:1px solid #236b5b;
+ border-radius:30px;padding:7px 11px;font-size:10px;font-weight:800;
+}
 .card{
- width:100%;min-width:0;
- background:linear-gradient(145deg,rgba(21,29,49,.97),rgba(13,18,32,.98));
- border:1px solid var(--border);
- border-radius:19px;padding:20px;margin-top:17px;
- box-shadow:0 12px 35px rgba(0,0,0,.17);
+ min-width:0;background:linear-gradient(145deg,rgba(22,31,53,.97),rgba(13,19,34,.98));
+ border:1px solid var(--border);border-radius:19px;padding:19px;
+ margin:14px 0;box-shadow:0 12px 35px #00000020;
 }
-.auth{max-width:440px;margin:45px auto}
-.auth h3{font-size:19px}
+.wallet-card{
+ background:linear-gradient(120deg,#17418c,#44318e 70%,#612d91);
+ border:1px solid #ffffff25;position:relative;overflow:hidden;
+}
+.wallet-card:after{
+ content:"";position:absolute;width:180px;height:180px;border-radius:50%;
+ background:#ffffff0b;right:-65px;top:-75px;
+}
+.wallet-card h3{color:#d6e3ff}
+.wallet-balance{font-size:clamp(30px,8vw,40px);font-weight:950;letter-spacing:-1px;margin:12px 0}
+.wallet-card .muted{color:#d0d9f5}
+.wallet-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+button{
+ min-height:43px;border:0;border-radius:12px;padding:12px 15px;
+ color:white;font-size:11px;font-weight:850;letter-spacing:.4px;
+ background:linear-gradient(110deg,#347df0,#7657f5);
+ box-shadow:0 5px 16px #347df033;
+}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.secondary{
+ background:#202c46;border:1px solid #3a4969;color:#dce6ff;box-shadow:none;
+}
 input,select{
- display:block;width:100%;min-width:0;max-width:100%;
- padding:15px 14px;margin:9px 0;
- background:#080e1c;color:white;
- border:1px solid #2a3857;border-radius:12px;
- outline:none;font-size:14px;
- transition:border .2s,box-shadow .2s;
+ width:100%;min-width:0;max-width:100%;display:block;
+ padding:14px;margin:9px 0;background:#080e1c;color:white;
+ border:1px solid #2a3857;border-radius:12px;outline:none;font-size:13px;
 }
-input:focus,select:focus{
- border-color:var(--blue);
- box-shadow:0 0 0 3px rgba(67,139,255,.12);
-}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #438bff20}
 input::placeholder{color:#68748d}
 select option{background:#101525;color:white}
-label{display:block;margin-top:14px;color:#c5cee1;font-size:12px;font-weight:700}
-button{
- max-width:100%;min-height:45px;
- background:linear-gradient(110deg,#347df0,#5968ff);
- color:white;border:0;padding:13px 17px;
- border-radius:12px;font-weight:800;font-size:12px;
- letter-spacing:.5px;cursor:pointer;
- box-shadow:0 5px 16px rgba(52,125,240,.16);
- transition:transform .15s,filter .15s,opacity .15s;
+label{display:block;margin-top:14px;color:#c5cee1;font-size:11px;font-weight:750}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.stat{padding:15px;border-radius:16px;background:#111a2e;border:1px solid var(--border)}
+.stat strong{display:block;font-size:23px;margin:7px 0}
+.stat span{font-size:10px;color:var(--muted)}
+.social-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.social{
+ background:linear-gradient(145deg,#17223a,#101728);
+ border:1px solid var(--border);border-radius:16px;
+ padding:15px 7px;text-align:center;min-width:0;
 }
-button:active{transform:scale(.985)}
-button:hover{filter:brightness(1.1)}
-button.secondary{
- background:#202a40;color:#d8e3ff;
- border:1px solid #354361;box-shadow:none;
+.social .logo{
+ width:43px;height:43px;border-radius:14px;margin:0 auto 9px;
+ display:grid;place-items:center;font-size:22px;font-weight:950;
+ background:#202d49;color:white;
 }
-button:disabled{opacity:.42;cursor:not-allowed;transform:none}
-.auth button{width:100%;margin-top:10px}
-.hidden{display:none!important}
-.status{
- font-size:12px;color:#a8b5ce;line-height:1.7;
- overflow-wrap:anywhere;margin-top:10px;
+.social strong{display:block;font-size:10px;overflow-wrap:anywhere}
+.social small{display:block;font-size:9px;color:var(--muted);margin-top:4px}
+.social:active{transform:scale(.97)}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.section-heading h2{margin:0}
+.provider{
+ border-radius:17px;padding:17px;margin-top:12px;
+ background:linear-gradient(130deg,#18213b,#101727);
+ border:1px solid var(--border);
 }
-.notice{
- padding:15px;background:rgba(39,107,210,.11);
- border:1px solid rgba(67,139,255,.28);
- border-radius:13px;color:#c8dcff;font-size:12px;line-height:1.7;
- margin-top:15px;
-}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:13px}
-.grid .card{margin-top:15px}
-.value{font-size:25px;font-weight:900;color:#fff}
-.price{font-size:29px;font-weight:900;margin:13px 0;color:#8db7ff}
-.small{font-size:11px;color:var(--muted);line-height:1.7}
-.result{
- white-space:pre-wrap;overflow-wrap:anywhere;background:#080e1c;
- padding:13px;border-radius:10px;font-size:12px;margin-top:10px;
-}
+.provider.socio{border-color:#865cff66;background:linear-gradient(130deg,#2b2050,#11182a)}
+.provider.sms{border-color:#438bff66}
+.provider h3{margin-bottom:7px}
+.provider p{font-size:11px;color:var(--muted);line-height:1.6}
+.provider button{width:100%}
 .rental{
  background:linear-gradient(130deg,#0b1222,#10182b);
  border:1px solid #2b3a5b;border-radius:14px;
  padding:15px;margin-top:12px;min-width:0;overflow-wrap:anywhere;
 }
-.rental strong{color:#fff;font-size:17px;overflow-wrap:anywhere}
-.sms{
- border-left:3px solid var(--blue);padding:13px;margin-top:10px;
- background:#0b1221;border-radius:7px;overflow-wrap:anywhere;
+.rental strong{color:#fff;font-size:17px}
+.status{font-size:12px;color:#a8b5ce;line-height:1.7;overflow-wrap:anywhere;margin-top:10px}
+.notice{
+ padding:14px;background:#276bd21c;border:1px solid #438bff45;
+ border-radius:13px;color:#c8dcff;font-size:11px;line-height:1.7;margin-top:13px;
 }
-footer{text-align:center;padding:30px;color:#64708a;font-size:11px}
-.wallet-balance{
- font-size:clamp(27px,8vw,38px);font-weight:950;color:#fff;
- margin:14px 0;overflow-wrap:anywhere;letter-spacing:-1px;
+.price{font-size:28px;font-weight:950;margin:12px 0;color:#8db7ff}
+.result,.sms{
+ white-space:pre-wrap;overflow-wrap:anywhere;background:#080e1c;
+ padding:13px;border-radius:10px;font-size:12px;margin-top:10px;
 }
-.transaction{
- padding:13px 4px;border-bottom:1px solid var(--border);
- font-size:12px;overflow-wrap:anywhere;
-}
+.sms{border-left:3px solid var(--blue)}
+.transaction{padding:13px 4px;border-bottom:1px solid var(--border);font-size:12px}
 .transaction:last-child{border-bottom:0}
-#socioProviderCard{
- border-color:rgba(134,92,255,.4);
- background:linear-gradient(145deg,rgba(38,26,73,.45),rgba(13,18,32,.98));
+.hidden{display:none!important}
+.auth{max-width:440px;margin:35px auto}
+.auth h2{color:#fff}
+.auth button{width:100%;margin-top:9px}
+.bottom-nav{
+ position:fixed;bottom:0;left:0;right:0;z-index:60;
+ display:grid;grid-template-columns:repeat(5,1fr);
+ padding:9px 5px calc(9px + env(safe-area-inset-bottom));
+ background:rgba(10,15,29,.96);backdrop-filter:blur(20px);
+ border-top:1px solid var(--border);
 }
-#socioProviderCard h3{color:#b69aff}
-#socioProviderCard button{
- background:linear-gradient(110deg,#7650e8,#a05bff);
+.nav-item{
+ background:transparent;box-shadow:none;border:0;border-radius:12px;
+ color:#8994ad;min-height:49px;padding:5px 2px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ font-size:9px;letter-spacing:0;
 }
-#socioResult{margin-top:12px}
-#dashboard>button#logout{width:100%}
-#healthStatus{overflow-wrap:anywhere}
-a{transition:filter .2s}
-a:hover{filter:brightness(1.15)}
+.nav-item .nav-icon{font-size:18px}
+.nav-item.active{color:#83b3ff;background:#438bff16}
+.drawer-backdrop{
+ position:fixed;inset:0;background:#0009;z-index:100;
+ display:none;
+}
+.drawer-backdrop.open{display:block}
+.drawer{
+ position:absolute;right:0;top:0;height:100%;width:min(420px,92vw);
+ background:#101729;border-left:1px solid var(--border);
+ padding:22px 18px;overflow-y:auto;
+ transform:translateX(100%);transition:transform .25s;
+}
+.drawer-backdrop.open .drawer{transform:translateX(0)}
+.drawer-head{display:flex;justify-content:space-between;align-items:center}
+.drawer-head button{width:40px;padding:8px}
+.drawer h3{margin-top:24px}
+.drawer-content{margin-top:12px}
+.menu-link{
+ display:flex;justify-content:space-between;align-items:center;
+ width:100%;margin:8px 0;background:#17223a;border:1px solid var(--border);
+ box-shadow:none;text-align:left;
+}
+footer{text-align:center;padding:25px;color:#64708a;font-size:10px}
 @media(max-width:650px){
- header{padding:19px 16px}
- .brand{font-size:21px}
- header p{margin-left:49px}
- main{padding:11px}
- .card{padding:16px;margin-top:13px;border-radius:16px}
- .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
- .grid .card{padding:13px;margin-top:10px}
- .grid .value{font-size:21px}
- .auth{margin:23px auto}
- button{width:100%}
- .price{font-size:25px}
+ header{padding:12px 14px}
+ .brand{font-size:17px}
+ main{padding:15px 12px 100px}
+ .card{padding:15px;border-radius:16px}
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .stat{padding:11px 8px}
+ .stat strong{font-size:19px}
+ .social-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ .social{padding:12px 4px}
+ .social .logo{width:38px;height:38px;font-size:19px}
+ .welcome h1{font-size:23px}
 }
-@media(max-width:390px){
+@media(max-width:370px){
+ .social-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .grid{grid-template-columns:1fr}
- .brand{font-size:19px}
- .card{padding:14px}
 }
 </style>
 </head>
+
 <body>
+
 <header>
- <div class="brand">CLINZY NUMBERS</div>
- <p>PRIVATE NUMBERS. PRIVATE MESSAGES.</p>
+ <div class="brand"><div class="brand-icon">C</div>CLINZY NUMBERS</div>
+ <div class="header-actions">
+  <button class="icon-button" id="notificationButton" aria-label="Notifications">♧<span class="notification-dot"></span></button>
+  <button class="icon-button" id="menuButton" aria-label="Menu">☰</button>
+ </div>
 </header>
+
 <main>
+
 <section id="loginPanel" class="auth card hidden">
- <h3>WELCOME TO CLINZY</h3>
- <p class="muted">Sign in or create your account.</p>
+ <h2>WELCOME TO CLINZY</h2>
+ <p class="muted">Private numbers. Private messages.</p>
  <input id="emailInput" type="email" placeholder="Email address">
  <input id="passwordInput" type="password" placeholder="Password">
  <button id="loginButton">SIGN IN</button>
@@ -189,41 +242,92 @@ a:hover{filter:brightness(1.15)}
 </section>
 
 <section id="dashboard" class="hidden">
- <h2>Welcome to CLINZY</h2>
- <p class="muted" id="email"></p>
 
- <div class="card">
+<!-- HOME -->
+<div class="page active" id="homePage">
+ <div class="welcome">
+  <div>
+   <h1>Welcome to CLINZY</h1>
+   <p class="muted" id="email"></p>
+  </div>
+  <span class="online">● ACCOUNT</span>
+ </div>
+
+ <div class="card wallet-card">
   <h3>MY CLINZY WALLET</h3>
   <div class="wallet-balance" id="walletBalance">₦0.00</div>
   <p class="muted">Available wallet balance</p>
   <label for="depositAmount">Deposit amount (NGN)</label>
   <input id="depositAmount" type="number" min="100" max="1000000" step="1" placeholder="Enter amount (minimum ₦100)">
-  <button id="addFunds" style="width:100%;margin-top:8px">ADD FUNDS WITH FLUTTERWAVE</button>
-  <button id="refreshWallet" class="secondary" style="width:100%;margin-top:10px">REFRESH WALLET</button>
+  <div class="wallet-actions">
+   <button id="addFunds">＋ ADD FUNDS</button>
+   <button id="refreshWallet" class="secondary">↻ REFRESH</button>
+  </div>
   <p id="walletStatus" class="status">Loading wallet...</p>
-  <h3>TRANSACTION HISTORY</h3>
-  <div id="walletTransactions"><p class="small">Loading transactions...</p></div>
- </div>
-
- <div id="socioProviderCard" class="card hidden">
-  <h3>SOCIOSMS PROVIDER BALANCE</h3>
-  <p class="muted">Admin-only live supplier balance for SocioSMS OTP numbers.</p>
-  <div class="wallet-balance" id="socioProviderBalance">—</div>
-  <p class="muted">Available SocioSMS balance (NGN)</p>
-  <button id="refreshSocioBalance" style="width:100%;margin-top:8px">REFRESH BALANCE</button>
-  <a href="https://sociosms.com/" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;background:linear-gradient(110deg,#7650e8,#a05bff);color:white;padding:14px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:10px;font-size:12px">ADD FUNDS TO SOCIOSMS</a>
-  <p id="socioProviderStatus" class="status"></p>
  </div>
 
  <div class="grid">
-  <div class="card"><h3>MY ACCOUNT</h3><div class="value">ACTIVE</div><p class="muted">Your CLINZY account</p></div>
-  <div class="card"><h3>NUMBER RENTALS</h3><div class="value" id="rentalCount">0</div><p class="muted">Your rented numbers</p></div>
-  <div class="card"><h3>INCOMING SMS</h3><div class="value" id="smsCount">0</div><p class="muted">Messages retrieved</p></div>
+  <div class="stat"><span>MY ACCOUNT</span><strong>ACTIVE</strong><span>Account status</span></div>
+  <div class="stat"><span>NUMBER RENTALS</span><strong id="rentalCount">0</strong><span>Your numbers</span></div>
+  <div class="stat"><span>INCOMING SMS</span><strong id="smsCount">0</strong><span>Messages retrieved</span></div>
  </div>
 
  <div class="card">
-  <h3>RENT A PRIVATE NUMBER</h3>
-  <p class="muted">Choose a country/product and rental duration.</p>
+  <div class="section-heading"><h2>Popular services</h2><span class="small">CLINZY</span></div>
+  <p class="muted">Choose a service to explore available numbers.</p>
+  <div class="social-grid">
+   <div class="social" data-service="WhatsApp"><div class="logo" style="color:#35df83">◉</div><strong>WhatsApp</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="Telegram"><div class="logo" style="color:#54baff">➤</div><strong>Telegram</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="Facebook"><div class="logo" style="color:#5995ff">f</div><strong>Facebook</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="Instagram"><div class="logo" style="color:#ed7bc5">◎</div><strong>Instagram</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="TikTok"><div class="logo">♪</div><strong>TikTok</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="X"><div class="logo">𝕏</div><strong>X</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="Google"><div class="logo" style="color:#69a4ff">G</div><strong>Google</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="Snapchat"><div class="logo" style="color:#ffe36a">👻</div><strong>Snapchat</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="Discord"><div class="logo" style="color:#9c9dff">◉</div><strong>Discord</strong><small>OTP numbers</small></div>
+   <div class="social" data-service="Other"><div class="logo">＋</div><strong>More</strong><small>Other services</small></div>
+  </div>
+ </div>
+
+ <div class="card">
+  <h2>Number providers</h2>
+  <p class="muted">Choose the available CLINZY number service.</p>
+  <div class="provider socio">
+   <h3>SOCIOSMS OTP</h3>
+   <p>Temporary OTP numbers for supported services and countries.</p>
+   <button onclick="showPage('rentPage')">EXPLORE SOCIOSMS</button>
+  </div>
+  <div class="provider sms">
+   <h3>SMSPOOL RENTALS</h3>
+   <p>Explore available rental products and durations.</p>
+   <button onclick="showPage('rentPage')">EXPLORE SMSPOOL</button>
+  </div>
+ </div>
+</div>
+
+<!-- RENT -->
+<div class="page" id="rentPage">
+ <h1>Rent a number</h1>
+ <p class="muted">Choose your provider, service, country and available price.</p>
+
+ <div class="provider socio">
+  <h3>SOCIOSMS OTP NUMBERS</h3>
+  <p>Choose a service and country to receive an OTP.</p>
+  <label for="socioService">Service</label>
+  <select id="socioService"><option value="">Loading services...</option></select>
+  <label for="socioCountry">Country</label>
+  <select id="socioCountry" disabled><option value="">Choose a service first</option></select>
+  <label for="socioPrice">Server / available price</label>
+  <select id="socioPrice" disabled><option value="">Choose a country first</option></select>
+  <p id="socioPriceInfo" class="status"></p>
+  <button id="socioBuy" disabled>BUY OTP NUMBER</button>
+  <p id="socioStatus" class="status"></p>
+  <div id="socioResult"></div>
+ </div>
+
+ <div class="provider sms">
+  <h3>SMSPOOL PRIVATE RENTALS</h3>
+  <p>Choose a rental product and duration.</p>
   <label for="country">Country / Rental product</label>
   <select id="country" disabled><option>Loading catalogue...</option></select>
   <p id="countryStatus" class="status">Waiting for catalogue...</p>
@@ -235,55 +339,124 @@ a:hover{filter:brightness(1.15)}
    <p id="priceDescription" class="small">Choose a product and duration.</p>
    <p id="providerPrice" class="small"></p>
   </div>
-  <button id="checkStock" disabled style="width:100%;margin-top:12px">CHECK NUMBER AVAILABILITY</button>
+  <button id="checkStock" disabled>CHECK NUMBER AVAILABILITY</button>
   <p id="stockStatus" class="status"></p>
-  <button id="rentButton" disabled style="width:100%;margin-top:12px">BUY NUMBER</button>
+  <button id="rentButton" disabled>BUY NUMBER</button>
   <p id="purchaseStatus" class="status"></p>
-  <div class="notice">Your CLINZY wallet will only be charged after you confirm the displayed price. Do not close the page while a purchase is processing.</div>
+  <div class="notice">Your CLINZY wallet will only be charged after the purchase is confirmed. Do not submit repeated purchases while one is processing.</div>
  </div>
 
- <div class="card">
-  <h3>CLINZY OTP NUMBERS</h3>
-  <p class="muted">Choose a service and country to rent a temporary number and receive its OTP.</p>
-  <label for="socioService">Service</label>
-  <select id="socioService"><option value="">Loading services...</option></select>
-  <label for="socioCountry">Country</label>
-  <select id="socioCountry" disabled><option value="">Choose a service first</option></select>
-  <label for="socioPrice">Server / available price</label>
-  <select id="socioPrice" disabled><option value="">Choose a country first</option></select>
-  <p id="socioPriceInfo" class="status"></p>
-  <button id="socioBuy" disabled style="width:100%">BUY OTP NUMBER</button>
-  <p id="socioStatus" class="status"></p>
-  <div id="socioResult"></div>
+ <div id="socioProviderCard" class="card hidden">
+  <h3>SOCIOSMS PROVIDER BALANCE</h3>
+  <p class="muted">Admin-only live supplier balance.</p>
+  <div class="wallet-balance" id="socioProviderBalance">—</div>
+  <p class="muted">Available SocioSMS balance (NGN)</p>
+  <button id="refreshSocioBalance">REFRESH BALANCE</button>
+  <a href="https://sociosms.com/" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;background:linear-gradient(110deg,#7650e8,#a05bff);color:white;padding:14px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:10px;font-size:12px">ADD FUNDS TO SOCIOSMS</a>
+  <p id="socioProviderStatus" class="status"></p>
  </div>
 
  <div class="card">
   <h3>ADMIN TEST RENTAL</h3>
-  <p class="muted">Admin-only test. Select a product above and choose 7 days.</p>
-  <div class="notice">This order charges the SMSPool supplier balance, not your CLINZY customer wallet. Confirm the current supplier price and balance before ordering.</div>
-  <button id="testPurchase" style="width:100%;margin-top:12px">BUY ONE 7-DAY TEST NUMBER</button>
+  <p class="muted">Admin-only SMSPool test purchase.</p>
+  <div class="notice">This test uses the SMSPool supplier balance, not your CLINZY customer wallet.</div>
+  <button id="testPurchase">BUY ONE 7-DAY TEST NUMBER</button>
   <p id="testStatus" class="status"></p>
  </div>
+</div>
 
+<!-- MY NUMBERS -->
+<div class="page" id="numbersPage">
+ <h1>My numbers</h1>
+ <p class="muted">Manage your rented numbers.</p>
  <div class="card">
-  <h3>MY NUMBERS</h3>
-  <button id="refreshNumbers" class="secondary">REFRESH MY NUMBERS</button>
+  <button id="refreshNumbers" class="secondary">↻ REFRESH MY NUMBERS</button>
   <p id="numbersStatus" class="status">Loading your numbers...</p>
   <div id="numbersList"></div>
  </div>
+</div>
 
+<!-- INBOX -->
+<div class="page" id="inboxPage">
+ <h1>Incoming SMS</h1>
+ <p class="muted">Your received messages and OTP codes.</p>
  <div class="card">
-  <h3>INCOMING SMS</h3>
-  <p class="muted">Select CHECK SMS beside a number to retrieve its messages.</p>
-  <p id="inboxStatus" class="status"></p>
+  <p id="inboxStatus" class="status">Select CHECK SMS beside a number to retrieve messages.</p>
   <div id="inboxList"></div>
  </div>
+</div>
 
- <div class="card"><h3>API CONNECTION</h3><button id="healthButton">CHECK API</button><p id="healthStatus" class="status"></p></div>
- <button id="logout" class="secondary" style="margin-top:20px">SIGN OUT</button>
+<!-- MENU -->
+<div class="page" id="menuPage">
+ <h1>Account menu</h1>
+ <p class="muted">Your CLINZY account and settings.</p>
+ <div class="card">
+  <h3>ACCOUNT</h3>
+  <p id="menuEmail" class="muted"></p>
+  <button class="menu-link" onclick="showPage('homePage')">Home <span>›</span></button>
+  <button class="menu-link" onclick="showPage('rentPage')">Rent numbers <span>›</span></button>
+  <button class="menu-link" onclick="showPage('numbersPage')">My numbers <span>›</span></button>
+  <button class="menu-link" onclick="showPage('inboxPage')">Incoming SMS <span>›</span></button>
+ </div>
+ <div class="card">
+  <h3>API CONNECTION</h3>
+  <button id="healthButton">CHECK API</button>
+  <p id="healthStatus" class="status"></p>
+ </div>
+ <button id="logout" class="secondary" style="width:100%;margin-top:10px">SIGN OUT</button>
+</div>
+
 </section>
 </main>
+
+<nav class="bottom-nav hidden" id="bottomNav">
+ <button class="nav-item active" data-page="homePage"><span class="nav-icon">⌂</span>Home</button>
+ <button class="nav-item" data-page="rentPage"><span class="nav-icon">＋</span>Rent</button>
+ <button class="nav-item" data-page="numbersPage"><span class="nav-icon">▣</span>My Numbers</button>
+ <button class="nav-item" data-page="inboxPage"><span class="nav-icon">✉</span>Inbox</button>
+ <button class="nav-item" data-page="menuPage"><span class="nav-icon">☰</span>Menu</button>
+</nav>
+
+<div class="drawer-backdrop" id="notificationBackdrop">
+ <aside class="drawer">
+  <div class="drawer-head">
+   <div><h2>Notifications</h2><p class="muted">Wallet activity and updates</p></div>
+   <button class="secondary" id="closeNotifications">✕</button>
+  </div>
+  <div class="drawer-content">
+   <h3>WALLET TRANSACTION HISTORY</h3>
+   <div id="walletTransactions"><p class="small">Loading transactions...</p></div>
+   <div class="notice">Your transaction history is private and available here whenever you open notifications.</div>
+  </div>
+ </aside>
+</div>
+
 <footer>CLINZY TELECOM © 2026</footer>
+
+<script>
+function showPage(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ const page=document.getElementById(id);if(page)page.classList.add("active");
+ document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+document.querySelectorAll(".social").forEach(el=>el.addEventListener("click",()=>{
+ const service=el.dataset.service;
+ showPage("rentPage");
+ const select=document.getElementById("socioService");
+ if(select){
+  const option=[...select.options].find(o=>o.textContent.toLowerCase().includes(service.toLowerCase())||o.value.toLowerCase()===service.toLowerCase());
+  if(option)select.value=option.value;
+  select.dispatchEvent(new Event("change"));
+ }
+}));
+const notificationBackdrop=document.getElementById("notificationBackdrop");
+document.getElementById("notificationButton").onclick=()=>notificationBackdrop.classList.add("open");
+document.getElementById("closeNotifications").onclick=()=>notificationBackdrop.classList.remove("open");
+notificationBackdrop.addEventListener("click",e=>{if(e.target===notificationBackdrop)notificationBackdrop.classList.remove("open")});
+document.getElementById("menuButton").onclick=()=>showPage("menuPage");
+</script>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
@@ -292,128 +465,73 @@ import {
  createUserWithEmailAndPassword,sendPasswordResetEmail,signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
-const firebaseConfig = {
- apiKey: "AIzaSyB3fR6AZNcir7gFW1MotvgUo-_p-wp2feo",
- authDomain: "clinzy-numbers.firebaseapp.com",
- projectId: "clinzy-numbers",
- storageBucket: "clinzy-numbers.firebasestorage.app",
- messagingSenderId: "127262932286",
- appId: "1:127262932286:web:62002e9c93a577c857406f",
- measurementId: "G-1MN221Q0P1"
+const firebaseConfig={
+ apiKey:"AIzaSyB3fR6AZNcir7gFW1MotvgUo-_p-wp2feo",
+ authDomain:"clinzy-numbers.firebaseapp.com",
+ projectId:"clinzy-numbers",
+ storageBucket:"clinzy-numbers.firebasestorage.app",
+ messagingSenderId:"127262932286",
+ appId:"1:127262932286:web:62002e9c93a577c857406f",
+ measurementId:"G-1MN221Q0P1"
 };
 const API="https://clinzy-api.onrender.com";
-const app=initializeApp(firebaseConfig);
-const auth=getAuth(app);
+const app=initializeApp(firebaseConfig),auth=getAuth(app);
 const $=id=>document.getElementById(id);
-let products=[],rentals=[],totalMessages=0,paymentReturnHandled=false,currentQuote=null,purchaseInProgress=false;
+let products=[],rentals=[],totalMessages=0,paymentReturnHandled=false;
+let currentQuote=null,purchaseInProgress=false;
 let socioServices=[],socioCountries=[],socioPrices=[],socioPurchaseBusy=false;
-let socioBalanceRequestId=0,socioBalanceBusy=false,lastSocioBalanceUid=null;
+let socioBalanceRequestId=0,socioBalanceBusy=false;
 
 function message(id,text){$(id).textContent=text}
 function formatNaira(amount){return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN"}).format(Number(amount)||0)}
+
 async function api(path,options={}){
- const user=auth.currentUser;
- if(!user)throw new Error("Please sign in first.");
+ const user=auth.currentUser;if(!user)throw new Error("Please sign in first.");
  const token=await user.getIdToken();
- const response=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...(options.headers||{})}});
+ const response=await fetch(API+path,{
+  ...options,
+  headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...(options.headers||{})}
+ });
  let data={};try{data=await response.json()}catch{throw new Error("The server returned an invalid response.")}
- if(!response.ok){const error=new Error(data.error||data.message||"Request failed.");error.data=data;error.status=response.status;throw error}
+ if(!response.ok){const e=new Error(data.error||data.message||"Request failed.");e.data=data;e.status=response.status;throw e}
  return data;
 }
 
-// ADMIN-ONLY SOCIOSMS PROVIDER BALANCE
-function clearSocioProviderBalance(hideCard=true){
- socioBalanceRequestId++;
- socioBalanceBusy=false;
- lastSocioBalanceUid=null;
- $("socioProviderBalance").textContent="—";
- message("socioProviderStatus","");
- if(hideCard)$("socioProviderCard").classList.add("hidden");
-}
-function parseSocioProviderBalance(data){
- const candidates=[
-  data?.balanceNaira,
-  data?.wallet?.balance_ngn,
-  data?.wallet?.balanceNaira,
-  data?.wallet?.balance,
-  data?.balance_ngn
- ];
- for(const value of candidates){
-  if(value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value))){
-   return Number(value);
-  }
- }
- return null;
-}
-async function loadSocioProviderBalance(isManualRefresh=false){
- const user=auth.currentUser;
- if(!user){
-  clearSocioProviderBalance(true);
-  return;
- }
- if(socioBalanceBusy){
-  if(!isManualRefresh)return;
- }
- const requestId=++socioBalanceRequestId;
- socioBalanceBusy=true;
- lastSocioBalanceUid=user.uid;
- const button=$("refreshSocioBalance");
- if(button)button.disabled=true;
- if(isManualRefresh)message("socioProviderStatus","Refreshing live SocioSMS supplier balance...");
- else message("socioProviderStatus","Checking admin access and loading supplier balance...");
- try{
-  const data=await api("/v1/admin/provider-test/sociosms");
-  if(requestId!==socioBalanceRequestId||auth.currentUser?.uid!==user.uid)return;
-  const balance=parseSocioProviderBalance(data);
-  if(balance===null)throw new Error("The SocioSMS API did not return a recognized balance.");
-  $("socioProviderBalance").textContent=formatNaira(balance);
-  $("socioProviderCard").classList.remove("hidden");
-  message("socioProviderStatus","Live SocioSMS supplier balance loaded successfully.");
- }catch(e){
-  if(requestId!==socioBalanceRequestId||auth.currentUser?.uid!==user.uid)return;
-  $("socioProviderBalance").textContent="—";
-  if(e.status===401||e.status===403){
-   $("socioProviderCard").classList.add("hidden");
-   message("socioProviderStatus","Admin access is required to view the SocioSMS supplier balance.");
-  }else{
-   $("socioProviderCard").classList.remove("hidden");
-   message("socioProviderStatus","Could not load SocioSMS balance: "+e.message);
-  }
- }finally{
-  if(requestId===socioBalanceRequestId){
-   socioBalanceBusy=false;
-   if(button)button.disabled=false;
-  }
- }
-}
-$("refreshSocioBalance").onclick=()=>loadSocioProviderBalance(true);
-
+// AUTHENTICATION
 $("loginButton").onclick=async()=>{
  const email=$("emailInput").value.trim(),password=$("passwordInput").value;
  if(!email||!password){message("authStatus","Enter your email and password.");return}
- try{message("authStatus","Signing in...");await signInWithEmailAndPassword(auth,email,password)}catch(e){message("authStatus",e.message)}
+ try{message("authStatus","Signing in...");await signInWithEmailAndPassword(auth,email,password)}
+ catch(e){message("authStatus",e.message)}
 };
 $("registerButton").onclick=async()=>{
  const email=$("emailInput").value.trim(),password=$("passwordInput").value;
  if(!email||!password){message("authStatus","Enter your email and password.");return}
  if(password.length<6){message("authStatus","Password must contain at least 6 characters.");return}
- try{message("authStatus","Creating account...");await createUserWithEmailAndPassword(auth,email,password)}catch(e){message("authStatus",e.message)}
+ try{message("authStatus","Creating account...");await createUserWithEmailAndPassword(auth,email,password)}
+ catch(e){message("authStatus",e.message)}
 };
 $("resetButton").onclick=async()=>{
- const email=$("emailInput").value.trim();if(!email){message("authStatus","Enter your email address first.");return}
- try{await sendPasswordResetEmail(auth,email);message("authStatus","Password reset email sent.")}catch(e){message("authStatus",e.message)}
+ const email=$("emailInput").value.trim();
+ if(!email){message("authStatus","Enter your email address first.");return}
+ try{await sendPasswordResetEmail(auth,email);message("authStatus","Password reset email sent.")}
+ catch(e){message("authStatus",e.message)}
 };
 
-// Wallet: always display the actual backend balance, never a demo balance.
+// WALLET
 async function loadWallet(){
  message("walletStatus","Loading wallet balance...");
- try{const data=await api("/v1/wallet");$("walletBalance").textContent=formatNaira(data.balanceNaira);message("walletStatus","Wallet balance updated.")}
- catch(e){message("walletStatus","Could not load wallet: "+e.message)}
+ try{
+  const data=await api("/v1/wallet");
+  $("walletBalance").textContent=formatNaira(data.balanceNaira);
+  message("walletStatus","Wallet balance updated.");
+ }catch(e){message("walletStatus","Could not load wallet: "+e.message)}
 }
 async function loadWalletTransactions(){
  const container=$("walletTransactions");container.replaceChildren();
  try{
-  const data=await api("/v1/wallet/transactions"),items=Array.isArray(data.transactions)?data.transactions:[];
+  const data=await api("/v1/wallet/transactions");
+  const items=Array.isArray(data.transactions)?data.transactions:[];
   if(!items.length){const p=document.createElement("p");p.className="small";p.textContent="No transactions yet.";container.appendChild(p);return}
   items.forEach(item=>{
    const row=document.createElement("div");row.className="transaction";
@@ -424,22 +542,31 @@ async function loadWalletTransactions(){
   });
  }catch(e){const p=document.createElement("p");p.className="small";p.textContent="Could not load transactions: "+e.message;container.appendChild(p)}
 }
-$("refreshWallet").onclick=async()=>{$("refreshWallet").disabled=true;await loadWallet();await loadWalletTransactions();$("refreshWallet").disabled=false};
-
+$("refreshWallet").onclick=async()=>{
+ $("refreshWallet").disabled=true;
+ await loadWallet();await loadWalletTransactions();
+ $("refreshWallet").disabled=false;
+};
 $("addFunds").onclick=async()=>{
  const button=$("addFunds"),amount=Number($("depositAmount").value);
- if(!Number.isSafeInteger(amount)||amount<100||amount>1000000){message("walletStatus","Enter a whole amount between ₦100 and ₦1,000,000.");return}
+ if(!Number.isSafeInteger(amount)||amount<100||amount>1000000){
+  message("walletStatus","Enter a whole amount between ₦100 and ₦1,000,000.");return;
+ }
  button.disabled=true;message("walletStatus","Connecting to Flutterwave...");
  try{
   const data=await api("/v1/payments/initialize",{method:"POST",body:JSON.stringify({amountNaira:amount})});
   if(!data.authorizationUrl)throw new Error("Flutterwave did not return a payment link.");
-  message("walletStatus","Opening secure Flutterwave checkout...");window.location.href=data.authorizationUrl;
+  message("walletStatus","Opening secure Flutterwave checkout...");
+  window.location.href=data.authorizationUrl;
  }catch(e){message("walletStatus","Payment initialization failed: "+e.message);button.disabled=false}
 };
 async function verifyPaymentReturn(){
  if(paymentReturnHandled)return;
- const params=new URLSearchParams(window.location.search),reference=params.get("tx_ref")||params.get("reference"),transactionId=params.get("transaction_id");
- if(!reference&&!transactionId)return;paymentReturnHandled=true;
+ const params=new URLSearchParams(window.location.search);
+ const reference=params.get("tx_ref")||params.get("reference");
+ const transactionId=params.get("transaction_id");
+ if(!reference&&!transactionId)return;
+ paymentReturnHandled=true;
  if(!reference||!transactionId){message("walletStatus","Payment reference missing. Contact CLINZY support before retrying.");return}
  message("walletStatus","Verifying your Flutterwave payment...");
  try{
@@ -450,96 +577,180 @@ async function verifyPaymentReturn(){
  window.history.replaceState({},document.title,window.location.pathname);
 }
 
-// SMSPool private-number rentals
+// ADMIN-ONLY SOCIOSMS BALANCE
+function clearSocioProviderBalance(hideCard=true){
+ socioBalanceRequestId++;socioBalanceBusy=false;
+ $("socioProviderBalance").textContent="—";message("socioProviderStatus","");
+ if(hideCard)$("socioProviderCard").classList.add("hidden");
+}
+function parseSocioProviderBalance(data){
+ const values=[data?.balanceNaira,data?.wallet?.balance_ngn,data?.wallet?.balanceNaira,data?.wallet?.balance,data?.balance_ngn];
+ for(const value of values){
+  if(value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value)))return Number(value);
+ }
+ return null;
+}
+async function loadSocioProviderBalance(manual=false){
+ const user=auth.currentUser;
+ if(!user){clearSocioProviderBalance(true);return}
+ if(socioBalanceBusy&&!manual)return;
+ const requestId=++socioBalanceRequestId;socioBalanceBusy=true;
+ const button=$("refreshSocioBalance");button.disabled=true;
+ message("socioProviderStatus",manual?"Refreshing supplier balance...":"Checking admin access...");
+ try{
+  const data=await api("/v1/admin/provider-test/sociosms");
+  if(requestId!==socioBalanceRequestId||auth.currentUser?.uid!==user.uid)return;
+  const balance=parseSocioProviderBalance(data);
+  if(balance===null)throw new Error("The SocioSMS API did not return a recognized balance.");
+  $("socioProviderBalance").textContent=formatNaira(balance);
+  $("socioProviderCard").classList.remove("hidden");
+  message("socioProviderStatus","Live SocioSMS supplier balance loaded.");
+ }catch(e){
+  if(requestId!==socioBalanceRequestId||auth.currentUser?.uid!==user.uid)return;
+  $("socioProviderBalance").textContent="—";
+  if(e.status===401||e.status===403){
+   $("socioProviderCard").classList.add("hidden");
+   message("socioProviderStatus","Admin access is required.");
+  }else{
+   $("socioProviderCard").classList.remove("hidden");
+   message("socioProviderStatus","Could not load balance: "+e.message);
+  }
+ }finally{
+  if(requestId===socioBalanceRequestId){socioBalanceBusy=false;button.disabled=false}
+ }
+}
+$("refreshSocioBalance").onclick=()=>loadSocioProviderBalance(true);
+
+// SMSPOOL RENTALS
 function clearSelection(){
- currentQuote=null;$("duration").innerHTML='<option value="">Select duration</option>';$("duration").disabled=true;
- $("rentalPrice").textContent="—";$("providerPrice").textContent="";$("priceDescription").textContent="Choose a product and duration.";
- $("checkStock").disabled=true;$("rentButton").disabled=true;message("stockStatus","");message("purchaseStatus","");
+ currentQuote=null;
+ $("duration").innerHTML='<option value="">Select duration</option>';
+ $("duration").disabled=true;
+ $("rentalPrice").textContent="—";$("providerPrice").textContent="";
+ $("priceDescription").textContent="Choose a product and duration.";
+ $("checkStock").disabled=true;$("rentButton").disabled=true;
+ message("stockStatus","");message("purchaseStatus","");
 }
 async function loadCatalogue(){
- const select=$("country");select.disabled=true;select.innerHTML='<option>Loading catalogue...</option>';message("countryStatus","Connecting to CLINZY API...");
+ const select=$("country");select.disabled=true;
+ select.innerHTML='<option>Loading catalogue...</option>';
+ message("countryStatus","Connecting to CLINZY API...");
  try{
-  const data=await api("/v1/rentals/catalogue");if(!Array.isArray(data.products))throw new Error("Invalid catalogue response.");
+  const data=await api("/v1/rentals/catalogue");
+  if(!Array.isArray(data.products))throw new Error("Invalid catalogue response.");
   products=data.products;select.innerHTML='<option value="">Choose a product</option>';
-  products.forEach(p=>{const o=document.createElement("option");o.value=String(p.ID);o.textContent=p.tag||p.name||("Product "+p.ID);select.appendChild(o)});
-  select.disabled=products.length===0;message("countryStatus",products.length+" products available.");clearSelection();
+  products.forEach(p=>{
+   const o=document.createElement("option");o.value=String(p.ID);
+   o.textContent=p.tag||p.name||("Product "+p.ID);select.appendChild(o);
+  });
+  select.disabled=products.length===0;
+  message("countryStatus",products.length+" products available.");clearSelection();
  }catch(e){select.innerHTML='<option>Catalogue unavailable</option>';message("countryStatus","Error: "+e.message)}
 }
 $("country").addEventListener("change",()=>{
- clearSelection();const product=products.find(p=>String(p.ID)===$("country").value);if(!product||!product.pricing)return;
- Object.keys(product.pricing).sort((a,b)=>Number(a)-Number(b)).forEach(days=>{const o=document.createElement("option");o.value=days;o.textContent=days+(Number(days)===1?" day":" days");$("duration").appendChild(o)});
+ clearSelection();
+ const product=products.find(p=>String(p.ID)===$("country").value);
+ if(!product||!product.pricing)return;
+ Object.keys(product.pricing).sort((a,b)=>Number(a)-Number(b)).forEach(days=>{
+  const o=document.createElement("option");o.value=days;
+  o.textContent=days+(Number(days)===1?" day":" days");$("duration").appendChild(o);
+ });
  $("duration").disabled=$("duration").options.length<=1;
 });
 $("duration").addEventListener("change",()=>{
- currentQuote=null;$("rentButton").disabled=true;$("checkStock").disabled=false;message("stockStatus","");message("purchaseStatus","");
+ currentQuote=null;$("rentButton").disabled=true;$("checkStock").disabled=false;
+ message("stockStatus","");message("purchaseStatus","");
  const p=products.find(x=>String(x.ID)===$("country").value),days=$("duration").value;
  if(!p||!days){$("rentalPrice").textContent="—";return}
  $("rentalPrice").textContent="Check availability";$("providerPrice").textContent="";
- $("priceDescription").textContent=(p.tag||p.name||"Selected product")+" · "+days+" days. Check stock for the final CLINZY price.";
+ $("priceDescription").textContent=(p.tag||p.name||"Selected product")+" · "+days+" days. Check stock for final CLINZY price.";
 });
 $("checkStock").onclick=async()=>{
  const button=$("checkStock"),productId=$("country").value,days=Number($("duration").value);
  if(!productId||!days){message("stockStatus","Choose a product and duration.");return}
- button.disabled=true;$("rentButton").disabled=true;currentQuote=null;message("stockStatus","Checking supplier availability and CLINZY price...");
+ button.disabled=true;$("rentButton").disabled=true;currentQuote=null;
+ message("stockStatus","Checking supplier availability and CLINZY price...");
  try{
-  const data=await api("/v1/rentals/stock",{method:"POST",body:JSON.stringify({productId,days})}),stock=data.stock||{},pricing=data.pricing||{},count=Number(stock.count||0);
-  if(pricing.customerPriceNaira==null||!Number.isFinite(Number(pricing.customerPriceNaira)))throw new Error("CLINZY selling price was not returned by the server.");
-  if(count<1){$("rentalPrice").textContent=formatNaira(pricing.customerPriceNaira);message("stockStatus","No numbers currently available for this selection.");return}
+  const data=await api("/v1/rentals/stock",{method:"POST",body:JSON.stringify({productId,days})});
+  const stock=data.stock||{},pricing=data.pricing||{},count=Number(stock.count||0);
+  if(pricing.customerPriceNaira==null||!Number.isFinite(Number(pricing.customerPriceNaira)))throw new Error("CLINZY selling price was not returned.");
+  if(count<1){
+   $("rentalPrice").textContent=formatNaira(pricing.customerPriceNaira);
+   message("stockStatus","No numbers currently available.");return;
+  }
   currentQuote={productId,days,customerPriceNaira:Number(pricing.customerPriceNaira),providerPriceUsd:Number(pricing.providerPriceUsd),stockCount:count};
   $("rentalPrice").textContent=formatNaira(pricing.customerPriceNaira);
   $("providerPrice").textContent="Supplier price: $"+Number(pricing.providerPriceUsd).toFixed(2)+" USD · CLINZY markup: "+Number(pricing.markupPercent)+"%";
-  $("priceDescription").textContent="Final customer price for "+days+" days. Price checked with supplier.";
-  message("stockStatus","Available numbers: "+count+". You can now purchase.");$("rentButton").disabled=false;
+  $("priceDescription").textContent="Final customer price for "+days+" days.";
+  message("stockStatus","Available numbers: "+count+". You can now purchase.");
+  $("rentButton").disabled=false;
  }catch(e){message("stockStatus","Stock check failed: "+e.message);$("rentButton").disabled=true}
  finally{button.disabled=false}
 };
 $("rentButton").onclick=async()=>{
- if(purchaseInProgress)return;if(!currentQuote){message("purchaseStatus","Check availability and price first.");return}
+ if(purchaseInProgress)return;
+ if(!currentQuote){message("purchaseStatus","Check availability and price first.");return}
  const q=currentQuote;
- if(!confirm("CONFIRM CLINZY PURCHASE\n\nProduct: "+q.productId+"\nDuration: "+q.days+" days\nPrice: "+formatNaira(q.customerPriceNaira)+"\n\nThis amount will be deducted from your CLINZY wallet. Continue?"))return;
- const button=$("rentButton");purchaseInProgress=true;button.disabled=true;$("checkStock").disabled=true;button.textContent="PURCHASING...";message("purchaseStatus","Processing your purchase. Please wait. Do not press again.");
+ if(!confirm("CONFIRM CLINZY PURCHASE\n\nProduct: "+q.productId+"\nDuration: "+q.days+" days\nPrice: "+formatNaira(q.customerPriceNaira)+"\n\nDeduct this amount from your CLINZY wallet?"))return;
+ const button=$("rentButton");purchaseInProgress=true;
+ button.disabled=true;$("checkStock").disabled=true;button.textContent="PURCHASING...";
+ message("purchaseStatus","Processing your purchase. Please wait. Do not press again.");
  try{
   const result=await api("/v1/rentals/purchase",{method:"POST",body:JSON.stringify({productId:q.productId,days:q.days,idempotencyKey:crypto.randomUUID()})});
-  if(result.status==="pending_review")message("purchaseStatus","Your order is being checked. Order ID: "+result.orderId+". Do not submit another purchase for this order.");
-  else if(result.success&&result.phoneNumber){
-   message("purchaseStatus","PURCHASE SUCCESSFUL! Your number: "+result.phoneNumber+" · Charged: "+formatNaira(result.chargedNaira)+" · Order: "+result.orderId);
-   currentQuote=null;$("rentalPrice").textContent="—";$("providerPrice").textContent="";$("priceDescription").textContent="Choose another product and duration.";
+  if(result.status==="pending_review"){
+   message("purchaseStatus","Your order is being checked. Order ID: "+result.orderId+". Do not submit another purchase.");
+  }else if(result.success&&result.phoneNumber){
+   message("purchaseStatus","PURCHASE SUCCESSFUL! Number: "+result.phoneNumber+" · Charged: "+formatNaira(result.chargedNaira)+" · Order: "+result.orderId);
+   currentQuote=null;$("rentalPrice").textContent="—";$("providerPrice").textContent="";
+   $("priceDescription").textContent="Choose another product and duration.";
    await loadWallet();await loadWalletTransactions();await loadMyNumbers();
-  }else message("purchaseStatus",result.message||"The order was submitted. Check your order status before trying again.");
+  }else{
+   message("purchaseStatus",result.message||"Order submitted. Check its status before retrying.");
+  }
  }catch(e){
   const d=e.data||{};
   if(d.refunded){message("purchaseStatus","Purchase rejected. Your wallet has been refunded.");await loadWallet();await loadWalletTransactions()}
-  else if(d.error==="INSUFFICIENT_WALLET_BALANCE")message("purchaseStatus","Insufficient wallet balance. Your balance is "+formatNaira(d.balanceNaira)+" and the required amount is "+formatNaira(d.requiredNaira)+".");
-  else message("purchaseStatus","Purchase request failed: "+e.message+" Check MY NUMBERS and your wallet before attempting another purchase.");
- }finally{purchaseInProgress=false;button.textContent="BUY NUMBER";button.disabled=!currentQuote;$("checkStock").disabled=false}
+  else if(d.error==="INSUFFICIENT_WALLET_BALANCE"){
+   message("purchaseStatus","Insufficient wallet balance. Balance: "+formatNaira(d.balanceNaira)+". Required: "+formatNaira(d.requiredNaira)+".");
+  }else message("purchaseStatus","Purchase request failed: "+e.message+". Check MY NUMBERS and wallet before retrying.");
+ }finally{
+  purchaseInProgress=false;button.textContent="BUY NUMBER";
+  button.disabled=!currentQuote;$("checkStock").disabled=false;
+ }
 };
 $("testPurchase").onclick=async()=>{
  const productId=$("country").value,days=Number($("duration").value),button=$("testPurchase");
  if(!productId){message("testStatus","Choose a product first.");return}
  if(days!==7){message("testStatus","Choose 7 days in the duration selector.");return}
- if(!confirm("This will attempt to buy ONE 7-day number using your SMSPool supplier balance. Continue only if the supplier balance is funded and you accept the provider charge. Continue?"))return;
- button.disabled=true;message("testStatus","Sending test purchase request. Please wait.");
- try{const r=await api("/v1/rentals/test-purchase",{method:"POST",body:JSON.stringify({productId,days:7})});message("testStatus","SUCCESS! Number: "+r.phoneNumber+" | Rental ID: "+r.rentalId);await loadMyNumbers()}
- catch(e){message("testStatus","Purchase not completed: "+e.message)}finally{button.disabled=false}
+ if(!confirm("This uses your SMSPool supplier balance to buy ONE 7-day test number. Continue?"))return;
+ button.disabled=true;message("testStatus","Sending test purchase request...");
+ try{
+  const r=await api("/v1/rentals/test-purchase",{method:"POST",body:JSON.stringify({productId,days:7})});
+  message("testStatus","SUCCESS! Number: "+r.phoneNumber+" | Rental ID: "+r.rentalId);
+  await loadMyNumbers();
+ }catch(e){message("testStatus","Purchase not completed: "+e.message)}
+ finally{button.disabled=false}
 };
 
-// SocioSMS OTP services, countries, prices and purchases
+// SOCIOSMS OTP
 function optionLabel(item){
  return item.name||item.title||item.service||item.slug||item.iso_code||item.country||item.label||("Option "+(item.id??""));
 }
 async function loadSocioServices(){
- const select=$("socioService");select.disabled=true;select.innerHTML='<option value="">Loading services...</option>';
+ const select=$("socioService");select.disabled=true;
+ select.innerHTML='<option value="">Loading services...</option>';
  try{
-  const data=await api("/v1/rentals/otp/services");socioServices=Array.isArray(data.services)?data.services:[];
+  const data=await api("/v1/rentals/otp/services");
+  socioServices=Array.isArray(data.services)?data.services:[];
   select.innerHTML='<option value="">Choose a service</option>';
   socioServices.forEach(s=>{
-   const o=document.createElement("option");o.value=String(s.slug||s.serviceSlug||s.service||s.id||"");
+   const o=document.createElement("option");
+   o.value=String(s.slug||s.serviceSlug||s.service||s.id||"");
    o.textContent=optionLabel(s);select.appendChild(o);
   });
   select.disabled=!socioServices.length;
-  if(!socioServices.length)message("socioStatus","No services are currently available from SocioSMS.");
-  else message("socioStatus",socioServices.length+" services loaded.");
- }catch(e){select.innerHTML='<option value="">Services unavailable</option>';message("socioStatus","Could not load SocioSMS services: "+e.message)}
+  message("socioStatus",socioServices.length?socioServices.length+" services loaded.":"No services currently available.");
+ }catch(e){select.innerHTML='<option value="">Services unavailable</option>';message("socioStatus","Could not load services: "+e.message)}
 }
 $("socioService").addEventListener("change",async()=>{
  const service=$("socioService").value,country=$("socioCountry"),price=$("socioPrice");
@@ -568,10 +779,9 @@ function parseSocioStock(value){
 }
 async function refreshSocioPrices(showMessage=true){
  const service=$("socioService").value,countryId=$("socioCountry").value,select=$("socioPrice");
- const previous=select.value;
- if(!service||!countryId)return;
+ const previous=select.value;if(!service||!countryId)return;
  try{
-  if(showMessage)message("socioStatus","Checking live SocioSMS servers and stock...");
+  if(showMessage)message("socioStatus","Checking live servers and stock...");
   const data=await api("/v1/rentals/otp/prices?service="+encodeURIComponent(service)+"&countryId="+encodeURIComponent(countryId));
   socioPrices=Array.isArray(data.prices)?data.prices:[];
   select.innerHTML='<option value="">Choose server / price</option>';
@@ -584,7 +794,7 @@ async function refreshSocioPrices(showMessage=true){
   select.disabled=!socioPrices.length;
   if(socioPrices.some((p,i)=>String(p.pricingId??p.server??p.id??i)===previous))select.value=previous;
   updateSocioSelection();
-  message("socioStatus",socioPrices.length?socioPrices.length+" server option(s). Live stock refreshed.":"No server prices or stock are currently available.");
+  message("socioStatus",socioPrices.length?socioPrices.length+" server option(s). Live stock refreshed.":"No server prices or stock currently available.");
  }catch(e){message("socioStatus","Live price/stock refresh failed: "+e.message)}
 }
 function updateSocioSelection(){
@@ -595,144 +805,109 @@ function updateSocioSelection(){
  message("socioPriceInfo","Server "+String(selected.server??"—")+" · CLINZY price: "+formatNaira(selected.customer_price_naira??selected.final_price)+" · Supplier price: "+formatNaira(selected.final_price)+" · Available: "+(stock===null?"Stock not confirmed":stock.toLocaleString()));
 }
 $("socioCountry").addEventListener("change",async()=>{
- $("socioBuy").disabled=true;
- $("socioPrice").innerHTML='<option value="">Loading prices...</option>';
- $("socioPrice").disabled=true;
- await refreshSocioPrices();
+ $("socioBuy").disabled=true;$("socioPrice").innerHTML='<option value="">Loading prices...</option>';
+ $("socioPrice").disabled=true;await refreshSocioPrices();
 });
 $("socioPrice").addEventListener("change",updateSocioSelection);
 
 $("socioBuy").onclick=async()=>{
  if(socioPurchaseBusy)return;
- const serviceSlug=$("socioService").value;
- const countryId=$("socioCountry").value;
- const pricingId=$("socioPrice").value;
- if(!serviceSlug||!countryId||!pricingId){
-  message("socioStatus","Choose a service, country and server first.");
-  return;
- }
+ const serviceSlug=$("socioService").value,countryId=$("socioCountry").value,pricingId=$("socioPrice").value;
+ if(!serviceSlug||!countryId||!pricingId){message("socioStatus","Choose a service, country and server first.");return}
  const selected=socioPrices.find((p,i)=>String(p.pricingId??p.server??p.id??i)===pricingId);
- const selectedStock=selected?parseSocioStock(selected.stock):null;
- if(!selected||selectedStock===null||selectedStock<1){
-  message("socioStatus","Stock is not confirmed. Refresh prices before buying.");
-  return;
- }
+ const stock=selected?parseSocioStock(selected.stock):null;
+ if(!selected||stock===null||stock<1){message("socioStatus","Stock is not confirmed. Refresh prices before buying.");return}
  const displayedPrice=selected.customer_price_naira??selected.final_price;
- if(!confirm(
-  "CONFIRM OTP PURCHASE\n\n"+
-  "Service: "+serviceSlug+"\n"+
-  "Country: "+countryId+"\n"+
-  "Server: "+String(selected.server??"—")+"\n"+
-  "Price: "+formatNaira(displayedPrice)+
-  "\n\nYour CLINZY wallet will be charged if the supplier confirms the purchase."
- ))return;
- const button=$("socioBuy");
- socioPurchaseBusy=true;
- button.disabled=true;
- button.textContent="PURCHASING...";
+ if(!confirm("CONFIRM OTP PURCHASE\n\nService: "+serviceSlug+"\nCountry: "+countryId+"\nServer: "+String(selected.server??"—")+"\nPrice: "+formatNaira(displayedPrice)+"\n\nYour CLINZY wallet will be charged if confirmed."))return;
+ const button=$("socioBuy");socioPurchaseBusy=true;button.disabled=true;button.textContent="PURCHASING...";
  message("socioStatus","Purchase submitted. Please wait. Do not retry.");
  try{
   const result=await api("/v1/rentals/otp/purchase",{
    method:"POST",
-   body:JSON.stringify({
-    serviceSlug,
-    countryId,
-    pricingId,
-    idempotencyKey:crypto.randomUUID()
-   })
+   body:JSON.stringify({serviceSlug,countryId,pricingId,idempotencyKey:crypto.randomUUID()})
   });
   if(result.status==="pending_review"||result.pendingReview===true){
-   message("socioStatus","ORDER PENDING REVIEW. No confirmed number has been issued yet. Order ID: "+String(result.orderId||"—")+". Please wait for verification. Do not purchase again.");
-   await loadWallet();await loadWalletTransactions();await loadMyNumbers();
-   return;
+   message("socioStatus","ORDER PENDING REVIEW. No confirmed number has been issued yet. Order ID: "+String(result.orderId||"—")+". Do not purchase again.");
+   await loadWallet();await loadWalletTransactions();await loadMyNumbers();return;
   }
   if(result.status==="refunded"||result.refunded===true){
-   message("socioStatus","Purchase was rejected. Your wallet refund has been recorded.");
-   await loadWallet();await loadWalletTransactions();await loadMyNumbers();
-   return;
+   message("socioStatus","Purchase rejected. Your wallet refund has been recorded.");
+   await loadWallet();await loadWalletTransactions();await loadMyNumbers();return;
   }
   if(result.success!==true||!result.phoneNumber||!result.rentalId){
-   message("socioStatus","PURCHASE NOT CONFIRMED. No OTP number will be displayed until the provider confirms it. Order ID: "+String(result.orderId||"—")+". Check your wallet and MY NUMBERS before trying again.");
-   await loadWallet();await loadWalletTransactions();await loadMyNumbers();
-   return;
+   message("socioStatus","PURCHASE NOT CONFIRMED. No OTP number will be displayed until confirmed. Check wallet and MY NUMBERS before retrying.");
+   await loadWallet();await loadWalletTransactions();await loadMyNumbers();return;
   }
-  const resultBox=document.createElement("div");
-  resultBox.className="rental";
-  const heading=document.createElement("strong");
-  heading.textContent=result.phoneNumber;
-  const details=document.createElement("p");
-  details.className="small";
+  const box=document.createElement("div");box.className="rental";
+  const heading=document.createElement("strong");heading.textContent=result.phoneNumber;
+  const details=document.createElement("p");details.className="small";
   details.textContent="Rental ID: "+String(result.rentalId)+" · Status: "+String(result.status||"confirmed")+" · Charged: "+formatNaira(result.chargedNaira);
-  const check=document.createElement("button");
-  check.textContent="CHECK OTP";
-  check.style.marginTop="8px";
+  const check=document.createElement("button");check.textContent="CHECK OTP";check.style.marginTop="8px";
   check.onclick=()=>loadMessages(result.rentalId,check);
-  const cancel=document.createElement("button");
-  cancel.className="secondary";
-  cancel.textContent="CANCEL NUMBER";
-  cancel.style.margin="8px 0 0 8px";
+  const cancel=document.createElement("button");cancel.className="secondary";
+  cancel.textContent="CANCEL NUMBER";cancel.style.margin="8px 0 0 8px";
   cancel.onclick=()=>cancelSocioRental(result.rentalId,cancel);
-  resultBox.append(heading,details,check,cancel);
-  $("socioResult").prepend(resultBox);
+  box.append(heading,details,check,cancel);$("socioResult").prepend(box);
   message("socioStatus","PURCHASE CONFIRMED. Your OTP number is ready.");
   await loadWallet();await loadWalletTransactions();await loadMyNumbers();
  }catch(e){
   const d=e.data||{};
-  if(d.refunded===true){
-   message("socioStatus","Purchase rejected. Your wallet has been refunded.");
-  }else if(d.status==="pending_review"||e.status===202){
-   message("socioStatus","Your order requires review. Do not purchase again. Order ID: "+String(d.orderId||"—"));
-  }else{
-   message("socioStatus","Purchase could not be confirmed: "+e.message+". Check your wallet and MY NUMBERS before retrying.");
-  }
+  if(d.refunded===true)message("socioStatus","Purchase rejected. Your wallet has been refunded.");
+  else if(d.status==="pending_review"||e.status===202)message("socioStatus","Your order requires review. Do not purchase again. Order ID: "+String(d.orderId||"—"));
+  else message("socioStatus","Purchase could not be confirmed: "+e.message+". Check your wallet and MY NUMBERS before retrying.");
   await loadWallet();await loadWalletTransactions();await loadMyNumbers();
  }finally{
-  socioPurchaseBusy=false;
-  button.textContent="BUY OTP NUMBER";
-  updateSocioSelection();
+  socioPurchaseBusy=false;button.textContent="BUY OTP NUMBER";updateSocioSelection();
  }
 };
-
 async function cancelSocioRental(rentalId,button){
  if(!rentalId||!confirm("Request cancellation for this OTP number? A refund is made only if the supplier confirms it."))return;
  button.disabled=true;button.textContent="CANCELLING...";
  try{
   const result=await api("/v1/rentals/"+encodeURIComponent(rentalId)+"/cancel",{method:"POST",body:JSON.stringify({})});
-  message("socioStatus",result.message||"Cancellation request submitted. Refund depends on supplier confirmation.");
+  message("socioStatus",result.message||"Cancellation submitted. Refund depends on supplier confirmation.");
   await loadWallet();await loadWalletTransactions();await loadMyNumbers();
- }catch(e){message("socioStatus","Cancellation request failed: "+e.message)}
+ }catch(e){message("socioStatus","Cancellation failed: "+e.message)}
  finally{button.disabled=false;button.textContent="CANCEL NUMBER"}
 }
 
-// User rentals and inbox
+// MY NUMBERS AND INBOX
 async function loadMyNumbers(){
- message("numbersStatus","Loading your numbers...");$("numbersList").replaceChildren();$("inboxList").replaceChildren();totalMessages=0;message("smsCount","0");
+ message("numbersStatus","Loading your numbers...");
+ $("numbersList").replaceChildren();$("inboxList").replaceChildren();
+ totalMessages=0;message("smsCount","0");
  try{
-  const data=await api("/v1/rentals/mine");rentals=Array.isArray(data.rentals)?data.rentals:[];$("rentalCount").textContent=rentals.length;
+  const data=await api("/v1/rentals/mine");
+  rentals=Array.isArray(data.rentals)?data.rentals:[];
+  $("rentalCount").textContent=rentals.length;
   if(!rentals.length){message("numbersStatus","No rented numbers found yet.");return}
   message("numbersStatus",rentals.length+" number(s) found.");
   rentals.forEach(r=>{
    const card=document.createElement("div");card.className="rental";
    const number=document.createElement("strong");number.textContent=r.phoneNumber||"Number unavailable";
-   const details=document.createElement("p");details.className="small";details.textContent="Provider: "+(r.provider||"SMSPool")+" · Duration: "+(r.days||"-")+" days · Status: "+(r.status||"Unknown");
-   const check=document.createElement("button");check.textContent="CHECK SMS";check.style.marginTop="8px";check.onclick=()=>loadMessages(r.id,check);
+   const details=document.createElement("p");details.className="small";
+   details.textContent="Provider: "+(r.provider||"SMSPool")+" · Duration: "+(r.days||"-")+" days · Status: "+(r.status||"Unknown");
+   const check=document.createElement("button");check.textContent="CHECK SMS";check.style.marginTop="8px";
+   check.onclick=()=>loadMessages(r.id,check);
    card.append(number,details,check);$("numbersList").appendChild(card);
   });
  }catch(e){$("rentalCount").textContent="0";message("numbersStatus","Could not load numbers: "+e.message)}
 }
 async function loadMessages(rentalId,button){
- if(button){button.disabled=true;button.textContent="CHECKING..."}message("inboxStatus","Retrieving messages...");
+ if(button){button.disabled=true;button.textContent="CHECKING..."}
+ message("inboxStatus","Retrieving messages...");
  try{
   const data=await api("/v1/rentals/"+encodeURIComponent(rentalId)+"/messages");
   let messages=Array.isArray(data.messages)?data.messages:(data.messages?[data.messages]:[]);
-  if(!messages.length&&(data.code||data.message||data.sms)){
-   messages=[{code:data.code,message:data.message,sms:data.sms,status:data.status}];
-  }
-  const previous=$("inboxList").querySelector('[data-rental="'+CSS.escape(String(rentalId))+'"]');if(previous)previous.remove();
+  if(!messages.length&&(data.code||data.message||data.sms))messages=[{code:data.code,message:data.message,sms:data.sms,status:data.status}];
+  const previous=$("inboxList").querySelector('[data-rental="'+CSS.escape(String(rentalId))+'"]');
+  if(previous)previous.remove();
   const group=document.createElement("div");group.className="rental";group.dataset.rental=String(rentalId);
   const heading=document.createElement("h3");heading.textContent="SMS / OTP RESULTS";group.appendChild(heading);
-  if(!messages.length){const empty=document.createElement("p");empty.className="small";empty.textContent="No messages received yet. Try checking again later.";group.appendChild(empty)}
-  else messages.forEach(item=>{
+  if(!messages.length){
+   const empty=document.createElement("p");empty.className="small";
+   empty.textContent="No messages received yet. Try checking again later.";group.appendChild(empty);
+  }else messages.forEach(item=>{
    const sms=document.createElement("div");sms.className="sms";
    if(item&&typeof item==="object"){
     if(item.code){const code=document.createElement("strong");code.textContent="OTP: "+String(item.code);sms.appendChild(code)}
@@ -741,7 +916,10 @@ async function loadMessages(rentalId,button){
    }else{const content=document.createElement("div");content.textContent=String(item);sms.appendChild(content)}
    group.appendChild(sms);
   });
-  $("inboxList").prepend(group);totalMessages+=messages.length;message("smsCount",String(totalMessages));message("inboxStatus",messages.length+" message result(s) retrieved.");
+  $("inboxList").prepend(group);
+  totalMessages+=messages.length;message("smsCount",String(totalMessages));
+  message("inboxStatus",messages.length+" message result(s) retrieved.");
+  document.querySelectorAll(".nav-item").forEach(b=>{if(b.dataset.page==="inboxPage")b.classList.add("has-message")});
  }catch(e){message("inboxStatus","SMS retrieval failed: "+e.message)}
  finally{if(button){button.disabled=false;button.textContent="CHECK SMS"}}
 }
@@ -750,8 +928,11 @@ $("healthButton").onclick=async()=>{
  try{const response=await fetch(API+"/health"),data=await response.json();message("healthStatus",JSON.stringify(data,null,2))}
  catch(e){message("healthStatus","API connection failed: "+e.message)}
 };
-$("logout").onclick=async()=>{try{await signOut(auth)}catch(e){message("email","Sign out error: "+e.message)}};
+$("logout").onclick=async()=>{
+ try{await signOut(auth)}catch(e){message("email","Sign out error: "+e.message)}
+};
 
+// REFRESH SOCIOSMS STOCK
 let socioRefreshBusy=false;
 setInterval(async()=>{
  if(!auth.currentUser||$("dashboard").classList.contains("hidden")||!$("socioCountry").value||socioRefreshBusy)return;
@@ -759,13 +940,21 @@ setInterval(async()=>{
  try{await refreshSocioPrices(false)}finally{socioRefreshBusy=false}
 },15000);
 
+// AUTH STATE
 onAuthStateChanged(auth,user=>{
  if(user){
-  $("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");message("email",user.email||"Signed in");
-  loadWallet();loadWalletTransactions();verifyPaymentReturn();loadCatalogue();loadMyNumbers();loadSocioServices();
+  $("loginPanel").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  $("bottomNav").classList.remove("hidden");
+  message("email",user.email||"Signed in");
+  message("menuEmail",user.email||"");
+  loadWallet();loadWalletTransactions();verifyPaymentReturn();
+  loadCatalogue();loadMyNumbers();loadSocioServices();
   loadSocioProviderBalance();
  }else{
-  $("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");
+  $("dashboard").classList.add("hidden");
+  $("bottomNav").classList.add("hidden");
+  $("loginPanel").classList.remove("hidden");
   clearSocioProviderBalance(true);
  }
 });
