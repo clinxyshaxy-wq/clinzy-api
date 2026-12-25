@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d1b">
 <title>CLINZY NUMBERS</title>
+
 <style>
 :root{
  --bg:#080d1b;--panel:#111a2d;--panel2:#16223a;--line:#24324c;
@@ -14,31 +15,36 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:13px}
-button,input,select{font:inherit}
+button,input,select,textarea{font:inherit}
 button{cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+a{color:#83aaff;text-decoration:none}
 .app{max-width:1050px;margin:auto;padding:16px 16px 95px}
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .brand{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:900;letter-spacing:.5px}
 .brand-mark{width:32px;height:32px;border-radius:11px;background:linear-gradient(135deg,var(--blue),var(--purple));display:grid;place-items:center;font-weight:900}
 .top-actions{display:flex;gap:8px}
-.icon-btn{width:35px;height:35px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:white;font-size:17px}
+.icon-btn{width:36px;height:36px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:white;font-size:17px;display:grid;place-items:center}
 .page{display:none}.page.active{display:block}
 .heading{font-size:19px;font-weight:850;margin:5px 0}
-.subheading{color:var(--muted);font-size:11px;margin-bottom:17px}
+.subheading{color:var(--muted);font-size:11px;margin-bottom:17px;line-height:1.6}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:13px}
 .wallet{background:linear-gradient(120deg,#173d83,#46318c);border:0;position:relative;overflow:hidden}
-.wallet:after{content:"";position:absolute;width:170px;height:170px;border:30px solid #ffffff12;border-radius:50%;right:-55px;top:-75px}
+.wallet:after{content:"";position:absolute;width:170px;height:170px;border:30px solid #ffffff12;border-radius:50%;right:-55px;top:-75px;pointer-events:none}
 .wallet-label{font-size:11px;color:#d7e4ff}
 .balance-row{display:flex;align-items:center;gap:9px;margin:9px 0 14px}
 .balance{font-size:29px;font-weight:900;letter-spacing:-1px}
-.eye{background:#ffffff20;border:0;color:white;border-radius:8px;padding:5px 8px}
-.wallet-actions{display:flex;gap:8px}
+.bank-eye{width:36px;height:36px;display:grid;place-items:center;border:1px solid #ffffff35;background:#ffffff18;border-radius:11px;color:white;transition:.2s;position:relative;z-index:1}
+.bank-eye:active{transform:scale(.92)}
+.bank-eye svg{display:block}
+.wallet-actions{display:flex;gap:8px;position:relative;z-index:1}
 .btn{border:0;border-radius:10px;padding:10px 13px;font-weight:750}
 .btn-primary{background:linear-gradient(110deg,var(--blue),var(--purple));color:white}
 .btn-light{background:#ffffff20;color:white}
 .btn-dark{background:var(--panel2);color:white;border:1px solid var(--line)}
 .btn-danger{background:#492334;color:#ff9aaa}
 .btn-small{padding:8px 11px;font-size:11px}
+.full{width:100%}
 .section-head{display:flex;justify-content:space-between;align-items:center;margin:18px 1px 10px}
 .section-head strong{font-size:13px}
 .section-head span{color:var(--muted);font-size:11px}
@@ -48,7 +54,6 @@ button{cursor:pointer}
 .logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;margin:0 auto 8px;font-size:19px;font-weight:900;color:white}
 .platform-name{font-size:10px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .platform-status{font-size:9px;color:var(--muted);margin-top:4px}
-.connected{color:#4ee0aa}
 .service-card{display:flex;align-items:center;gap:12px}
 .service-logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:21px;flex-shrink:0}
 .service-info{flex:1;min-width:0}
@@ -58,8 +63,9 @@ button{cursor:pointer}
 .tag.pending{background:#3c321e;color:#e8c477}
 .field{margin:11px 0}
 .field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
-.field input,.field select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#0b1324;color:white;outline:none}
-.field input:focus,.field select:focus{border-color:var(--blue)}
+.field input,.field select,.field textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#0b1324;color:white;outline:none}
+.field textarea{min-height:110px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue)}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .notice{padding:11px;border-radius:10px;background:#192a43;color:#b9c9e6;font-size:11px;line-height:1.6;margin:10px 0}
 .list-item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}
@@ -69,8 +75,8 @@ button{cursor:pointer}
 .price{font-weight:850;color:#83aaff}
 .empty{text-align:center;padding:30px 10px;color:var(--muted)}
 .empty-icon{font-size:28px;margin-bottom:8px}
-.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#0d1526f5;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:10;padding:8px 5px calc(8px + env(safe-area-inset-bottom))}
-.nav-inner{width:100%;max-width:600px;display:flex;justify-content:space-around}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#0d1526f5;border-top:1px solid var(--line);z-index:10;padding:8px 5px calc(8px + env(safe-area-inset-bottom))}
+.nav-inner{width:100%;max-width:600px;margin:auto;display:flex;justify-content:space-around}
 .nav-btn{border:0;background:transparent;color:var(--muted);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:55px}
 .nav-btn b{font-size:18px;font-weight:500}
 .nav-btn.active{color:#83aaff}
@@ -81,13 +87,17 @@ button{cursor:pointer}
 .auth-tabs{display:flex;background:#0b1324;padding:4px;border-radius:10px;margin-bottom:16px}
 .auth-tabs button{flex:1;padding:9px;border:0;border-radius:8px;background:transparent;color:var(--muted)}
 .auth-tabs button.active{background:var(--panel2);color:white}
-.full{width:100%}
 .hidden{display:none!important}
 .toast{position:fixed;left:50%;bottom:82px;transform:translateX(-50%);background:#202d45;color:white;padding:11px 16px;border-radius:10px;z-index:30;max-width:90%;font-size:11px;box-shadow:0 5px 25px #0008}
+.policy-copy{font-size:12px;line-height:1.85;color:#c0cbe0}
+.policy-copy h3{color:white;font-size:13px;margin:18px 0 5px}
+.policy-copy p{margin:7px 0}
+.profile-avatar{width:49px;height:49px;border-radius:16px;background:linear-gradient(135deg,#4388ff,#865bff);display:grid;place-items:center;font-size:22px;font-weight:900;flex-shrink:0}
 @media(min-width:650px){.platform-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.app{padding-top:24px}.balance{font-size:34px}}
 @media(max-width:360px){.platform-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.app{padding-left:11px;padding-right:11px}}
 </style>
 </head>
+
 <body>
 
 <div id="authScreen" class="auth-wrap">
@@ -104,7 +114,7 @@ button{cursor:pointer}
    <div class="field"><label>Email address</label><input id="loginEmail" type="email" autocomplete="email" required></div>
    <div class="field"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
    <button class="btn btn-primary full" id="loginSubmit">Login securely</button>
-   <p class="small muted" style="text-align:center;margin-top:14px"><a href="#" onclick="resetPassword()" style="color:#83aaff">Forgot password?</a></p>
+   <p class="small muted" style="text-align:center;margin-top:14px"><a href="#" onclick="resetPassword();return false">Forgot password?</a></p>
   </form>
   <form id="registerForm" class="hidden">
    <div class="form-grid">
@@ -126,17 +136,28 @@ button{cursor:pointer}
   <header class="topbar">
    <div class="brand"><span class="brand-mark">C</span> CLINZY NUMBERS</div>
    <div class="top-actions">
-    <button class="icon-btn" id="notificationButton" aria-label="Notifications" onclick="go('notifications')">🔔</button>
-    <button class="icon-btn" id="profileButton" aria-label="Profile" onclick="go('profile')">👤</button>
+    <button class="icon-btn" aria-label="Notifications" onclick="go('notifications')">🔔</button>
+    <button class="icon-btn" aria-label="Profile" onclick="go('profile')">👤</button>
    </div>
   </header>
 
   <section id="homePage" class="page active">
-   <div class="heading">Welcome back, <span id="welcomeName">User</span></div>
-   <div class="subheading">Manage your numbers and wallet.</div>
+   <div class="heading">
+    <span id="greetingText">Good day</span>,
+    <span id="welcomeName">Customer</span> 👋
+   </div>
+   <div class="subheading">Welcome to CLINZY NUMBERS. Manage your account and rentals.</div>
+
    <div class="card wallet">
     <div class="wallet-label">Available wallet balance</div>
-    <div class="balance-row"><div class="balance" id="balanceText">₦0.00</div><button class="eye" id="toggleBalance">◉</button></div>
+    <div class="balance-row">
+     <div class="balance" id="balanceText">₦0.00</div>
+     <button class="bank-eye" id="toggleBalance" aria-label="Hide wallet balance">
+      <svg id="balanceIcon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+       <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
+      </svg>
+     </button>
+    </div>
     <div class="wallet-actions">
      <button class="btn btn-light" onclick="go('deposit')">＋ Add funds</button>
      <button class="btn btn-light" onclick="go('transactions')">Transactions ↗</button>
@@ -157,6 +178,7 @@ button{cursor:pointer}
     <div class="service-info"><strong>SMSPool Rentals</strong><small>Available rental products</small></div>
     <span class="tag">Connected</span>
    </div>
+
    <div class="section-head"><strong>ACCOUNT</strong></div>
    <div class="card">
     <div class="list-item" onclick="go('numbers')"><span>My numbers</span><span>›</span></div>
@@ -171,7 +193,7 @@ button{cursor:pointer}
    <div class="section-head"><strong>CONNECTED SERVICES</strong></div>
    <div class="card service-card" onclick="go('bereal')">
     <div class="service-logo" style="background:#f4f4f4;color:#111">B</div>
-    <div class="service-info"><strong>BeReal Rentals</strong><small>Purchase numbers through BeReal provider</small></div><span class="tag">Live</span>
+    <div class="service-info"><strong>BeReal Rentals</strong><small>Purchase through BeReal provider</small></div><span class="tag">Live</span>
    </div>
    <div class="card service-card" onclick="go('smspool')">
     <div class="service-logo" style="background:#263d76">SMS</div>
@@ -218,7 +240,7 @@ button{cursor:pointer}
 
   <section id="inboxPage" class="page">
    <div class="heading">OTP Inbox</div><div class="subheading">Check messages received on your rentals.</div>
-   <div class="card"><button class="btn btn-dark btn-small" onclick="loadNumbers()">↻ Refresh numbers</button><div id="inboxList"></div></div>
+   <div class="card"><button class="btn btn-dark btn-small" onclick="loadNumbers()">↻ Refresh</button><div id="inboxList"></div></div>
   </section>
 
   <section id="transactionsPage" class="page">
@@ -227,13 +249,101 @@ button{cursor:pointer}
   </section>
 
   <section id="profilePage" class="page">
-   <div class="heading">My profile</div><div class="subheading">Your account information.</div>
+   <div class="heading">My Account</div>
+   <div class="subheading">Manage your personal information and account settings.</div>
    <div class="card">
-    <div class="list-item"><span class="muted">Name</span><strong id="profileName">—</strong></div>
-    <div class="list-item"><span class="muted">Email</span><strong id="profileEmail">—</strong></div>
-    <div class="list-item"><span class="muted">Account</span><strong>Active</strong></div>
-    <button class="btn btn-danger full" style="margin-top:14px" id="logoutButton">Sign out</button>
+    <div style="display:flex;align-items:center;gap:13px;margin-bottom:15px">
+     <div class="profile-avatar" id="profileAvatar">C</div>
+     <div>
+      <strong id="profileName">Customer</strong>
+      <div class="small muted" id="profileEmail">Email unavailable</div>
+     </div>
+    </div>
+    <div class="list-item"><span class="muted">First name</span><strong id="profileFirstName">—</strong></div>
+    <div class="list-item"><span class="muted">Last name</span><strong id="profileLastName">—</strong></div>
+    <div class="list-item"><span class="muted">Account status</span><strong style="color:#23c78b">Active</strong></div>
    </div>
+   <div class="section-head"><strong>ACCOUNT & LEGAL</strong></div>
+   <div class="card">
+    <div class="list-item" onclick="go('privacy')"><span>🔒 Privacy Policy</span><span>›</span></div>
+    <div class="list-item" onclick="go('terms')"><span>📄 Terms and Conditions</span><span>›</span></div>
+    <div class="list-item" onclick="go('support')"><span>🎧 Help and Support</span><span>›</span></div>
+    <div class="list-item" onclick="go('notifications')"><span>🔔 Notifications</span><span>›</span></div>
+   </div>
+   <div class="card">
+    <button class="btn btn-danger full" id="logoutButton">Sign out</button>
+    <p class="small muted" style="text-align:center;margin-top:12px">CLINZY NUMBERS © 2026</p>
+   </div>
+  </section>
+
+  <section id="privacyPage" class="page">
+   <div class="heading">Privacy Policy</div>
+   <div class="subheading">How CLINZY NUMBERS handles customer information.</div>
+   <div class="card policy-copy">
+    <p><strong>Last updated: December 25, 2026</strong></p>
+    <p>CLINZY NUMBERS respects your privacy. This policy explains the information that may be collected when you use our website and services.</p>
+    <h3>1. Information we collect</h3>
+    <p>We may collect your name, email address, account information, wallet activity, transaction records and rental information necessary to operate the service.</p>
+    <h3>2. How information is used</h3>
+    <p>Information may be used to create and manage accounts, process payments, provide number rental services, deliver customer support, prevent fraud and maintain platform security.</p>
+    <h3>3. Payments</h3>
+    <p>Payments may be processed by external payment providers. Their own privacy policies and security practices may also apply.</p>
+    <h3>4. Service providers</h3>
+    <p>Information necessary to fulfil a rental request may be shared with the relevant service provider. We do not promise that third-party providers follow the same policies as CLINZY NUMBERS.</p>
+    <h3>5. Security</h3>
+    <p>We use appropriate technical and organisational measures intended to protect account information. No online service can guarantee absolute security.</p>
+    <h3>6. Data retention</h3>
+    <p>We retain information for as long as reasonably necessary to provide services, meet legal obligations, resolve disputes and protect the platform.</p>
+    <h3>7. Your choices</h3>
+    <p>You may contact support to request access to or correction of your account information, or to ask about account deletion, subject to applicable legal and operational requirements.</p>
+    <h3>8. Contact</h3>
+    <p>For privacy questions, contact the CLINZY NUMBERS support team through the Help and Support section.</p>
+   </div>
+   <button class="btn btn-dark full" onclick="go('profile')">Back to account</button>
+  </section>
+
+  <section id="termsPage" class="page">
+   <div class="heading">Terms and Conditions</div>
+   <div class="subheading">Rules for using CLINZY NUMBERS.</div>
+   <div class="card policy-copy">
+    <p><strong>Last updated: December 25, 2026</strong></p>
+    <h3>1. Acceptance</h3>
+    <p>By creating an account or using CLINZY NUMBERS, you agree to these terms and any applicable policies.</p>
+    <h3>2. Account responsibility</h3>
+    <p>You must provide accurate registration information and keep your login details secure. You are responsible for activity carried out through your account.</p>
+    <h3>3. Wallet and payments</h3>
+    <p>Wallet funds and transactions are subject to the displayed payment and platform rules. Do not attempt to manipulate payments, balances or transactions.</p>
+    <h3>4. Number rentals</h3>
+    <p>Availability, rental duration, supported services and message delivery depend on the relevant provider. A purchase request is subject to provider availability and confirmation.</p>
+    <h3>5. Acceptable use</h3>
+    <p>You must not use the platform for fraud, harassment, spam, unlawful activity, impersonation or to violate another person's rights or any service provider's rules.</p>
+    <h3>6. Third-party services</h3>
+    <p>Some functions depend on external suppliers. CLINZY NUMBERS cannot guarantee uninterrupted availability or performance of external services.</p>
+    <h3>7. Suspension</h3>
+    <p>We may restrict accounts involved in suspected fraud, abuse, security threats or violations of these terms, subject to applicable law.</p>
+    <h3>8. Service availability</h3>
+    <p>We aim to maintain a reliable platform but do not guarantee uninterrupted access. Maintenance or provider issues may affect availability.</p>
+    <h3>9. Changes</h3>
+    <p>These terms may be updated. Continued use of the platform after an update means you accept the revised terms, where permitted by law.</p>
+    <h3>10. Contact</h3>
+    <p>Questions about these terms can be directed to CLINZY NUMBERS support.</p>
+   </div>
+   <button class="btn btn-dark full" onclick="go('profile')">Back to account</button>
+  </section>
+
+  <section id="supportPage" class="page">
+   <div class="heading">Help and Support</div>
+   <div class="subheading">Get assistance with your CLINZY NUMBERS account.</div>
+   <div class="card">
+    <h3>How can we help?</h3>
+    <p class="muted">For account, payment, wallet or rental issues, contact our support team.</p>
+    <div class="field"><label>Your email</label><input id="supportEmail" type="email" placeholder="Your account email"></div>
+    <div class="field"><label>Subject</label><input id="supportSubject" placeholder="What do you need help with?"></div>
+    <div class="field"><label>Message</label><textarea id="supportMessage" placeholder="Explain your issue..."></textarea></div>
+    <button class="btn btn-primary full" id="supportSend">Prepare support email</button>
+    <div class="notice">This opens your email application with your message. It does not submit a support ticket to a server.</div>
+   </div>
+   <button class="btn btn-dark full" onclick="go('profile')">Back to account</button>
   </section>
 
   <section id="notificationsPage" class="page">
@@ -241,20 +351,26 @@ button{cursor:pointer}
    <div class="card"><div class="empty"><div class="empty-icon">🔔</div>No new notifications.</div></div>
   </section>
  </div>
- <nav class="bottom-nav"><div class="nav-inner">
-  <button class="nav-btn active" data-page="home" onclick="go('home')"><b>⌂</b>Home</button>
-  <button class="nav-btn" data-page="services" onclick="go('services')"><b>▦</b>Services</button>
-  <button class="nav-btn" data-page="numbers" onclick="go('numbers')"><b>▣</b>Numbers</button>
-  <button class="nav-btn" data-page="inbox" onclick="go('inbox')"><b>✉</b>Inbox</button>
-  <button class="nav-btn" data-page="profile" onclick="go('profile')"><b>♙</b>Profile</button>
- </div></nav>
+
+ <nav class="bottom-nav">
+  <div class="nav-inner">
+   <button class="nav-btn active" data-page="home" onclick="go('home')"><b>⌂</b>Home</button>
+   <button class="nav-btn" data-page="services" onclick="go('services')"><b>▦</b>Services</button>
+   <button class="nav-btn" data-page="numbers" onclick="go('numbers')"><b>▣</b>Numbers</button>
+   <button class="nav-btn" data-page="inbox" onclick="go('inbox')"><b>✉</b>Inbox</button>
+  </div>
+ </nav>
 </div>
 
 <div id="toast" class="toast hidden"></div>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+ getAuth,onAuthStateChanged,signInWithEmailAndPassword,
+ sendPasswordResetEmail,signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={
  apiKey:"AIzaSyB3fR6AZNcir7gFW1MotvgUo-_p-wp2feo",
@@ -269,18 +385,39 @@ const firebaseConfig={
 const API="https://clinzy-api.onrender.com";
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
+const db=getFirestore(app);
+
 let currentUser=null,token=null,walletBalance=0,balanceVisible=true;
-let rentalItems=[],myRentals=[],berealServers=[],smsCatalogue=[];
+let myRentals=[],berealServers=[],smsCatalogue=[];
+let customerFirstName="",customerLastName="";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+
 function toast(message){
- const el=$("toast");el.textContent=message;el.classList.remove("hidden");
- clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.add("hidden"),3500);
+ const el=$("toast");
+ el.textContent=message;
+ el.classList.remove("hidden");
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>el.classList.add("hidden"),3500);
 }
+
 function setLoading(button,loading,label){
- button.disabled=loading;button.textContent=loading?"Please wait...":label;
+ button.disabled=loading;
+ button.textContent=loading?"Please wait...":label;
 }
+
+function escapeHtml(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+function escapeAttr(value){return escapeHtml(value).replace(/`/g,"&#96;");}
+
+function getData(data){
+ return data?.data??data?.result??data;
+}
+
 async function api(path,options={}){
  if(!token)throw new Error("Please log in again.");
  const response=await fetch(API+path,{
@@ -295,9 +432,19 @@ async function api(path,options={}){
  if(!response.ok)throw new Error(data.message||data.error||"Request failed ("+response.status+")");
  return data;
 }
-function getData(data){
- return data?.data??data?.result??data;
+
+/* AUTOMATIC TIME-BASED GREETING */
+function updateGreeting(){
+ const hour=new Date().getHours();
+ let greeting="Good evening";
+ if(hour>=5&&hour<12)greeting="Good morning";
+ else if(hour>=12&&hour<17)greeting="Good afternoon";
+ $("greetingText").textContent=greeting;
 }
+updateGreeting();
+setInterval(updateGreeting,60000);
+
+/* AUTH SCREENS */
 window.showAuth=mode=>{
  const login=mode==="login";
  $("loginForm").classList.toggle("hidden",!login);
@@ -305,19 +452,23 @@ window.showAuth=mode=>{
  $("loginTab").classList.toggle("active",login);
  $("registerTab").classList.toggle("active",!login);
 };
+
+/* NAVIGATION */
 window.go=page=>{
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  const section=$(page+"Page");
  if(section)section.classList.add("active");
- document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
- if(page==="numbers")loadNumbers();
- if(page==="inbox")loadNumbers();
+ document.querySelectorAll(".nav-btn").forEach(b=>{
+  b.classList.toggle("active",b.dataset.page===page);
+ });
+ if(page==="numbers"||page==="inbox")loadNumbers();
  if(page==="transactions")loadTransactions();
  if(page==="bereal")loadBeRealServers();
  if(page==="smspool")loadSmsCatalogue();
  window.scrollTo({top:0,behavior:"smooth"});
 };
 
+/* PLATFORM CATALOGUE */
 const platforms=[
  {name:"Instagram",logo:"◎",color:"#c13584"},
  {name:"WhatsApp",logo:"◉",color:"#128c7e"},
@@ -332,39 +483,90 @@ const platforms=[
  {name:"LinkedIn",logo:"in",color:"#0a66c2"},
  {name:"Signal",logo:"◉",color:"#3a76f0"}
 ];
+
 function renderPlatforms(target){
  $(target).innerHTML=platforms.map(p=>`
   <button class="platform" data-platform="${p.name}">
    <span class="logo" style="background:${p.color}">${p.logo}</span>
    <div class="platform-name">${p.name}</div>
    <div class="platform-status">Coming soon</div>
-  </button>`).join("");
- $(target).querySelectorAll("[data-platform]").forEach(b=>b.onclick=()=>toast(b.dataset.platform+" supplier is not connected yet."));
+  </button>
+ `).join("");
+ $(target).querySelectorAll("[data-platform]").forEach(b=>{
+  b.onclick=()=>toast(b.dataset.platform+" supplier is not connected yet.");
+ });
 }
 renderPlatforms("homePlatforms");
 renderPlatforms("servicesPlatforms");
 
+/* PROFILE DETAILS */
+async function loadCustomerProfile(user){
+ customerFirstName="";
+ customerLastName="";
+ let profile={};
+
+ try{
+  const snap=await getDoc(doc(db,"users",user.uid));
+  if(snap.exists())profile=snap.data();
+ }catch(error){
+  console.warn("Could not load Firestore profile:",error.message);
+ }
+
+ customerFirstName=String(profile.firstName||"").trim();
+ customerLastName=String(profile.lastName||"").trim();
+
+ const fullName=[customerFirstName,customerLastName].filter(Boolean).join(" ")
+  ||profile.displayName
+  ||user.displayName
+  ||"Customer";
+
+ $("welcomeName").textContent=customerFirstName||fullName.split(" ")[0]||"Customer";
+ $("profileName").textContent=fullName;
+ $("profileEmail").textContent=user.email||"";
+ $("profileFirstName").textContent=customerFirstName||"Not provided";
+ $("profileLastName").textContent=customerLastName||"Not provided";
+ $("profileAvatar").textContent=(customerFirstName||fullName||"C").charAt(0).toUpperCase();
+ $("supportEmail").value=user.email||"";
+}
+
+/* WALLET */
 async function loadWallet(){
  try{
   const data=getData(await api("/v1/wallet"));
   walletBalance=Number(data.balance??data.wallet?.balance??data.availableBalance??0);
   updateBalance();
- }catch(e){console.error("Wallet:",e.message);}
+ }catch(e){
+  console.error("Wallet:",e.message);
+ }
 }
+
 function updateBalance(){
  $("balanceText").textContent=balanceVisible?money(walletBalance):"₦••••••";
+ $("balanceIcon").innerHTML=balanceVisible
+  ? '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
+  : '<path d="m3 3 18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15 15 0 0 1-3 3.8"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';
+ $("toggleBalance").setAttribute("aria-label",balanceVisible?"Hide wallet balance":"Show wallet balance");
 }
-$("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance();};
+$("toggleBalance").onclick=()=>{
+ balanceVisible=!balanceVisible;
+ updateBalance();
+};
 
+/* LOGIN */
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();
- const button=$("loginSubmit");setLoading(button,true,"Login securely");
+ const button=$("loginSubmit");
+ setLoading(button,true,"Login securely");
  try{
   await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);
- }catch(err){toast(err.message);}
- finally{setLoading(button,false,"Login securely");}
+ }catch(err){
+  toast(err.message);
+ }finally{
+  setLoading(button,false,"Login securely");
+ }
 });
 
+/* REGISTRATION THROUGH EXISTING BACKEND */
 $("registerForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const firstName=$("firstName").value.trim();
@@ -372,53 +574,71 @@ $("registerForm").addEventListener("submit",async e=>{
  const email=$("registerEmail").value.trim();
  const password=$("registerPassword").value;
  const confirm=$("confirmPassword").value;
- if(password!==confirm){toast("Passwords do not match.");return;}
+
+ if(password!==confirm)return toast("Passwords do not match.");
  if(!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{10,}$/.test(password)){
-  toast("Password must have 10+ characters, uppercase, lowercase, number and symbol.");return;
+  return toast("Password must have 10+ characters, uppercase, lowercase, number and symbol.");
  }
- const button=$("registerSubmit");setLoading(button,true,"Create account");
+
+ const button=$("registerSubmit");
+ setLoading(button,true,"Create account");
  try{
   const response=await fetch(API+"/v1/auth/register",{
-   method:"POST",headers:{"Content-Type":"application/json"},
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
    body:JSON.stringify({firstName,lastName,email,password})
   });
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.message||data.error||"Registration failed.");
   await signInWithEmailAndPassword(auth,email,password);
- }catch(err){toast(err.message);}
- finally{setLoading(button,false,"Create account");}
+ }catch(err){
+  toast(err.message);
+ }finally{
+  setLoading(button,false,"Create account");
+ }
 });
 
+/* PASSWORD RESET */
 window.resetPassword=async()=>{
  const email=$("loginEmail").value.trim();
- if(!email){toast("Enter your email address first.");return;}
- try{await sendPasswordResetEmail(auth,email);toast("Password reset email sent.");}
- catch(e){toast(e.message);}
+ if(!email)return toast("Enter your email address first.");
+ try{
+  await sendPasswordResetEmail(auth,email);
+  toast("Password reset email sent.");
+ }catch(e){
+  toast(e.message);
+ }
 };
 
+/* AUTH STATE */
 onAuthStateChanged(auth,async user=>{
  currentUser=user;
  if(user){
-  token=await user.getIdToken();
-  $("authScreen").classList.add("hidden");
-  $("mainApp").classList.remove("hidden");
-  const name=user.displayName||user.email?.split("@")[0]||"User";
-  $("welcomeName").textContent=name.split(" ")[0];
-  $("profileName").textContent=name;
-  $("profileEmail").textContent=user.email||"";
-  await loadWallet();
+  try{
+   token=await user.getIdToken();
+   $("authScreen").classList.add("hidden");
+   $("mainApp").classList.remove("hidden");
+   updateGreeting();
+   await loadCustomerProfile(user);
+   await loadWallet();
+  }catch(e){
+   toast("Could not load your account. Please refresh.");
+  }
  }else{
   token=null;
   $("mainApp").classList.add("hidden");
   $("authScreen").classList.remove("hidden");
  }
 });
+
 $("logoutButton").onclick=()=>signOut(auth);
 
+/* DEPOSIT */
 $("depositButton").onclick=async()=>{
  const amount=Number($("depositAmount").value);
- if(!Number.isFinite(amount)||amount<100){toast("Enter an amount of at least ₦100.");return;}
- const button=$("depositButton");setLoading(button,true,"Connecting...");
+ if(!Number.isFinite(amount)||amount<100)return toast("Enter an amount of at least ₦100.");
+ const button=$("depositButton");
+ setLoading(button,true,"Connecting...");
  try{
   const data=await api("/v1/payments/initialize",{
    method:"POST",body:JSON.stringify({amount})
@@ -427,25 +647,44 @@ $("depositButton").onclick=async()=>{
   const url=result.authorization_url||result.authorizationUrl||result.payment_url||result.url;
   if(!url)throw new Error("Payment link was not returned by the server.");
   window.location.href=url;
- }catch(e){toast(e.message);}
- finally{setLoading(button,false,"Continue to payment");}
+ }catch(e){
+  toast(e.message);
+ }finally{
+  setLoading(button,false,"Continue to payment");
+ }
 };
 
+/* TRANSACTIONS */
+function formatDate(value){
+ if(!value)return "Date unavailable";
+ const d=value._seconds?new Date(value._seconds*1000):new Date(value);
+ return isNaN(d.getTime())?"Date unavailable":d.toLocaleString();
+}
+
 async function loadTransactions(){
- const box=$("transactionsList");box.innerHTML='<div class="empty">Loading transactions...</div>';
+ const box=$("transactionsList");
+ box.innerHTML='<div class="empty">Loading transactions...</div>';
  try{
   const data=getData(await api("/v1/wallet/transactions"));
   const items=Array.isArray(data)?data:(data.transactions||data.items||[]);
-  if(!items.length){box.innerHTML='<div class="empty">No transactions yet.</div>';return;}
+  if(!items.length){
+   box.innerHTML='<div class="empty">No transactions yet.</div>';
+   return;
+  }
   box.innerHTML=items.map(x=>`
    <div class="list-item">
-    <div><strong>${escapeHtml(x.description||x.type||"Wallet transaction")}</strong><div class="small muted">${formatDate(x.createdAt||x.created_at)}</div></div>
+    <div><strong>${escapeHtml(x.description||x.type||"Wallet transaction")}</strong>
+    <div class="small muted">${formatDate(x.createdAt||x.created_at)}</div></div>
     <strong class="price">${money(x.amount)}</strong>
-   </div>`).join("");
- }catch(e){box.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';}
+   </div>
+  `).join("");
+ }catch(e){
+  box.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';
+ }
 }
 window.loadTransactions=loadTransactions;
 
+/* MY NUMBERS AND OTP */
 async function loadNumbers(){
  const numbers=$("numbersList"),inbox=$("inboxList");
  if(numbers)numbers.innerHTML='<div class="empty">Loading numbers...</div>';
@@ -453,21 +692,25 @@ async function loadNumbers(){
  try{
   const data=getData(await api("/v1/rentals/mine"));
   myRentals=Array.isArray(data)?data:(data.rentals||data.items||[]);
+
   if(numbers){
    numbers.innerHTML=myRentals.length?myRentals.map(r=>`
     <div class="list-item">
      <div><strong>${escapeHtml(r.phoneNumber||r.number||r.phone||"Rental")}</strong>
      <div class="small muted">${escapeHtml(r.service||r.product||"Rental")} · ${escapeHtml(r.status||"")}</div></div>
      <button class="btn btn-dark btn-small" onclick="getMessages('${escapeAttr(r.id||r.rentalId||"")}')">Messages</button>
-    </div>`).join(""):'<div class="empty">No rentals found.</div>';
+    </div>
+   `).join(""):'<div class="empty">No rentals found.</div>';
   }
+
   if(inbox){
    inbox.innerHTML=myRentals.length?myRentals.map(r=>`
     <div class="list-item">
      <div><strong>${escapeHtml(r.phoneNumber||r.number||r.phone||"Rental")}</strong>
      <div class="small muted">${escapeHtml(r.service||r.product||"Rental")}</div></div>
      <button class="btn btn-primary btn-small" onclick="getMessages('${escapeAttr(r.id||r.rentalId||"")}')">Check OTP</button>
-    </div>`).join(""):'<div class="empty">No active rentals to check.</div>';
+    </div>
+   `).join(""):'<div class="empty">No active rentals to check.</div>';
   }
  }catch(e){
   if(numbers)numbers.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';
@@ -481,12 +724,14 @@ window.getMessages=async id=>{
  try{
   const data=getData(await api("/v1/rentals/"+encodeURIComponent(id)+"/messages"));
   const messages=Array.isArray(data)?data:(data.messages||data.items||[]);
-  if(!messages.length){toast("No messages received yet.");return;}
-  const text=messages.map(m=>(m.message||m.text||m.otp||JSON.stringify(m))).join("\n\n");
-  alert(text);
- }catch(e){toast(e.message);}
+  if(!messages.length)return toast("No messages received yet.");
+  alert(messages.map(m=>m.message||m.text||m.otp||JSON.stringify(m)).join("\n\n"));
+ }catch(e){
+  toast(e.message);
+ }
 };
 
+/* BEREAL */
 async function loadBeRealServers(){
  const select=$("berealServer");
  if(select.options.length>1)return;
@@ -499,8 +744,12 @@ async function loadBeRealServers(){
    const name=s.name??s.title??s.server??id;
    return `<option value="${escapeAttr(id)}">${escapeHtml(name)}</option>`;
   }).join("");
- }catch(e){select.innerHTML='<option value="">Could not load servers</option>';toast(e.message);}
+ }catch(e){
+  select.innerHTML='<option value="">Could not load servers</option>';
+  toast(e.message);
+ }
 }
+
 $("berealServer").onchange=async()=>{
  const server=$("berealServer").value;
  $("berealCountry").innerHTML='<option value="">Loading countries...</option>';
@@ -512,11 +761,14 @@ $("berealServer").onchange=async()=>{
   $("berealCountry").innerHTML='<option value="">Select country</option>'+items.map(c=>{
    const id=c.id??c.code??c.name;
    const name=c.name??c.country??id;
-   const flag=c.flag||"";
-   return `<option value="${escapeAttr(id)}">${escapeHtml(flag+" "+name)}</option>`;
+   return `<option value="${escapeAttr(id)}">${escapeHtml((c.flag||"")+" "+name)}</option>`;
   }).join("");
- }catch(e){toast(e.message);$("berealCountry").innerHTML='<option value="">Could not load countries</option>';}
+ }catch(e){
+  toast(e.message);
+  $("berealCountry").innerHTML='<option value="">Could not load countries</option>';
+ }
 };
+
 $("berealCountry").onchange=async()=>{
  const server=$("berealServer").value,country=$("berealCountry").value;
  $("berealService").innerHTML='<option value="">Loading services...</option>';
@@ -530,26 +782,41 @@ $("berealCountry").onchange=async()=>{
    const price=s.price!=null?" · "+money(s.price):"";
    return `<option value="${escapeAttr(id)}" data-price="${Number(s.price||0)}">${escapeHtml(name+price)}</option>`;
   }).join("");
- }catch(e){toast(e.message);$("berealService").innerHTML='<option value="">Could not load services</option>';}
+ }catch(e){
+  toast(e.message);
+  $("berealService").innerHTML='<option value="">Could not load services</option>';
+ }
 };
+
 $("berealService").onchange=()=>{
  const option=$("berealService").selectedOptions[0];
- $("berealQuote").textContent=option?.dataset.price?("Displayed price: "+money(option.dataset.price)):"Confirm the selected service before purchasing.";
+ $("berealQuote").textContent=option?.dataset.price
+  ?("Displayed price: "+money(option.dataset.price))
+  :"Confirm the selected service before purchasing.";
 };
+
 $("berealPurchase").onclick=async()=>{
- const server=$("berealServer").value,country=$("berealCountry").value,service=$("berealService").value;
+ const server=$("berealServer").value;
+ const country=$("berealCountry").value;
+ const service=$("berealService").value;
  if(!server||!country||!service)return toast("Select server, country and service.");
- const button=$("berealPurchase");setLoading(button,true,"Purchasing...");
+ const button=$("berealPurchase");
+ setLoading(button,true,"Purchasing...");
  try{
   const data=await api("/v1/rentals/bereal/purchase",{
    method:"POST",body:JSON.stringify({server,country,service})
   });
   toast(getData(data)?.message||data.message||"Purchase request completed.");
-  await loadWallet();await loadNumbers();
- }catch(e){toast(e.message);}
- finally{setLoading(button,false,"Purchase number");}
+  await loadWallet();
+  await loadNumbers();
+ }catch(e){
+  toast(e.message);
+ }finally{
+  setLoading(button,false,"Purchase number");
+ }
 };
 
+/* SMSPOOL */
 async function loadSmsCatalogue(){
  const select=$("smsProduct");
  if(select.options.length>1)return;
@@ -562,8 +829,12 @@ async function loadSmsCatalogue(){
    const name=p.name??p.title??p.service??id;
    return `<option value="${escapeAttr(id)}">${escapeHtml(name)}</option>`;
   }).join("");
- }catch(e){select.innerHTML='<option value="">Could not load catalogue</option>';toast(e.message);}
+ }catch(e){
+  select.innerHTML='<option value="">Could not load catalogue</option>';
+  toast(e.message);
+ }
 }
+
 $("smsProduct").onchange=async()=>{
  const product=$("smsProduct").value;
  $("smsStock").textContent="Checking stock...";
@@ -571,31 +842,40 @@ $("smsProduct").onchange=async()=>{
  try{
   const data=getData(await api("/v1/rentals/stock?product="+encodeURIComponent(product)));
   $("smsStock").textContent=JSON.stringify(data);
- }catch(e){$("smsStock").textContent=e.message;}
+ }catch(e){
+  $("smsStock").textContent=e.message;
+ }
 };
+
 $("smsPurchase").onclick=async()=>{
- const product=$("smsProduct").value,duration=Number($("smsDuration").value);
+ const product=$("smsProduct").value;
+ const duration=Number($("smsDuration").value);
  if(!product||!duration)return toast("Select a product and rental duration.");
- const button=$("smsPurchase");setLoading(button,true,"Purchasing...");
+ const button=$("smsPurchase");
+ setLoading(button,true,"Purchasing...");
  try{
   const data=await api("/v1/rentals/purchase",{
    method:"POST",body:JSON.stringify({product,duration})
   });
   toast(getData(data)?.message||data.message||"Purchase request completed.");
-  await loadWallet();await loadNumbers();
- }catch(e){toast(e.message);}
- finally{setLoading(button,false,"Purchase number");}
+  await loadWallet();
+  await loadNumbers();
+ }catch(e){
+  toast(e.message);
+ }finally{
+  setLoading(button,false,"Purchase number");
+ }
 };
 
-function escapeHtml(value){
- return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function escapeAttr(value){return escapeHtml(value).replace(/`/g,"&#96;");}
-function formatDate(value){
- if(!value)return "Date unavailable";
- const d=value._seconds?new Date(value._seconds*1000):new Date(value);
- return isNaN(d.getTime())?"Date unavailable":d.toLocaleString();
-}
+/* SUPPORT EMAIL */
+$("supportSend").onclick=()=>{
+ const email=$("supportEmail").value.trim();
+ const subject=$("supportSubject").value.trim();
+ const message=$("supportMessage").value.trim();
+ if(!email||!subject||!message)return toast("Complete all support fields.");
+ const body="Account email: "+email+"\n\n"+message;
+ window.location.href="mailto:?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+};
 </script>
 </body>
 </html>
