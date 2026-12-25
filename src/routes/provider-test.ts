@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 import {
   requireAuth,
@@ -10,11 +9,6 @@ import {
   getRentalProducts,
   getRentalStock
 } from '../providers/smspool';
-
-import {
-  getSocioWallet,
-  getSocioTransactions
-} from '../providers/sociosms';
 
 import {
   getRentNumberBalance,
@@ -85,55 +79,7 @@ providerTestRouter.get(
   }
 );
 
-// SOCIOSMS WALLET BALANCE
-providerTestRouter.get(
-  '/sociosms',
-  requireAuth,
-  requireAdmin,
-  async (_req, res, next) => {
-    try {
-      const wallet = await getSocioWallet();
-
-      res.json({
-        ok: true,
-        provider: 'SocioSMS',
-        balanceNaira: Number(wallet.balance_ngn),
-        currency: 'NGN',
-        wallet
-      });
-    } catch (error) {
-      console.error('CLINZY SOCIOSMS WALLET ERROR:', error);
-      next(error);
-    }
-  }
-);
-
-// SOCIOSMS TRANSACTION HISTORY
-providerTestRouter.get(
-  '/sociosms/transactions',
-  requireAuth,
-  requireAdmin,
-  async (req, res, next) => {
-    try {
-      const limit = Math.min(
-        50,
-        Math.max(1, Number(req.query.limit) || 20)
-      );
-
-      const result = await getSocioTransactions(limit);
-
-      res.json({
-        ok: true,
-        provider: 'SocioSMS',
-        transactions: result.transactions || []
-      });
-    } catch (error) {
-      next(error);
-    }
-  }
-);
-
-// RENTNUMBER CONNECTION AND BALANCE TEST
+// RENTNUMBER CONNECTION TEST
 providerTestRouter.get(
   '/rentnumber',
   requireAuth,
@@ -150,13 +96,12 @@ providerTestRouter.get(
         message: 'RentNumber connection successful'
       });
     } catch (error) {
-      console.error('CLINZY RENTNUMBER ERROR:', error);
       next(error);
     }
   }
 );
 
-// RENTNUMBER SERVICES AND COUNTRIES TEST
+// RENTNUMBER CATALOGUE TEST
 providerTestRouter.get(
   '/rentnumber/catalogue',
   requireAuth,
@@ -177,7 +122,6 @@ providerTestRouter.get(
         countryCount: (countries.data || []).length
       });
     } catch (error) {
-      console.error('CLINZY RENTNUMBER CATALOGUE ERROR:', error);
       next(error);
     }
   }
@@ -198,7 +142,6 @@ providerTestRouter.get(
         balance
       });
     } catch (error) {
-      console.error('CLINZY BEREAL BALANCE ERROR:', error);
       next(error);
     }
   }
@@ -246,7 +189,7 @@ providerTestRouter.get(
   }
 );
 
-// BEREAL SERVICES AND PRICES TEST
+// BEREAL SERVICES TEST
 providerTestRouter.get(
   '/berealsms/services',
   requireAuth,
