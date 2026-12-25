@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { db } from '../firebase';
@@ -109,17 +108,23 @@ function validStockCount(value: unknown): number | null {
 }
 
 /**
- * BeReal's catalogue prices are returned in NGN, not cents.
- * Convert the supplier's NGN price to kobo for wallet calculations.
+ * BeReal documents your_price_cents in kobo.
+ * Prefer that value; use your_price_ngn only as a fallback.
  */
 function getBeRealSupplierPriceKobo(item: any): number {
-  const naira = Number(item?.your_price_ngn);
+  const kobo = Number(item?.your_price_cents);
 
-  if (!Number.isFinite(naira) || naira <= 0) {
-    return 0;
+  if (Number.isFinite(kobo) && kobo > 0) {
+    return Math.round(kobo);
   }
 
-  return Math.round(naira * 100);
+  const naira = Number(item?.your_price_ngn);
+
+  if (Number.isFinite(naira) && naira > 0) {
+    return Math.round(naira * 100);
+  }
+
+  return 0;
 }
 
 function getBeRealServiceCode(item: any): string {
@@ -684,6 +689,7 @@ rentalsRouter.get('/bereal/services', requireAuth, async (req, res, next) => {
         name: services[0].name ?? null,
         price_ngn: services[0].price_ngn ?? null,
         your_price_ngn: services[0].your_price_ngn ?? null,
+        your_price_cents: services[0].your_price_cents ?? null,
         count: services[0].count ?? null
       } : null
     }));
@@ -705,6 +711,7 @@ rentalsRouter.get('/bereal/services', requireAuth, async (req, res, next) => {
 
         price_ngn: item.price_ngn ?? null,
         your_price_ngn: item.your_price_ngn ?? null,
+        your_price_cents: item.your_price_cents ?? null,
 
         supplier_price_kobo: supplierPriceKobo > 0
           ? supplierPriceKobo
