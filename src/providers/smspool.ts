@@ -103,6 +103,37 @@ function parseRentalPricing(pricing: any): Record<string, number> {
   return result;
 }
 
+function normalizeRentalProducts(result: any): any[] {
+  const source = result?.data ?? result?.rentals ?? result;
+
+  let entries: Array<[string, any]> = [];
+
+  if (Array.isArray(source)) {
+    entries = source.map((item: any, index: number) => [
+      String(item?.id ?? item?.product_id ?? item?.productId ?? index),
+      item
+    ]);
+  } else if (source && typeof source === 'object') {
+    entries = Object.entries(source);
+  }
+
+  return entries
+    .filter(([, product]) => product && typeof product === 'object')
+    .map(([id, product]) => {
+      const pricing = parseRentalPricing(product.pricing);
+
+      return {
+        ...product,
+        id: String(product.id ?? product.product_id ?? product.productId ?? id),
+        name: product.name ?? product.title ?? product.product_name ?? id,
+        pricing,
+        availableDurations: Object.keys(pricing)
+          .map(Number)
+          .sort((a, b) => a - b)
+      };
+    });
+}
+
 export async function getCountries(): Promise<unknown[]> {
   const response = await fetch(`${API}/country/retrieve_all`, {
     headers: { Accept: 'application/json' }
@@ -120,32 +151,18 @@ export async function getRentalProducts(): Promise<any> {
     type: '1'
   });
 
-  if (!Array.isArray(result?.data)) {
-    return result;
-  }
+  const products = normalizeRentalProducts(result);
 
   return {
-    ...result,
-    data: result.data.map((product: any) => {
-      const pricing = parseRentalPricing(product?.pricing);
-
-      return {
-        ...product,
-        pricing,
-        availableDurations: Object.keys(pricing)
-          .map(Number)
-          .sort((a, b) => a - b)
-      };
-    })
+    success: 1,
+    data: products
   };
 }
 
 export async function getRentalPricing(): Promise<any> {
-  const result = await request('/rental/retrieve_pricing', {
+  return request('/rental/retrieve_pricing', {
     type: '1'
   });
-
-  return result;
 }
 
 export async function getRentalStock(
