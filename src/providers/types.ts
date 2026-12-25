@@ -1,60 +1,97 @@
+// BEREAL SMS BALANCE TEST
+providerTestRouter.get(
+  '/berealsms',
+  requireAuth,
+  requireAdmin,
+  async (_req, res, next) => {
+    try {
+      const balance = await getBeRealBalance();
 
-export type ProviderId = string;
-export type GatewayId = string;
+      res.json({
+        ok: true,
+        provider: 'BeReal SMS',
+        balance
+      });
+    } catch (error) {
+      console.error('CLINZY BEREAL BALANCE ERROR:', error);
+      next(error);
+    }
+  }
+);
 
-export interface ProviderNumber {
-  id: string;
-  phoneNumber: string;
-  countryIso2: string;
-  countryName: string;
-  provider: ProviderId;
-  status: 'available' | 'assigned' | 'released';
-  rentalEndsAt?: Date;
-}
+// BEREAL SMS SERVERS TEST
+providerTestRouter.get(
+  '/berealsms/servers',
+  requireAuth,
+  requireAdmin,
+  async (_req, res, next) => {
+    try {
+      const servers = await getBeRealServers();
 
-export interface IncomingSms {
-  providerMessageId: string;
-  phoneNumber: string;
-  sender: string;
-  message: string;
-  receivedAt: Date;
-}
+      res.json({
+        ok: true,
+        provider: 'BeReal SMS',
+        servers
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
-export interface NumberProvider {
-  id: ProviderId;
+// BEREAL SMS COUNTRIES TEST
+providerTestRouter.get(
+  '/berealsms/countries',
+  requireAuth,
+  requireAdmin,
+  async (req, res, next) => {
+    try {
+      const server = String(req.query.server || 'b');
+      const countries = await getBeRealCountries(server);
 
-  listCountries(): Promise<unknown[]>;
+      res.json({
+        ok: true,
+        provider: 'BeReal SMS',
+        server,
+        countries
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
-  getBalance(): Promise<unknown>;
+// BEREAL SMS SERVICES AND PRICES TEST
+providerTestRouter.get(
+  '/berealsms/services',
+  requireAuth,
+  requireAdmin,
+  async (req, res, next) => {
+    try {
+      const server = String(req.query.server || 'b');
+      const country = String(req.query.country || '');
 
-  rentNumber(
-    productId: string,
-    days: number
-  ): Promise<ProviderNumber>;
+      if (!country) {
+        res.status(400).json({
+          error: 'COUNTRY_REQUIRED'
+        });
+        return;
+      }
 
-  renewNumber(
-    providerNumberId: string,
-    days: number
-  ): Promise<void>;
+      const services = await getBeRealServices(
+        server,
+        country
+      );
 
-  releaseNumber(
-    providerNumberId: string
-  ): Promise<void>;
-}
-
-/**
- * CLINZY incoming SMS gateway interface.
- * Provider-specific adapters will implement this.
- */
-export interface SmsWebhookGateway {
-  id: GatewayId;
-
-  verifyWebhook(
-    rawBody: Buffer,
-    signature?: string
-  ): boolean;
-
-  parseIncomingSms(
-    payload: unknown
-  ): IncomingSms;
-}
+      res.json({
+        ok: true,
+        provider: 'BeReal SMS',
+        server,
+        country,
+        services
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
