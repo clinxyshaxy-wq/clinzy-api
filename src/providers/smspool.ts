@@ -6,6 +6,18 @@ import type {
 
 const API = 'https://api.smspool.net';
 
+function getApiKey(): string {
+  const key = process.env.SMSPOOL_API_KEY
+    ?.trim()
+    .replace(/^["']|["']$/g, '');
+
+  if (!key) {
+    throw new Error('SMSPOOL_API_KEY is missing in Render.');
+  }
+
+  return key;
+}
+
 async function request(
   endpoint: string,
   params: Record<string, string> = {},
@@ -17,13 +29,7 @@ async function request(
   };
 
   if (authenticated) {
-    const key = process.env.SMSPOOL_API_KEY;
-
-    if (!key) {
-      throw new Error('SMSPOOL_API_KEY is missing in Render.');
-    }
-
-    headers.Authorization = `Bearer ${key}`;
+    headers.Authorization = `Bearer ${getApiKey()}`;
   }
 
   const response = await fetch(`${API}${endpoint}`, {
@@ -46,9 +52,9 @@ async function request(
 
   if (
     !response.ok ||
-    data.success === 0 ||
-    data.success === false ||
-    data.success === '0'
+    data?.success === 0 ||
+    data?.success === false ||
+    data?.success === '0'
   ) {
     throw new Error(JSON.stringify({
       provider: 'SMSPool',
@@ -62,7 +68,9 @@ async function request(
 }
 
 export async function getCountries(): Promise<unknown[]> {
-  const response = await fetch(`${API}/country/retrieve_all`);
+  const response = await fetch(`${API}/country/retrieve_all`, {
+    headers: { Accept: 'application/json' }
+  });
 
   if (!response.ok) {
     throw new Error(`SMSPool countries error: ${response.status}`);
@@ -97,7 +105,6 @@ export async function getRentalStock(
   }, true);
 }
 
-// Purchase rental from SMSPool
 export async function purchaseRental(
   productId: string,
   days: number,
@@ -133,7 +140,6 @@ export async function purchaseRental(
   return result;
 }
 
-// Retrieve incoming SMS
 export async function getRentalMessages(
   rentalCode: string
 ): Promise<any> {
@@ -164,7 +170,7 @@ export const smsPoolProvider: NumberProvider = {
     _days: number
   ): Promise<ProviderNumber> {
     throw new Error(
-      'Customer purchases remain disabled until secure order handling is completed.'
+      'Customer purchases must use the secure rental quote flow.'
     );
   },
 
