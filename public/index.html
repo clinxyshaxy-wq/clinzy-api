@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -37,11 +36,6 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 .password-hint{font-size:10px;color:var(--muted);line-height:1.6;margin-top:7px}.strength-track{height:5px;background:#26334a;border-radius:9px;overflow:hidden;margin-top:8px}.strength-fill{height:100%;width:0;background:#ff536b;transition:.2s;border-radius:9px}.strength-label{font-size:10px;color:var(--muted);margin-top:5px}.auth-footer{font-size:10px;color:#8796b2;text-align:center;margin-top:18px;line-height:1.7}.modal{position:fixed;inset:0;background:#000b;z-index:100;display:none;align-items:center;justify-content:center;padding:18px}.modal.show{display:flex}.modal-card{background:#111a2d;border:1px solid var(--line);border-radius:17px;width:100%;max-width:500px;max-height:80vh;overflow:auto;padding:18px}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.modal-head button{background:#26334a;color:white;border:0;border-radius:8px;padding:7px 11px}
 
 /* LIVE MARKETPLACE */
-.market-platforms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
-.market-platform{background:#0b1324;border:1px solid var(--line);border-radius:12px;padding:10px 5px;color:white;min-width:0}
-.market-platform.selected{border-color:var(--blue);background:#17305a;box-shadow:0 0 0 1px #4388ff55}
-.market-platform .logo{width:30px;height:30px;font-size:17px;margin-bottom:6px}
-.market-platform .platform-name{font-size:10px}
 .market-offer{background:#0d172a;border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0}
 .market-offer-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .market-offer-title{font-size:13px;font-weight:800}
@@ -52,8 +46,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 .market-country-row{display:flex;align-items:center;gap:8px}
 .market-country-row select{flex:1}
 .market-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#23c78b;margin-right:5px}
-@media(min-width:650px){.platform-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.market-platforms{grid-template-columns:repeat(6,minmax(0,1fr))}.app{padding-top:24px}.balance{font-size:34px}}
-@media(max-width:360px){.platform-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.market-platforms{grid-template-columns:repeat(3,minmax(0,1fr))}.app{padding-left:11px;padding-right:11px}.auth-card{padding:17px}}
+@media(min-width:650px){.platform-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.app{padding-top:24px}.balance{font-size:34px}}
+@media(max-width:360px){.platform-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.app{padding-left:11px;padding-right:11px}.auth-card{padding:17px}}
 </style>
 </head>
 <body>
@@ -99,30 +93,32 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
    <div class="card wallet"><div class="wallet-label">Available wallet balance</div><div class="balance-row"><div class="balance" id="balanceText">₦0.00</div><button class="bank-eye" id="toggleBalance" aria-label="Hide wallet balance"><svg id="balanceIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div class="wallet-actions"><button class="btn btn-light" onclick="go('deposit')">＋ Add funds</button><button class="btn btn-light" onclick="go('transactions')">Transactions ↗</button></div></div>
    <div class="section-head"><strong>POPULAR PLATFORMS</strong><span>Explore services</span></div><div class="platform-grid" id="homePlatforms"></div>
    <div class="section-head"><strong>CONNECTED PROVIDERS</strong><span>Live integrations</span></div>
-   <div class="card service-card" onclick="go('bereal')"><div class="service-logo" style="background:#f4f4f4;color:#111">B</div><div class="service-info"><strong>BeReal Rentals</strong><small>Browse live marketplace offers</small></div><span class="tag">Connected</span></div>
+   <div class="card service-card" onclick="go('bereal','BeReal')"><div class="service-logo" style="background:#f4f4f4;color:#111">B</div><div class="service-info"><strong>BeReal Rentals</strong><small>Browse live marketplace offers</small></div><span class="tag">Connected</span></div>
    <div class="card service-card" onclick="go('smspool')"><div class="service-logo" style="background:#263d76">SMS</div><div class="service-info"><strong>SMSPool Rentals</strong><small>Available rental products</small></div><span class="tag">Connected</span></div>
    <div class="section-head"><strong>ACCOUNT</strong></div><div class="card"><div class="list-item" onclick="go('numbers')"><span>My numbers</span><span>›</span></div><div class="list-item" onclick="go('inbox')"><span>OTP inbox</span><span>›</span></div><div class="list-item" onclick="go('transactions')"><span>Transaction history</span><span>›</span></div></div>
   </section>
 
   <section id="servicesPage" class="page"><div class="heading">Services</div><div class="subheading">Choose a platform to explore.</div><div class="section-head"><strong>CONNECTED SERVICES</strong></div>
-   <div class="card service-card" onclick="go('bereal')"><div class="service-logo" style="background:#f4f4f4;color:#111">B</div><div class="service-info"><strong>BeReal Rentals</strong><small>Browse live BeReal supplier marketplace</small></div><span class="tag">Live</span></div>
+   <div class="card service-card" onclick="go('bereal','BeReal')"><div class="service-logo" style="background:#f4f4f4;color:#111">B</div><div class="service-info"><strong>BeReal Rentals</strong><small>Browse live BeReal supplier marketplace</small></div><span class="tag">Live</span></div>
    <div class="card service-card" onclick="go('smspool')"><div class="service-logo" style="background:#263d76">SMS</div><div class="service-info"><strong>SMSPool Rentals</strong><small>Browse SMSPool products</small></div><span class="tag">Live</span></div>
    <div class="section-head"><strong>PLATFORM CATALOGUE</strong><span>BeReal marketplace</span></div><div class="platform-grid" id="servicesPlatforms"></div>
   </section>
 
   <section id="berealPage" class="page">
-   <div class="heading">Live Number Marketplace</div>
-   <div class="subheading">Choose a social platform and country. CLINZY automatically checks available BeReal supplier servers and displays matching offers.</div>
-   <div class="card">
-    <div class="section-head" style="margin-top:0"><strong>SELECT PLATFORM</strong><span>Live supplier search</span></div>
-    <div id="marketPlatforms" class="market-platforms"></div>
-    <div class="field"><label>Country</label><div class="market-country-row"><select id="marketCountry"><option value="">Loading supplier countries...</option></select><button id="refreshMarket" class="btn btn-dark btn-small" type="button">↻ Refresh</button></div></div>
-    <div class="notice"><span class="market-live-dot"></span>Live offers from available supplier servers. Stock and prices can change at any time.</div>
-    <div id="marketStatus" class="notice">Choose a country to search live offers.</div>
+   <button class="btn btn-dark btn-small" type="button" onclick="go('home')">← Back</button>
+   <div style="display:flex;align-items:center;gap:12px;margin:18px 0">
+    <div id="marketPlatformLogo" class="service-logo" style="background:#c13584">◎</div>
+    <div><div class="heading" id="marketPlatformTitle">Instagram Numbers</div><div class="small muted">Live number marketplace</div></div>
    </div>
-   <div class="section-head"><strong>AVAILABLE OFFERS</strong><span id="marketOfferCount">0 offers</span></div>
-   <div id="marketOffers"><div class="card empty">Select a platform and country to find available numbers.</div></div>
-   <div class="notice">A number purchase is subject to supplier confirmation, available wallet balance and supplier stock. Some social platforms may reject rented numbers.</div>
+   <div class="card">
+    <div class="field"><label>Select country</label><select id="marketCountry"><option value="">Loading countries...</option></select></div>
+    <button id="refreshMarket" class="btn btn-dark full" type="button">↻ Refresh live stock</button>
+    <div class="notice"><span class="market-live-dot"></span>Live supplier stock. Prices and availability can change.</div>
+    <div id="marketStatus" class="notice">Select a country to see available numbers.</div>
+   </div>
+   <div class="section-head"><strong>AVAILABLE NUMBERS</strong><span id="marketOfferCount">0 offers</span></div>
+   <div id="marketOffers"><div class="card empty">Choose a country to view available numbers.</div></div>
+   <div class="notice">Purchases depend on supplier confirmation, wallet balance and live stock. Some platforms may reject rented numbers.</div>
   </section>
 
   <section id="smspoolPage" class="page"><div class="heading">SMSPool Rentals</div><div class="subheading">Live rental products, stock and customer pricing.</div><div class="card">
@@ -253,7 +249,11 @@ window.go=(page,platform)=>{
  if(page==="transactions")loadTransactions();
  if(page==="bereal"){
   if(platform)marketSelectedPlatform=platform;
-  renderMarketPlatforms();
+  const selected=platforms.find(p=>p.name===marketSelectedPlatform)||platforms[0];
+  $("marketPlatformTitle").textContent=selected.name+" Numbers";
+  $("marketPlatformLogo").textContent=selected.logo;
+  $("marketPlatformLogo").style.background=selected.color;
+  $("marketPlatformLogo").style.color=selected.name==="Snapchat"?"#111":"#fff";
   if(!marketCountries.length)loadMarketplaceCountries();
   else loadMarketplaceOffers();
   startMarketplaceRefresh();
@@ -314,7 +314,7 @@ $("registerForm").addEventListener("submit",async e=>{
   if(!response.ok)throw new Error(data.message||data.error||"Registration failed.");
   await signInWithEmailAndPassword(auth,email,password);
  }catch(err){const message=err.code==="auth/email-already-in-use"?"This email is already registered. Please sign in.":err.code==="auth/invalid-credential"?"Your account was created, but automatic sign-in failed. Please sign in manually.":err.message||"Could not create account. Please try again.";showAuthError("register",message);}
- finally{setLoading(button,false,"Create account");}
+finally{setLoading(button,false,"Create account");}
 });
 window.resetPassword=async()=>{const email=$("loginEmail").value.trim();if(!email){showAuthError("login","Enter your email address first, then select Forgot password.");return;}try{await sendPasswordResetEmail(auth,email);showAuthSuccess("login","Password reset email sent. Check your inbox.");}catch(e){showAuthError("login",e.message);}};
 
@@ -390,20 +390,6 @@ function countryLabel(c){
 function countryFlag(c){
  return String(c.flag||flagFromIso(c.iso2||c.iso||c.countryCode||c.code2)||"🌐");
 }
-function renderMarketPlatforms(){
- $("marketPlatforms").innerHTML=platforms.map(p=>`
-  <button type="button" class="market-platform ${p.name===marketSelectedPlatform?"selected":""}" data-market-platform="${escapeAttr(p.name)}">
-   <span class="logo" style="background:${p.color}">${p.logo}</span>
-   <div class="platform-name">${escapeHtml(p.name)}</div>
-  </button>`).join("");
- $("marketPlatforms").querySelectorAll("[data-market-platform]").forEach(button=>{
-  button.onclick=()=>{
-   marketSelectedPlatform=button.dataset.marketPlatform;
-   renderMarketPlatforms();
-   loadMarketplaceOffers();
-  };
- });
-}
 async function loadMarketplaceCountries(){
  const select=$("marketCountry");
  select.innerHTML='<option value="">Loading supplier countries...</option>';
@@ -443,26 +429,6 @@ function normalizeOffer(o){
  const serverName=String(o.serverName??o.server_name??(server?"Server "+server.toUpperCase():"Supplier server"));
  const countryName=String(o.countryName??o.country_name??countryLabel(selectedCountryRecord()||{country}));
  return {server,country,service,serviceName,stock,price,serverName,countryName,raw:o};
-}
-function offerMatchesPlatform(offer,platform){
- const text=(offer.serviceName+" "+offer.service).toLowerCase();
- const aliases={
-  "X":["twitter"," x "],
-  "BeReal":["bereal","be real"],
-  "YouTube":["youtube","yt"],
-  "WhatsApp":["whatsapp","wa"],
-  "Instagram":["instagram","ig"],
-  "Facebook":["facebook","fb"],
-  "Telegram":["telegram"],
-  "TikTok":["tiktok"],
-  "Snapchat":["snapchat"],
-  "Discord":["discord"],
-  "Reddit":["reddit"],
-  "LinkedIn":["linkedin"],
-  "Signal":["signal"]
- };
- const names=aliases[platform]||[platform.toLowerCase()];
- return names.some(name=>text.includes(name.trim()));
 }
 async function loadMarketplaceOffers(){
  const country=$("marketCountry").value;
@@ -538,33 +504,18 @@ async function purchaseMarketplaceOffer(index,button){
  const originalText=button.textContent;
  button.disabled=true;button.textContent="Purchasing...";
  try{
-  const payload={
-   server:offer.server,
-   country:offer.country,
-   service:offer.service,
-   operator:"any",
-   idempotencyKey:makeIdempotencyKey("bereal")
-  };
+  const payload={server:offer.server,country:offer.country,service:offer.service,operator:"any",idempotencyKey:makeIdempotencyKey("bereal")};
   const response=await api("/v1/rentals/bereal/purchase",{method:"POST",body:JSON.stringify(payload)});
   const result=getData(response);
   toast(result.message||(result.phoneNumber?"Number purchased: "+result.phoneNumber:"Purchase request submitted. Status: "+(result.status||"processing")));
-  await loadWallet();
-  await loadNumbers();
-  await loadMarketplaceOffers();
- }catch(e){
-  toast(e.message);
-  button.disabled=false;
-  button.textContent=originalText;
- }finally{
-  marketPurchaseBusy=false;
- }
+  await loadWallet();await loadNumbers();await loadMarketplaceOffers();
+ }catch(e){toast(e.message);button.disabled=false;button.textContent=originalText;}
+ finally{marketPurchaseBusy=false;}
 }
 function startMarketplaceRefresh(){
  stopMarketplaceRefresh();
  marketRefreshTimer=setInterval(()=>{
-  if($("berealPage").classList.contains("active")&&$("marketCountry").value){
-   loadMarketplaceOffers();
-  }
+  if($("berealPage").classList.contains("active")&&$("marketCountry").value)loadMarketplaceOffers();
  },45000);
 }
 function stopMarketplaceRefresh(){
@@ -577,9 +528,8 @@ $("refreshMarket").onclick=async()=>{
  try{
   if(!marketCountries.length)await loadMarketplaceCountries();
   if($("marketCountry").value)await loadMarketplaceOffers();
- }finally{setLoading(button,false,"↻ Refresh");}
+ }finally{setLoading(button,false,"↻ Refresh live stock");}
 };
-renderMarketPlatforms();
 
 /* SMSPOOL - LIVE CATALOGUE, QUOTE, STOCK AND PURCHASE */
 function extractSmsList(data,key){const result=getData(data);if(Array.isArray(result))return result;if(Array.isArray(result?.[key]))return result[key];if(Array.isArray(result?.items))return result.items;return [];}
@@ -621,22 +571,19 @@ async function loadSmsCatalogueAndQuote(){await loadSmsCatalogue();if($("smsProd
 $("smsPurchase").onclick=async()=>{
  const product=$("smsProduct").value,days=Number($("smsDuration").value);
  if(!product||!days)return toast("Select a product and rental duration.");
- if(!smsQuote||smsQuote.productId!==product||smsQuote.days!==days||!smsQuote.quoteId){return toast("Please refresh the live price and stock before purchasing.");}
+ if(!smsQuote||smsQuote.productId!==product||smsQuote.days!==days||!smsQuote.quoteId)return toast("Please refresh the live price and stock before purchasing.");
  if(smsQuote.stockCount<1)return toast("This product is out of stock.");
  const button=$("smsPurchase");setLoading(button,true,"Purchasing...");
  try{
   const payload={quoteId:smsQuote.quoteId,idempotencyKey:makeIdempotencyKey("smspool")};
   const response=await api("/v1/rentals/purchase",{method:"POST",body:JSON.stringify(payload)});
-  const result=getData(response);
-  smsQuote=null;
-  if(result.status==="pending_review"){toast(result.message||"Purchase is under review. Do not retry.");}
-  else if(result.phoneNumber){toast("Number purchased: "+result.phoneNumber);}
-  else{toast(result.message||"Purchase request submitted.");}
+  const result=getData(response);smsQuote=null;
+  if(result.status==="pending_review")toast(result.message||"Purchase is under review. Do not retry.");
+  else if(result.phoneNumber)toast("Number purchased: "+result.phoneNumber);
+  else toast(result.message||"Purchase request submitted.");
   await loadWallet();await loadNumbers();resetSmsQuote("Purchase submitted. Refresh stock to make another purchase.");
- }catch(e){
-  toast(e.message);
-  if(e.message.includes("PRICE_CONFIRMATION_REQUIRED")||e.message.toLowerCase().includes("price")||e.message.toLowerCase().includes("stock")){await refreshSmsQuote();}
- }finally{button.disabled=!smsQuote;button.textContent="Purchase number";}
+ }catch(e){toast(e.message);if(e.message.includes("PRICE_CONFIRMATION_REQUIRED")||e.message.toLowerCase().includes("price")||e.message.toLowerCase().includes("stock"))await refreshSmsQuote();}
+ finally{button.disabled=!smsQuote;button.textContent="Purchase number";}
 };
 
 /* SUPPORT EMAIL */
