@@ -108,6 +108,24 @@ function validStockCount(value: unknown): number | null {
   return count;
 }
 
+/**
+ * BeReal's catalogue prices are returned in NGN, not cents.
+ * Convert the supplier's NGN price to kobo for wallet calculations.
+ */
+function getBeRealSupplierPriceKobo(item: any): number {
+  const naira = Number(item?.your_price_ngn);
+
+  if (!Number.isFinite(naira) || naira <= 0) {
+    return 0;
+  }
+
+  return Math.round(naira * 100);
+}
+
+function getBeRealServiceCode(item: any): string {
+  return String(item?.code ?? item?.service ?? item?.id ?? '').trim();
+}
+
 function quoteHasExpired(quote: any): boolean {
   const expiresAt = quote?.expiresAt;
 
@@ -660,42 +678,46 @@ rentalsRouter.get('/bereal/services', requireAuth, async (req, res, next) => {
       server,
       country: country || 'all',
       responseKeys: result && typeof result === 'object' ? Object.keys(result) : [],
-      dataKeys: result?.data && typeof result.data === 'object' && !Array.isArray(result.data)
-        ? Object.keys(result.data)
-        : [],
       serviceCount: services.length,
       firstService: services[0] ? {
-        keys: Object.keys(services[0]),
-        service: services[0].service ?? null,
-        price_cents: services[0].price_cents ?? null,
-        your_price_cents: services[0].your_price_cents ?? null,
-        stock: services[0].stock ?? null
+        code: services[0].code ?? null,
+        name: services[0].name ?? null,
+        price_ngn: services[0].price_ngn ?? null,
+        your_price_ngn: services[0].your_price_ngn ?? null,
+        count: services[0].count ?? null
       } : null
     }));
 
-    const formatted = services.map(item => {
-      const supplierPriceKobo = Number(item.your_price_cents);
-      const stock = validStockCount(item.stock);
+    const formatted = services.map((item: any) => {
+      const serviceCode = getBeRealServiceCode(item);
+      const supplierPriceKobo = getBeRealSupplierPriceKobo(item);
+      const stock = validStockCount(item.count);
+      const customerPriceKobo =
+        supplierPriceKobo > 0
+          ? calculateOtpPrice(supplierPriceKobo)
+          : null;
 
       return {
-        service: item.service,
-        id: item.service,
-        name: item.name || item.service,
-        price_cents: item.price_cents ?? null,
-        your_price_cents: item.your_price_cents ?? null,
-        supplier_price_kobo:
-          Number.isFinite(supplierPriceKobo) && supplierPriceKobo > 0
-            ? supplierPriceKobo
-            : null,
+        service: serviceCode,
+        id: serviceCode,
+        code: serviceCode,
+        name: item.name || serviceCode,
+
+        price_ngn: item.price_ngn ?? null,
+        your_price_ngn: item.your_price_ngn ?? null,
+
+        supplier_price_kobo: supplierPriceKobo > 0
+          ? supplierPriceKobo
+          : null,
+
         stock,
-        customer_price_kobo:
-          Number.isFinite(supplierPriceKobo) && supplierPriceKobo > 0
-            ? calculateOtpPrice(supplierPriceKobo)
-            : null,
-        customer_price_naira:
-          Number.isFinite(supplierPriceKobo) && supplierPriceKobo > 0
-            ? calculateOtpPrice(supplierPriceKobo) / 100
-            : null,
+
+        customer_price_kobo: customerPriceKobo,
+
+        customer_price_naira: customerPriceKobo !== null
+          ? customerPriceKobo / 100
+          : null,
+
         markup_percent: OTP_MARKUP_PERCENT
       };
     });
@@ -740,11 +762,12 @@ rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
       });
     }
 
+    // Fetch fresh services again before charging the customer's wallet.
     const serviceResult = await getBeRealServices(server, country || 'all');
     const services = getArray(serviceResult, 'services');
 
-    const selected = services.find(item =>
-      String(item.service || '').toLowerCase() === service.toLowerCase()
+    const selected = services.find((item: any) =>
+      getBeRealServiceCode(item).toLowerCase() === service.toLowerCase()
     );
 
     if (!selected) {
@@ -753,8 +776,8 @@ rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
       });
     }
 
-    const supplierPriceKobo = Number(selected.your_price_cents);
-    const stock = validStockCount(selected.stock);
+    const supplierPriceKobo = getBeRealSupplierPriceKobo(selected);
+    const stock = validStockCount(selected.count);
 
     if (!Number.isFinite(supplierPriceKobo) || supplierPriceKobo <= 0) {
       return res.status(502).json({
@@ -1215,7 +1238,9 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
     const result = await cancelBeRealOrder(String(rental.providerOrderId));
     const order = result?.order || result?.data?.order || result?.data || {};
     const providerStatus = String(order?.status || result?.status || '');
-    const refundedCents = Number(result?.refunded_cents ?? result?.data?.refunded_cents ?? 0);
+    const refundedCents = Number(
+      result?.refunded_cents ?? result?.data?.refunded_cents ?? 0
+    );
 
     const providerRefundConfirmed =
       providerStatus.toLowerCase() === 'cancelled' &&
