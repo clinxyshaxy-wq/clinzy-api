@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -833,4 +834,33 @@ async function refreshSmsQuote(){
  }catch(e){if(requestId===smsQuoteRequest){smsQuote=null;$("smsPurchase").disabled=true;$("smsStock").textContent=e.message;}}
 }
 $("smsProduct").onchange=refreshSmsQuote;
-$("smsDuration").onc
+$("smsDuration").onchange=refreshSmsQuote;
+async function loadSmsCatalogueAndQuote(){await loadSmsCatalogue();if($("smsProduct").value&&$("smsDuration").value)await refreshSmsQuote();}
+$("smsPurchase").onclick=async()=>{
+ const product=$("smsProduct").value,days=Number($("smsDuration").value);
+ if(!product||!days)return toast("Select a product and rental duration.");
+ if(!smsQuote||smsQuote.productId!==product||smsQuote.days!==days||!smsQuote.quoteId)return toast("Please refresh the live price and stock before purchasing.");
+ if(smsQuote.stockCount<1)return toast("This product is out of stock.");
+ const button=$("smsPurchase");setLoading(button,true,"Purchasing...");
+ try{
+  const payload={quoteId:smsQuote.quoteId,idempotencyKey:makeIdempotencyKey("smspool")};
+  const response=await api("/v1/rentals/purchase",{method:"POST",body:JSON.stringify(payload)});
+  const result=getData(response);smsQuote=null;
+  if(result.status==="pending_review")toast(result.message||"Purchase is under review. Do not retry.");
+  else if(result.phoneNumber)toast("Number purchased: "+result.phoneNumber);
+  else toast(result.message||"Purchase request submitted.");
+  await loadWallet();await loadNumbers();resetSmsQuote("Purchase submitted. Refresh stock to make another purchase.");
+ }catch(e){toast(e.message);if(e.message.includes("PRICE_CONFIRMATION_REQUIRED")||e.message.toLowerCase().includes("price")||e.message.toLowerCase().includes("stock"))await refreshSmsQuote();}
+ finally{button.disabled=!smsQuote;button.textContent="Purchase number";}
+};
+
+/* SUPPORT EMAIL */
+$("supportSend").onclick=()=>{
+ const email=$("supportEmail").value.trim(),subject=$("supportSubject").value.trim(),message=$("supportMessage").value.trim();
+ if(!email||!subject||!message)return toast("Complete all support fields.");
+ const body="Account email: "+email+"\n\n"+message;
+ window.location.href="mailto:?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+};
+</script>
+</body>
+</html>
