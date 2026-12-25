@@ -67,6 +67,42 @@ async function request(
   return data;
 }
 
+function parseRentalPricing(pricing: any): Record<string, number> {
+  if (!pricing) return {};
+
+  let parsed = pricing;
+
+  if (typeof pricing === 'string') {
+    try {
+      parsed = JSON.parse(pricing);
+    } catch {
+      return {};
+    }
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return {};
+  }
+
+  const result: Record<string, number> = {};
+
+  for (const [duration, price] of Object.entries(parsed)) {
+    const days = Number(duration);
+    const amount = Number(price);
+
+    if (
+      Number.isInteger(days) &&
+      days > 0 &&
+      Number.isFinite(amount) &&
+      amount > 0
+    ) {
+      result[String(days)] = amount;
+    }
+  }
+
+  return result;
+}
+
 export async function getCountries(): Promise<unknown[]> {
   const response = await fetch(`${API}/country/retrieve_all`, {
     headers: { Accept: 'application/json' }
@@ -80,15 +116,36 @@ export async function getCountries(): Promise<unknown[]> {
 }
 
 export async function getRentalProducts(): Promise<any> {
-  return request('/rental/retrieve_all', {
+  const result = await request('/rental/retrieve_all', {
     type: '1'
   });
+
+  if (!Array.isArray(result?.data)) {
+    return result;
+  }
+
+  return {
+    ...result,
+    data: result.data.map((product: any) => {
+      const pricing = parseRentalPricing(product?.pricing);
+
+      return {
+        ...product,
+        pricing,
+        availableDurations: Object.keys(pricing)
+          .map(Number)
+          .sort((a, b) => a - b)
+      };
+    })
+  };
 }
 
 export async function getRentalPricing(): Promise<any> {
-  return request('/rental/retrieve_pricing', {
+  const result = await request('/rental/retrieve_pricing', {
     type: '1'
   });
+
+  return result;
 }
 
 export async function getRentalStock(
