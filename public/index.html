@@ -46,6 +46,14 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 .market-country-row{display:flex;align-items:center;gap:8px}
 .market-country-row select{flex:1}
 .market-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#23c78b;margin-right:5px}
+
+/* LIVE OTP INBOX */
+.otp-panel{background:#0d172a;border:1px solid var(--line);border-radius:13px;padding:13px;margin:10px 0}
+.otp-value{font-size:25px;font-weight:900;letter-spacing:2px;word-break:break-word;color:#91b8ff;margin:9px 0}
+.sms-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;color:#e4eaff;font-size:12px;margin:9px 0}
+.otp-actions{display:flex;gap:8px;flex-wrap:wrap}
+.selected-rental{border-color:#548eff!important;background:#142341!important}
+
 @media(min-width:650px){.platform-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.app{padding-top:24px}.balance{font-size:34px}}
 @media(max-width:360px){.platform-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.app{padding-left:11px;padding-right:11px}.auth-card{padding:17px}}
 </style>
@@ -130,10 +138,30 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 
   <section id="depositPage" class="page"><div class="heading">Add funds</div><div class="subheading">Fund your CLINZY wallet.</div><div class="card"><div class="field"><label>Amount (₦)</label><input id="depositAmount" type="number" min="100" placeholder="Enter amount"></div><button class="btn btn-primary full" id="depositButton">Continue to payment</button><div class="notice">Your payment will be processed through the configured payment provider.</div></div></section>
   <section id="numbersPage" class="page"><div class="heading">My numbers</div><div class="subheading">Your active and previous rentals.</div><div class="card"><button class="btn btn-dark btn-small" onclick="loadNumbers()">↻ Refresh</button><div id="numbersList"></div></div></section>
-  <section id="inboxPage" class="page"><div class="heading">OTP Inbox</div><div class="subheading">Check messages received on your rentals.</div><div class="card"><button class="btn btn-dark btn-small" onclick="loadNumbers()">↻ Refresh</button><div id="inboxList"></div></div></section>
-  <section id="transactionsPage" class="page"><div class="heading">Transactions</div><div class="subheading">Your wallet activity.</div><div class="card"><button class="btn btn-dark btn-small" onclick="loadTransactions()">↻ Refresh</button><div id="transactionsList"></div></div></section>
 
-  <section id="profilePage" class="page"><div class="heading">My Account</div><div class="subheading">Manage your personal information and account settings.</div>
+  <section id="inboxPage" class="page">
+   <div class="heading">OTP Inbox</div>
+   <div class="subheading">View verification codes and complete SMS messages received on your numbers.</div>
+   <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+     <strong>MY RENTAL NUMBERS</strong>
+     <button class="btn btn-dark btn-small" onclick="loadNumbers()">↻ Refresh</button>
+    </div>
+    <div class="small muted" style="margin-top:7px">Select a number to view its incoming messages.</div>
+    <div id="inboxList"></div>
+   </div>
+   <div class="section-head">
+    <strong>SMS DETAILS</strong>
+    <span id="messageStatus">Select a number</span>
+   </div>
+   <div class="card">
+    <div id="messageDetail">
+     <div class="empty">Select one of your purchased numbers to view its OTP and full SMS.</div>
+    </div>
+   </div>
+  </section>
+
+  <section id="transactionsPage" class="page"><div class="heading">Transactions</div><div class="subheading">Your wallet activity.</div><div class="card"><button class="btn btn-dark btn-small" onclick="loadTransactions()">↻ Refresh</button><div id="transactionsList"></div></div></section>  <section id="profilePage" class="page"><div class="heading">My Account</div><div class="subheading">Manage your personal information and account settings.</div>
    <div class="card"><div style="display:flex;align-items:center;gap:13px;margin-bottom:15px"><div class="profile-avatar" id="profileAvatar">C</div><div><strong id="profileName">Customer</strong><div class="small muted" id="profileEmail">Email unavailable</div></div></div>
     <div class="list-item"><span class="muted">First name</span><strong id="profileFirstName">—</strong></div><div class="list-item"><span class="muted">Last name</span><strong id="profileLastName">—</strong></div><div class="list-item"><span class="muted">Account status</span><strong style="color:#23c78b">Active</strong></div></div>
    <div class="section-head"><strong>ACCOUNT & LEGAL</strong></div><div class="card"><div class="list-item" onclick="go('privacy')"><span>🔒 Privacy Policy</span><span>›</span></div><div class="list-item" onclick="go('terms')"><span>📄 Terms and Conditions</span><span>›</span></div><div class="list-item" onclick="go('support')"><span>🎧 Help and Support</span><span>›</span></div><div class="list-item" onclick="go('notifications')"><span>🔔 Notifications</span><span>›</span></div></div>
@@ -242,6 +270,7 @@ window.closeAuthPolicy=()=>$("authPolicyModal").classList.remove("show");
 
 /* NAVIGATION */
 window.go=(page,platform)=>{
+ if(page!=="inbox")stopInboxRefresh();
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  const section=$(page+"Page");if(section)section.classList.add("active");
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
@@ -287,9 +316,7 @@ async function loadCustomerProfile(user){
 /* WALLET */
 async function loadWallet(){try{const data=getData(await api("/v1/wallet"));walletBalance=Number(data.balance??data.wallet?.balance??data.availableBalance??0);updateBalance();}catch(e){console.error("Wallet:",e.message);}}
 function updateBalance(){$("balanceText").textContent=balanceVisible?money(walletBalance):"₦••••••";$("balanceIcon").innerHTML=balanceVisible?'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>':'<path d="m3 3 18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7s-3.6 7-10 7a10 10 0 0 1-4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';$("toggleBalance").setAttribute("aria-label",balanceVisible?"Hide wallet balance":"Show wallet balance");}
-$("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance();};
-
-/* LOGIN */
+$("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance();};/* LOGIN */
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();clearAuthError("login");clearAuthSuccess("login");
  const button=$("loginSubmit"),email=$("loginEmail").value.trim(),password=$("loginPassword").value;
@@ -324,7 +351,7 @@ onAuthStateChanged(auth,async user=>{
  try{
   currentUser=user;
   if(user){currentUser=auth.currentUser;token=await currentUser.getIdToken();$("authScreen").classList.add("hidden");$("mainApp").classList.remove("hidden");updateGreeting();await loadCustomerProfile(currentUser);await loadWallet();}
-  else{token=null;currentUser=null;stopMarketplaceRefresh();$("mainApp").classList.add("hidden");$("authScreen").classList.remove("hidden");showAuth("login");}
+  else{token=null;currentUser=null;stopMarketplaceRefresh();stopInboxRefresh();$("mainApp").classList.add("hidden");$("authScreen").classList.remove("hidden");showAuth("login");}
  }catch(e){console.error("Authentication state error:",e);token=null;$("mainApp").classList.add("hidden");$("authScreen").classList.remove("hidden");toast("Could not load your account. Please refresh.");}
  finally{authStateBusy=false;}
 });
@@ -347,25 +374,189 @@ async function loadTransactions(){
 }
 window.loadTransactions=loadTransactions;
 
-/* MY NUMBERS AND OTP */
-async function loadNumbers(){
- const numbers=$("numbersList"),inbox=$("inboxList");if(numbers)numbers.innerHTML='<div class="empty">Loading numbers...</div>';if(inbox)inbox.innerHTML='<div class="empty">Loading inbox...</div>';
- try{
-  const data=getData(await api("/v1/rentals/mine"));myRentals=Array.isArray(data)?data:(data.rentals||data.items||[]);
-  if(numbers)numbers.innerHTML=myRentals.length?myRentals.map(r=>`<div class="list-item"><div><strong>${escapeHtml(r.phoneNumber||r.number||r.phone||"Rental")}</strong><div class="small muted">${escapeHtml(r.serviceSlug||r.service||r.product||"Rental")} · ${escapeHtml(r.status||"")}</div></div><button class="btn btn-dark btn-small" onclick="getMessages('${escapeAttr(r.id||r.rentalId||"")}')">Messages</button></div>`).join(""):'<div class="empty">No rentals found.</div>';
-  if(inbox)inbox.innerHTML=myRentals.length?myRentals.map(r=>`<div class="list-item"><div><strong>${escapeHtml(r.phoneNumber||r.number||r.phone||"Rental")}</strong><div class="small muted">${escapeHtml(r.serviceSlug||r.service||r.product||"Rental")}</div></div><button class="btn btn-primary btn-small" onclick="getMessages('${escapeAttr(r.id||r.rentalId||"")}')">Check OTP</button></div>`).join(""):'<div class="empty">No active rentals to check.</div>';
- }catch(e){if(numbers)numbers.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';if(inbox)inbox.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';}
+/* MY NUMBERS AND LIVE OTP INBOX */
+let selectedInboxRentalId="";
+let inboxRefreshTimer=null;
+let inboxRequestBusy=false;
+
+function getRentalId(r){
+ return String(r.id||r.rentalId||r.rental_id||r.orderId||r.order_id||"");
 }
-window.loadNumbers=loadNumbers;
+function getRentalNumber(r){
+ return String(r.phoneNumber||r.number||r.phone||r.phone_number||"Rental");
+}
+function getRentalService(r){
+ return String(r.serviceSlug||r.service||r.product||r.serviceName||"Rental");
+}
+function stopInboxRefresh(){
+ if(inboxRefreshTimer){clearInterval(inboxRefreshTimer);inboxRefreshTimer=null;}
+}
+function startInboxRefresh(){
+ stopInboxRefresh();
+ inboxRefreshTimer=setInterval(()=>{
+  if($("inboxPage")?.classList.contains("active")&&selectedInboxRentalId){
+   fetchRentalMessages(selectedInboxRentalId,true);
+  }
+ },10000);
+}
+async function copyInboxText(value,label){
+ const text=String(value??"").trim();
+ if(!text)return toast("Nothing to copy.");
+ try{
+  if(navigator.clipboard&&window.isSecureContext){
+   await navigator.clipboard.writeText(text);
+  }else{
+   const area=document.createElement("textarea");
+   area.value=text;area.style.position="fixed";area.style.opacity="0";
+   document.body.appendChild(area);area.select();
+   const copied=document.execCommand("copy");area.remove();
+   if(!copied)throw new Error("Copy failed");
+  }
+  toast(label+" copied.");
+ }catch(e){toast("Could not copy. Please select and copy it manually.");}
+}
+function normalizeInboxMessages(data){
+ const result=getData(data);
+ if(Array.isArray(result))return result;
+ for(const key of ["messages","items","sms","data"]){
+  if(Array.isArray(result?.[key]))return result[key];
+ }
+ if(result&&typeof result==="object"&&(
+  result.code||result.otp||result.sms_code||result.sms_text||
+  result.message||result.text||result.body||result.sms
+ )){
+  return [result];
+ }
+ return [];
+}
+function getMessageOtp(message){
+ if(!message||typeof message!=="object")return "";
+ const value=message.code??message.otp??message.sms_code??message.verificationCode??message.verification_code;
+ return value===undefined||value===null?"":String(value).trim();
+}
+function getFullSms(message){
+ if(typeof message==="string")return message;
+ if(!message||typeof message!=="object")return String(message??"");
+ return String(message.sms_text??message.message??message.text??message.body??message.sms??message.content??"").trim();
+}
+function renderInboxMessages(messages){
+ const detail=$("messageDetail");
+ const status=$("messageStatus");
+ if(!messages.length){
+  detail.innerHTML='<div class="empty">No SMS has arrived for this number yet. The inbox will check again automatically.</div>';
+  status.textContent="Waiting for SMS";
+  return;
+ }
+ const cards=messages.map((message,index)=>{
+  const otp=getMessageOtp(message);
+  const sms=getFullSms(message);
+  const date=message.receivedAt||message.received_at||message.createdAt||message.created_at||message.date||"";
+  const sender=message.sender||message.from||message.originator||"Unknown sender";
+  return `<div class="otp-panel">
+   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+    <strong>MESSAGE ${index+1}</strong>
+    <span class="small muted">${escapeHtml(date?formatDate(date):"Received message")}</span>
+   </div>
+   <div class="small muted" style="margin-top:8px">SENDER: ${escapeHtml(sender)}</div>
+   ${otp?`<div class="small muted" style="margin-top:12px">VERIFICATION CODE</div><div class="otp-value">${escapeHtml(otp)}</div><div class="otp-actions"><button class="btn btn-primary btn-small" data-copy-otp="${index}">Copy OTP</button></div>`:`<div class="small muted" style="margin-top:12px">No separate OTP field was returned by the provider.</div>`}
+   <div class="small muted" style="margin-top:14px">FULL SMS MESSAGE</div>
+   <div class="sms-body">${escapeHtml(sms||"No message text returned.")}</div>
+   ${sms?`<div class="otp-actions"><button class="btn btn-dark btn-small" data-copy-sms="${index}">Copy full SMS</button></div>`:""}
+  </div>`;
+ }).join("");
+ detail.innerHTML=cards;
+ status.textContent=messages.length+" message"+(messages.length===1?"":"s")+" received";
+ detail.querySelectorAll("[data-copy-otp]").forEach(button=>{
+  button.onclick=()=>copyInboxText(getMessageOtp(messages[Number(button.dataset.copyOtp)]),"OTP");
+ });
+ detail.querySelectorAll("[data-copy-sms]").forEach(button=>{
+  button.onclick=()=>copyInboxText(getFullSms(messages[Number(button.dataset.copySms)]),"SMS message");
+ });
+}
+async function fetchRentalMessages(id,silent=false){
+ if(!id)return;
+ if(inboxRequestBusy)return;
+ inboxRequestBusy=true;
+ if(!silent)$("messageStatus").textContent="Checking messages...";
+ try{
+  const response=await api("/v1/rentals/"+encodeURIComponent(id)+"/messages");
+  if(id!==selectedInboxRentalId)return;
+  const messages=normalizeInboxMessages(response);
+  renderInboxMessages(messages);
+ }catch(e){
+  if(id===selectedInboxRentalId){
+   $("messageStatus").textContent="Could not load messages";
+   if(!silent)$("messageDetail").innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';
+  }
+ }finally{
+  inboxRequestBusy=false;
+ }
+}
 window.getMessages=async id=>{
  if(!id)return toast("Rental ID is missing.");
- try{const data=getData(await api("/v1/rentals/"+encodeURIComponent(id)+"/messages"));const messages=Array.isArray(data)?data:(data.messages||data.items||[]);
-  if(data.code||data.sms||data.message){alert(["Phone: "+(data.phoneNumber||""),"Status: "+(data.status||""),"OTP: "+(data.code||"No code yet"),"Message: "+(data.sms||data.message||"No message yet")].join("\n\n"));return;}
-  if(!messages.length)return toast("No messages received yet.");alert(messages.map(m=>m.message||m.text||m.otp||JSON.stringify(m)).join("\n\n"));
- }catch(e){toast(e.message);}
+ selectedInboxRentalId=id;
+ const rental=myRentals.find(r=>getRentalId(r)===id);
+ document.querySelectorAll("[data-inbox-rental]").forEach(el=>{
+  el.classList.toggle("selected-rental",el.dataset.inboxRental===id);
+ });
+ if(rental){
+  $("messageStatus").textContent=getRentalNumber(rental);
+ }
+ await fetchRentalMessages(id);
+ if($("inboxPage").classList.contains("active"))startInboxRefresh();
 };
-
-/* BEREAL LIVE MARKETPLACE */
+async function loadNumbers(){
+ const numbers=$("numbersList"),inbox=$("inboxList");
+ if(numbers)numbers.innerHTML='<div class="empty">Loading numbers...</div>';
+ if(inbox)inbox.innerHTML='<div class="empty">Loading inbox...</div>';
+ try{
+  const data=getData(await api("/v1/rentals/mine"));
+  myRentals=Array.isArray(data)?data:(data.rentals||data.items||[]);
+  if(numbers){
+   numbers.innerHTML=myRentals.length?myRentals.map(r=>{
+    const id=getRentalId(r);
+    return `<div class="list-item">
+     <div><strong>${escapeHtml(getRentalNumber(r))}</strong><div class="small muted">${escapeHtml(getRentalService(r))} · ${escapeHtml(r.status||"")}</div></div>
+     <button class="btn btn-dark btn-small" onclick="getMessages('${escapeAttr(id)}')">Messages</button>
+    </div>`;
+   }).join(""):'<div class="empty">No rentals found.</div>';
+  }
+  if(inbox){
+   inbox.innerHTML=myRentals.length?myRentals.map(r=>{
+    const id=getRentalId(r);
+    const selected=id===selectedInboxRentalId;
+    return `<div class="list-item ${selected?"selected-rental":""}" data-inbox-rental="${escapeAttr(id)}">
+     <div style="min-width:0"><strong>${escapeHtml(getRentalNumber(r))}</strong><div class="small muted">${escapeHtml(getRentalService(r))} · ${escapeHtml(r.status||"")}</div></div>
+     <button class="btn btn-primary btn-small" onclick="getMessages('${escapeAttr(id)}')">View SMS</button>
+    </div>`;
+   }).join(""):'<div class="empty">No rentals found. Purchased numbers will appear here.</div>';
+  }
+  if($("inboxPage").classList.contains("active")){
+   if(!myRentals.length){
+    selectedInboxRentalId="";
+    stopInboxRefresh();
+    $("messageDetail").innerHTML='<div class="empty">You do not have any rentals yet.</div>';
+    $("messageStatus").textContent="No numbers";
+   }else{
+    const selectedExists=myRentals.some(r=>getRentalId(r)===selectedInboxRentalId);
+    if(!selectedExists)selectedInboxRentalId=getRentalId(myRentals[0]);
+    document.querySelectorAll("[data-inbox-rental]").forEach(el=>{
+     el.classList.toggle("selected-rental",el.dataset.inboxRental===selectedInboxRentalId);
+    });
+    await fetchRentalMessages(selectedInboxRentalId);
+    startInboxRefresh();
+   }
+  }
+ }catch(e){
+  if(numbers)numbers.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';
+  if(inbox)inbox.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';
+  if($("inboxPage").classList.contains("active")){
+   $("messageStatus").textContent="Unable to load";
+   $("messageDetail").innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';
+  }
+ }
+}
+window.loadNumbers=loadNumbers;/* BEREAL LIVE MARKETPLACE */
 function extractList(data,key){
  const result=getData(data);
  if(Array.isArray(result))return result;
