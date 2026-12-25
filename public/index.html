@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -314,9 +315,28 @@ async function loadCustomerProfile(user){
 }
 
 /* WALLET */
-async function loadWallet(){try{const data=getData(await api("/v1/wallet"));walletBalance=Number(data.balance??data.wallet?.balance??data.availableBalance??0);updateBalance();}catch(e){console.error("Wallet:",e.message);}}
+async function loadWallet(){
+ try{
+  const response=await api("/v1/wallet");
+  const data=getData(response);
+
+  walletBalance=Number(
+   data.balanceNaira ??
+   data.wallet?.balanceNaira ??
+   (Number(data.balanceKobo ?? 0)/100)
+  );
+
+  if(!Number.isFinite(walletBalance))walletBalance=0;
+  updateBalance();
+ }catch(e){
+  console.error("Wallet:",e.message);
+  toast("Unable to load wallet balance. Please refresh.");
+ }
+}
 function updateBalance(){$("balanceText").textContent=balanceVisible?money(walletBalance):"₦••••••";$("balanceIcon").innerHTML=balanceVisible?'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>':'<path d="m3 3 18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7s-3.6 7-10 7a10 10 0 0 1-4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';$("toggleBalance").setAttribute("aria-label",balanceVisible?"Hide wallet balance":"Show wallet balance");}
-$("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance();};/* LOGIN */
+$("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance();};
+
+/* LOGIN */
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();clearAuthError("login");clearAuthSuccess("login");
  const button=$("loginSubmit"),email=$("loginEmail").value.trim(),password=$("loginPassword").value;
@@ -345,14 +365,69 @@ finally{setLoading(button,false,"Create account");}
 });
 window.resetPassword=async()=>{const email=$("loginEmail").value.trim();if(!email){showAuthError("login","Enter your email address first, then select Forgot password.");return;}try{await sendPasswordResetEmail(auth,email);showAuthSuccess("login","Password reset email sent. Check your inbox.");}catch(e){showAuthError("login",e.message);}};
 
+/* FLUTTERWAVE PAYMENT RETURN */
+async function handleFlutterwaveReturn(){
+ const params=new URLSearchParams(window.location.search);
+ const status=params.get("status");
+ const reference=params.get("tx_ref");
+ const transactionId=params.get("transaction_id");
+
+ if(!reference&&!transactionId)return;
+
+ /* Remove payment query parameters from the address bar. */
+ window.history.replaceState({},document.title,window.location.pathname);
+
+ if(status!=="successful"||!reference||!transactionId){
+  toast("Payment was not completed or could not be verified.");
+  return;
+ }
+
+ try{
+  toast("Verifying your payment...");
+  await api(
+   "/v1/payments/verify/"+encodeURIComponent(reference)+
+   "?transaction_id="+encodeURIComponent(transactionId)
+  );
+
+  await loadWallet();
+  await loadTransactions();
+
+  toast("Payment verified. Your wallet has been refreshed.");
+ }catch(error){
+  console.error("Flutterwave verification:",error);
+  toast("Payment verification issue: "+error.message);
+ }
+}
+
 /* AUTH STATE */
 onAuthStateChanged(auth,async user=>{
  if(authStateBusy)return;authStateBusy=true;
  try{
   currentUser=user;
-  if(user){currentUser=auth.currentUser;token=await currentUser.getIdToken();$("authScreen").classList.add("hidden");$("mainApp").classList.remove("hidden");updateGreeting();await loadCustomerProfile(currentUser);await loadWallet();}
-  else{token=null;currentUser=null;stopMarketplaceRefresh();stopInboxRefresh();$("mainApp").classList.add("hidden");$("authScreen").classList.remove("hidden");showAuth("login");}
- }catch(e){console.error("Authentication state error:",e);token=null;$("mainApp").classList.add("hidden");$("authScreen").classList.remove("hidden");toast("Could not load your account. Please refresh.");}
+  if(user){
+   currentUser=auth.currentUser;
+   token=await currentUser.getIdToken();
+   $("authScreen").classList.add("hidden");
+   $("mainApp").classList.remove("hidden");
+   updateGreeting();
+   await loadCustomerProfile(currentUser);
+   await loadWallet();
+   await handleFlutterwaveReturn();
+  }
+  else{
+   token=null;currentUser=null;
+   stopMarketplaceRefresh();stopInboxRefresh();
+   $("mainApp").classList.add("hidden");
+   $("authScreen").classList.remove("hidden");
+   showAuth("login");
+  }
+ }catch(e){
+  console.error("Authentication state error:",e);
+  token=null;
+  $("mainApp").classList.add("hidden");
+  $("authScreen").classList.remove("hidden");
+  toast("Could not load your account. Please refresh.");
+ }
  finally{authStateBusy=false;}
 });
 $("logoutButton").onclick=()=>signOut(auth);
@@ -556,7 +631,9 @@ async function loadNumbers(){
   }
  }
 }
-window.loadNumbers=loadNumbers;/* BEREAL LIVE MARKETPLACE */
+window.loadNumbers=loadNumbers;
+
+/* BEREAL LIVE MARKETPLACE */
 function extractList(data,key){
  const result=getData(data);
  if(Array.isArray(result))return result;
