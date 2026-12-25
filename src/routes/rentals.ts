@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { db } from '../firebase';
@@ -12,22 +11,13 @@ import {
 } from '../providers/smspool';
 
 import {
-  getSocioServices,
-  getSocioCountries,
-  getSocioPrices,
-  purchaseSocioNumber,
-  getSocioRental,
-  cancelSocioRental
-} from '../providers/sociosms';
-
-import {
-  getRentNumberServices,
-  getRentNumberCountries,
-  getRentNumberPrices,
-  purchaseRentNumber,
-  getRentNumberMessages,
-  cancelRentNumber
-} from '../providers/rentnumber';
+  getBeRealServers,
+  getBeRealCountries,
+  getBeRealServices,
+  purchaseBeRealNumber,
+  getBeRealOrder,
+  cancelBeRealOrder
+} from '../providers/berealsms';
 
 export const rentalsRouter = Router();
 
@@ -54,12 +44,13 @@ function calculatePrice(providerUsd: number, rate: number): number {
   return Math.ceil(providerUsd * rate * (1 + MARKUP_PERCENT / 100) * 100);
 }
 
-function calculateOtpPrice(providerNaira: number): number {
-  if (!Number.isFinite(providerNaira) || providerNaira <= 0) {
-    throw new Error('Invalid OTP provider price.');
+function calculateOtpPrice(providerKobo: number): number {
+  if (!Number.isFinite(providerKobo) || providerKobo <= 0) {
+    throw new Error('Invalid BeReal provider price.');
   }
 
-  return Math.ceil(providerNaira * (1 + OTP_MARKUP_PERCENT / 100) * 100);
+  // BeReal prices are already in kobo.
+  return Math.ceil(providerKobo * (1 + OTP_MARKUP_PERCENT / 100));
 }
 
 function getErrorMessage(error: unknown): string {
@@ -79,6 +70,7 @@ function isConfirmedProviderRejection(error: unknown): boolean {
 
   try {
     const details = JSON.parse(error.message);
+
     return (
       details.provider === 'SMSPool' &&
       Number(details.status) >= 400 &&
@@ -89,44 +81,18 @@ function isConfirmedProviderRejection(error: unknown): boolean {
   }
 }
 
-function isConfirmedSocioSMSRejection(error: unknown): boolean {
+function isConfirmedBeRealRejection(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
 
   try {
     const details = JSON.parse(error.message);
 
-    if (details.provider !== 'SocioSMS') return false;
+    if (details.provider !== 'BeReal SMS') return false;
 
     const status = Number(details.status);
-    const code = String(details.response?.error?.code || '');
 
-    const confirmedRejections: Record<number, string[]> = {
-      400: ['service_unsupported', 'country_unsupported'],
-      402: ['insufficient_funds'],
-      409: ['price_changed'],
-      503: ['no_numbers']
-    };
-
-    return confirmedRejections[status]?.includes(code) === true;
-  } catch {
-    return false;
-  }
-}
-
-// Only refund RentNumber purchases when the API returned a definitive
-// client-side rejection. Network failures and server errors remain pending.
-function isConfirmedRentNumberRejection(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-
-  try {
-    const details = JSON.parse(error.message);
-
-    return (
-      details.provider === 'RentNumber' &&
-      Number(details.status) >= 400 &&
-      Number(details.status) < 500 &&
-      details.response?.success === false
-    );
+    // BeReal documents 502 purchase_failed/upstream_error as refunded.
+    return [400, 401, 402, 403, 404, 502].includes(status);
   } catch {
     return false;
   }
@@ -171,24 +137,6 @@ function rentalQuoteMatchesLiveData(
     Number(quote?.markupPercent) === MARKUP_PERCENT &&
     Number(quote?.amountKobo) === amountKobo
   );
-}
-
-// ======================================================
-// RENTNUMBER HELPERS
-// ======================================================
-
-async function findRentNumberCountry(countryInput: string): Promise<any | null> {
-  const result = await getRentNumberCountries();
-  const countries = getArray(result, 'data');
-
-  return countries.find(country =>
-    String(country.id) === countryInput ||
-    String(country.iso_code || '').toUpperCase() === countryInput.toUpperCase()
-  ) || null;
-}
-
-function rentNumberPriceRows(result: any): any[] {
-  return getArray(result, 'data');
 }
 
 // ======================================================
@@ -630,113 +578,92 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
 });
 
 // ======================================================
-// OTP SERVICES - RENTNUMBER
+// BEREAL SMS: SERVERS
 // ======================================================
 
-rentalsRouter.get('/otp/services', requireAuth, async (_req, res, next) => {
+rentalsRouter.get('/bereal/servers', requireAuth, async (_req, res, next) => {
   try {
-    const result = await getRentNumberServices();
-    const services = getArray(result, 'data');
+    const result = await getBeRealServers();
 
     return res.json({
       success: true,
-      provider: 'RentNumber',
-      services: services.map(service => ({
-        ...service,
-        id: service.id,
-        slug: service.slug,
-        name: service.name,
-        provider_count: service.provider_count,
-        min_price: service.min_price
-      }))
+      provider: 'BeReal SMS',
+      servers: getArray(result, 'servers')
     });
   } catch (error) {
-    console.error('CLINZY RENTNUMBER SERVICES ERROR:', getErrorMessage(error));
+    console.error('CLINZY BEREAL SERVERS ERROR:', getErrorMessage(error));
     next(error);
   }
 });
 
 // ======================================================
-// OTP COUNTRIES - RENTNUMBER
+// BEREAL SMS: COUNTRIES
 // ======================================================
 
-rentalsRouter.get('/otp/countries', requireAuth, async (_req, res, next) => {
+rentalsRouter.get('/bereal/countries', requireAuth, async (req, res, next) => {
   try {
-    const result = await getRentNumberCountries();
-    const countries = getArray(result, 'data');
+    const server = String(req.query.server || '').trim().toLowerCase();
+
+    if (!/^[a-h]$/.test(server)) {
+      return res.status(400).json({ error: 'INVALID_BEREAL_SERVER' });
+    }
+
+    const result = await getBeRealCountries(server);
 
     return res.json({
       success: true,
-      provider: 'RentNumber',
-      countries: countries.map(country => ({
-        id: String(country.id),
-        country_id: country.id,
-        iso_code: country.iso_code,
-        name: country.name,
-        country_name: country.name,
-        flag: country.flag || null,
-        stock: null,
-        final_price: null,
-        customer_price_naira: null
-      }))
+      provider: 'BeReal SMS',
+      server,
+      countries: getArray(result, 'countries')
     });
   } catch (error) {
-    console.error('CLINZY RENTNUMBER COUNTRIES ERROR:', getErrorMessage(error));
+    console.error('CLINZY BEREAL COUNTRIES ERROR:', getErrorMessage(error));
     next(error);
   }
 });
 
 // ======================================================
-// LIVE OTP PRICES - RENTNUMBER
+// BEREAL SMS: SERVICES AND LIVE PRICES
 // ======================================================
 
-rentalsRouter.get('/otp/prices', requireAuth, async (req, res, next) => {
+rentalsRouter.get('/bereal/services', requireAuth, async (req, res, next) => {
   try {
-    const service = String(req.query.service || '').trim();
-    const countryInput = String(req.query.countryId || '').trim();
+    const server = String(req.query.server || '').trim().toLowerCase();
+    const country = String(req.query.country || '').trim();
 
-    if (
-      !/^[a-z0-9-]{1,80}$/i.test(service) ||
-      !/^[a-z0-9]{2,12}$/i.test(countryInput)
-    ) {
-      return res.status(400).json({
-        error: 'INVALID_OTP_SELECTION'
-      });
+    if (!/^[a-h]$/.test(server)) {
+      return res.status(400).json({ error: 'INVALID_BEREAL_SERVER' });
     }
 
-    const country = await findRentNumberCountry(countryInput);
-
-    if (!country) {
-      return res.status(404).json({
-        error: 'OTP_COUNTRY_NOT_FOUND'
-      });
+    if (server !== 'a' && !/^[a-z0-9_-]{1,80}$/i.test(country)) {
+      return res.status(400).json({ error: 'INVALID_BEREAL_COUNTRY' });
     }
 
-    const countryNumericId = Number(country.id);
+    const result = await getBeRealServices(server, country || 'all');
+    const services = getArray(result, 'services');
 
-    if (!Number.isInteger(countryNumericId) || countryNumericId < 1) {
-      return res.status(502).json({
-        error: 'INVALID_PROVIDER_COUNTRY_ID'
-      });
-    }
-
-    const result = await getRentNumberPrices(service, countryNumericId);
-    const rows = rentNumberPriceRows(result);
-
-    const prices = rows.map(item => {
-      const supplierPrice = Number(item.final_price);
+    const formatted = services.map(item => {
+      const supplierPriceKobo = Number(item.your_price_cents);
+      const stock = validStockCount(item.stock);
 
       return {
-        id: String(item.id),
-        pricingId: String(item.id),
-        providerName: item.provider_name || null,
-        server: item.provider_name || '',
-        final_price: supplierPrice,
-        stock: item.stock ?? 0,
-        rental_type: item.rental_type || 'short',
+        service: item.service,
+        id: item.service,
+        name: item.name || item.service,
+        price_cents: item.price_cents ?? null,
+        your_price_cents: item.your_price_cents ?? null,
+        supplier_price_kobo:
+          Number.isFinite(supplierPriceKobo) && supplierPriceKobo > 0
+            ? supplierPriceKobo
+            : null,
+        stock: stock,
+        customer_price_kobo:
+          Number.isFinite(supplierPriceKobo) && supplierPriceKobo > 0
+            ? calculateOtpPrice(supplierPriceKobo)
+            : null,
         customer_price_naira:
-          Number.isFinite(supplierPrice) && supplierPrice > 0
-            ? calculateOtpPrice(supplierPrice) / 100
+          Number.isFinite(supplierPriceKobo) && supplierPriceKobo > 0
+            ? calculateOtpPrice(supplierPriceKobo) / 100
             : null,
         markup_percent: OTP_MARKUP_PERCENT
       };
@@ -744,90 +671,74 @@ rentalsRouter.get('/otp/prices', requireAuth, async (req, res, next) => {
 
     return res.json({
       success: true,
-      provider: 'RentNumber',
-      service,
-      countryId: String(country.iso_code || country.id),
-      countryNumericId,
-      prices
+      provider: 'BeReal SMS',
+      server,
+      country: country || null,
+      currency: 'NGN',
+      services: formatted
     });
   } catch (error) {
-    console.error('CLINZY RENTNUMBER PRICE ERROR:', getErrorMessage(error));
+    console.error('CLINZY BEREAL SERVICES ERROR:', getErrorMessage(error));
     next(error);
   }
 });
 
 // ======================================================
-// PURCHASE OTP NUMBER - RENTNUMBER
+// BEREAL SMS: PURCHASE NUMBER
 // ======================================================
 
-rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
+rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
   const uid = req.user!.uid;
 
   try {
-    const serviceSlug = String(req.body?.serviceSlug || '').trim();
-    const countryId = String(req.body?.countryId || '').trim();
-    const pricingId = String(req.body?.pricingId || '').trim();
-    const idempotencyKey = String(req.body?.idempotencyKey || '');
+    const server = String(req.body?.server || '').trim().toLowerCase();
+    const service = String(req.body?.service || '').trim();
+    const country = String(req.body?.country || '').trim();
+    const operator = String(req.body?.operator || 'any').trim();
+    const idempotencyKey = String(req.body?.idempotencyKey || '').trim();
 
     if (
-      !/^[a-z0-9-]{1,80}$/i.test(serviceSlug) ||
-      !/^[a-z0-9]{2,12}$/i.test(countryId) ||
-      !/^\d{1,20}$/.test(pricingId) ||
+      !/^[a-h]$/.test(server) ||
+      !/^[a-z0-9_-]{1,80}$/i.test(service) ||
+      (server !== 'a' && !/^[a-z0-9_-]{1,80}$/i.test(country)) ||
+      !/^[a-z0-9_-]{1,80}$/i.test(operator) ||
       !/^[a-zA-Z0-9_-]{12,80}$/.test(idempotencyKey)
     ) {
       return res.status(400).json({
-        error: 'INVALID_OTP_PURCHASE_DETAILS'
+        error: 'INVALID_BEREAL_PURCHASE_DETAILS'
       });
     }
 
-    const country = await findRentNumberCountry(countryId);
+    const serviceResult = await getBeRealServices(server, country || 'all');
+    const services = getArray(serviceResult, 'services');
 
-    if (!country) {
-      return res.status(404).json({ error: 'OTP_COUNTRY_NOT_FOUND' });
-    }
-
-    const countryNumericId = Number(country.id);
-    const selectedPricingId = Number(pricingId);
-
-    if (
-      !Number.isInteger(countryNumericId) ||
-      countryNumericId < 1 ||
-      !Number.isInteger(selectedPricingId) ||
-      selectedPricingId < 1
-    ) {
-      return res.status(400).json({ error: 'INVALID_OTP_PURCHASE_DETAILS' });
-    }
-
-    // Recheck supplier prices and stock before charging the customer.
-    const priceResult = await getRentNumberPrices(serviceSlug, countryNumericId);
-    const availablePrices = rentNumberPriceRows(priceResult);
-
-    const selectedPrice = availablePrices.find(
-      item => Number(item.id) === selectedPricingId
+    const selected = services.find(item =>
+      String(item.service || '').toLowerCase() === service.toLowerCase()
     );
 
-    if (!selectedPrice) {
+    if (!selected) {
       return res.status(409).json({
-        error: 'OTP_PRICE_NO_LONGER_AVAILABLE',
-        message: 'This number price is no longer available. Refresh prices.'
+        error: 'BEREAL_SERVICE_UNAVAILABLE'
       });
     }
 
-    const supplierPrice = Number(selectedPrice.final_price);
-    const stock = selectedPrice.stock;
+    const supplierPriceKobo = Number(selected.your_price_cents);
+    const stock = validStockCount(selected.stock);
 
-    if (!Number.isFinite(supplierPrice) || supplierPrice <= 0) {
+    if (!Number.isFinite(supplierPriceKobo) || supplierPriceKobo <= 0) {
       return res.status(502).json({
-        error: 'OTP_PROVIDER_PRICE_UNAVAILABLE'
+        error: 'BEREAL_PROVIDER_PRICE_UNAVAILABLE'
       });
     }
 
-    if (stock !== null && stock !== undefined && Number(stock) < 1) {
-      return res.status(409).json({ error: 'OTP_OUT_OF_STOCK' });
+    if (stock !== null && stock < 1) {
+      return res.status(409).json({
+        error: 'BEREAL_OUT_OF_STOCK'
+      });
     }
 
-    const chargeKobo = calculateOtpPrice(supplierPrice);
-    const orderId = `otp_${uid}_${idempotencyKey}`;
+    const chargeKobo = calculateOtpPrice(supplierPriceKobo);
+    const orderId = `bereal_${uid}_${idempotencyKey}`;
     const orderRef = db.collection('rental_orders').doc(orderId);
     const walletRef = db.collection('wallets').doc(uid);
     const debitRef = db.collection('wallet_transactions').doc(`${orderId}_debit`);
@@ -857,6 +768,7 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
       transaction.create(debitRef, {
         userId: uid,
         type: 'otp_purchase',
+        provider: 'berealsms',
         amountKobo: chargeKobo,
         status: 'completed',
         orderId,
@@ -865,12 +777,12 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
 
       transaction.create(orderRef, {
         userId: uid,
-        provider: 'rentnumber',
-        serviceSlug,
-        countryId: String(country.iso_code || country.id),
-        countryNumericId,
-        pricingId: String(selectedPricingId),
-        providerPriceNaira: supplierPrice,
+        provider: 'berealsms',
+        server,
+        serviceSlug: service,
+        countryId: country || null,
+        operator,
+        providerPriceKobo: supplierPriceKobo,
         markupPercent: OTP_MARKUP_PERCENT,
         amountKobo: chargeKobo,
         status: 'processing',
@@ -891,7 +803,7 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
         orderId,
         status: existing.status,
         phoneNumber: existing.phoneNumber || null,
-        message: 'This OTP purchase request has already been submitted.'
+        message: 'This BeReal purchase request has already been submitted.'
       });
     }
 
@@ -906,124 +818,100 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
     let providerResult: any;
 
     try {
-      // max_price is a supplier-side cap in NGN.
-      providerResult = await purchaseRentNumber(
-        selectedPricingId,
-        supplierPrice
+      providerResult = await purchaseBeRealNumber(
+        server,
+        service,
+        country || 'all',
+        operator
       );
     } catch (providerError) {
       const errorMessage = getErrorMessage(providerError);
 
-      console.error('CLINZY RENTNUMBER PURCHASE ERROR:', errorMessage);
+      console.error('CLINZY BEREAL PURCHASE ERROR:', errorMessage);
 
-      if (isConfirmedRentNumberRejection(providerError)) {
-        let safelyRefunded = false;
+      if (isConfirmedBeRealRejection(providerError)) {
+        await db.runTransaction(async transaction => {
+          const orderDoc = await transaction.get(orderRef);
+          const walletDoc = await transaction.get(walletRef);
+          const refundRef = db.collection('wallet_transactions').doc(`${orderId}_refund`);
+          const refundDoc = await transaction.get(refundRef);
 
-        try {
-          await db.runTransaction(async transaction => {
-            const refundRef = db.collection('wallet_transactions')
-              .doc(`${orderId}_refund`);
+          if (
+            !orderDoc.exists ||
+            orderDoc.data()?.status !== 'processing' ||
+            refundDoc.exists
+          ) {
+            return;
+          }
 
-            const orderDoc = await transaction.get(orderRef);
-            const walletDoc = await transaction.get(walletRef);
-            const refundDoc = await transaction.get(refundRef);
+          const currentBalance = Number(walletDoc.data()?.balanceKobo ?? 0);
 
-            if (!orderDoc.exists || !walletDoc.exists) {
-              throw new Error('REFUND_RECORD_MISSING');
-            }
+          if (!Number.isFinite(currentBalance) || currentBalance < 0) {
+            throw new Error('INVALID_WALLET_BALANCE');
+          }
 
-            if (
-              orderDoc.data()?.status === 'refunded' ||
-              refundDoc.exists
-            ) {
-              safelyRefunded = true;
-              return;
-            }
+          transaction.set(walletRef, {
+            balanceKobo: currentBalance + chargeKobo,
+            updatedAt: FieldValue.serverTimestamp()
+          }, { merge: true });
 
-            if (orderDoc.data()?.status !== 'processing') {
-              throw new Error('ORDER_NOT_PROCESSING');
-            }
-
-            const currentBalance = Number(walletDoc.data()?.balanceKobo ?? 0);
-
-            if (!Number.isFinite(currentBalance) || currentBalance < 0) {
-              throw new Error('INVALID_WALLET_BALANCE');
-            }
-
-            transaction.update(walletRef, {
-              balanceKobo: currentBalance + chargeKobo,
-              updatedAt: FieldValue.serverTimestamp()
-            });
-
-            transaction.create(refundRef, {
-              userId: uid,
-              orderId,
-              amountKobo: chargeKobo,
-              type: 'otp_refund',
-              status: 'completed',
-              provider: 'RentNumber',
-              createdAt: FieldValue.serverTimestamp()
-            });
-
-            transaction.update(orderRef, {
-              status: 'refunded',
-              failureReason: errorMessage.slice(0, 1000),
-              refundedAt: FieldValue.serverTimestamp(),
-              updatedAt: FieldValue.serverTimestamp()
-            });
-
-            safelyRefunded = true;
-          });
-        } catch (refundError) {
-          console.error(
-            'CLINZY RENTNUMBER REFUND ERROR:',
-            getErrorMessage(refundError)
-          );
-        }
-
-        if (safelyRefunded) {
-          return res.status(502).json({
-            success: false,
+          transaction.create(refundRef, {
+            userId: uid,
+            type: 'otp_refund',
+            provider: 'berealsms',
+            amountKobo: chargeKobo,
+            status: 'completed',
             orderId,
-            status: 'refunded',
-            refunded: true,
-            message: 'RentNumber rejected the purchase. Your CLINZY wallet has been refunded.'
+            createdAt: FieldValue.serverTimestamp()
           });
-        }
+
+          transaction.update(orderRef, {
+            status: 'refunded',
+            failureReason: errorMessage.slice(0, 1000),
+            refundedAt: FieldValue.serverTimestamp()
+          });
+        });
+
+        return res.status(502).json({
+          success: false,
+          orderId,
+          status: 'refunded',
+          refunded: true,
+          message: 'BeReal rejected the purchase. Your CLINZY wallet was refunded.'
+        });
       }
 
-      await orderRef.set({
+      await orderRef.update({
         status: 'pending_review',
         failureReason: errorMessage.slice(0, 1000),
         updatedAt: FieldValue.serverTimestamp()
-      }, { merge: true });
+      });
 
       return res.status(202).json({
         success: false,
         orderId,
         status: 'pending_review',
         refunded: false,
-        message: 'Purchase status needs review. Your wallet has not been automatically refunded.'
+        message: 'Purchase status needs review. Do not retry this order.'
       });
     }
 
-    const rentRentalId = providerResult?.rental_id;
-    const phoneNumber = providerResult?.phone;
-    const actualCost = Number(providerResult?.cost);
+    const order = providerResult?.order || providerResult?.data?.order || null;
+    const providerOrderId = order?.id;
+    const phoneNumber = order?.phone_number;
+    const actualCostKobo = Number(order?.cost_cents);
 
     if (
-      rentRentalId === undefined ||
-      rentRentalId === null ||
-      !phoneNumber ||
-      !Number.isFinite(actualCost) ||
-      actualCost <= 0
+      providerOrderId === undefined ||
+      providerOrderId === null ||
+      !phoneNumber
     ) {
-      await orderRef.set({
+      await orderRef.update({
         status: 'pending_review',
-        failureReason: 'RentNumber returned an incomplete purchase response.',
         providerResponse: providerResult || null,
+        failureReason: 'BeReal returned an incomplete purchase response.',
         updatedAt: FieldValue.serverTimestamp()
-      }, { merge: true });
+      });
 
       return res.status(202).json({
         success: false,
@@ -1039,17 +927,19 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
     await db.runTransaction(async transaction => {
       transaction.create(rentalRef, {
         userId: uid,
-        provider: 'rentnumber',
-        providerRentalId: String(rentRentalId),
+        provider: 'berealsms',
+        providerOrderId: String(providerOrderId),
+        server,
+        serviceSlug: service,
+        countryId: country || null,
+        operator,
         phoneNumber: String(phoneNumber),
-        serviceSlug,
-        countryId: String(country.iso_code || country.id),
-        countryNumericId,
-        pricingId: String(selectedPricingId),
-        providerPriceNaira: actualCost,
+        providerPriceKobo:
+          Number.isFinite(actualCostKobo) && actualCostKobo > 0
+            ? actualCostKobo
+            : supplierPriceKobo,
         amountKobo: chargeKobo,
-        status: providerResult.status || 'waiting',
-        expiresAt: providerResult.expires_at || null,
+        status: order?.status || 'waiting',
         orderId,
         createdAt: FieldValue.serverTimestamp()
       });
@@ -1057,128 +947,31 @@ rentalsRouter.post('/otp/purchase', requireAuth, async (req, res, next) => {
       transaction.update(orderRef, {
         status: 'completed',
         rentalId: rentalRef.id,
+        providerOrderId: String(providerOrderId),
         phoneNumber: String(phoneNumber),
-        providerRentalId: String(rentRentalId),
-        providerActualCostNaira: actualCost,
         completedAt: FieldValue.serverTimestamp()
       });
     });
 
     return res.json({
       success: true,
-      provider: 'RentNumber',
+      provider: 'BeReal SMS',
       orderId,
       rentalId: rentalRef.id,
-      providerRentalId: String(rentRentalId),
+      providerOrderId: String(providerOrderId),
       phoneNumber: String(phoneNumber),
-      status: providerResult.status || 'waiting',
-      expiresAt: providerResult.expires_at || null,
-      supplierPriceNaira: actualCost,
+      status: order?.status || 'waiting',
+      supplierPriceKobo:
+        Number.isFinite(actualCostKobo) && actualCostKobo > 0
+          ? actualCostKobo
+          : supplierPriceKobo,
+      chargedKobo: chargeKobo,
       chargedNaira: chargeKobo / 100,
       currency: 'NGN'
     });
 
   } catch (error) {
-    console.error('CLINZY OTP PURCHASE ERROR:', getErrorMessage(error));
-    next(error);
-  }
-});
-
-// ======================================================
-// LEGACY SOCIOSMS SERVICE/CATALOGUE ROUTES
-// Kept for old SocioSMS rental records and compatibility.
-// ======================================================
-
-rentalsRouter.get('/otp/legacy/sociosms/services', requireAuth, async (_req, res, next) => {
-  try {
-    const result = await getSocioServices();
-
-    return res.json({
-      success: true,
-      provider: 'SocioSMS',
-      services: getArray(result, 'services')
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-rentalsRouter.get('/otp/legacy/sociosms/countries', requireAuth, async (req, res, next) => {
-  try {
-    const service = String(req.query.service || 'whatsapp');
-
-    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(service)) {
-      return res.status(400).json({ error: 'INVALID_OTP_SERVICE' });
-    }
-
-    const result = await getSocioCountries(service);
-    const countries = getArray(result, 'countries');
-
-    return res.json({
-      success: true,
-      provider: 'SocioSMS',
-      service,
-      countries: countries.map(country => ({
-        ...country,
-        id: country.country_code,
-        country_id: country.country_code,
-        iso_code: country.country_code,
-        name: country.country_name,
-        country_name: country.country_name,
-        flag: country.flag || null,
-        stock: country.stock ?? 0,
-        final_price: country.price_ngn ?? null,
-        customer_price_naira:
-          Number(country.price_ngn) > 0
-            ? calculateOtpPrice(Number(country.price_ngn)) / 100
-            : null
-      }))
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-rentalsRouter.get('/otp/legacy/sociosms/prices', requireAuth, async (req, res, next) => {
-  try {
-    const service = String(req.query.service || '');
-    const country = String(req.query.countryId || '');
-
-    if (
-      !/^[a-zA-Z0-9_-]{1,80}$/.test(service) ||
-      !/^[a-zA-Z]{2,3}$/.test(country)
-    ) {
-      return res.status(400).json({ error: 'INVALID_OTP_SELECTION' });
-    }
-
-    const result = await getSocioPrices(service, country.toUpperCase());
-    const servers = getArray(result, 'servers');
-
-    return res.json({
-      success: true,
-      provider: 'SocioSMS',
-      service,
-      countryId: country.toUpperCase(),
-      prices: servers.map(item => {
-        const supplierPrice = Number(item.price_ngn);
-        const server = String(item.server || '');
-
-        return {
-          ...item,
-          id: server,
-          pricingId: server,
-          server,
-          final_price: supplierPrice,
-          stock: item.stock ?? 0,
-          customer_price_naira:
-            Number.isFinite(supplierPrice) && supplierPrice > 0
-              ? calculateOtpPrice(supplierPrice) / 100
-              : null,
-          markup_percent: OTP_MARKUP_PERCENT
-        };
-      })
-    });
-  } catch (error) {
+    console.error('CLINZY BEREAL PURCHASE ROUTE ERROR:', getErrorMessage(error));
     next(error);
   }
 });
@@ -1293,14 +1086,13 @@ rentalsRouter.get('/mine', requireAuth, async (req, res, next) => {
 
 // ======================================================
 // RETRIEVE INCOMING SMS
-// Supports RentNumber, legacy SocioSMS and SMSPool.
+// Supports BeReal SMS and SMSPool.
 // ======================================================
 
 rentalsRouter.get('/:rentalId/messages', requireAuth, async (req, res, next) => {
   try {
-    const doc = await db.collection('rentals')
-      .doc(req.params.rentalId)
-      .get();
+    const rentalRef = db.collection('rentals').doc(req.params.rentalId);
+    const doc = await rentalRef.get();
 
     if (!doc.exists || doc.data()?.userId !== req.user!.uid) {
       return res.status(404).json({ error: 'RENTAL_NOT_FOUND' });
@@ -1308,65 +1100,35 @@ rentalsRouter.get('/:rentalId/messages', requireAuth, async (req, res, next) => 
 
     const rental = doc.data()!;
 
-    if (rental.provider === 'rentnumber') {
-      if (!rental.providerRentalId) {
-        return res.status(400).json({ error: 'PROVIDER_RENTAL_ID_MISSING' });
+    if (rental.provider === 'berealsms') {
+      if (!rental.providerOrderId) {
+        return res.status(400).json({ error: 'PROVIDER_ORDER_ID_MISSING' });
       }
 
-      const result = await getRentNumberMessages(
-        String(rental.providerRentalId)
-      );
+      const result = await getBeRealOrder(String(rental.providerOrderId));
+      const order = result?.order || result?.data?.order || result?.data || result;
+      const code = order?.sms_code || order?.code || order?.otp || null;
+      const message = order?.sms_text || order?.message || order?.sms || null;
 
-      const rentRental = result?.rental || result;
       const update: Record<string, any> = {};
 
-      if (rentRental?.status) update.status = rentRental.status;
-      if (rentRental?.code) update.code = String(rentRental.code);
-      if (rentRental?.sms) update.message = String(rentRental.sms);
+      if (order?.status) update.status = String(order.status);
+      if (code) update.code = String(code);
+      if (message) update.message = String(message);
 
       if (Object.keys(update).length > 0) {
         update.updatedAt = FieldValue.serverTimestamp();
-        await db.collection('rentals').doc(req.params.rentalId).update(update);
+        await rentalRef.update(update);
       }
 
       return res.json({
         success: true,
-        provider: 'RentNumber',
-        status: rentRental?.status || rental.status || null,
-        phoneNumber: rentRental?.phone || rental.phoneNumber,
-        code: rentRental?.code || null,
-        message: rentRental?.sms || null,
-        sms: rentRental?.sms || null,
-        expiresAt: rentRental?.expires_at || rental.expiresAt || null
-      });
-    }
-
-    if (rental.provider === 'sociosms') {
-      if (!rental.providerRentalId) {
-        return res.status(400).json({ error: 'PROVIDER_RENTAL_ID_MISSING' });
-      }
-
-      const result = await getSocioRental(String(rental.providerRentalId));
-      const socioRental = result?.rental || result;
-      const update: Record<string, any> = {};
-
-      if (socioRental?.status) update.status = socioRental.status;
-      if (socioRental?.code) update.code = String(socioRental.code);
-
-      if (Object.keys(update).length > 0) {
-        update.updatedAt = FieldValue.serverTimestamp();
-        await db.collection('rentals').doc(req.params.rentalId).update(update);
-      }
-
-      return res.json({
-        success: true,
-        provider: 'SocioSMS',
-        status: socioRental?.status || rental.status || null,
-        phoneNumber: socioRental?.phone || rental.phoneNumber,
-        code: socioRental?.code || null,
-        message: socioRental?.message || null,
-        sms: socioRental?.message || null,
-        expiresAt: socioRental?.expires_at || rental.expiresAt || null
+        provider: 'BeReal SMS',
+        status: order?.status || rental.status || null,
+        phoneNumber: order?.phone_number || rental.phoneNumber,
+        code: code ? String(code) : null,
+        message: message ? String(message) : null,
+        sms: message ? String(message) : null
       });
     }
 
@@ -1390,8 +1152,7 @@ rentalsRouter.get('/:rentalId/messages', requireAuth, async (req, res, next) => 
 });
 
 // ======================================================
-// CANCEL OTP AND REFUND ONLY AFTER PROVIDER CONFIRMATION
-// Supports RentNumber and legacy SocioSMS.
+// CANCEL BEREAL OTP AND REFUND AFTER PROVIDER CONFIRMATION
 // ======================================================
 
 rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
@@ -1406,10 +1167,7 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
 
     const rental = rentalDoc.data()!;
 
-    if (
-      !['rentnumber', 'sociosms'].includes(String(rental.provider)) ||
-      !rental.providerRentalId
-    ) {
+    if (rental.provider !== 'berealsms' || !rental.providerOrderId) {
       return res.status(400).json({
         error: 'CANCELLATION_NOT_SUPPORTED_FOR_THIS_RENTAL'
       });
@@ -1419,61 +1177,27 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
       return res.json({
         success: true,
         refunded: true,
-        message: 'This OTP rental has already been refunded.'
+        message: 'This number has already been refunded.'
       });
     }
 
-    let providerRefundConfirmed = false;
-    let providerStatus: string | null = null;
+    const result = await cancelBeRealOrder(String(rental.providerOrderId));
+    const order = result?.order || result?.data?.order || result?.data || {};
+    const providerStatus = String(order?.status || result?.status || '');
+    const refundedCents = Number(result?.refunded_cents ?? result?.data?.refunded_cents ?? 0);
 
-    if (rental.provider === 'rentnumber') {
-      const result = await cancelRentNumber(String(rental.providerRentalId));
+    const providerRefundConfirmed =
+      providerStatus.toLowerCase() === 'cancelled' &&
+      Number.isFinite(refundedCents) &&
+      refundedCents > 0;
 
-      providerStatus = result?.status || null;
-      providerRefundConfirmed =
-        result?.success === true &&
-        result?.refunded === true &&
-        Number(result?.amount) > 0;
-
-      if (!providerRefundConfirmed) {
-        return res.status(409).json({
-          success: false,
-          refunded: false,
-          status: providerStatus,
-          message: 'RentNumber has not confirmed the refund. Your wallet has not been credited.'
-        });
-      }
-    } else {
-      const result = await cancelSocioRental(String(rental.providerRentalId));
-
-      providerStatus = result?.status || null;
-
-      if (result?.queued === true || result?.status === 'cancelling') {
-        await rentalRef.update({
-          status: 'cancelling',
-          updatedAt: FieldValue.serverTimestamp()
-        });
-
-        return res.status(202).json({
-          success: false,
-          refunded: false,
-          status: 'cancelling',
-          message: 'Cancellation is queued. Your wallet will only be credited after the supplier confirms the refund.'
-        });
-      }
-
-      providerRefundConfirmed =
-        result?.ok === true &&
-        Number(result?.refunded_ngn) > 0;
-
-      if (!providerRefundConfirmed) {
-        return res.status(409).json({
-          success: false,
-          refunded: false,
-          status: providerStatus,
-          message: 'SocioSMS has not confirmed a refund. Your wallet has not been credited.'
-        });
-      }
+    if (!providerRefundConfirmed) {
+      return res.status(409).json({
+        success: false,
+        refunded: false,
+        status: providerStatus || null,
+        message: 'BeReal has not confirmed the cancellation and refund. Your wallet has not been credited.'
+      });
     }
 
     const amountKobo = Number(rental.amountKobo);
@@ -1485,7 +1209,6 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
     const walletRef = db.collection('wallets').doc(uid);
     const orderId = String(rental.orderId || rentalRef.id);
     const refundRef = db.collection('wallet_transactions').doc(`${orderId}_refund`);
-
     const orderRef = rental.orderId
       ? db.collection('rental_orders').doc(String(rental.orderId))
       : null;
@@ -1525,7 +1248,7 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
         status: 'completed',
         orderId,
         rentalId: rentalRef.id,
-        provider: rental.provider,
+        provider: 'berealsms',
         createdAt: FieldValue.serverTimestamp()
       });
 
@@ -1549,11 +1272,11 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
       refunded: refundResult.refunded,
       alreadyRefunded: refundResult.alreadyRefunded || false,
       refundedNaira: amountKobo / 100,
-      provider: rental.provider
+      provider: 'BeReal SMS'
     });
 
   } catch (error) {
-    console.error('CLINZY OTP CANCELLATION ERROR:', getErrorMessage(error));
+    console.error('CLINZY BEREAL CANCELLATION ERROR:', getErrorMessage(error));
     next(error);
   }
 });
