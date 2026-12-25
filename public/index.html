@@ -54,11 +54,6 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 .otp-actions{display:flex;gap:8px;flex-wrap:wrap}
 .selected-rental{border-color:#548eff!important;background:#142341!important}
 
-/* ADMIN DASHBOARD */
-.admin-result{background:#08111f;border:1px solid var(--line);border-radius:12px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;color:#cfe0ff;font:11px/1.6 monospace}
-.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-@media(max-width:420px){.admin-grid{grid-template-columns:1fr}}
-
 @media(min-width:650px){.platform-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.app{padding-top:24px}.balance{font-size:34px}}
 @media(max-width:360px){.platform-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.app{padding-left:11px;padding-right:11px}.auth-card{padding:17px}}
 </style>
@@ -99,7 +94,9 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
   <header class="topbar"><div class="brand"><span class="brand-mark">C</span> CLINZY NUMBERS</div><div class="top-actions">
    <button class="icon-btn" aria-label="Notifications" onclick="go('notifications')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
    <button class="icon-btn" aria-label="Profile" onclick="go('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
-  </div></header>  <section id="homePage" class="page active">
+  </div></header>
+
+  <section id="homePage" class="page active">
    <div class="heading"><span id="greetingText">Good day</span>, <span id="welcomeName">Customer</span> 👋</div><div class="subheading">Welcome to CLINZY NUMBERS. Manage your account and rentals.</div>
    <div class="card wallet"><div class="wallet-label">Available wallet balance</div><div class="balance-row"><div class="balance" id="balanceText">₦0.00</div><button class="bank-eye" id="toggleBalance" aria-label="Hide wallet balance"><svg id="balanceIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div class="wallet-actions"><button class="btn btn-light" onclick="go('deposit')">＋ Add funds</button><button class="btn btn-light" onclick="go('transactions')">Transactions ↗</button></div></div>
    <div class="section-head"><strong>POPULAR PLATFORMS</strong><span>Explore services</span></div><div class="platform-grid" id="homePlatforms"></div>
@@ -140,7 +137,6 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
   </div></section>
 
   <section id="depositPage" class="page"><div class="heading">Add funds</div><div class="subheading">Fund your CLINZY wallet.</div><div class="card"><div class="field"><label>Amount (₦)</label><input id="depositAmount" type="number" min="100" placeholder="Enter amount"></div><button class="btn btn-primary full" id="depositButton">Continue to payment</button><div class="notice">Your payment will be processed through the configured payment provider.</div></div></section>
-
   <section id="numbersPage" class="page"><div class="heading">My numbers</div><div class="subheading">Your active and previous rentals.</div><div class="card"><button class="btn btn-dark btn-small" onclick="loadNumbers()">↻ Refresh</button><div id="numbersList"></div></div></section>
 
   <section id="inboxPage" class="page">
@@ -165,9 +161,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
    </div>
   </section>
 
-  <section id="transactionsPage" class="page"><div class="heading">Transactions</div><div class="subheading">Your wallet activity.</div><div class="card"><button class="btn btn-dark btn-small" onclick="loadTransactions()">↻ Refresh</button><div id="transactionsList"></div></div></section>
-
-  <section id="profilePage" class="page"><div class="heading">My Account</div><div class="subheading">Manage your personal information and account settings.</div>
+  <section id="transactionsPage" class="page"><div class="heading">Transactions</div><div class="subheading">Your wallet activity.</div><div class="card"><button class="btn btn-dark btn-small" onclick="loadTransactions()">↻ Refresh</button><div id="transactionsList"></div></div></section>  <section id="profilePage" class="page"><div class="heading">My Account</div><div class="subheading">Manage your personal information and account settings.</div>
    <div class="card"><div style="display:flex;align-items:center;gap:13px;margin-bottom:15px"><div class="profile-avatar" id="profileAvatar">C</div><div><strong id="profileName">Customer</strong><div class="small muted" id="profileEmail">Email unavailable</div></div></div>
     <div class="list-item"><span class="muted">First name</span><strong id="profileFirstName">—</strong></div><div class="list-item"><span class="muted">Last name</span><strong id="profileLastName">—</strong></div><div class="list-item"><span class="muted">Account status</span><strong style="color:#23c78b">Active</strong></div></div>
    <div class="section-head"><strong>ACCOUNT & LEGAL</strong></div><div class="card"><div class="list-item" onclick="go('privacy')"><span>🔒 Privacy Policy</span><span>›</span></div><div class="list-item" onclick="go('terms')"><span>📄 Terms and Conditions</span><span>›</span></div><div class="list-item" onclick="go('support')"><span>🎧 Help and Support</span><span>›</span></div><div class="list-item" onclick="go('notifications')"><span>🔔 Notifications</span><span>›</span></div></div>
@@ -198,720 +192,645 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
   <section id="supportPage" class="page"><div class="heading">Help and Support</div><div class="subheading">Get assistance with your CLINZY NUMBERS account.</div><div class="card"><p class="muted">For account, payment, wallet or rental issues, contact our support team.</p>
    <div class="field"><label>Your email</label><input id="supportEmail" type="email" placeholder="Your account email"></div><div class="field"><label>Subject</label><input id="supportSubject" placeholder="What do you need help with?"></div><div class="field"><label>Message</label><textarea id="supportMessage" placeholder="Explain your issue..."></textarea></div>
    <button class="btn btn-primary full" id="supportSend">Prepare support email</button><div class="notice">This opens your email application with your message. It does not submit a support ticket to a server.</div></div><button class="btn btn-dark full" onclick="go('profile')">Back to account</button></section>
-
   <section id="notificationsPage" class="page"><div class="heading">Notifications</div><div class="subheading">Your account updates.</div><div class="card"><div class="empty"><div style="font-size:28px">🔔</div>No new notifications.</div></div></section>
-
-  <!-- ADMIN DASHBOARD -->
-  <section id="adminPage" class="page">
-   <div class="heading">Admin Dashboard</div>
-   <div class="subheading">
-    Private provider diagnostics. These tests are read-only and do not purchase numbers.
-   </div>
-
-   <div class="card">
-    <div class="section-head">
-     <strong>BEREAL SMS DIAGNOSTICS</strong>
-     <span id="adminBerealStatus">Ready to test</span>
-    </div>
-
-    <div class="admin-grid">
-     <button class="btn btn-dark" id="adminTestBalance" type="button">Check balance</button>
-     <button class="btn btn-dark" id="adminTestServers" type="button">Load servers</button>
-    </div>
-
-    <div class="field">
-     <label>Supplier server</label>
-     <select id="adminServer">
-      <option value="a">Server A</option>
-      <option value="b">Server B</option>
-      <option value="c">Server C</option>
-      <option value="d">Server D</option>
-      <option value="e">Server E</option>
-      <option value="f">Server F</option>
-      <option value="g">Server G</option>
-      <option value="h">Server H</option>
-     </select>
-    </div>
-
-    <button class="btn btn-dark full" id="adminTestCountries" type="button">Load countries</button>
-
-    <div class="field">
-     <label>Country ID / slug</label>
-     <input id="adminCountry" placeholder="Example: england">
-    </div>
-
-    <button class="btn btn-primary full" id="adminTestServices" type="button">Load services and prices</button>
-
-    <div class="section-head">
-     <strong>DIAGNOSTIC RESPONSE</strong>
-     <span id="adminResultTime">No tests run</span>
-    </div>
-
-    <pre id="adminDiagnosticResult" class="admin-result">Select a test above to begin.</pre>
-   </div>
-  </section>
  </div>
-
  <nav class="bottom-nav"><div class="nav-inner">
-  <button class="nav-btn active" data-page="home" onclick="go('home')"><b>⌂</b>Home</button>
-  <button class="nav-btn" data-page="services" onclick="go('services')"><b>▦</b>Services</button>
-  <button class="nav-btn" data-page="numbers" onclick="go('numbers')"><b>▣</b>Numbers</button>
-  <button class="nav-btn" data-page="inbox" onclick="go('inbox')"><b>✉</b>Inbox</button>
-  <button class="nav-btn hidden" id="adminNavButton" data-page="admin" onclick="go('admin')"><b>⚙</b>Admin</button>
+  <button class="nav-btn active" data-page="home" onclick="go('home')"><b>⌂</b>Home</button><button class="nav-btn" data-page="services" onclick="go('services')"><b>▦</b>Services</button><button class="nav-btn" data-page="numbers" onclick="go('numbers')"><b>▣</b>Numbers</button><button class="nav-btn" data-page="inbox" onclick="go('inbox')"><b>✉</b>Inbox</button>
  </div></nav>
 </div>
+<div id="toast" class="toast hidden"></div>
 
-<div id="toast" class="toast hidden"></div><script type="module">
-
+<script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-
-import {
- getAuth,
- onAuthStateChanged,
- signInWithEmailAndPassword,
- sendPasswordResetEmail,
- signOut
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-import {
- getFirestore,
- doc,
- getDoc
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-
-/* CONFIGURATION */
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={
- apiKey:"YOUR_EXISTING_FIREBASE_API_KEY",
+ apiKey:"AIzaSyB3fR6AZNcir7gFW1MotvgUo-_p-wp2feo",
  authDomain:"clinzy-numbers.firebaseapp.com",
  projectId:"clinzy-numbers",
- storageBucket:"clinzy-numbers.appspot.com",
- messagingSenderId:"YOUR_EXISTING_MESSAGING_SENDER_ID",
- appId:"YOUR_EXISTING_FIREBASE_APP_ID"
+ storageBucket:"clinzy-numbers.firebasestorage.app",
+ messagingSenderId:"127262932286",
+ appId:"1:127262932286:web:62002e9c93a577c857406f",
+ measurementId:"G-1MN221Q0P1"
 };
-
-const app=initializeApp(firebaseConfig);
-const auth=getAuth(app);
-const db=getFirestore(app);
-
 const API="https://clinzy-api.onrender.com";
-
-let token=null;
-let currentUser=null;
-
-
-/* HELPERS */
-
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+let currentUser=null,token=null,walletBalance=0,balanceVisible=true;
+let myRentals=[],smsCatalogue=[],smsQuote=null;
+let customerFirstName="",customerLastName="",authStateBusy=false,smsQuoteRequest=0;
+let marketCountries=[],marketOffers=[],marketSelectedPlatform="Instagram",marketRefreshTimer=null,marketRequestId=0,marketPurchaseBusy=false;
 const $=id=>document.getElementById(id);
-
-function toast(message){
- const element=$("toast");
- if(!element)return;
-
- element.textContent=message;
- element.classList.remove("hidden");
-
- clearTimeout(window.toastTimer);
-
- window.toastTimer=setTimeout(()=>{
-  element.classList.add("hidden");
- },3500);
-}
-
-function setLoading(button,loading,label){
- if(!button)return;
-
- button.disabled=loading;
- button.textContent=loading?"Please wait...":label;
-}
-
-function formatMoney(amount){
- return "₦"+Number(amount||0).toLocaleString("en-NG",{
-  minimumFractionDigits:2,
-  maximumFractionDigits:2
- });
-}
-
-function formatDate(value){
- if(!value)return "—";
-
- const date=value.toDate?value.toDate():new Date(value);
-
- return date.toLocaleString();
-}
+const money=n=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+const getData=data=>data?.data??data?.result??data;
+function toast(message){const el=$("toast");el.textContent=message;el.classList.remove("hidden");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.add("hidden"),3500);}
+function setLoading(button,loading,label){button.disabled=loading;button.textContent=loading?"Please wait...":label;}
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function escapeAttr(value){return escapeHtml(value).replace(/`/g,"&#96;");}
+function makeIdempotencyKey(prefix){return prefix+"_"+Date.now().toString(36)+"_"+crypto.randomUUID().replace(/-/g,"");}
 
 async function api(path,options={}){
- const headers={
-  "Content-Type":"application/json",
-  ...(options.headers||{})
- };
-
- if(token){
-  headers.Authorization="Bearer "+token;
- }
-
- const response=await fetch(API+path,{
-  ...options,
-  headers
- });
-
+ if(!token)throw new Error("Please log in again.");
+ const response=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(options.headers||{})}});
  const data=await response.json().catch(()=>({}));
-
- if(!response.ok){
-  throw new Error(data.message||data.error||"Request failed");
- }
-
+ if(!response.ok)throw new Error(data.message||data.error||data.details?.message||"Request failed ("+response.status+")");
  return data;
 }
 
-
-/* ADMIN ACCESS AND BEREAL DIAGNOSTICS */
-
-let isAdmin=false;
-
-async function detectAdminAccess(){
- const button=$("adminNavButton");
-
- if(button)button.classList.add("hidden");
-
- isAdmin=false;
-
- try{
-  await api("/v1/admin/provider-test/stock");
- }catch(error){
-  if(error.message==="PRODUCT_AND_DURATION_REQUIRED"){
-   isAdmin=true;
-
-   if(button){
-    button.classList.remove("hidden");
-   }
-  }
- }
-}
-
-function showAdminResult(data){
- $("adminDiagnosticResult").textContent=
-  JSON.stringify(data,null,2);
-
- $("adminResultTime").textContent=
-  new Date().toLocaleString();
-}
-
-async function runAdminTest(path,button,label){
- if(!isAdmin){
-  toast("Admin access required.");
-  return;
- }
-
- setLoading(button,true,label);
-
- $("adminBerealStatus").textContent="Testing...";
-
- try{
-  const data=await api(path);
-
-  showAdminResult(data);
-
-  $("adminBerealStatus").textContent="Test completed";
-
- }catch(error){
-
-  showAdminResult({
-   ok:false,
-   error:error.message
-  });
-
-  $("adminBerealStatus").textContent="Test failed";
-
- }finally{
-  setLoading(button,false,label);
- }
-}
-
-$("adminTestBalance").onclick=()=>runAdminTest(
- "/v1/admin/provider-test/berealsms",
- $("adminTestBalance"),
- "Check balance"
-);
-
-$("adminTestServers").onclick=()=>runAdminTest(
- "/v1/admin/provider-test/berealsms/servers",
- $("adminTestServers"),
- "Load servers"
-);
-
-$("adminTestCountries").onclick=()=>{
- const server=$("adminServer").value;
-
- runAdminTest(
-  "/v1/admin/provider-test/berealsms/countries?server="+
-  encodeURIComponent(server),
-  $("adminTestCountries"),
-  "Load countries"
- );
-};
-
-$("adminTestServices").onclick=()=>{
- const server=$("adminServer").value;
- const country=$("adminCountry").value.trim();
-
- if(!country){
-  toast("Enter a country ID from the countries result.");
-  return;
- }
-
- runAdminTest(
-  "/v1/admin/provider-test/berealsms/services?server="+
-  encodeURIComponent(server)+
-  "&country="+encodeURIComponent(country),
-  $("adminTestServices"),
-  "Load services and prices"
- );
-};
-
-
 /* AUTHENTICATION */
-
-$("loginForm").addEventListener("submit",async event=>{
- event.preventDefault();
-
- const email=$("loginEmail").value.trim();
- const password=$("loginPassword").value;
-
- const button=$("loginSubmit");
-
- setLoading(button,true,"Login");
-
- try{
-
-  await signInWithEmailAndPassword(auth,email,password);
-
-  toast("Login successful.");
-
- }catch(error){
-
-  toast(error.message);
-
- }finally{
-
-  setLoading(button,false,"Login");
-
- }
-});
-
-
-$("forgotPassword").onclick=async()=>{
- const email=$("loginEmail").value.trim();
-
- if(!email){
-  toast("Enter your email address first.");
-  return;
- }
-
- try{
-
-  await sendPasswordResetEmail(auth,email);
-
-  toast("Password reset email sent.");
-
- }catch(error){
-
-  toast(error.message);
-
- }
+function showAuthError(type,message){const box=$(type+"Error");if(box){box.textContent=message;box.classList.add("show");}}
+function clearAuthError(type){const box=$(type+"Error");if(box){box.textContent="";box.classList.remove("show");}}
+function showAuthSuccess(type,message){const box=$(type+"Success");if(box){box.textContent=message;box.classList.add("show");}}
+function clearAuthSuccess(type){const box=$(type+"Success");if(box){box.textContent="";box.classList.remove("show");}}
+window.showAuth=mode=>{
+ const login=mode==="login",register=mode==="register";
+ $("loginForm").classList.toggle("hidden",!login);$("registerForm").classList.toggle("hidden",!register);$("authTabs").classList.remove("hidden");
+ $("loginTab").classList.toggle("active",login);$("registerTab").classList.toggle("active",register);
+ clearAuthError("login");clearAuthError("register");clearAuthSuccess("login");
 };
+function updateGreeting(){const hour=new Date().getHours();$("greetingText").textContent=hour>=5&&hour<12?"Good morning":hour>=12&&hour<17?"Good afternoon":"Good evening";}
+updateGreeting();setInterval(updateGreeting,60000);
 
+function passwordRules(value){return {length:value.length>=10,upper:/[A-Z]/.test(value),lower:/[a-z]/.test(value),number:/\d/.test(value),symbol:/[^A-Za-z0-9]/.test(value)};}
+function passwordIsStrong(value){return Object.values(passwordRules(value)).every(Boolean);}
+function updatePasswordFeedback(){
+ const password=$("registerPassword").value,error=$("passwordError"),fill=$("strengthFill"),label=$("strengthLabel"),input=$("registerPassword"),rules=passwordRules(password),score=Object.values(rules).filter(Boolean).length;
+ if(!password){error.textContent="";error.classList.remove("show");input.classList.remove("input-invalid","input-valid");fill.style.width="0%";label.textContent="Password strength: not entered";return;}
+ fill.style.width=(score*20)+"%";
+ if(score<=2){fill.style.background="#ff536b";label.textContent="Password strength: weak";}else if(score<=4){fill.style.background="#e9a23b";label.textContent="Password strength: almost there";}else{fill.style.background="#23c78b";label.textContent="Password strength: strong";}
+ if(!passwordIsStrong(password)){const missing=[];if(!rules.length)missing.push("at least 10 characters");if(!rules.upper)missing.push("an uppercase letter");if(!rules.lower)missing.push("a lowercase letter");if(!rules.number)missing.push("a number");if(!rules.symbol)missing.push("a symbol");error.textContent="Password needs "+missing.join(", ")+ ".";error.classList.add("show");input.classList.add("input-invalid");input.classList.remove("input-valid");}
+ else{error.textContent="";error.classList.remove("show");input.classList.remove("input-invalid");input.classList.add("input-valid");}
+ checkConfirmPassword();
+}
+function checkConfirmPassword(){const password=$("registerPassword").value,confirm=$("confirmPassword").value,error=$("confirmError"),input=$("confirmPassword");if(!confirm){error.textContent="";error.classList.remove("show");input.classList.remove("input-invalid","input-valid");return false;}if(password!==confirm){error.textContent="Passwords do not match.";error.classList.add("show");input.classList.add("input-invalid");input.classList.remove("input-valid");return false;}error.textContent="";error.classList.remove("show");input.classList.remove("input-invalid");input.classList.add("input-valid");return true;}
+$("registerPassword").addEventListener("input",updatePasswordFeedback);$("confirmPassword").addEventListener("input",checkConfirmPassword);
 
-$("logoutButton").onclick=async()=>{
- try{
-  await signOut(auth);
-  toast("Logged out successfully.");
- }catch(error){
-  toast(error.message);
- }
-};
-
+window.showAuthPolicy=page=>{const source=$(page+"Page");if(!source)return;$("authPolicyTitle").textContent=page==="terms"?"Terms and Conditions":"Privacy Policy";const copy=source.querySelector(".policy-copy");$("authPolicyContent").innerHTML=copy?copy.innerHTML:"";$("authPolicyModal").classList.add("show");};
+window.closeAuthPolicy=()=>$("authPolicyModal").classList.remove("show");
 
 /* NAVIGATION */
-
 window.go=(page,platform)=>{
-
- if(page==="admin"&&!isAdmin){
-  toast("Admin access required.");
-  return;
- }
-
- document.querySelectorAll(".page").forEach(element=>{
-  element.classList.remove("active");
- });
-
- const target=$(page+"Page");
-
- if(target){
-  target.classList.add("active");
- }
-
- document.querySelectorAll(".nav-btn").forEach(button=>{
-  button.classList.toggle(
-   "active",
-   button.dataset.page===page
-  );
- });
-
- window.scrollTo({
-  top:0,
-  behavior:"smooth"
- });
+ if(page!=="inbox")stopInboxRefresh();
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ const section=$(page+"Page");if(section)section.classList.add("active");
+ document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ if(page==="numbers"||page==="inbox")loadNumbers();
+ if(page==="transactions")loadTransactions();
+ if(page==="bereal"){
+  if(platform)marketSelectedPlatform=platform;
+  const selected=platforms.find(p=>p.name===marketSelectedPlatform)||platforms[0];
+  $("marketPlatformTitle").textContent=selected.name+" Numbers";
+  $("marketPlatformLogo").textContent=selected.logo;
+  $("marketPlatformLogo").style.background=selected.color;
+  $("marketPlatformLogo").style.color=selected.name==="Snapchat"?"#111":"#fff";
+  if(!marketCountries.length)loadMarketplaceCountries();
+  else loadMarketplaceOffers();
+  startMarketplaceRefresh();
+ }else stopMarketplaceRefresh();
+ if(page==="smspool")loadSmsCatalogue();
+ window.scrollTo({top:0,behavior:"smooth"});
 };
-
 
 /* PLATFORM CATALOGUE */
-
-let platforms=[];
-
-async function loadPlatforms(){
- try{
-
-  const data=await api("/v1/countries");
-
-  platforms=data.countries||data.data||[];
-
-  renderPlatforms();
-
- }catch(error){
-  console.error("Platform loading error:",error);
- }
+const platforms=[
+ {name:"Instagram",logo:"◎",color:"#c13584"},{name:"WhatsApp",logo:"◉",color:"#128c7e"},{name:"Telegram",logo:"➤",color:"#229ed9"},{name:"TikTok",logo:"♪",color:"#20242c"},
+ {name:"Facebook",logo:"f",color:"#1877f2"},{name:"YouTube",logo:"▶",color:"#ff0033"},{name:"X",logo:"𝕏",color:"#333"},{name:"Snapchat",logo:"👻",color:"#d9c900"},
+ {name:"Discord",logo:"◈",color:"#5865f2"},{name:"Reddit",logo:"●",color:"#ff4500"},{name:"LinkedIn",logo:"in",color:"#0a66c2"},{name:"Signal",logo:"◉",color:"#3a76f0"},{name:"BeReal",logo:"B",color:"#333"}
+];
+function renderPlatforms(target){
+ $(target).innerHTML=platforms.map(p=>`<button class="platform" data-platform="${escapeAttr(p.name)}"><span class="logo" style="background:${p.color}">${p.logo}</span><div class="platform-name">${escapeHtml(p.name)}</div><div class="platform-status">View live stock</div></button>`).join("");
+ $(target).querySelectorAll("[data-platform]").forEach(b=>b.onclick=()=>go("bereal",b.dataset.platform));
 }
-
-function renderPlatforms(){
- const container=$("platformList");
-
- if(!container)return;
-
- container.innerHTML="";
-
- platforms.forEach(platform=>{
-
-  const item=document.createElement("button");
-
-  item.className="platform-item";
-
-  item.textContent=platform.name||platform.country||"Country";
-
-  item.onclick=()=>{
-   selectedPlatform=platform;
-   go("services");
-   loadServices();
-  };
-
-  container.appendChild(item);
-
- });
-}
-
-let selectedPlatform=null;
-
+renderPlatforms("homePlatforms");renderPlatforms("servicesPlatforms");
 
 /* CUSTOMER PROFILE */
-
-async function loadProfile(){
- if(!currentUser)return;
-
- try{
-
-  const response=await api("/v1/auth/me");
-
-  const user=response.user||response.data||response;
-
-  if($("profileName")){
-   $("profileName").textContent=
-    user.firstName||user.name||"Customer";
-  }
-
-  if($("profileEmail")){
-   $("profileEmail").textContent=
-    user.email||currentUser.email||"";
-  }
-
- }catch(error){
-  console.error("Profile loading error:",error);
- }
+async function loadCustomerProfile(user){
+ customerFirstName="";customerLastName="";let profile={};
+ try{const snap=await getDoc(doc(db,"users",user.uid));if(snap.exists())profile=snap.data();}catch(error){console.warn("Could not load Firestore profile:",error.message);}
+ customerFirstName=String(profile.firstName||"").trim();customerLastName=String(profile.lastName||"").trim();
+ const fullName=[customerFirstName,customerLastName].filter(Boolean).join(" ")||profile.displayName||user.displayName||"Customer";
+ $("welcomeName").textContent=customerFirstName||fullName.split(" ")[0]||"Customer";$("profileName").textContent=fullName;$("profileEmail").textContent=user.email||"";
+ $("profileFirstName").textContent=customerFirstName||"Not provided";$("profileLastName").textContent=customerLastName||"Not provided";$("profileAvatar").textContent=(customerFirstName||fullName||"C").charAt(0).toUpperCase();$("supportEmail").value=user.email||"";
 }
-
 
 /* WALLET */
-
 async function loadWallet(){
  try{
+  const response=await api("/v1/wallet");
+  const data=getData(response);
 
-  const data=await api("/v1/wallet");
-
-  const wallet=data.wallet||data.data||data;
-
-  const balance=Number(wallet.balance||0);
-
-  if($("walletBalance")){
-   $("walletBalance").textContent=formatMoney(balance);
-  }
-
-  if($("homeBalance")){
-   $("homeBalance").textContent=formatMoney(balance);
-  }
-
- }catch(error){
-  console.error("Wallet loading error:",error);
- }
-}
-
-
-/* LOGIN / REGISTRATION PAGE SWITCHING */
-
-window.showAuth=(type)=>{
- document.querySelectorAll(".auth-panel").forEach(panel=>{
-  panel.classList.add("hidden");
- });
-
- const panel=$(type+"Panel");
-
- if(panel){
-  panel.classList.remove("hidden");
- }
-};
-
-
-/* REGISTRATION */
-
-$("registerForm").addEventListener("submit",async event=>{
- event.preventDefault();
-
- const firstName=$("registerFirstName").value.trim();
- const lastName=$("registerLastName").value.trim();
- const email=$("registerEmail").value.trim();
- const password=$("registerPassword").value;
- const confirmPassword=$("registerConfirmPassword").value;
-
- if(password!==confirmPassword){
-  toast("Your passwords do not match.");
-  return;
- }
-
- if(password.length<6){
-  toast("Password must contain at least 6 characters.");
-  return;
- }
-
- const button=$("registerSubmit");
-
- setLoading(button,true,"Create account");
-
- try{
-
-  const response=await fetch(API+"/v1/auth/register",{
-   method:"POST",
-   headers:{
-    "Content-Type":"application/json"
-   },
-   body:JSON.stringify({
-    firstName,
-    lastName,
-    email,
-    password
-   })
-  });
-
-  const data=await response.json().catch(()=>({}));
-
-  if(!response.ok){
-   throw new Error(data.message||data.error||"Registration failed");
-  }
-
-  toast("Account created. You can now log in.");
-
-  showAuth("login");
-
- }catch(error){
-
-  toast(error.message);
-
- }finally{
-
-  setLoading(button,false,"Create account");
-
- }
-});
-
-
-/* PASSWORD RESET */
-
-$("resetPasswordButton")?.addEventListener("click",async()=>{
- const email=$("resetEmail").value.trim();
-
- if(!email){
-  toast("Enter your email address.");
-  return;
- }
-
- try{
-
-  await sendPasswordResetEmail(auth,email);
-
-  toast("Password reset link sent.");
-
- }catch(error){
-
-  toast(error.message);
-
- }
-});
-
-
-/* FLUTTERWAVE PAYMENT RETURN */
-
-async function verifyPayment(reference){
- if(!reference)return;
-
- try{
-
-  await api(
-   "/v1/payments/verify/"+encodeURIComponent(reference)
+  walletBalance=Number(
+   data.balanceNaira ??
+   data.wallet?.balanceNaira ??
+   (Number(data.balanceKobo ?? 0)/100)
   );
 
-  toast("Payment verification completed.");
-
-  await loadWallet();
-  await loadTransactions();
-
- }catch(error){
-
-  toast("Payment verification: "+error.message);
-
+  if(!Number.isFinite(walletBalance))walletBalance=0;
+  updateBalance();
+ }catch(e){
+  console.error("Wallet:",e.message);
+  toast("Unable to load wallet balance. Please refresh.");
  }
 }
+function updateBalance(){$("balanceText").textContent=balanceVisible?money(walletBalance):"₦••••••";$("balanceIcon").innerHTML=balanceVisible?'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>':'<path d="m3 3 18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7s-3.6 7-10 7a10 10 0 0 1-4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';$("toggleBalance").setAttribute("aria-label",balanceVisible?"Hide wallet balance":"Show wallet balance");}
+$("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance();};
 
-
-/* AUTH STATE */
-
-onAuthStateChanged(auth,async user=>{
-
- if(user){
-
-  currentUser=user;
-
-  token=await currentUser.getIdToken();
-
-  await detectAdminAccess();
-
-  $("authScreen")?.classList.add("hidden");
-  $("mainApp")?.classList.remove("hidden");
-
-  await loadProfile();
-  await loadWallet();
-  await loadTransactions();
-  await loadPlatforms();
-
- }else{
-
-  token=null;
-  currentUser=null;
-
-  isAdmin=false;
-
-  $("adminNavButton").classList.add("hidden");
-
-  $("mainApp")?.classList.add("hidden");
-  $("authScreen")?.classList.remove("hidden");
-
- }
-
+/* LOGIN */
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearAuthError("login");clearAuthSuccess("login");
+ const button=$("loginSubmit"),email=$("loginEmail").value.trim(),password=$("loginPassword").value;
+ if(!email||!password){showAuthError("login","Enter your email address and password.");return;}
+ setLoading(button,true,"Sign in securely");
+ try{await signInWithEmailAndPassword(auth,email,password);}
+ catch(err){const message=(err.code==="auth/wrong-password"||err.code==="auth/invalid-credential"||err.code==="auth/user-not-found")?"Wrong email or password. Please check your details and try again.":err.code==="auth/too-many-requests"?"Too many attempts. Please wait a while and try again.":err.message||"Unable to sign in. Please try again.";showAuthError("login",message);}
+ finally{setLoading(button,false,"Sign in securely");}
 });
 
+/* REGISTRATION - NO EMAIL VERIFICATION */
+$("registerForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearAuthError("register");
+ const firstName=$("firstName").value.trim(),lastName=$("lastName").value.trim(),email=$("registerEmail").value.trim(),password=$("registerPassword").value,confirm=$("confirmPassword").value;
+ if(!firstName||!lastName||!email){showAuthError("register","Please complete your name and email address.");return;}
+ if(!passwordIsStrong(password)){updatePasswordFeedback();showAuthError("register","Your password is too short or weak. Follow the password instructions.");return;}
+ if(password!==confirm){checkConfirmPassword();showAuthError("register","Your passwords do not match.");return;}
+ const button=$("registerSubmit");setLoading(button,true,"Creating account...");
+ try{
+  const response=await fetch(API+"/v1/auth/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({firstName,lastName,email,password})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.message||data.error||"Registration failed.");
+  await signInWithEmailAndPassword(auth,email,password);
+ }catch(err){const message=err.code==="auth/email-already-in-use"?"This email is already registered. Please sign in.":err.code==="auth/invalid-credential"?"Your account was created, but automatic sign-in failed. Please sign in manually.":err.message||"Could not create account. Please try again.";showAuthError("register",message);}
+finally{setLoading(button,false,"Create account");}
+});
+window.resetPassword=async()=>{const email=$("loginEmail").value.trim();if(!email){showAuthError("login","Enter your email address first, then select Forgot password.");return;}try{await sendPasswordResetEmail(auth,email);showAuthSuccess("login","Password reset email sent. Check your inbox.");}catch(e){showAuthError("login",e.message);}};
 
-/* DEPOSIT */
+/* FLUTTERWAVE PAYMENT RETURN */
+async function handleFlutterwaveReturn(){
+ const params=new URLSearchParams(window.location.search);
+ const status=params.get("status");
+ const reference=params.get("tx_ref");
+ const transactionId=params.get("transaction_id");
 
-$("depositButton").onclick=async()=>{
- const amount=Number($("depositAmount").value);
+ if(!reference&&!transactionId)return;
 
- if(!amount||amount<100){
-  toast("Enter a valid deposit amount.");
+ /* Remove payment query parameters from the address bar. */
+ window.history.replaceState({},document.title,window.location.pathname);
+
+ if(status!=="successful"||!reference||!transactionId){
+  toast("Payment was not completed or could not be verified.");
   return;
  }
 
- const button=$("depositButton");
-
- setLoading(button,true,"Continue");
-
  try{
+  toast("Verifying your payment...");
+  await api(
+   "/v1/payments/verify/"+encodeURIComponent(reference)+
+   "?transaction_id="+encodeURIComponent(transactionId)
+  );
 
-  const data=await api("/v1/payments/initialize",{
-   method:"POST",
-   body:JSON.stringify({
-    amount
-   })
-  });
+  await loadWallet();
+  await loadTransactions();
 
-  const url=data.authorization_url||data.paymentUrl||data.url;
-
-  if(!url){
-   throw new Error("Payment link was not returned.");
-  }
-
-  window.location.href=url;
-
+  toast("Payment verified. Your wallet has been refreshed.");
  }catch(error){
-
-  toast(error.message);
-
- }finally{
-
-  setLoading(button,false,"Continue");
-
- }
-};
-
-
-/* TRANSACTIONS */
-
-async function loadTransactions(){
- try{
-
-  const data=await api("/v1/wallet/transactions");
-
-  const transactions=data.transactions||data.data||[];
-
-  const container=$("transactionList");
-
-  if(!container)return;
-
-  container.innerHTML="";
-
-  if(!transactions.length){
-   container.textContent="No transactions yet.";
-   return;
-  }
-
-  transactions.forEach(transaction=>{
-
-   const item=document.createElement("div");
-
-   item.className="transaction-item";
-
-   item.textContent=
-    (transaction.description||transaction.type||"Transaction")+
-    " · "+
-    formatMoney(transaction.amount)+
-    " · "+
-    formatDate(transaction.createdAt);
-
-   container.appendChild(item);
-
-  });
-
- }catch(error){
-  console.error("Transaction loading error:",error);
+  console.error("Flutterwave verification:",error);
+  toast("Payment verification issue: "+error.message);
  }
 }
 
-</script></script>
-</body>
-</html>
+/* AUTH STATE */
+onAuthStateChanged(auth,async user=>{
+ if(authStateBusy)return;authStateBusy=true;
+ try{
+  currentUser=user;
+  if(user){
+   currentUser=auth.currentUser;
+   token=await currentUser.getIdToken();
+   $("authScreen").classList.add("hidden");
+   $("mainApp").classList.remove("hidden");
+   updateGreeting();
+   await loadCustomerProfile(currentUser);
+   await loadWallet();
+   await handleFlutterwaveReturn();
+  }
+  else{
+   token=null;currentUser=null;
+   stopMarketplaceRefresh();stopInboxRefresh();
+   $("mainApp").classList.add("hidden");
+   $("authScreen").classList.remove("hidden");
+   showAuth("login");
+  }
+ }catch(e){
+  console.error("Authentication state error:",e);
+  token=null;
+  $("mainApp").classList.add("hidden");
+  $("authScreen").classList.remove("hidden");
+  toast("Could not load your account. Please refresh.");
+ }
+ finally{authStateBusy=false;}
+});
+$("logoutButton").onclick=()=>signOut(auth);
+
+/* DEPOSIT */
+$("depositButton").onclick=async()=>{
+ const amount=Number($("depositAmount").value);if(!Number.isFinite(amount)||amount<100)return toast("Enter an amount of at least ₦100.");
+ const button=$("depositButton");setLoading(button,true,"Connecting...");
+ try{const data=await api("/v1/payments/initialize",{method:"POST",body:JSON.stringify({amount})});const result=getData(data);const url=result.authorization_url||result.authorizationUrl||result.payment_url||result.url;if(!url)throw new Error("Payment link was not returned by the server.");window.location.href=url;}
+ catch(e){toast(e.message);}finally{setLoading(button,false,"Continue to payment");}
+};
+
+/* TRANSACTIONS */
+function formatDate(value){if(!value)return "Date unavailable";const d=value._seconds?new Date(value._seconds*1000):new Date(value);return isNaN(d.getTime())?"Date unavailable":d.toLocaleString();}
+async function loadTransactions(){
+ const box=$("transactionsList");box.innerHTML='<div class="empty">Loading transactions...</div>';
+ try{const data=getData(await api("/v1/wallet/transactions"));const items=Array.isArray(data)?data:(data.transactions||data.items||[]);if(!items.length){box.innerHTML='<div class="empty">No transactions yet.</div>';return;}box.innerHTML=items.map(x=>`<div class="list-item"><div><strong>${escapeHtml(x.description||x.type||"Wallet transaction")}</strong><div class="small muted">${formatDate(x.createdAt||x.created_at)}</div></div><strong class="price">${money(x.amount??(Number(x.amountKobo||0)/100))}</strong></div>`).join("");}
+ catch(e){box.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';}
+}
+window.loadTransactions=loadTransactions;
+
+/* MY NUMBERS AND LIVE OTP INBOX */
+let selectedInboxRentalId="";
+let inboxRefreshTimer=null;
+let inboxRequestBusy=false;
+
+function getRentalId(r){
+ return String(r.id||r.rentalId||r.rental_id||r.orderId||r.order_id||"");
+}
+function getRentalNumber(r){
+ return String(r.phoneNumber||r.number||r.phone||r.phone_number||"Rental");
+}
+function getRentalService(r){
+ return String(r.serviceSlug||r.service||r.product||r.serviceName||"Rental");
+}
+function stopInboxRefresh(){
+ if(inboxRefreshTimer){clearInterval(inboxRefreshTimer);inboxRefreshTimer=null;}
+}
+function startInboxRefresh(){
+ stopInboxRefresh();
+ inboxRefreshTimer=setInterval(()=>{
+  if($("inboxPage")?.classList.contains("active")&&selectedInboxRentalId){
+   fetchRentalMessages(selectedInboxRentalId,true);
+  }
+ },10000);
+}
+async function copyInboxText(value,label){
+ const text=String(value??"").trim();
+ if(!text)return toast("Nothing to copy.");
+ try{
+  if(navigator.clipboard&&window.isSecureContext){
+   await navigator.clipboard.writeText(text);
+  }else{
+   const area=document.createElement("textarea");
+   area.value=text;area.style.position="fixed";area.style.opacity="0";
+   document.body.appendChild(area);area.select();
+   const copied=document.execCommand("copy");area.remove();
+   if(!copied)throw new Error("Copy failed");
+  }
+  toast(label+" copied.");
+ }catch(e){toast("Could not copy. Please select and copy it manually.");}
+}
+function normalizeInboxMessages(data){
+ const result=getData(data);
+ if(Array.isArray(result))return result;
+ for(const key of ["messages","items","sms","data"]){
+  if(Array.isArray(result?.[key]))return result[key];
+ }
+ if(result&&typeof result==="object"&&(
+  result.code||result.otp||result.sms_code||result.sms_text||
+  result.message||result.text||result.body||result.sms
+ )){
+  return [result];
+ }
+ return [];
+}
+function getMessageOtp(message){
+ if(!message||typeof message!=="object")return "";
+ const value=message.code??message.otp??message.sms_code??message.verificationCode??message.verification_code;
+ return value===undefined||value===null?"":String(value).trim();
+}
+function getFullSms(message){
+ if(typeof message==="string")return message;
+ if(!message||typeof message!=="object")return String(message??"");
+ return String(message.sms_text??message.message??message.text??message.body??message.sms??message.content??"").trim();
+}
+function renderInboxMessages(messages){
+ const detail=$("messageDetail");
+ const status=$("messageStatus");
+ if(!messages.length){
+  detail.innerHTML='<div class="empty">No SMS has arrived for this number yet. The inbox will check again automatically.</div>';
+  status.textContent="Waiting for SMS";
+  return;
+ }
+ const cards=messages.map((message,index)=>{
+  const otp=getMessageOtp(message);
+  const sms=getFullSms(message);
+  const date=message.receivedAt||message.received_at||message.createdAt||message.created_at||message.date||"";
+  const sender=message.sender||message.from||message.originator||"Unknown sender";
+  return `<div class="otp-panel">
+   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+    <strong>MESSAGE ${index+1}</strong>
+    <span class="small muted">${escapeHtml(date?formatDate(date):"Received message")}</span>
+   </div>
+   <div class="small muted" style="margin-top:8px">SENDER: ${escapeHtml(sender)}</div>
+   ${otp?`<div class="small muted" style="margin-top:12px">VERIFICATION CODE</div><div class="otp-value">${escapeHtml(otp)}</div><div class="otp-actions"><button class="btn btn-primary btn-small" data-copy-otp="${index}">Copy OTP</button></div>`:`<div class="small muted" style="margin-top:12px">No separate OTP field was returned by the provider.</div>`}
+   <div class="small muted" style="margin-top:14px">FULL SMS MESSAGE</div>
+   <div class="sms-body">${escapeHtml(sms||"No message text returned.")}</div>
+   ${sms?`<div class="otp-actions"><button class="btn btn-dark btn-small" data-copy-sms="${index}">Copy full SMS</button></div>`:""}
+  </div>`;
+ }).join("");
+ detail.innerHTML=cards;
+ status.textContent=messages.length+" message"+(messages.length===1?"":"s")+" received";
+ detail.querySelectorAll("[data-copy-otp]").forEach(button=>{
+  button.onclick=()=>copyInboxText(getMessageOtp(messages[Number(button.dataset.copyOtp)]),"OTP");
+ });
+ detail.querySelectorAll("[data-copy-sms]").forEach(button=>{
+  button.onclick=()=>copyInboxText(getFullSms(messages[Number(button.dataset.copySms)]),"SMS message");
+ });
+}
+async function fetchRentalMessages(id,silent=false){
+ if(!id)return;
+ if(inboxRequestBusy)return;
+ inboxRequestBusy=true;
+ if(!silent)$("messageStatus").textContent="Checking messages...";
+ try{
+  const response=await api("/v1/rentals/"+encodeURIComponent(id)+"/messages");
+  if(id!==selectedInboxRentalId)return;
+  const messages=normalizeInboxMessages(response);
+  renderInboxMessages(messages);
+ }catch(e){
+  if(id===selectedInboxRentalId){
+   $("messageStatus").textContent="Could not load messages";
+   if(!silent)$("messageDetail").innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';
+  }
+ }finally{
+  inboxRequestBusy=false;
+ }
+}
+window.getMessages=async id=>{
+ if(!id)return toast("Rental ID is missing.");
+ selectedInboxRentalId=id;
+ const rental=myRentals.find(r=>getRentalId(r)===id);
+ document.querySelectorAll("[data-inbox-rental]").forEach(el=>{
+  el.classList.toggle("selected-rental",el.dataset.inboxRental===id);
+ });
+ if(rental){
+  $("messageStatus").textContent=getRentalNumber(rental);
+ }
+ await fetchRentalMessages(id);
+ if($("inboxPage").classList.contains("active"))startInboxRefresh();
+};
+async function loadNumbers(){
+ const numbers=$("numbersList"),inbox=$("inboxList");
+ if(numbers)numbers.innerHTML='<div class="empty">Loading numbers...</div>';
+ if(inbox)inbox.innerHTML='<div class="empty">Loading inbox...</div>';
+ try{
+  const data=getData(await api("/v1/rentals/mine"));
+  myRentals=Array.isArray(data)?data:(data.rentals||data.items||[]);
+  if(numbers){
+   numbers.innerHTML=myRentals.length?myRentals.map(r=>{
+    const id=getRentalId(r);
+    return `<div class="list-item">
+     <div><strong>${escapeHtml(getRentalNumber(r))}</strong><div class="small muted">${escapeHtml(getRentalService(r))} · ${escapeHtml(r.status||"")}</div></div>
+     <button class="btn btn-dark btn-small" onclick="getMessages('${escapeAttr(id)}')">Messages</button>
+    </div>`;
+   }).join(""):'<div class="empty">No rentals found.</div>';
+  }
+  if(inbox){
+   inbox.innerHTML=myRentals.length?myRentals.map(r=>{
+    const id=getRentalId(r);
+    const selected=id===selectedInboxRentalId;
+    return `<div class="list-item ${selected?"selected-rental":""}" data-inbox-rental="${escapeAttr(id)}">
+     <div style="min-width:0"><strong>${escapeHtml(getRentalNumber(r))}</strong><div class="small muted">${escapeHtml(getRentalService(r))} · ${escapeHtml(r.status||"")}</div></div>
+     <button class="btn btn-primary btn-small" onclick="getMessages('${escapeAttr(id)}')">View SMS</button>
+    </div>`;
+   }).join(""):'<div class="empty">No rentals found. Purchased numbers will appear here.</div>';
+  }
+  if($("inboxPage").classList.contains("active")){
+   if(!myRentals.length){
+    selectedInboxRentalId="";
+    stopInboxRefresh();
+    $("messageDetail").innerHTML='<div class="empty">You do not have any rentals yet.</div>';
+    $("messageStatus").textContent="No numbers";
+   }else{
+    const selectedExists=myRentals.some(r=>getRentalId(r)===selectedInboxRentalId);
+    if(!selectedExists)selectedInboxRentalId=getRentalId(myRentals[0]);
+    document.querySelectorAll("[data-inbox-rental]").forEach(el=>{
+     el.classList.toggle("selected-rental",el.dataset.inboxRental===selectedInboxRentalId);
+    });
+    await fetchRentalMessages(selectedInboxRentalId);
+    startInboxRefresh();
+   }
+  }
+ }catch(e){
+  if(numbers)numbers.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';
+  if(inbox)inbox.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';
+  if($("inboxPage").classList.contains("active")){
+   $("messageStatus").textContent="Unable to load";
+   $("messageDetail").innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';
+  }
+ }
+}
+window.loadNumbers=loadNumbers;
+
+/* BEREAL LIVE MARKETPLACE */
+function extractList(data,key){
+ const result=getData(data);
+ if(Array.isArray(result))return result;
+ if(Array.isArray(result?.[key]))return result[key];
+ if(Array.isArray(result?.items))return result.items;
+ if(Array.isArray(result?.offers))return result.offers;
+ if(Array.isArray(result?.countries))return result.countries;
+ return [];
+}
+function flagFromIso(code){
+ const value=String(code||"").trim().toUpperCase();
+ if(!/^[A-Z]{2}$/.test(value))return "";
+ return String.fromCodePoint(...[...value].map(c=>127397+c.charCodeAt(0)));
+}
+function countryId(c){
+ return String(c.id??c.code??c.country??c.value??c.name??c.countryName??"").trim();
+}
+function countryLabel(c){
+ const id=countryId(c);
+ return String(c.name??c.countryName??c.country??id).trim();
+}
+function countryFlag(c){
+ return String(c.flag||flagFromIso(c.iso2||c.iso||c.countryCode||c.code2)||"🌐");
+}
+async function loadMarketplaceCountries(){
+ const select=$("marketCountry");
+ select.innerHTML='<option value="">Loading supplier countries...</option>';
+ $("marketStatus").textContent="Loading countries from the BeReal supplier marketplace...";
+ try{
+  const data=await api("/v1/rentals/bereal/marketplace/countries");
+  const result=getData(data);
+  marketCountries=extractList(result,"countries");
+  if(!marketCountries.length){
+   select.innerHTML='<option value="">No supplier countries returned</option>';
+   $("marketStatus").textContent="The supplier did not return any countries. Try refreshing later.";
+   return;
+  }
+  select.innerHTML='<option value="">Select country</option>'+marketCountries.map(c=>{
+   const id=countryId(c),name=countryLabel(c);
+   return `<option value="${escapeAttr(id)}">${escapeHtml(countryFlag(c)+" "+name)}</option>`;
+  }).join("");
+  $("marketStatus").textContent=marketCountries.length+" supplier countries loaded. Choose a country to search.";
+ }catch(e){
+  select.innerHTML='<option value="">Could not load countries</option>';
+  $("marketStatus").textContent="Could not load supplier countries: "+e.message;
+ }
+}
+function selectedCountryRecord(){
+ const id=$("marketCountry").value;
+ return marketCountries.find(c=>countryId(c)===id)||null;
+}
+function normalizeOffer(o){
+ const server=String(o.server??o.serverId??o.serverCode??"").trim();
+ const country=String(o.country??o.countryCode??$("marketCountry").value).trim();
+ const service=String(o.service??o.code??o.serviceCode??o.service_id??"").trim();
+ const serviceName=String(o.serviceName??o.service_name??o.name??o.title??service).trim();
+ const rawStock=o.stock??o.count??o.available??o.quantity;
+ const rawPrice=o.customerPriceNaira??o.customer_price_naira??o.priceNaira??o.price_ngn??o.your_price_ngn??o.price;
+ const stock=rawStock===undefined||rawStock===null||rawStock===""?null:Number(rawStock);
+ const price=rawPrice===undefined||rawPrice===null||rawPrice===""?null:Number(rawPrice);
+ const serverName=String(o.serverName??o.server_name??(server?"Server "+server.toUpperCase():"Supplier server"));
+ const countryName=String(o.countryName??o.country_name??countryLabel(selectedCountryRecord()||{country}));
+ return {server,country,service,serviceName,stock,price,serverName,countryName,raw:o};
+}
+async function loadMarketplaceOffers(){
+ const country=$("marketCountry").value;
+ const status=$("marketStatus"),box=$("marketOffers");
+ if(!country){
+  box.innerHTML='<div class="card empty">Choose a country to see live offers.</div>';
+  $("marketOfferCount").textContent="0 offers";
+  status.textContent="Choose a country to search live supplier offers.";
+  return;
+ }
+ const requestId=++marketRequestId;
+ status.textContent="Searching all available supplier servers for "+marketSelectedPlatform+"...";
+ box.innerHTML='<div class="card empty">Checking live supplier stock...</div>';
+ $("marketOfferCount").textContent="Searching...";
+ try{
+  const query="/v1/rentals/bereal/marketplace/offers?platform="+encodeURIComponent(marketSelectedPlatform)+"&country="+encodeURIComponent(country);
+  const response=await api(query);
+  if(requestId!==marketRequestId)return;
+  const result=getData(response);
+  let rawOffers=extractList(result,"offers");
+  if(!rawOffers.length)rawOffers=extractList(result,"items");
+  if(!rawOffers.length)rawOffers=extractList(result,"services");
+  let offers=rawOffers.map(normalizeOffer);
+  offers=offers.filter(o=>!o.serviceName.toLowerCase().includes("undefined"));
+  if(!offers.length){
+   marketOffers=[];
+   box.innerHTML='<div class="card empty">No matching offers were returned for this platform and country. Try another country or refresh.</div>';
+   $("marketOfferCount").textContent="0 offers";
+   status.textContent="Search completed. No matching live offers were returned.";
+   return;
+  }
+  marketOffers=offers;
+  $("marketOfferCount").textContent=offers.length+" offers";
+  status.textContent="Search completed. Found "+offers.length+" supplier offer(s) for "+marketSelectedPlatform+".";
+  box.innerHTML=offers.map((o,index)=>{
+   const stockText=o.stock===null?"Stock unavailable":Number.isFinite(o.stock)?o.stock+" available":"Stock unavailable";
+   const priceText=o.price===null||!Number.isFinite(o.price)||o.price<=0?"Price unavailable":money(o.price);
+   const canBuy=Boolean(o.server&&o.country&&o.service&&o.stock!==null&&o.stock>0&&o.price!==null&&Number.isFinite(o.price)&&o.price>0);
+   return `<div class="market-offer">
+    <div class="market-offer-top">
+     <div><div class="market-offer-title">${escapeHtml(o.serviceName||marketSelectedPlatform)}</div>
+      <div class="market-offer-meta">${escapeHtml(o.countryName)}<br>${escapeHtml(o.serverName)}</div>
+     </div>
+     <div class="market-offer-price">${escapeHtml(priceText)}</div>
+    </div>
+    <div class="market-offer-bottom">
+     <span class="${o.stock>0?"market-stock":"muted"}">${escapeHtml(stockText)}</span>
+     <button class="btn btn-primary btn-small" data-buy-offer="${index}" ${canBuy?"":"disabled"}>${canBuy?"Buy number":"Unavailable"}</button>
+    </div>
+   </div>`;
+  }).join("");
+  box.querySelectorAll("[data-buy-offer]").forEach(button=>{
+   button.onclick=()=>purchaseMarketplaceOffer(Number(button.dataset.buyOffer),button);
+  });
+ }catch(e){
+  if(requestId!==marketRequestId)return;
+  marketOffers=[];
+  box.innerHTML='<div class="card empty">'+escapeHtml(e.message)+'</div>';
+  $("marketOfferCount").textContent="0 offers";
+  status.textContent="Marketplace request failed. Check the backend endpoint and try again.";
+ }
+}
+async function purchaseMarketplaceOffer(index,button){
+ const offer=marketOffers[index];
+ if(!offer)return toast("This offer is no longer available. Refresh the marketplace.");
+ if(marketPurchaseBusy)return toast("A purchase is already being processed.");
+ if(!offer.server||!offer.country||!offer.service)return toast("The supplier offer is missing purchase information.");
+ if(!Number.isFinite(offer.stock)||offer.stock<1)return toast("This offer is out of stock.");
+ if(!Number.isFinite(offer.price)||offer.price<=0)return toast("A valid supplier price is not available.");
+ const confirmed=confirm("Purchase "+offer.serviceName+" for "+money(offer.price)+"?\n\nCountry: "+offer.countryName+"\nSupplier: "+offer.serverName+"\n\nContinue?");
+ if(!confirmed)return;
+ marketPurchaseBusy=true;
+ const originalText=button.textContent;
+ button.disabled=true;button.textContent="Purchasing...";
+ try{
+  const payload={server:offer.server,country:offer.country,service:offer.service,operator:"any",idempotencyKey:makeIdempotencyKey("bereal")};
+  const response=await api("/v1/rentals/bereal/purchase",{method:"POST",body:JSON.stringify(payload)});
+  const result=getData(response);
+  toast(result.message||(result.phoneNumber?"Number purchased: "+result.phoneNumber:"Purchase request submitted. Status: "+(result.status||"processing")));
+  await loadWallet();await loadNumbers();await loadMarketplaceOffers();
+ }catch(e){toast(e.message);button.disabled=false;button.textContent=originalText;}
+ finally{marketPurchaseBusy=false;}
+}
+function startMarketplaceRefresh(){
+ stopMarketplaceRefresh();
+ marketRefreshTimer=setInterval(()=>{
+  if($("berealPage").classList.contains("active")&&$("marketCountry").value)loadMarketplaceOffers();
+ },45000);
+}
+function stopMarketplaceRefresh(){
+ if(marketRefreshTimer){clearInterval(marketRefreshTimer);marketRefreshTimer=null;}
+}
+$("marketCountry").onchange=()=>loadMarketplaceOffers();
+$("refreshMarket").onclick=async()=>{
+ const button=$("refreshMarket");
+ setLoading(button,true,"Refreshing...");
+ try{
+  if(!marketCountries.length)await loadMarketplaceCountries();
+  if($("marketCountry").value)await loadMarketplaceOffers();
+ }finally{setLoading(button,false,"↻ Refresh live stock");}
+};
+
+/* SMSPOOL - LIVE CATALOGUE, QUOTE, STOCK AND PURCHASE */
+function extractSmsList(data,key){const result=getData(data);if(Array.isArray(result))return result;if(Array.isArray(result?.[key]))return result[key];if(Array.isArray(result?.items))return result.items;return [];}
+function resetSmsQuote(message="Select a product and duration to check live stock and price."){
+ smsQuote=null;$("smsPurchase").disabled=true;$("smsStock").textContent=message;
+}
+async function loadSmsCatalogue(){
+ const select=$("smsProduct");select.innerHTML='<option value="">Loading catalogue...</option>';
+ try{
+  const data=await api("/v1/rentals/catalogue");smsCatalogue=extractSmsList(data,"products");
+  if(!smsCatalogue.length){select.innerHTML='<option value="">No products available</option>';return;}
+  select.innerHTML='<option value="">Select product</option>'+smsCatalogue.map(p=>{
+   const id=String(p.id??p.product_id??p.productId??p.product??p.ID??"");const name=p.name??p.title??p.service??p.product_name??id;
+   return `<option value="${escapeAttr(id)}">${escapeHtml(name)}</option>`;
+  }).join("");
+ }catch(e){select.innerHTML='<option value="">Could not load catalogue</option>';toast(e.message);}
+}
+async function refreshSmsQuote(){
+ const product=$("smsProduct").value,days=Number($("smsDuration").value),requestId=++smsQuoteRequest;
+ resetSmsQuote("Checking live supplier stock and price...");
+ if(!product||!Number.isInteger(days)||days<1){$("smsStock").textContent="Select a product and rental duration.";return;}
+ try{
+  const response=await api("/v1/rentals/stock",{method:"POST",body:JSON.stringify({productId:product,days})});
+  if(requestId!==smsQuoteRequest)return;
+  const data=getData(response),stock=data.stock||{},pricing=data.pricing||{};
+  const count=Number(stock.count),price=Number(pricing.customerPriceNaira);
+  smsQuote={quoteId:data.quoteId,productId:product,days,stockCount:count,priceNaira:price,expiresAt:data.expiresAt};
+  if(!Number.isFinite(count)||count<0){resetSmsQuote("Supplier stock information is unavailable.");return;}
+  if(count<1){resetSmsQuote("Out of stock for this duration. Please choose another product or duration.");return;}
+  if(!smsQuote.quoteId||!Number.isFinite(price)||price<=0){resetSmsQuote("A valid price quote was not returned. Please refresh.");return;}
+  const expiry=data.quoteExpiresInSeconds?`Quote valid for ${Math.floor(Number(data.quoteExpiresInSeconds)/60)} minutes.`:"Price quote received.";
+  $("smsStock").innerHTML=`<strong>Available stock:</strong> ${count}<br><strong>Your price:</strong> ${money(price)}<br><strong>Rental duration:</strong> ${days} day(s)<br><span class="muted">${escapeHtml(expiry)} Price includes platform markup.</span>`;
+  $("smsPurchase").disabled=false;
+ }catch(e){if(requestId===smsQuoteRequest){smsQuote=null;$("smsPurchase").disabled=true;$("smsStock").textContent=e.message;}}
+}
+$("smsProduct").onchange=refreshSmsQuote;
+$("smsDuration").onc
