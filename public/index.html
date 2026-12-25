@@ -122,7 +122,6 @@ a{color:#83aaff;text-decoration:none}
 .modal-card{background:#111a2d;border:1px solid var(--line);border-radius:17px;width:100%;max-width:500px;max-height:80vh;overflow:auto;padding:18px}
 .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .modal-head button{background:#26334a;color:white;border:0;border-radius:8px;padding:7px 11px}
-#verificationCode{text-align:center;font-size:25px;letter-spacing:9px;font-weight:900}
 @media(min-width:650px){.platform-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.app{padding-top:24px}.balance{font-size:34px}}
 @media(max-width:360px){.platform-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.app{padding-left:11px;padding-right:11px}.auth-card{padding:17px}}
 </style>
@@ -185,21 +184,6 @@ a{color:#83aaff;text-decoration:none}
     </div>
     <button class="btn btn-primary full auth-submit" id="registerSubmit">Create account</button>
     <p class="small muted" style="text-align:center;line-height:1.7;margin-top:13px">By creating an account, you agree to our <a href="#" onclick="showAuthPolicy('terms');return false">Terms</a> and <a href="#" onclick="showAuthPolicy('privacy');return false">Privacy Policy</a>.</p>
-   </form>
-
-   <!-- EMAIL VERIFICATION -->
-   <form id="verifyForm" class="hidden">
-    <div class="auth-title">Verify your email</div>
-    <p class="auth-description">We've sent a 6-digit verification code to <strong id="verifyEmailLabel"></strong>. Enter it below to activate your account.</p>
-    <div id="verifyError" class="auth-error" role="alert"></div>
-    <div id="verifySuccess" class="auth-success" role="status"></div>
-    <div class="field">
-     <label>6-digit verification code</label>
-     <input id="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
-    </div>
-    <button class="btn btn-primary full auth-submit" id="verifySubmit">Verify email</button>
-    <button class="btn btn-dark full" type="button" id="resendCodeButton">Resend verification code</button>
-    <button class="btn btn-dark full" type="button" id="backToLogin">Back to sign in</button>
    </form>
   </div>
   <div class="auth-footer">CLINZY NUMBERS © 2026<br>Secure account access</div>
@@ -412,8 +396,7 @@ const db=getFirestore(app);
 let currentUser=null,token=null,walletBalance=0,balanceVisible=true;
 let myRentals=[],berealServers=[],smsCatalogue=[];
 let customerFirstName="",customerLastName="";
-let pendingVerificationUid="",pendingVerificationEmail="";
-let resendTimer=null,authStateBusy=false;
+let authStateBusy=false;
 
 const $=id=>document.getElementById(id);
 const money=n=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -464,55 +447,18 @@ function clearAuthSuccess(type){
  if(!box)return;
  box.textContent="";box.classList.remove("show");
 }
-function stopResendTimer(){
- if(resendTimer){clearInterval(resendTimer);resendTimer=null;}
-}
-function startResendCooldown(seconds=60){
- stopResendTimer();
- const button=$("resendCodeButton");
- let remaining=seconds;
- button.disabled=true;
- button.textContent="Resend code in "+remaining+"s";
- resendTimer=setInterval(()=>{
-  remaining--;
-  if(remaining<=0){
-   stopResendTimer();
-   button.disabled=false;
-   button.textContent="Resend verification code";
-  }else{
-   button.textContent="Resend code in "+remaining+"s";
-  }
- },1000);
-}
-function showVerification(uid,email){
- if(!uid){
-  showAuth("login");
-  showAuthError("login","We could not identify your account. Please contact support.");
-  return;
- }
- pendingVerificationUid=uid;
- pendingVerificationEmail=email||"";
- $("verifyEmailLabel").textContent=pendingVerificationEmail;
- $("verificationCode").value="";
- clearAuthError("verify");
- clearAuthSuccess("verify");
- $("resendCodeButton").disabled=false;
- $("resendCodeButton").textContent="Resend verification code";
- showAuth("verify");
- $("verificationCode").focus();
-}
+
 window.showAuth=mode=>{
  const login=mode==="login";
  const register=mode==="register";
- const verify=mode==="verify";
  $("loginForm").classList.toggle("hidden",!login);
  $("registerForm").classList.toggle("hidden",!register);
- $("verifyForm").classList.toggle("hidden",!verify);
- $("authTabs").classList.toggle("hidden",verify);
+ $("authTabs").classList.remove("hidden");
  $("loginTab").classList.toggle("active",login);
  $("registerTab").classList.toggle("active",register);
- clearAuthError("login");clearAuthError("register");clearAuthError("verify");
- clearAuthSuccess("login");clearAuthSuccess("verify");
+ clearAuthError("login");
+ clearAuthError("register");
+ clearAuthSuccess("login");
 };
 
 /* TIME GREETING */
@@ -564,9 +510,6 @@ function checkConfirmPassword(){
 }
 $("registerPassword").addEventListener("input",updatePasswordFeedback);
 $("confirmPassword").addEventListener("input",checkConfirmPassword);
-$("verificationCode").addEventListener("input",()=>{
- $("verificationCode").value=$("verificationCode").value.replace(/\D/g,"").slice(0,6);
-});
 
 /* AUTH POLICY MODAL */
 window.showAuthPolicy=page=>{
@@ -653,7 +596,6 @@ $("loginForm").addEventListener("submit",async e=>{
  setLoading(button,true,"Sign in securely");
  try{
   await signInWithEmailAndPassword(auth,email,password);
-  // The auth-state listener checks email verification before opening the dashboard.
  }catch(err){
   const message=(err.code==="auth/wrong-password"||err.code==="auth/invalid-credential"||err.code==="auth/user-not-found")
    ?"Wrong email or password. Please check your details and try again."
@@ -662,79 +604,65 @@ $("loginForm").addEventListener("submit",async e=>{
  }finally{setLoading(button,false,"Sign in securely");}
 });
 
-/* REGISTRATION: SEND OTP, DO NOT SIGN IN YET */
+/* REGISTRATION: NO EMAIL VERIFICATION */
 $("registerForm").addEventListener("submit",async e=>{
- e.preventDefault();clearAuthError("register");
- const firstName=$("firstName").value.trim(),lastName=$("lastName").value.trim();
- const email=$("registerEmail").value.trim(),password=$("registerPassword").value,confirm=$("confirmPassword").value;
- if(!firstName||!lastName||!email){showAuthError("register","Please complete your name and email address.");return;}
- if(!passwordIsStrong(password)){updatePasswordFeedback();showAuthError("register","Your password is too short or weak. Follow the password instructions.");return;}
- if(password!==confirm){checkConfirmPassword();showAuthError("register","Your passwords do not match.");return;}
- const button=$("registerSubmit");setLoading(button,true,"Creating account...");
+ e.preventDefault();
+ clearAuthError("register");
+
+ const firstName=$("firstName").value.trim();
+ const lastName=$("lastName").value.trim();
+ const email=$("registerEmail").value.trim();
+ const password=$("registerPassword").value;
+ const confirm=$("confirmPassword").value;
+
+ if(!firstName||!lastName||!email){
+  showAuthError("register","Please complete your name and email address.");
+  return;
+ }
+
+ if(!passwordIsStrong(password)){
+  updatePasswordFeedback();
+  showAuthError("register","Your password is too short or weak. Follow the password instructions.");
+  return;
+ }
+
+ if(password!==confirm){
+  checkConfirmPassword();
+  showAuthError("register","Your passwords do not match.");
+  return;
+ }
+
+ const button=$("registerSubmit");
+ setLoading(button,true,"Creating account...");
+
  try{
   const response=await fetch(API+"/v1/auth/register",{
-   method:"POST",headers:{"Content-Type":"application/json"},
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
    body:JSON.stringify({firstName,lastName,email,password})
   });
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.message||data.error||"Registration failed.");
-  const uid=data.uid||data.user?.uid||data.data?.uid;
-  if(!uid)throw new Error("The account response did not include a user ID. Please contact support before trying again.");
-  showVerification(uid,email);
-  showAuthSuccess("verify","Your account has been created. Check your email for the 6-digit verification code.");
-  startResendCooldown(60);
- }catch(err){showAuthError("register",err.message||"Could not create account. Please try again.");}
- finally{setLoading(button,false,"Create account");}
-});
 
-/* VERIFY EMAIL */
-$("verifyForm").addEventListener("submit",async e=>{
- e.preventDefault();clearAuthError("verify");clearAuthSuccess("verify");
- const code=$("verificationCode").value.trim();
- if(!pendingVerificationUid){showAuthError("verify","Your verification session has expired. Please register again or contact support.");return;}
- if(!/^\d{6}$/.test(code)){showAuthError("verify","Enter the complete 6-digit code.");return;}
- const button=$("verifySubmit");setLoading(button,true,"Verifying...");
- try{
-  const response=await fetch(API+"/v1/auth/verify-email",{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({uid:pendingVerificationUid,code})
-  });
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.message||data.error||"Verification failed. Check your code and try again.");
-  stopResendTimer();
-  pendingVerificationUid="";
-  const verifiedEmail=pendingVerificationEmail;
-  pendingVerificationEmail="";
-  $("loginEmail").value=verifiedEmail;
-  $("loginPassword").value="";
-  showAuth("login");
-  showAuthSuccess("login","Your email has been verified successfully. You can now sign in.");
- }catch(err){showAuthError("verify",err.message||"Could not verify your email.");}
- finally{setLoading(button,false,"Verify email");}
-});
 
-/* RESEND CODE */
-$("resendCodeButton").onclick=async()=>{
- clearAuthError("verify");clearAuthSuccess("verify");
- if(!pendingVerificationUid){showAuthError("verify","Your verification session has expired. Please register again.");return;}
- const button=$("resendCodeButton");button.disabled=true;button.textContent="Sending...";
- try{
-  const response=await fetch(API+"/v1/auth/resend-code",{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({uid:pendingVerificationUid})
-  });
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.message||data.error||"Could not resend the code.");
-  showAuthSuccess("verify","A new verification code has been sent to your email.");
-  startResendCooldown(60);
+  if(!response.ok){
+   throw new Error(data.message||data.error||"Registration failed.");
+  }
+
+  // Sign the customer in immediately after successful registration.
+  await signInWithEmailAndPassword(auth,email,password);
+
  }catch(err){
-  button.disabled=false;button.textContent="Resend verification code";
-  showAuthError("verify",err.message||"Could not resend code.");
+  const message=err.code==="auth/email-already-in-use"
+   ?"This email is already registered. Please sign in."
+   :err.code==="auth/invalid-credential"
+   ?"Your account was created, but automatic sign-in failed. Please sign in manually."
+   :err.message||"Could not create account. Please try again.";
+
+  showAuthError("register",message);
+ }finally{
+  setLoading(button,false,"Create account");
  }
-};
-$("backToLogin").onclick=()=>{
- stopResendTimer();showAuth("login");
-};
+});
 
 /* PASSWORD RESET */
 window.resetPassword=async()=>{
@@ -744,40 +672,42 @@ window.resetPassword=async()=>{
  catch(e){showAuthError("login",e.message);}
 };
 
-/* AUTH STATE: NEVER ALLOW UNVERIFIED USERS INTO THE DASHBOARD */
+/* AUTH STATE: DIRECT DASHBOARD ACCESS */
 onAuthStateChanged(auth,async user=>{
  if(authStateBusy)return;
  authStateBusy=true;
+
  try{
   currentUser=user;
+
   if(user){
-   await user.reload();
-   if(!auth.currentUser)return;
-   if(!auth.currentUser.emailVerified){
-    const uid=user.uid,email=user.email||"";
-    showVerification(uid,email);
-    await signOut(auth);
-    return;
-   }
    currentUser=auth.currentUser;
    token=await currentUser.getIdToken();
+
    $("authScreen").classList.add("hidden");
    $("mainApp").classList.remove("hidden");
+
    updateGreeting();
    await loadCustomerProfile(currentUser);
    await loadWallet();
+
   }else{
-   token=null;currentUser=null;
+   token=null;
+   currentUser=null;
    $("mainApp").classList.add("hidden");
    $("authScreen").classList.remove("hidden");
+   showAuth("login");
   }
+
  }catch(e){
   console.error("Authentication state error:",e);
   token=null;
   $("mainApp").classList.add("hidden");
   $("authScreen").classList.remove("hidden");
   toast("Could not load your account. Please refresh.");
- }finally{authStateBusy=false;}
+ }finally{
+  authStateBusy=false;
+ }
 });
 $("logoutButton").onclick=()=>signOut(auth);
 
