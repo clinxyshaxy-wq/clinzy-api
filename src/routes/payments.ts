@@ -133,7 +133,10 @@ paymentsRouter.post('/initialize', requireAuth, async (req, res) => {
     }
 
     const email = req.user?.email;
-    const amountNaira = Number(req.body?.amountNaira);
+
+    // Accept both field names so the existing frontend works.
+    const rawAmount = req.body?.amountNaira ?? req.body?.amount;
+    const amountNaira = Number(rawAmount);
 
     if (!email) {
       return res.status(400).json({
