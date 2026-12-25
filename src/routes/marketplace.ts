@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth';
 
@@ -107,17 +108,19 @@ function serviceCode(item: any): string {
   ).trim();
 }
 
+// BeReal returns your_price_cents in KOBO.
+// Only use your_price_ngn as a fallback.
 function supplierPriceKobo(item: any): number {
-  const naira = Number(item?.your_price_ngn);
-
-  if (Number.isFinite(naira) && naira > 0) {
-    return Math.round(naira * 100);
-  }
-
   const kobo = Number(item?.your_price_cents);
 
   if (Number.isFinite(kobo) && kobo > 0) {
     return Math.round(kobo);
+  }
+
+  const naira = Number(item?.your_price_ngn);
+
+  if (Number.isFinite(naira) && naira > 0) {
+    return Math.round(naira * 100);
   }
 
   return 0;
@@ -312,6 +315,7 @@ berealMarketplaceRouter.get(
               .map((item: any) => {
                 const code = serviceCode(item);
                 const stock = stockCount(item);
+                const supplier = supplierPriceKobo(item);
                 const price = customerPriceKobo(item);
 
                 return {
@@ -325,6 +329,7 @@ berealMarketplaceRouter.get(
                     item?.name ?? code
                   ),
                   stock,
+                  supplierPriceKobo: supplier,
                   customerPriceKobo: price,
                   customerPriceNaira:
                     price !== null ? price / 100 : null,
