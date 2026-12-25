@@ -1,13 +1,10 @@
-const API =
-  'https://berealsms.com/api/public/reseller';
+const API = 'https://berealsms.com/api/public/reseller';
 
 function getApiKey(): string {
   const key = process.env.BEREAL_API_KEY;
 
   if (!key) {
-    throw new Error(
-      'BEREAL_API_KEY is missing in Render.'
-    );
+    throw new Error('BEREAL_API_KEY is missing in Render.');
   }
 
   return key;
@@ -47,7 +44,7 @@ async function request(
     );
   }
 
-  if (!response.ok) {
+  if (!response.ok || data?.success === false || data?.ok === false) {
     throw new Error(JSON.stringify({
       provider: 'BeReal SMS',
       endpoint,
@@ -82,9 +79,7 @@ export async function getBeRealCountries(
 ): Promise<any> {
   const selectedServer = validateServer(server);
 
-  return request(
-    `/servers/${selectedServer}/countries`
-  );
+  return request(`/servers/${selectedServer}/countries`);
 }
 
 export async function getBeRealServices(
