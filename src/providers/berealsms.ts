@@ -1,10 +1,17 @@
+
 const API = 'https://berealsms.com/api/public/reseller';
 
 function getApiKey(): string {
-  const key = process.env.BEREAL_API_KEY;
+  const key = process.env.BEREAL_API_KEY
+    ?.trim()
+    .replace(/^["']|["']$/g, '');
 
   if (!key) {
     throw new Error('BEREAL_API_KEY is missing in Render.');
+  }
+
+  if (!key.startsWith('iss_live_')) {
+    throw new Error('BEREAL_API_KEY has an invalid format.');
   }
 
   return key;
