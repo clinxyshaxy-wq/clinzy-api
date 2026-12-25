@@ -12,6 +12,43 @@ export const berealMarketplaceRouter = Router();
 
 const MARKUP_PERCENT = 20;
 
+// ================================================
+// SHORT-LIVED BEREAL API CACHE
+// ================================================
+
+const berealCache = new Map<
+  string,
+  { expiresAt: number; promise: Promise<any> }
+>();
+
+function cachedRequest<T>(
+  key: string,
+  ttlMs: number,
+  loader: () => Promise<T>
+): Promise<T> {
+  const existing = berealCache.get(key);
+
+  if (existing && existing.expiresAt > Date.now()) {
+    return existing.promise;
+  }
+
+  const promise = loader().catch(error => {
+    berealCache.delete(key);
+    throw error;
+  });
+
+  berealCache.set(key, {
+    expiresAt: Date.now() + ttlMs,
+    promise
+  });
+
+  return promise;
+}
+
+// ================================================
+// RESPONSE HELPERS
+// ================================================
+
 function getArray(result: any, key: string): any[] {
   if (Array.isArray(result)) return result;
   if (Array.isArray(result?.[key])) return result[key];
@@ -67,6 +104,10 @@ function countryFlag(item: any): string {
   return '🌐';
 }
 
+// ================================================
+// PLATFORM MATCHING
+// ================================================
+
 const PLATFORM_ALIASES: Record<string, string[]> = {
   facebook: ['facebook', 'fb'],
   instagram: ['instagram', 'ig'],
@@ -108,8 +149,11 @@ function serviceCode(item: any): string {
   ).trim();
 }
 
-// BeReal returns your_price_cents in KOBO.
-// Only use your_price_ngn as a fallback.
+// ================================================
+// PRICE CALCULATION
+// BeReal your_price_cents is already in KOBO.
+// ================================================
+
 function supplierPriceKobo(item: any): number {
   const kobo = Number(item?.your_price_cents);
 
@@ -148,17 +192,46 @@ function stockCount(item: any): number | null {
   return value;
 }
 
-async function getAvailableServers(): Promise<any[]> {
-  const result = await getBeRealServers();
+// ================================================
+// CACHED PROVIDER REQUESTS
+// ================================================
 
-  return getArray(result, 'servers')
-    .map(item => ({
-      id: serverId(item),
-      name: String(
-        item?.name ?? item?.title ?? serverId(item)
-      )
-    }))
-    .filter(item => /^[a-h]$/.test(item.id));
+async function getAvailableServers(): Promise<any[]> {
+  return cachedRequest(
+    'bereal:servers',
+    60_000,
+    async () => {
+      const result = await getBeRealServers();
+
+      return getArray(result, 'servers')
+        .map(item => ({
+          id: serverId(item),
+          name: String(
+            item?.name ?? item?.title ?? serverId(item)
+          )
+        }))
+        .filter(item => /^[a-h]$/.test(item.id));
+    }
+  );
+}
+
+function getCachedCountries(server: string): Promise<any> {
+  return cachedRequest(
+    `bereal:countries:${server}`,
+    60_000,
+    () => getBeRealCountries(server)
+  );
+}
+
+function getCachedServices(
+  server: string,
+  country: string
+): Promise<any> {
+  return cachedRequest(
+    `bereal:services:${server}:${country}`,
+    10_000,
+    () => getBeRealServices(server, country)
+  );
 }
 
 // ================================================
@@ -182,7 +255,7 @@ berealMarketplaceRouter.get(
       const results = await Promise.all(
         servers.map(async server => {
           try {
-            const response = await getBeRealCountries(server.id);
+            const response = await getCachedCountries(server.id);
 
             return {
               server,
@@ -282,7 +355,7 @@ berealMarketplaceRouter.get(
         servers.map(async server => {
           try {
             const countryResponse =
-              await getBeRealCountries(server.id);
+              await getCachedCountries(server.id);
 
             const countries = getArray(
               countryResponse,
@@ -298,7 +371,7 @@ berealMarketplaceRouter.get(
 
             const actualCountryCode = countryCode(selected);
 
-            const serviceResponse = await getBeRealServices(
+            const serviceResponse = await getCachedServices(
               server.id,
               actualCountryCode
             );
