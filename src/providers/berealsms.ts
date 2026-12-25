@@ -31,36 +31,69 @@ async function request(
     headers['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(`${API}${endpoint}`, {
-    method,
-    headers,
-    ...(body ? { body: JSON.stringify(body) } : {})
-  });
+  // Catalogue requests: 12 seconds.
+  // Purchases: 30 seconds to allow the supplier more time.
+  const timeoutMs = method === 'POST' ? 30_000 : 12_000;
 
-  const raw = await response.text();
+  const controller = new AbortController();
 
-  let data: any;
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
 
   try {
-    data = JSON.parse(raw);
-  } catch {
-    throw new Error(
-      `BeReal SMS HTTP ${response.status}; ` +
-      `Content-Type: ${response.headers.get('content-type')}; ` +
-      `Response: ${raw.slice(0, 300)}`
-    );
-  }
+    let response: Response;
 
-  if (!response.ok || data?.success === false || data?.ok === false) {
-    throw new Error(JSON.stringify({
-      provider: 'BeReal SMS',
-      endpoint,
-      status: response.status,
-      response: data
-    }));
-  }
+    try {
+      response = await fetch(`${API}${endpoint}`, {
+        method,
+        headers,
+        signal: controller.signal,
+        ...(body ? { body: JSON.stringify(body) } : {})
+      });
+    } catch (error: any) {
+      if (controller.signal.aborted) {
+        throw new Error(
+          `BeReal SMS request timed out after ${timeoutMs / 1000} seconds. Endpoint: ${endpoint}`
+        );
+      }
 
-  return data;
+      throw new Error(
+        `BeReal SMS connection failed: ${error?.message || 'Unknown network error'}`
+      );
+    }
+
+    const raw = await response.text();
+
+    let data: any;
+
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      throw new Error(
+        `BeReal SMS HTTP ${response.status}; ` +
+        `Content-Type: ${response.headers.get('content-type')}; ` +
+        `Response: ${raw.slice(0, 300)}`
+      );
+    }
+
+    if (
+      !response.ok ||
+      data?.success === false ||
+      data?.ok === false
+    ) {
+      throw new Error(JSON.stringify({
+        provider: 'BeReal SMS',
+        endpoint,
+        status: response.status,
+        response: data
+      }));
+    }
+
+    return data;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function validateServer(server: string): string {
