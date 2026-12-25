@@ -1,8 +1,21 @@
-// ==========================================
-// CLINZY NUMBERS — BEREAL SMS INTEGRATION
-// Replace the old SOCIOSMS JavaScript section.
-// Keep your existing api(), $, wallet and SMSPool functions.
-// ==========================================
+const result = await cancelBeRealOrder(String(rental.providerOrderId));
+const order = result?.order || result?.data?.order || result?.data || {};
+
+const providerStatus = String(
+  order?.status || result?.status || ''
+);
+
+const refundedCents = Number(
+  order?.refunded_cents ??
+  result?.refunded_cents ??
+  result?.data?.refunded_cents ??
+  0
+);
+
+const providerRefundConfirmed =
+  providerStatus.toLowerCase() === 'cancelled' &&
+  Number.isFinite(refundedCents) &&
+  refundedCents > 0;
 
 let berealServers = [];
 let berealCountries = [];
