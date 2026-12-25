@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { db } from '../firebase';
@@ -49,7 +50,6 @@ function calculateOtpPrice(providerKobo: number): number {
     throw new Error('Invalid BeReal provider price.');
   }
 
-  // BeReal prices are already in kobo.
   return Math.ceil(providerKobo * (1 + OTP_MARKUP_PERCENT / 100));
 }
 
@@ -61,6 +61,7 @@ function getErrorMessage(error: unknown): string {
 function getArray(result: any, key: string): any[] {
   if (Array.isArray(result)) return result;
   if (Array.isArray(result?.[key])) return result[key];
+  if (Array.isArray(result?.data?.[key])) return result.data[key];
   if (Array.isArray(result?.data)) return result.data;
   return [];
 }
@@ -91,7 +92,6 @@ function isConfirmedBeRealRejection(error: unknown): boolean {
 
     const status = Number(details.status);
 
-    // BeReal documents 502 purchase_failed/upstream_error as refunded.
     return [400, 401, 402, 403, 404, 502].includes(status);
   } catch {
     return false;
@@ -604,17 +604,26 @@ rentalsRouter.get('/bereal/countries', requireAuth, async (req, res, next) => {
   try {
     const server = String(req.query.server || '').trim().toLowerCase();
 
+    console.info('CLINZY BEREAL COUNTRIES REQUEST:', JSON.stringify({ server }));
+
     if (!/^[a-h]$/.test(server)) {
       return res.status(400).json({ error: 'INVALID_BEREAL_SERVER' });
     }
 
     const result = await getBeRealCountries(server);
+    const countries = getArray(result, 'countries');
+
+    console.info('CLINZY BEREAL COUNTRIES RESPONSE:', JSON.stringify({
+      server,
+      responseKeys: result && typeof result === 'object' ? Object.keys(result) : [],
+      countryCount: countries.length
+    }));
 
     return res.json({
       success: true,
       provider: 'BeReal SMS',
       server,
-      countries: getArray(result, 'countries')
+      countries
     });
   } catch (error) {
     console.error('CLINZY BEREAL COUNTRIES ERROR:', getErrorMessage(error));
@@ -631,6 +640,11 @@ rentalsRouter.get('/bereal/services', requireAuth, async (req, res, next) => {
     const server = String(req.query.server || '').trim().toLowerCase();
     const country = String(req.query.country || '').trim();
 
+    console.info('CLINZY BEREAL SERVICES REQUEST:', JSON.stringify({
+      server,
+      country
+    }));
+
     if (!/^[a-h]$/.test(server)) {
       return res.status(400).json({ error: 'INVALID_BEREAL_SERVER' });
     }
@@ -641,6 +655,23 @@ rentalsRouter.get('/bereal/services', requireAuth, async (req, res, next) => {
 
     const result = await getBeRealServices(server, country || 'all');
     const services = getArray(result, 'services');
+
+    console.info('CLINZY BEREAL SERVICES RESPONSE:', JSON.stringify({
+      server,
+      country: country || 'all',
+      responseKeys: result && typeof result === 'object' ? Object.keys(result) : [],
+      dataKeys: result?.data && typeof result.data === 'object' && !Array.isArray(result.data)
+        ? Object.keys(result.data)
+        : [],
+      serviceCount: services.length,
+      firstService: services[0] ? {
+        keys: Object.keys(services[0]),
+        service: services[0].service ?? null,
+        price_cents: services[0].price_cents ?? null,
+        your_price_cents: services[0].your_price_cents ?? null,
+        stock: services[0].stock ?? null
+      } : null
+    }));
 
     const formatted = services.map(item => {
       const supplierPriceKobo = Number(item.your_price_cents);
@@ -656,7 +687,7 @@ rentalsRouter.get('/bereal/services', requireAuth, async (req, res, next) => {
           Number.isFinite(supplierPriceKobo) && supplierPriceKobo > 0
             ? supplierPriceKobo
             : null,
-        stock: stock,
+        stock,
         customer_price_kobo:
           Number.isFinite(supplierPriceKobo) && supplierPriceKobo > 0
             ? calculateOtpPrice(supplierPriceKobo)
