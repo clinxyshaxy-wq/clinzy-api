@@ -63,7 +63,9 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 @media(max-width:360px){.platform-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.app{padding-left:11px;padding-right:11px}.auth-card{padding:17px}}
 </style>
 </head>
-<body><div id="authScreen">
+<body>
+
+<div id="authScreen">
  <div class="auth-wrap-inner">
   <div class="auth-logo"><div class="brand"><span class="brand-mark">C</span> CLINZY NUMBERS</div><p>Your numbers. Your connections. Your control.</p></div>
   <div class="auth-card">
@@ -97,9 +99,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
   <header class="topbar"><div class="brand"><span class="brand-mark">C</span> CLINZY NUMBERS</div><div class="top-actions">
    <button class="icon-btn" aria-label="Notifications" onclick="go('notifications')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
    <button class="icon-btn" aria-label="Profile" onclick="go('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
-  </div></header>
-
-  <section id="homePage" class="page active">
+  </div></header>  <section id="homePage" class="page active">
    <div class="heading"><span id="greetingText">Good day</span>, <span id="welcomeName">Customer</span> 👋</div><div class="subheading">Welcome to CLINZY NUMBERS. Manage your account and rentals.</div>
    <div class="card wallet"><div class="wallet-label">Available wallet balance</div><div class="balance-row"><div class="balance" id="balanceText">₦0.00</div><button class="bank-eye" id="toggleBalance" aria-label="Hide wallet balance"><svg id="balanceIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div class="wallet-actions"><button class="btn btn-light" onclick="go('deposit')">＋ Add funds</button><button class="btn btn-light" onclick="go('transactions')">Transactions ↗</button></div></div>
    <div class="section-head"><strong>POPULAR PLATFORMS</strong><span>Explore services</span></div><div class="platform-grid" id="homePlatforms"></div>
@@ -140,6 +140,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
   </div></section>
 
   <section id="depositPage" class="page"><div class="heading">Add funds</div><div class="subheading">Fund your CLINZY wallet.</div><div class="card"><div class="field"><label>Amount (₦)</label><input id="depositAmount" type="number" min="100" placeholder="Enter amount"></div><button class="btn btn-primary full" id="depositButton">Continue to payment</button><div class="notice">Your payment will be processed through the configured payment provider.</div></div></section>
+
   <section id="numbersPage" class="page"><div class="heading">My numbers</div><div class="subheading">Your active and previous rentals.</div><div class="card"><button class="btn btn-dark btn-small" onclick="loadNumbers()">↻ Refresh</button><div id="numbersList"></div></div></section>
 
   <section id="inboxPage" class="page">
@@ -171,74 +172,53 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
     <div class="list-item"><span class="muted">First name</span><strong id="profileFirstName">—</strong></div><div class="list-item"><span class="muted">Last name</span><strong id="profileLastName">—</strong></div><div class="list-item"><span class="muted">Account status</span><strong style="color:#23c78b">Active</strong></div></div>
    <div class="section-head"><strong>ACCOUNT & LEGAL</strong></div><div class="card"><div class="list-item" onclick="go('privacy')"><span>🔒 Privacy Policy</span><span>›</span></div><div class="list-item" onclick="go('terms')"><span>📄 Terms and Conditions</span><span>›</span></div><div class="list-item" onclick="go('support')"><span>🎧 Help and Support</span><span>›</span></div><div class="list-item" onclick="go('notifications')"><span>🔔 Notifications</span><span>›</span></div></div>
    <div class="card"><button class="btn btn-danger full" id="logoutButton">Sign out</button><p class="small muted" style="text-align:center;margin-top:12px">CLINZY NUMBERS © 2026</p></div>
-  </section>  <section id="privacyPage" class="page">
-   <div class="heading">Privacy Policy</div>
-   <div class="subheading">How CLINZY NUMBERS handles your information.</div>
-   <div class="card policy-copy">
-    <h3>1. Information we collect</h3>
-    We may collect account details, email address, transaction records and service activity needed to operate your account.
-    <h3>2. How information is used</h3>
-    Information is used to provide services, process payments, maintain security and support customers.
-    <h3>3. Data security</h3>
-    We use appropriate safeguards to protect account information. No online system can guarantee absolute security.
-    <h3>4. Third-party providers</h3>
-    Number rentals and payments may be processed by external providers subject to their own policies.
-    <h3>5. Contact</h3>
-    Contact CLINZY NUMBERS support for privacy-related questions.
-   </div>
-   <button class="btn btn-dark full" onclick="go('profile')">Back to account</button>
   </section>
 
-  <section id="termsPage" class="page">
-   <div class="heading">Terms and Conditions</div>
-   <div class="subheading">Rules for using CLINZY NUMBERS.</div>
-   <div class="card policy-copy">
-    <h3>1. Account responsibility</h3>
-    You are responsible for keeping your login details secure and for activity performed through your account.
-    <h3>2. Lawful use</h3>
-    You must use the service only for lawful purposes. Fraud, harassment, impersonation and abuse are prohibited.
-    <h3>3. Number availability</h3>
-    Rental availability, delivery and SMS receipt depend on the external supplier and the destination platform.
-    <h3>4. Payments</h3>
-    Payments and wallet transactions are subject to confirmation by the payment provider.
-    <h3>5. Service changes</h3>
-    Services, prices and availability may change without prior notice.
-    <h3>6. Support</h3>
-    Contact support if you experience a problem with your account or a purchase.
-   </div>
-   <button class="btn btn-dark full" onclick="go('profile')">Back to account</button>
-  </section>
+  <section id="privacyPage" class="page"><div class="heading">Privacy Policy</div><div class="subheading">How CLINZY NUMBERS handles customer information.</div><div class="card policy-copy">
+   <p><strong>Last updated: December 25, 2026</strong></p><p>CLINZY NUMBERS respects your privacy. This policy explains information that may be collected when you use our website and services.</p>
+   <h3>1. Information we collect</h3><p>We may collect your name, email address, account information, wallet activity, transaction records and rental information necessary to operate the service.</p>
+   <h3>2. How information is used</h3><p>Information may be used to manage accounts, process payments, provide number rental services, deliver support, prevent fraud and maintain security.</p>
+   <h3>3. Payments and service providers</h3><p>Payments may be processed by external payment providers. Information necessary to fulfil a rental request may be shared with the relevant service provider.</p>
+   <h3>4. Security and retention</h3><p>We use appropriate measures intended to protect account information. We retain information as reasonably necessary to provide services, meet legal obligations and resolve disputes.</p>
+   <h3>5. Your choices</h3><p>You may contact support to request access to or correction of your account information, or ask about account deletion, subject to applicable requirements.</p>
+   <h3>6. Contact</h3><p>For privacy questions, contact the CLINZY NUMBERS support team through Help and Support.</p>
+  </div><button class="btn btn-dark full" onclick="go('profile')">Back to account</button></section>
 
-  <section id="supportPage" class="page">
-   <div class="heading">Help & Support</div>
-   <div class="subheading">Need assistance with your account or a rental?</div>
-   <div class="card">
-    <div class="field"><label>Subject</label><input id="supportSubject" placeholder="What do you need help with?"></div>
-    <div class="field"><label>Message</label><textarea id="supportMessage" rows="5" placeholder="Describe the issue..."></textarea></div>
-    <button class="btn btn-primary full" id="supportSubmit">Send support request</button>
-   </div>
-  </section>
+  <section id="termsPage" class="page"><div class="heading">Terms and Conditions</div><div class="subheading">Rules for using CLINZY NUMBERS.</div><div class="card policy-copy">
+   <p><strong>Last updated: December 25, 2026</strong></p><h3>1. Acceptance</h3><p>By creating an account or using CLINZY NUMBERS, you agree to these terms and applicable policies.</p>
+   <h3>2. Account responsibility</h3><p>You must provide accurate registration information and keep your login details secure.</p><h3>3. Wallet and payments</h3><p>Wallet funds and transactions are subject to the displayed payment and platform rules. Do not attempt to manipulate payments, balances or transactions.</p>
+   <h3>4. Number rentals</h3><p>Availability, rental duration, supported services and message delivery depend on the relevant provider. Purchases are subject to provider availability and confirmation.</p>
+   <h3>5. Acceptable use</h3><p>You must not use the platform for fraud, spam, unlawful activity, impersonation or to violate another person's rights or service-provider rules.</p>
+   <h3>6. Third-party services</h3><p>Some functions depend on external suppliers. Their availability and performance are not guaranteed by CLINZY NUMBERS.</p>
+   <h3>7. Suspension and availability</h3><p>We may restrict accounts involved in suspected fraud, abuse or security threats. Maintenance and provider issues may affect service availability.</p>
+   <h3>8. Changes</h3><p>These terms may be updated. Continued use after an update means you accept the revised terms, where permitted by law.</p>
+   <h3>9. Contact</h3><p>Questions about these terms can be directed to CLINZY NUMBERS support.</p>
+  </div><button class="btn btn-dark full" onclick="go('profile')">Back to account</button></section>
 
-  <section id="notificationsPage" class="page">
-   <div class="heading">Notifications</div>
-   <div class="subheading">Important updates about your account.</div>
-   <div id="notificationsList" class="card">
-    <div class="empty">You have no new notifications.</div>
-   </div>
-  </section>
+  <section id="supportPage" class="page"><div class="heading">Help and Support</div><div class="subheading">Get assistance with your CLINZY NUMBERS account.</div><div class="card"><p class="muted">For account, payment, wallet or rental issues, contact our support team.</p>
+   <div class="field"><label>Your email</label><input id="supportEmail" type="email" placeholder="Your account email"></div><div class="field"><label>Subject</label><input id="supportSubject" placeholder="What do you need help with?"></div><div class="field"><label>Message</label><textarea id="supportMessage" placeholder="Explain your issue..."></textarea></div>
+   <button class="btn btn-primary full" id="supportSend">Prepare support email</button><div class="notice">This opens your email application with your message. It does not submit a support ticket to a server.</div></div><button class="btn btn-dark full" onclick="go('profile')">Back to account</button></section>
 
+  <section id="notificationsPage" class="page"><div class="heading">Notifications</div><div class="subheading">Your account updates.</div><div class="card"><div class="empty"><div style="font-size:28px">🔔</div>No new notifications.</div></div></section>
+
+  <!-- ADMIN DASHBOARD -->
   <section id="adminPage" class="page">
    <div class="heading">Admin Dashboard</div>
-   <div class="subheading">Private provider diagnostics. These tests are read-only and do not purchase numbers.</div>
+   <div class="subheading">
+    Private provider diagnostics. These tests are read-only and do not purchase numbers.
+   </div>
+
    <div class="card">
     <div class="section-head">
      <strong>BEREAL SMS DIAGNOSTICS</strong>
      <span id="adminBerealStatus">Ready to test</span>
     </div>
+
     <div class="admin-grid">
      <button class="btn btn-dark" id="adminTestBalance" type="button">Check balance</button>
      <button class="btn btn-dark" id="adminTestServers" type="button">Load servers</button>
     </div>
+
     <div class="field">
      <label>Supplier server</label>
      <select id="adminServer">
@@ -252,36 +232,227 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
       <option value="h">Server H</option>
      </select>
     </div>
+
     <button class="btn btn-dark full" id="adminTestCountries" type="button">Load countries</button>
+
     <div class="field">
      <label>Country ID / slug</label>
      <input id="adminCountry" placeholder="Example: england">
     </div>
+
     <button class="btn btn-primary full" id="adminTestServices" type="button">Load services and prices</button>
+
     <div class="section-head">
      <strong>DIAGNOSTIC RESPONSE</strong>
      <span id="adminResultTime">No tests run</span>
     </div>
+
     <pre id="adminDiagnosticResult" class="admin-result">Select a test above to begin.</pre>
    </div>
   </section>
  </div>
 
- <nav class="bottom-nav">
-  <div class="nav-inner">
-   <button class="nav-btn active" data-page="home" onclick="go('home')"><b>⌂</b>Home</button>
-   <button class="nav-btn" data-page="services" onclick="go('services')"><b>▦</b>Services</button>
-   <button class="nav-btn" data-page="numbers" onclick="go('numbers')"><b>▣</b>Numbers</button>
-   <button class="nav-btn" data-page="inbox" onclick="go('inbox')"><b>✉</b>Inbox</button>
-   <button class="nav-btn" data-page="profile" onclick="go('profile')"><b>◉</b>Account</button>
-   <button class="nav-btn hidden" id="adminNavButton" data-page="admin" onclick="go('admin')"><b>⚙</b>Admin</button>
-  </div>
- </nav>
+ <nav class="bottom-nav"><div class="nav-inner">
+  <button class="nav-btn active" data-page="home" onclick="go('home')"><b>⌂</b>Home</button>
+  <button class="nav-btn" data-page="services" onclick="go('services')"><b>▦</b>Services</button>
+  <button class="nav-btn" data-page="numbers" onclick="go('numbers')"><b>▣</b>Numbers</button>
+  <button class="nav-btn" data-page="inbox" onclick="go('inbox')"><b>✉</b>Inbox</button>
+  <button class="nav-btn hidden" id="adminNavButton" data-page="admin" onclick="go('admin')"><b>⚙</b>Admin</button>
+ </div></nav>
 </div>
 
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast hidden"></div><script type="module">
 
-<script type="module">onclick=()=>{
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+ getAuth,
+ onAuthStateChanged,
+ signInWithEmailAndPassword,
+ sendPasswordResetEmail,
+ signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+ getFirestore,
+ doc,
+ getDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+
+/* CONFIGURATION */
+
+const firebaseConfig={
+ apiKey:"YOUR_EXISTING_FIREBASE_API_KEY",
+ authDomain:"clinzy-numbers.firebaseapp.com",
+ projectId:"clinzy-numbers",
+ storageBucket:"clinzy-numbers.appspot.com",
+ messagingSenderId:"YOUR_EXISTING_MESSAGING_SENDER_ID",
+ appId:"YOUR_EXISTING_FIREBASE_APP_ID"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+const API="https://clinzy-api.onrender.com";
+
+let token=null;
+let currentUser=null;
+
+
+/* HELPERS */
+
+const $=id=>document.getElementById(id);
+
+function toast(message){
+ const element=$("toast");
+ if(!element)return;
+
+ element.textContent=message;
+ element.classList.remove("hidden");
+
+ clearTimeout(window.toastTimer);
+
+ window.toastTimer=setTimeout(()=>{
+  element.classList.add("hidden");
+ },3500);
+}
+
+function setLoading(button,loading,label){
+ if(!button)return;
+
+ button.disabled=loading;
+ button.textContent=loading?"Please wait...":label;
+}
+
+function formatMoney(amount){
+ return "₦"+Number(amount||0).toLocaleString("en-NG",{
+  minimumFractionDigits:2,
+  maximumFractionDigits:2
+ });
+}
+
+function formatDate(value){
+ if(!value)return "—";
+
+ const date=value.toDate?value.toDate():new Date(value);
+
+ return date.toLocaleString();
+}
+
+async function api(path,options={}){
+ const headers={
+  "Content-Type":"application/json",
+  ...(options.headers||{})
+ };
+
+ if(token){
+  headers.Authorization="Bearer "+token;
+ }
+
+ const response=await fetch(API+path,{
+  ...options,
+  headers
+ });
+
+ const data=await response.json().catch(()=>({}));
+
+ if(!response.ok){
+  throw new Error(data.message||data.error||"Request failed");
+ }
+
+ return data;
+}
+
+
+/* ADMIN ACCESS AND BEREAL DIAGNOSTICS */
+
+let isAdmin=false;
+
+async function detectAdminAccess(){
+ const button=$("adminNavButton");
+
+ if(button)button.classList.add("hidden");
+
+ isAdmin=false;
+
+ try{
+  await api("/v1/admin/provider-test/stock");
+ }catch(error){
+  if(error.message==="PRODUCT_AND_DURATION_REQUIRED"){
+   isAdmin=true;
+
+   if(button){
+    button.classList.remove("hidden");
+   }
+  }
+ }
+}
+
+function showAdminResult(data){
+ $("adminDiagnosticResult").textContent=
+  JSON.stringify(data,null,2);
+
+ $("adminResultTime").textContent=
+  new Date().toLocaleString();
+}
+
+async function runAdminTest(path,button,label){
+ if(!isAdmin){
+  toast("Admin access required.");
+  return;
+ }
+
+ setLoading(button,true,label);
+
+ $("adminBerealStatus").textContent="Testing...";
+
+ try{
+  const data=await api(path);
+
+  showAdminResult(data);
+
+  $("adminBerealStatus").textContent="Test completed";
+
+ }catch(error){
+
+  showAdminResult({
+   ok:false,
+   error:error.message
+  });
+
+  $("adminBerealStatus").textContent="Test failed";
+
+ }finally{
+  setLoading(button,false,label);
+ }
+}
+
+$("adminTestBalance").onclick=()=>runAdminTest(
+ "/v1/admin/provider-test/berealsms",
+ $("adminTestBalance"),
+ "Check balance"
+);
+
+$("adminTestServers").onclick=()=>runAdminTest(
+ "/v1/admin/provider-test/berealsms/servers",
+ $("adminTestServers"),
+ "Load servers"
+);
+
+$("adminTestCountries").onclick=()=>{
+ const server=$("adminServer").value;
+
+ runAdminTest(
+  "/v1/admin/provider-test/berealsms/countries?server="+
+  encodeURIComponent(server),
+  $("adminTestCountries"),
+  "Load countries"
+ );
+};
+
+$("adminTestServices").onclick=()=>{
  const server=$("adminServer").value;
  const country=$("adminCountry").value.trim();
 
@@ -291,8 +462,456 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
  }
 
  runAdminTest(
-  "/v1/admin/provider-test/berealsms/services?server="+encodeURIComponent(server)+"&country="+encodeURIComponent(country),
+  "/v1/admin/provider-test/berealsms/services?server="+
+  encodeURIComponent(server)+
+  "&country="+encodeURIComponent(country),
   $("adminTestServices"),
   "Load services and prices"
  );
 };
+
+
+/* AUTHENTICATION */
+
+$("loginForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+
+ const email=$("loginEmail").value.trim();
+ const password=$("loginPassword").value;
+
+ const button=$("loginSubmit");
+
+ setLoading(button,true,"Login");
+
+ try{
+
+  await signInWithEmailAndPassword(auth,email,password);
+
+  toast("Login successful.");
+
+ }catch(error){
+
+  toast(error.message);
+
+ }finally{
+
+  setLoading(button,false,"Login");
+
+ }
+});
+
+
+$("forgotPassword").onclick=async()=>{
+ const email=$("loginEmail").value.trim();
+
+ if(!email){
+  toast("Enter your email address first.");
+  return;
+ }
+
+ try{
+
+  await sendPasswordResetEmail(auth,email);
+
+  toast("Password reset email sent.");
+
+ }catch(error){
+
+  toast(error.message);
+
+ }
+};
+
+
+$("logoutButton").onclick=async()=>{
+ try{
+  await signOut(auth);
+  toast("Logged out successfully.");
+ }catch(error){
+  toast(error.message);
+ }
+};
+
+
+/* NAVIGATION */
+
+window.go=(page,platform)=>{
+
+ if(page==="admin"&&!isAdmin){
+  toast("Admin access required.");
+  return;
+ }
+
+ document.querySelectorAll(".page").forEach(element=>{
+  element.classList.remove("active");
+ });
+
+ const target=$(page+"Page");
+
+ if(target){
+  target.classList.add("active");
+ }
+
+ document.querySelectorAll(".nav-btn").forEach(button=>{
+  button.classList.toggle(
+   "active",
+   button.dataset.page===page
+  );
+ });
+
+ window.scrollTo({
+  top:0,
+  behavior:"smooth"
+ });
+};
+
+
+/* PLATFORM CATALOGUE */
+
+let platforms=[];
+
+async function loadPlatforms(){
+ try{
+
+  const data=await api("/v1/countries");
+
+  platforms=data.countries||data.data||[];
+
+  renderPlatforms();
+
+ }catch(error){
+  console.error("Platform loading error:",error);
+ }
+}
+
+function renderPlatforms(){
+ const container=$("platformList");
+
+ if(!container)return;
+
+ container.innerHTML="";
+
+ platforms.forEach(platform=>{
+
+  const item=document.createElement("button");
+
+  item.className="platform-item";
+
+  item.textContent=platform.name||platform.country||"Country";
+
+  item.onclick=()=>{
+   selectedPlatform=platform;
+   go("services");
+   loadServices();
+  };
+
+  container.appendChild(item);
+
+ });
+}
+
+let selectedPlatform=null;
+
+
+/* CUSTOMER PROFILE */
+
+async function loadProfile(){
+ if(!currentUser)return;
+
+ try{
+
+  const response=await api("/v1/auth/me");
+
+  const user=response.user||response.data||response;
+
+  if($("profileName")){
+   $("profileName").textContent=
+    user.firstName||user.name||"Customer";
+  }
+
+  if($("profileEmail")){
+   $("profileEmail").textContent=
+    user.email||currentUser.email||"";
+  }
+
+ }catch(error){
+  console.error("Profile loading error:",error);
+ }
+}
+
+
+/* WALLET */
+
+async function loadWallet(){
+ try{
+
+  const data=await api("/v1/wallet");
+
+  const wallet=data.wallet||data.data||data;
+
+  const balance=Number(wallet.balance||0);
+
+  if($("walletBalance")){
+   $("walletBalance").textContent=formatMoney(balance);
+  }
+
+  if($("homeBalance")){
+   $("homeBalance").textContent=formatMoney(balance);
+  }
+
+ }catch(error){
+  console.error("Wallet loading error:",error);
+ }
+}
+
+
+/* LOGIN / REGISTRATION PAGE SWITCHING */
+
+window.showAuth=(type)=>{
+ document.querySelectorAll(".auth-panel").forEach(panel=>{
+  panel.classList.add("hidden");
+ });
+
+ const panel=$(type+"Panel");
+
+ if(panel){
+  panel.classList.remove("hidden");
+ }
+};
+
+
+/* REGISTRATION */
+
+$("registerForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+
+ const firstName=$("registerFirstName").value.trim();
+ const lastName=$("registerLastName").value.trim();
+ const email=$("registerEmail").value.trim();
+ const password=$("registerPassword").value;
+ const confirmPassword=$("registerConfirmPassword").value;
+
+ if(password!==confirmPassword){
+  toast("Your passwords do not match.");
+  return;
+ }
+
+ if(password.length<6){
+  toast("Password must contain at least 6 characters.");
+  return;
+ }
+
+ const button=$("registerSubmit");
+
+ setLoading(button,true,"Create account");
+
+ try{
+
+  const response=await fetch(API+"/v1/auth/register",{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json"
+   },
+   body:JSON.stringify({
+    firstName,
+    lastName,
+    email,
+    password
+   })
+  });
+
+  const data=await response.json().catch(()=>({}));
+
+  if(!response.ok){
+   throw new Error(data.message||data.error||"Registration failed");
+  }
+
+  toast("Account created. You can now log in.");
+
+  showAuth("login");
+
+ }catch(error){
+
+  toast(error.message);
+
+ }finally{
+
+  setLoading(button,false,"Create account");
+
+ }
+});
+
+
+/* PASSWORD RESET */
+
+$("resetPasswordButton")?.addEventListener("click",async()=>{
+ const email=$("resetEmail").value.trim();
+
+ if(!email){
+  toast("Enter your email address.");
+  return;
+ }
+
+ try{
+
+  await sendPasswordResetEmail(auth,email);
+
+  toast("Password reset link sent.");
+
+ }catch(error){
+
+  toast(error.message);
+
+ }
+});
+
+
+/* FLUTTERWAVE PAYMENT RETURN */
+
+async function verifyPayment(reference){
+ if(!reference)return;
+
+ try{
+
+  await api(
+   "/v1/payments/verify/"+encodeURIComponent(reference)
+  );
+
+  toast("Payment verification completed.");
+
+  await loadWallet();
+  await loadTransactions();
+
+ }catch(error){
+
+  toast("Payment verification: "+error.message);
+
+ }
+}
+
+
+/* AUTH STATE */
+
+onAuthStateChanged(auth,async user=>{
+
+ if(user){
+
+  currentUser=user;
+
+  token=await currentUser.getIdToken();
+
+  await detectAdminAccess();
+
+  $("authScreen")?.classList.add("hidden");
+  $("mainApp")?.classList.remove("hidden");
+
+  await loadProfile();
+  await loadWallet();
+  await loadTransactions();
+  await loadPlatforms();
+
+ }else{
+
+  token=null;
+  currentUser=null;
+
+  isAdmin=false;
+
+  $("adminNavButton").classList.add("hidden");
+
+  $("mainApp")?.classList.add("hidden");
+  $("authScreen")?.classList.remove("hidden");
+
+ }
+
+});
+
+
+/* DEPOSIT */
+
+$("depositButton").onclick=async()=>{
+ const amount=Number($("depositAmount").value);
+
+ if(!amount||amount<100){
+  toast("Enter a valid deposit amount.");
+  return;
+ }
+
+ const button=$("depositButton");
+
+ setLoading(button,true,"Continue");
+
+ try{
+
+  const data=await api("/v1/payments/initialize",{
+   method:"POST",
+   body:JSON.stringify({
+    amount
+   })
+  });
+
+  const url=data.authorization_url||data.paymentUrl||data.url;
+
+  if(!url){
+   throw new Error("Payment link was not returned.");
+  }
+
+  window.location.href=url;
+
+ }catch(error){
+
+  toast(error.message);
+
+ }finally{
+
+  setLoading(button,false,"Continue");
+
+ }
+};
+
+
+/* TRANSACTIONS */
+
+async function loadTransactions(){
+ try{
+
+  const data=await api("/v1/wallet/transactions");
+
+  const transactions=data.transactions||data.data||[];
+
+  const container=$("transactionList");
+
+  if(!container)return;
+
+  container.innerHTML="";
+
+  if(!transactions.length){
+   container.textContent="No transactions yet.";
+   return;
+  }
+
+  transactions.forEach(transaction=>{
+
+   const item=document.createElement("div");
+
+   item.className="transaction-item";
+
+   item.textContent=
+    (transaction.description||transaction.type||"Transaction")+
+    " · "+
+    formatMoney(transaction.amount)+
+    " · "+
+    formatDate(transaction.createdAt);
+
+   container.appendChild(item);
+
+  });
+
+ }catch(error){
+  console.error("Transaction loading error:",error);
+ }
+}
+
+</script></script>
+</body>
+</html>
