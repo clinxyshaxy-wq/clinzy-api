@@ -1,1 +1,912 @@
 
+import { Router } from 'express';
+import { FieldValue } from 'firebase-admin/firestore';
+import { db } from '../firebase';
+import { requireAuth } from '../middleware/auth';
+
+import {
+  getSocioServices,
+  getSocioCountries,
+  getSocioPrices,
+  purchaseSocioNumber,
+  getSocioRental,
+  cancelSocioRental,
+  finishSocioRental
+} from '../providers/sociosms';
+
+export const rentalsRouter = Router();
+
+const MARKUP_PERCENT = 20;
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function getArray(result: any, key: string): any[] {
+  if (Array.isArray(result)) return result;
+  if (Array.isArray(result?.[key])) return result[key];
+  if (Array.isArray(result?.data?.[key])) return result.data[key];
+  if (Array.isArray(result?.data)) return result.data;
+  return [];
+}
+
+function customerPriceKobo(providerPriceNgn: number): number {
+  if (!Number.isFinite(providerPriceNgn) || providerPriceNgn <= 0) {
+    throw new Error('Invalid SocioSMS price.');
+  }
+
+  return Math.ceil(providerPriceNgn * 100 * (1 + MARKUP_PERCENT / 100));
+}
+
+function getRentalObject(result: any): any {
+  return (
+    result?.rental ||
+    result?.data?.rental ||
+    result?.data?.data?.rental ||
+    result?.data ||
+    result?.result?.rental ||
+    result?.result ||
+    result ||
+    {}
+  );
+}
+
+function getRentalId(result: any): string | null {
+  const rental = getRentalObject(result);
+  const value = rental?.id ?? rental?.rental_id ?? rental?.rentalId;
+
+  return value == null || !String(value).trim()
+    ? null
+    : String(value).trim();
+}
+
+function getPhone(result: any): string | null {
+  const rental = getRentalObject(result);
+  const value =
+    rental?.phone ??
+    rental?.phone_number ??
+    rental?.phoneNumber ??
+    rental?.number ??
+    rental?.msisdn;
+
+  return value == null || !String(value).trim()
+    ? null
+    : String(value).trim();
+}
+
+function getStatus(result: any): string {
+  return String(getRentalObject(result)?.status || 'waiting').toLowerCase();
+}
+
+function getCode(result: any): string | null {
+  const rental = getRentalObject(result);
+  const value = rental?.code ?? rental?.otp ?? rental?.sms_code;
+  return value ? String(value) : null;
+}
+
+function getMessage(result: any): string | null {
+  const rental = getRentalObject(result);
+  const value = rental?.message ?? rental?.sms ?? rental?.sms_text;
+  return value ? String(value) : null;
+}
+
+function isConfirmedRejection(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+
+  try {
+    const details = JSON.parse(error.message);
+
+    return (
+      details.provider === 'SocioSMS' &&
+      [400, 401, 402, 403, 404, 422].includes(Number(details.status))
+    );
+  } catch {
+    return false;
+  }
+}
+
+// ======================================================
+// SERVICES
+// GET /v1/rentals/sociosms/services
+// ======================================================
+
+rentalsRouter.get(
+  '/sociosms/services',
+  requireAuth,
+  async (_req, res, next) => {
+    try {
+      const result = await getSocioServices();
+
+      return res.json({
+        success: true,
+        provider: 'SocioSMS',
+        services: getArray(result, 'services')
+      });
+    } catch (error) {
+      console.error('SOCIOSMS SERVICES ERROR:', errorMessage(error));
+      next(error);
+    }
+  }
+);
+
+// ======================================================
+// COUNTRIES
+// GET /v1/rentals/sociosms/countries?service=...
+// ======================================================
+
+rentalsRouter.get(
+  '/sociosms/countries',
+  requireAuth,
+  async (req, res, next) => {
+    try {
+      const service = String(req.query.service || '').trim();
+
+      if (!service || service.length > 100) {
+        return res.status(400).json({
+          error: 'SERVICE_REQUIRED'
+        });
+      }
+
+      const result = await getSocioCountries(service);
+
+      return res.json({
+        success: true,
+        provider: 'SocioSMS',
+        service,
+        countries: getArray(result, 'countries')
+      });
+    } catch (error) {
+      console.error('SOCIOSMS COUNTRIES ERROR:', errorMessage(error));
+      next(error);
+    }
+  }
+);
+
+// ======================================================
+// PRICES
+// GET /v1/rentals/sociosms/prices?service=...&country=...
+// ======================================================
+
+rentalsRouter.get(
+  '/sociosms/prices',
+  requireAuth,
+  async (req, res, next) => {
+    try {
+      const service = String(req.query.service || '').trim();
+      const country = String(req.query.country || '').trim();
+
+      if (!service || !country) {
+        return res.status(400).json({
+          error: 'SERVICE_AND_COUNTRY_REQUIRED'
+        });
+      }
+
+      const result = await getSocioPrices(service, country);
+
+      const servers = getArray(result, 'servers').map((item: any) => {
+        const supplierPrice = Number(item.price_ngn || 0);
+
+        return {
+          ...item,
+          currency: 'NGN',
+          customer_price_ngn:
+            Number.isFinite(supplierPrice) && supplierPrice > 0
+              ? customerPriceKobo(supplierPrice) / 100
+              : null,
+          markup_percent: MARKUP_PERCENT
+        };
+      });
+
+      return res.json({
+        success: true,
+        provider: 'SocioSMS',
+        service,
+        country,
+        currency: 'NGN',
+        servers
+      });
+    } catch (error) {
+      console.error('SOCIOSMS PRICES ERROR:', errorMessage(error));
+      next(error);
+    }
+  }
+);
+
+// ======================================================
+// PURCHASE NUMBER
+// POST /v1/rentals/sociosms/purchase
+// ======================================================
+
+rentalsRouter.post(
+  '/sociosms/purchase',
+  requireAuth,
+  async (req, res, next) => {
+    const uid = req.user!.uid;
+
+    try {
+      const service = String(req.body?.service || '').trim();
+      const country = String(req.body?.country || '').trim();
+      const server = String(req.body?.server || '').trim();
+      const idempotencyKey = String(req.body?.idempotencyKey || '');
+
+      const maxPriceNgn =
+        req.body?.maxPriceNgn === undefined
+          ? undefined
+          : Number(req.body.maxPriceNgn);
+
+      if (
+        !service ||
+        !country ||
+        service.length > 100 ||
+        country.length > 20 ||
+        (server && !/^[A-F]$/i.test(server)) ||
+        !/^[a-zA-Z0-9_-]{12,80}$/.test(idempotencyKey) ||
+        (
+          maxPriceNgn !== undefined &&
+          (!Number.isFinite(maxPriceNgn) || maxPriceNgn <= 0)
+        )
+      ) {
+        return res.status(400).json({
+          error: 'INVALID_PURCHASE_DETAILS'
+        });
+      }
+
+      const orderId = `${uid}_${idempotencyKey}`;
+
+      const orderRef = db.collection('rental_orders').doc(orderId);
+      const walletRef = db.collection('wallets').doc(uid);
+      const debitRef = db.collection('wallet_transactions')
+        .doc(`${orderId}_debit`);
+      const rentalRef = db.collection('rentals').doc(orderId);
+
+      // Never submit the same purchase request twice.
+      const previous = await orderRef.get();
+
+      if (previous.exists) {
+        const data = previous.data() || {};
+
+        return res.status(200).json({
+          success: data.status === 'completed',
+          orderId,
+          status: data.status,
+          rentalId: data.rentalId || null,
+          phoneNumber: data.phoneNumber || null,
+          charged: data.status === 'completed',
+          message: 'This purchase request was already submitted. Do not retry.'
+        });
+      }
+
+      // Fetch the current supplier price.
+      const priceResult = await getSocioPrices(service, country);
+      const offers = getArray(priceResult, 'servers');
+
+      const selectedOffer = offers.find((item: any) =>
+        server
+          ? String(item.server || '').toUpperCase() === server.toUpperCase()
+          : true
+      );
+
+      if (!selectedOffer) {
+        return res.status(409).json({
+          error: 'SOCIOSMS_OFFER_UNAVAILABLE'
+        });
+      }
+
+      const supplierPriceNgn = Number(selectedOffer.price_ngn);
+
+      if (!Number.isFinite(supplierPriceNgn) || supplierPriceNgn <= 0) {
+        return res.status(502).json({
+          error: 'SOCIOSMS_PRICE_UNAVAILABLE'
+        });
+      }
+
+      if (
+        maxPriceNgn !== undefined &&
+        supplierPriceNgn > maxPriceNgn
+      ) {
+        return res.status(409).json({
+          error: 'PRICE_LIMIT_EXCEEDED',
+          supplierPriceNgn
+        });
+      }
+
+      const chargeKobo = customerPriceKobo(supplierPriceNgn);
+
+      // Check balance and create order.
+      // Customer money is NOT deducted here.
+      const reservation = await db.runTransaction(async transaction => {
+        const orderDoc = await transaction.get(orderRef);
+        const walletDoc = await transaction.get(walletRef);
+
+        if (orderDoc.exists) {
+          return {
+            existing: true,
+            order: orderDoc.data()
+          };
+        }
+
+        const balance = Number(walletDoc.data()?.balanceKobo ?? 0);
+
+        if (!Number.isFinite(balance) || balance < chargeKobo) {
+          return {
+            insufficient: true,
+            balance: Number.isFinite(balance) ? balance : 0
+          };
+        }
+
+        transaction.create(orderRef, {
+          userId: uid,
+          provider: 'sociosms',
+          serviceSlug: service,
+          countryId: country,
+          server: server || selectedOffer.server || null,
+          providerPriceNgn: supplierPriceNgn,
+          markupPercent: MARKUP_PERCENT,
+          amountKobo: chargeKobo,
+          status: 'supplier_processing',
+          createdAt: FieldValue.serverTimestamp()
+        });
+
+        return {
+          insufficient: false
+        };
+      });
+
+      if (reservation.existing) {
+        const data = reservation.order || {};
+
+        return res.status(200).json({
+          success: data.status === 'completed',
+          orderId,
+          status: data.status,
+          rentalId: data.rentalId || null,
+          phoneNumber: data.phoneNumber || null
+        });
+      }
+
+      if (reservation.insufficient) {
+        return res.status(400).json({
+          error: 'INSUFFICIENT_WALLET_BALANCE',
+          balanceNaira: reservation.balance / 100,
+          requiredNaira: chargeKobo / 100
+        });
+      }
+
+      // Contact supplier only once.
+      let providerResult: any;
+
+      try {
+        providerResult = await purchaseSocioNumber(
+          service,
+          country,
+          server || String(selectedOffer.server || ''),
+          maxPriceNgn
+        );
+      } catch (providerError) {
+        const message = errorMessage(providerError);
+
+        console.error('SOCIOSMS PURCHASE ERROR:', message);
+
+        if (isConfirmedRejection(providerError)) {
+          await orderRef.update({
+            status: 'failed',
+            failureReason: message.slice(0, 1000),
+            updatedAt: FieldValue.serverTimestamp()
+          });
+
+          return res.status(502).json({
+            success: false,
+            orderId,
+            status: 'failed',
+            charged: false,
+            message: 'SocioSMS rejected the purchase. Your CLINZY wallet was not charged.'
+          });
+        }
+
+        // Timeout or uncertain response: never retry automatically.
+        await orderRef.update({
+          status: 'pending_review',
+          failureReason: message.slice(0, 1000),
+          updatedAt: FieldValue.serverTimestamp()
+        });
+
+        return res.status(202).json({
+          success: false,
+          orderId,
+          status: 'pending_review',
+          charged: false,
+          message: 'Supplier response is uncertain. Your wallet has not been charged. Please do not retry.'
+        });
+      }
+
+      const providerRentalId = getRentalId(providerResult);
+      const phoneNumber = getPhone(providerResult);
+
+      const actualSupplierPrice = Number(
+        getRentalObject(providerResult)?.price_ngn ??
+        getRentalObject(providerResult)?.price ??
+        0
+      );
+
+      const finalSupplierPrice =
+        Number.isFinite(actualSupplierPrice) && actualSupplierPrice > 0
+          ? actualSupplierPrice
+          : supplierPriceNgn;
+
+      const finalChargeKobo = customerPriceKobo(finalSupplierPrice);
+
+      // A successful supplier response must include an ID and phone number.
+      if (!providerRentalId || !phoneNumber) {
+        await orderRef.update({
+          status: 'pending_review',
+          providerRentalId: providerRentalId || null,
+          phoneNumber: phoneNumber || null,
+          failureReason: 'SocioSMS returned an incomplete rental response.',
+          updatedAt: FieldValue.serverTimestamp()
+        });
+
+        return res.status(202).json({
+          success: false,
+          orderId,
+          status: 'pending_review',
+          charged: false,
+          message: 'Supplier response needs checking. Your wallet has not been charged. Do not retry.'
+        });
+      }
+
+      // Supplier confirmed the number.
+      // Now debit wallet and save rental atomically.
+      const completion = await db.runTransaction(async transaction => {
+        const latestOrder = await transaction.get(orderRef);
+        const latestWallet = await transaction.get(walletRef);
+        const existingRental = await transaction.get(rentalRef);
+        const existingDebit = await transaction.get(debitRef);
+
+        if (!latestOrder.exists) {
+          throw new Error('SOCIOSMS_LOCAL_ORDER_NOT_FOUND');
+        }
+
+        if (
+          latestOrder.data()?.status === 'completed' &&
+          existingRental.exists
+        ) {
+          return {
+            completed: true,
+            insufficient: false
+          };
+        }
+
+        const balance = Number(latestWallet.data()?.balanceKobo ?? 0);
+
+        if (
+          !existingDebit.exists &&
+          (!Number.isFinite(balance) || balance < finalChargeKobo)
+        ) {
+          if (!existingRental.exists) {
+            transaction.create(rentalRef, {
+              userId: uid,
+              provider: 'sociosms',
+              providerRentalId,
+              serviceSlug: service,
+              countryId: country,
+              server: server || selectedOffer.server || null,
+              phoneNumber,
+              providerPriceNgn: finalSupplierPrice,
+              amountKobo: finalChargeKobo,
+              status: 'pending_review',
+              orderId,
+              createdAt: FieldValue.serverTimestamp()
+            });
+          }
+
+          transaction.update(orderRef, {
+            status: 'pending_review',
+            rentalId: rentalRef.id,
+            providerRentalId,
+            phoneNumber,
+            failureReason: 'Wallet balance changed before debit.',
+            updatedAt: FieldValue.serverTimestamp()
+          });
+
+          return {
+            completed: false,
+            insufficient: true,
+            balance: Number.isFinite(balance) ? balance : 0
+          };
+        }
+
+        if (!existingDebit.exists) {
+          transaction.set(walletRef, {
+            balanceKobo: balance - finalChargeKobo,
+            updatedAt: FieldValue.serverTimestamp()
+          }, { merge: true });
+
+          transaction.create(debitRef, {
+            userId: uid,
+            type: 'otp_purchase',
+            provider: 'sociosms',
+            amountKobo: finalChargeKobo,
+            status: 'completed',
+            orderId,
+            createdAt: FieldValue.serverTimestamp()
+          });
+        }
+
+        if (!existingRental.exists) {
+          transaction.create(rentalRef, {
+            userId: uid,
+            provider: 'sociosms',
+            providerRentalId,
+            serviceSlug: service,
+            countryId: country,
+            server: server || selectedOffer.server || null,
+            phoneNumber,
+            providerPriceNgn: finalSupplierPrice,
+            amountKobo: finalChargeKobo,
+            status: getStatus(providerResult),
+            orderId,
+            createdAt: FieldValue.serverTimestamp()
+          });
+        }
+
+        transaction.update(orderRef, {
+          status: 'completed',
+          rentalId: rentalRef.id,
+          providerRentalId,
+          phoneNumber,
+          providerPriceNgn: finalSupplierPrice,
+          amountKobo: finalChargeKobo,
+          completedAt: FieldValue.serverTimestamp()
+        });
+
+        return {
+          completed: true,
+          insufficient: false
+        };
+      });
+
+      if (completion.insufficient) {
+        return res.status(202).json({
+          success: false,
+          orderId,
+          status: 'pending_review',
+          rentalId: rentalRef.id,
+          phoneNumber,
+          charged: false,
+          message: 'Supplier created the number, but the wallet balance changed. This order needs review.'
+        });
+      }
+
+      return res.json({
+        success: true,
+        provider: 'SocioSMS',
+        orderId,
+        rentalId: rentalRef.id,
+        providerRentalId,
+        phoneNumber,
+        status: getStatus(providerResult),
+        supplierPriceNgn: finalSupplierPrice,
+        chargedKobo: finalChargeKobo,
+        chargedNaira: finalChargeKobo / 100,
+        currency: 'NGN'
+      });
+    } catch (error) {
+      console.error('CLINZY SOCIOSMS PURCHASE ERROR:', errorMessage(error));
+      next(error);
+    }
+  }
+);
+
+// ======================================================
+// CUSTOMER NUMBERS
+// GET /v1/rentals/mine
+// ======================================================
+
+rentalsRouter.get('/mine', requireAuth, async (req, res, next) => {
+  try {
+    const snapshot = await db.collection('rentals')
+      .where('userId', '==', req.user!.uid)
+      .limit(50)
+      .get();
+
+    const rentals = snapshot.docs.map(doc => {
+      const data = doc.data();
+
+      return {
+        id: doc.id,
+        phoneNumber: data.phoneNumber || null,
+        provider: data.provider,
+        serviceSlug: data.serviceSlug || null,
+        countryId: data.countryId || null,
+        status: data.status,
+        createdAt: data.createdAt || null
+      };
+    });
+
+    return res.json({
+      success: true,
+      rentals
+    });
+  } catch (error) {
+    console.error('CLINZY MY NUMBERS ERROR:', errorMessage(error));
+    next(error);
+  }
+});
+
+// ======================================================
+// RETRIEVE SMS / OTP
+// GET /v1/rentals/:rentalId/messages
+// ======================================================
+
+rentalsRouter.get(
+  '/:rentalId/messages',
+  requireAuth,
+  async (req, res, next) => {
+    try {
+      const rentalRef = db.collection('rentals').doc(req.params.rentalId);
+      const rentalDoc = await rentalRef.get();
+
+      if (
+        !rentalDoc.exists ||
+        rentalDoc.data()?.userId !== req.user!.uid
+      ) {
+        return res.status(404).json({
+          error: 'RENTAL_NOT_FOUND'
+        });
+      }
+
+      const rental = rentalDoc.data()!;
+
+      if (
+        rental.provider !== 'sociosms' ||
+        !rental.providerRentalId
+      ) {
+        return res.status(400).json({
+          error: 'INVALID_SOCIOSMS_RENTAL'
+        });
+      }
+
+      const result = await getSocioRental(
+        String(rental.providerRentalId)
+      );
+
+      const current = getRentalObject(result);
+      const code = getCode(result);
+      const message = getMessage(result);
+      const status = getStatus(result);
+      const phoneNumber = getPhone(result) || rental.phoneNumber;
+
+      const update: Record<string, any> = {
+        status,
+        updatedAt: FieldValue.serverTimestamp()
+      };
+
+      if (code) update.code = code;
+      if (message) update.message = message;
+
+      await rentalRef.update(update);
+
+      return res.json({
+        success: true,
+        provider: 'SocioSMS',
+        status,
+        phoneNumber,
+        code,
+        message,
+        sms: message,
+        expiresAt: current?.expires_at || null
+      });
+    } catch (error) {
+      console.error('CLINZY SMS RETRIEVAL ERROR:', errorMessage(error));
+      next(error);
+    }
+  }
+);
+
+// ======================================================
+// CANCEL NUMBER
+// POST /v1/rentals/:rentalId/cancel
+// Refund only after confirmed supplier cancellation.
+// ======================================================
+
+rentalsRouter.post(
+  '/:rentalId/cancel',
+  requireAuth,
+  async (req, res, next) => {
+    try {
+      const uid = req.user!.uid;
+      const rentalRef = db.collection('rentals').doc(req.params.rentalId);
+      const rentalDoc = await rentalRef.get();
+
+      if (!rentalDoc.exists || rentalDoc.data()?.userId !== uid) {
+        return res.status(404).json({
+          error: 'RENTAL_NOT_FOUND'
+        });
+      }
+
+      const rental = rentalDoc.data()!;
+
+      if (
+        rental.provider !== 'sociosms' ||
+        !rental.providerRentalId
+      ) {
+        return res.status(400).json({
+          error: 'CANCELLATION_NOT_SUPPORTED'
+        });
+      }
+
+      if (rental.status === 'refunded') {
+        return res.json({
+          success: true,
+          refunded: true,
+          message: 'This number has already been refunded.'
+        });
+      }
+
+      const result = await cancelSocioRental(
+        String(rental.providerRentalId)
+      );
+
+      const current = getRentalObject(result);
+      const providerStatus = String(
+        current?.status || result?.status || ''
+      ).toLowerCase();
+
+      if (providerStatus !== 'cancelled') {
+        return res.status(409).json({
+          success: false,
+          refunded: false,
+          status: providerStatus || 'pending',
+          message: 'SocioSMS has not confirmed cancellation. Your wallet has not been credited.'
+        });
+      }
+
+      const amountKobo = Number(rental.amountKobo);
+
+      if (!Number.isFinite(amountKobo) || amountKobo <= 0) {
+        return res.status(500).json({
+          error: 'INVALID_REFUND_AMOUNT'
+        });
+      }
+
+      const walletRef = db.collection('wallets').doc(uid);
+      const orderId = String(rental.orderId || rentalRef.id);
+      const refundRef = db.collection('wallet_transactions')
+        .doc(`${orderId}_refund`);
+      const orderRef = db.collection('rental_orders').doc(orderId);
+
+      const refund = await db.runTransaction(async transaction => {
+        const latestRental = await transaction.get(rentalRef);
+        const existingRefund = await transaction.get(refundRef);
+        const walletDoc = await transaction.get(walletRef);
+        const orderDoc = await transaction.get(orderRef);
+
+        if (!latestRental.exists) {
+          return { refunded: false };
+        }
+
+        if (
+          existingRefund.exists ||
+          latestRental.data()?.status === 'refunded'
+        ) {
+          return {
+            refunded: true,
+            alreadyRefunded: true
+          };
+        }
+
+        const balance = Number(walletDoc.data()?.balanceKobo ?? 0);
+
+        if (!Number.isFinite(balance) || balance < 0) {
+          throw new Error('INVALID_WALLET_BALANCE');
+        }
+
+        transaction.set(walletRef, {
+          balanceKobo: balance + amountKobo,
+          updatedAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+
+        transaction.create(refundRef, {
+          userId: uid,
+          type: 'otp_refund',
+          provider: 'sociosms',
+          amountKobo,
+          status: 'completed',
+          orderId,
+          rentalId: rentalRef.id,
+          createdAt: FieldValue.serverTimestamp()
+        });
+
+        transaction.update(rentalRef, {
+          status: 'refunded',
+          refundedAt: FieldValue.serverTimestamp()
+        });
+
+        if (orderDoc.exists) {
+          transaction.update(orderRef, {
+            status: 'refunded',
+            refundedAt: FieldValue.serverTimestamp()
+          });
+        }
+
+        return {
+          refunded: true,
+          alreadyRefunded: false
+        };
+      });
+
+      return res.json({
+        success: true,
+        refunded: refund.refunded,
+        alreadyRefunded: refund.alreadyRefunded || false,
+        refundedNaira: amountKobo / 100,
+        provider: 'SocioSMS'
+      });
+    } catch (error) {
+      console.error('CLINZY CANCEL ERROR:', errorMessage(error));
+      next(error);
+    }
+  }
+);
+
+// ======================================================
+// FINISH NUMBER
+// POST /v1/rentals/:rentalId/finish
+// Finishing a number does not refund the customer.
+// ======================================================
+
+rentalsRouter.post(
+  '/:rentalId/finish',
+  requireAuth,
+  async (req, res, next) => {
+    try {
+      const uid = req.user!.uid;
+      const rentalRef = db.collection('rentals').doc(req.params.rentalId);
+      const rentalDoc = await rentalRef.get();
+
+      if (!rentalDoc.exists || rentalDoc.data()?.userId !== uid) {
+        return res.status(404).json({
+          error: 'RENTAL_NOT_FOUND'
+        });
+      }
+
+      const rental = rentalDoc.data()!;
+
+      if (
+        rental.provider !== 'sociosms' ||
+        !rental.providerRentalId
+      ) {
+        return res.status(400).json({
+          error: 'FINISH_NOT_SUPPORTED'
+        });
+      }
+
+      const result = await finishSocioRental(
+        String(rental.providerRentalId)
+      );
+
+      const current = getRentalObject(result);
+      const status = String(
+        current?.status || result?.status || 'completed'
+      ).toLowerCase();
+
+      await rentalRef.update({
+        status,
+        finishedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+
+      return res.json({
+        success: true,
+        provider: 'SocioSMS',
+        status,
+        refunded: false,
+        message: 'Number finished. Finishing does not refund your wallet.'
+      });
+    } catch (error) {
+      console.error('CLINZY FINISH ERROR:', errorMessage(error));
+      next(error);
+    }
+  }
+);
+
