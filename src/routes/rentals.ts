@@ -81,6 +81,11 @@ function isConfirmedProviderRejection(error: unknown): boolean {
   }
 }
 
+/**
+ * Only refund when BeReal has returned a definite client-side rejection.
+ * HTTP 502 is deliberately excluded because the supplier may have
+ * completed the purchase even if the response failed.
+ */
 function isConfirmedBeRealRejection(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
 
@@ -91,7 +96,7 @@ function isConfirmedBeRealRejection(error: unknown): boolean {
 
     const status = Number(details.status);
 
-    return [400, 401, 402, 403, 404, 502].includes(status);
+    return [400, 401, 402, 403, 404].includes(status);
   } catch {
     return false;
   }
@@ -160,6 +165,102 @@ function rentalQuoteMatchesLiveData(
     Number(quote?.markupPercent) === MARKUP_PERCENT &&
     Number(quote?.amountKobo) === amountKobo
   );
+}
+
+/**
+ * BeReal responses may wrap order information differently.
+ * Inspect known response containers without assuming one exact shape.
+ */
+function getBeRealOrderCandidates(result: any): any[] {
+  if (!result || typeof result !== 'object') return [];
+
+  return [
+    result?.order,
+    result?.data?.order,
+    result?.data?.data?.order,
+    result?.data,
+    result?.result?.order,
+    result?.result?.data,
+    result?.result,
+    result
+  ].filter(
+    item => item && typeof item === 'object' && !Array.isArray(item)
+  );
+}
+
+function getBeRealOrderId(result: any): string | null {
+  const candidates = getBeRealOrderCandidates(result);
+
+  for (const item of candidates) {
+    const value =
+      item.id ??
+      item.order_id ??
+      item.orderId ??
+      item.activation_id ??
+      item.activationId;
+
+    if (
+      value !== undefined &&
+      value !== null &&
+      String(value).trim() !== ''
+    ) {
+      return String(value).trim();
+    }
+  }
+
+  return null;
+}
+
+function getBeRealPhoneNumber(result: any): string | null {
+  const candidates = getBeRealOrderCandidates(result);
+
+  for (const item of candidates) {
+    const value =
+      item.phone_number ??
+      item.phoneNumber ??
+      item.number ??
+      item.msisdn ??
+      item.phone;
+
+    if (value !== undefined && value !== null && String(value).trim()) {
+      return String(value).trim();
+    }
+  }
+
+  return null;
+}
+
+function getBeRealOrderStatus(result: any): string {
+  const candidates = getBeRealOrderCandidates(result);
+
+  for (const item of candidates) {
+    if (item.status !== undefined && item.status !== null) {
+      return String(item.status);
+    }
+  }
+
+  return 'waiting';
+}
+
+function getBeRealActualCostKobo(result: any): number {
+  const candidates = getBeRealOrderCandidates(result);
+
+  for (const item of candidates) {
+    const value =
+      item.cost_cents ??
+      item.costCents ??
+      item.price_cents ??
+      item.priceCents ??
+      item.your_price_cents;
+
+    const amount = Number(value);
+
+    if (Number.isFinite(amount) && amount > 0) {
+      return Math.round(amount);
+    }
+  }
+
+  return 0;
 }
 
 // ======================================================
@@ -548,6 +649,7 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
     if (!providerResult?.phonenumber || !providerResult?.rental_code) {
       await orderRef.update({
         status: 'pending_review',
+        providerResponse: providerResult || null,
         failureReason: 'SMSPool returned an incomplete purchase response.',
         updatedAt: FieldValue.serverTimestamp()
       });
@@ -708,23 +810,17 @@ rentalsRouter.get('/bereal/services', requireAuth, async (req, res, next) => {
         id: serviceCode,
         code: serviceCode,
         name: item.name || serviceCode,
-
         price_ngn: item.price_ngn ?? null,
         your_price_ngn: item.your_price_ngn ?? null,
         your_price_cents: item.your_price_cents ?? null,
-
         supplier_price_kobo: supplierPriceKobo > 0
           ? supplierPriceKobo
           : null,
-
         stock,
-
         customer_price_kobo: customerPriceKobo,
-
         customer_price_naira: customerPriceKobo !== null
           ? customerPriceKobo / 100
           : null,
-
         markup_percent: OTP_MARKUP_PERCENT
       };
     });
@@ -769,7 +865,30 @@ rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
       });
     }
 
-    // Fetch fresh services again before charging the customer's wallet.
+    const orderId = `bereal_${uid}_${idempotencyKey}`;
+    const orderRef = db.collection('rental_orders').doc(orderId);
+    const walletRef = db.collection('wallets').doc(uid);
+    const debitRef = db.collection('wallet_transactions').doc(`${orderId}_debit`);
+
+    // Check idempotency before contacting the supplier or charging again.
+    const previousOrder = await orderRef.get();
+
+    if (previousOrder.exists) {
+      const existing = previousOrder.data() || {};
+
+      return res.status(200).json({
+        success: existing.status === 'completed',
+        orderId,
+        status: existing.status,
+        rentalId: existing.rentalId || null,
+        providerOrderId: existing.providerOrderId || null,
+        phoneNumber: existing.phoneNumber || null,
+        refunded: existing.status === 'refunded',
+        message: 'This BeReal purchase request has already been submitted.'
+      });
+    }
+
+    // Fetch fresh services before charging the customer's wallet.
     const serviceResult = await getBeRealServices(server, country || 'all');
     const services = getArray(serviceResult, 'services');
 
@@ -799,11 +918,8 @@ rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
     }
 
     const chargeKobo = calculateOtpPrice(supplierPriceKobo);
-    const orderId = `bereal_${uid}_${idempotencyKey}`;
-    const orderRef = db.collection('rental_orders').doc(orderId);
-    const walletRef = db.collection('wallets').doc(uid);
-    const debitRef = db.collection('wallet_transactions').doc(`${orderId}_debit`);
 
+    // Reserve the order and debit the wallet exactly once.
     const reservation = await db.runTransaction(async transaction => {
       const orderDoc = await transaction.get(orderRef);
 
@@ -863,7 +979,10 @@ rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
         success: existing.status === 'completed',
         orderId,
         status: existing.status,
+        rentalId: existing.rentalId || null,
+        providerOrderId: existing.providerOrderId || null,
         phoneNumber: existing.phoneNumber || null,
+        refunded: existing.status === 'refunded',
         message: 'This BeReal purchase request has already been submitted.'
       });
     }
@@ -942,6 +1061,8 @@ rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
         });
       }
 
+      // Network errors and HTTP 502 are ambiguous.
+      // Do not refund automatically and do not submit another supplier order.
       await orderRef.update({
         status: 'pending_review',
         failureReason: errorMessage.slice(0, 1000),
@@ -957,19 +1078,45 @@ rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
       });
     }
 
-    const order = providerResult?.order || providerResult?.data?.order || null;
-    const providerOrderId = order?.id;
-    const phoneNumber = order?.phone_number;
-    const actualCostKobo = Number(order?.cost_cents);
+    // Extract the supplier order ID and phone number from supported response shapes.
+    let providerOrderId = getBeRealOrderId(providerResult);
+    let phoneNumber = getBeRealPhoneNumber(providerResult);
+    let finalProviderResult = providerResult;
 
-    if (
-      providerOrderId === undefined ||
-      providerOrderId === null ||
-      !phoneNumber
-    ) {
+    // If the purchase response includes an order ID but not the number,
+    // retrieve that exact order from BeReal once.
+    if (providerOrderId && !phoneNumber) {
+      try {
+        const orderDetails = await getBeRealOrder(providerOrderId);
+
+        finalProviderResult = {
+          purchaseResponse: providerResult,
+          orderDetails
+        };
+
+        phoneNumber = getBeRealPhoneNumber(orderDetails) || phoneNumber;
+        providerOrderId = getBeRealOrderId(orderDetails) || providerOrderId;
+      } catch (lookupError) {
+        console.error(
+          'CLINZY BEREAL ORDER LOOKUP ERROR:',
+          getErrorMessage(lookupError)
+        );
+      }
+    }
+
+    const actualCostKobo = getBeRealActualCostKobo(finalProviderResult);
+    const finalPriceKobo =
+      actualCostKobo > 0 ? actualCostKobo : supplierPriceKobo;
+    const orderStatus = getBeRealOrderStatus(finalProviderResult);
+
+    // Without both values, do not create an unusable My Numbers entry.
+    // Keep the supplier response and order ID for safe reconciliation.
+    if (!providerOrderId || !phoneNumber) {
       await orderRef.update({
         status: 'pending_review',
-        providerResponse: providerResult || null,
+        providerOrderId: providerOrderId || null,
+        phoneNumber: phoneNumber || null,
+        providerResponse: finalProviderResult || null,
         failureReason: 'BeReal returned an incomplete purchase response.',
         updatedAt: FieldValue.serverTimestamp()
       });
@@ -978,14 +1125,51 @@ rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
         success: false,
         orderId,
         status: 'pending_review',
+        providerOrderId: providerOrderId || null,
+        phoneNumber: phoneNumber || null,
         refunded: false,
         message: 'Supplier response requires review. Do not retry this order.'
       });
     }
 
-    const rentalRef = db.collection('rentals').doc();
+    /*
+     * Use a deterministic rental document ID based on the customer's
+     * idempotency order ID. This prevents duplicate rental records.
+     */
+    const rentalRef = db.collection('rentals').doc(orderId);
 
     await db.runTransaction(async transaction => {
+      const latestOrder = await transaction.get(orderRef);
+      const existingRental = await transaction.get(rentalRef);
+
+      if (!latestOrder.exists) {
+        throw new Error('BEREAL_LOCAL_ORDER_NOT_FOUND');
+      }
+
+      const currentOrder = latestOrder.data() || {};
+
+      if (currentOrder.status === 'refunded') {
+        throw new Error('BEREAL_ORDER_ALREADY_REFUNDED');
+      }
+
+      if (existingRental.exists) {
+        const savedRental = existingRental.data() || {};
+
+        if (savedRental.userId !== uid) {
+          throw new Error('BEREAL_RENTAL_OWNERSHIP_CONFLICT');
+        }
+
+        transaction.update(orderRef, {
+          status: 'completed',
+          rentalId: rentalRef.id,
+          providerOrderId: String(providerOrderId),
+          phoneNumber: String(phoneNumber),
+          completedAt: FieldValue.serverTimestamp()
+        });
+
+        return;
+      }
+
       transaction.create(rentalRef, {
         userId: uid,
         provider: 'berealsms',
@@ -995,12 +1179,9 @@ rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
         countryId: country || null,
         operator,
         phoneNumber: String(phoneNumber),
-        providerPriceKobo:
-          Number.isFinite(actualCostKobo) && actualCostKobo > 0
-            ? actualCostKobo
-            : supplierPriceKobo,
+        providerPriceKobo: finalPriceKobo,
         amountKobo: chargeKobo,
-        status: order?.status || 'waiting',
+        status: orderStatus || 'waiting',
         orderId,
         createdAt: FieldValue.serverTimestamp()
       });
@@ -1010,6 +1191,7 @@ rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
         rentalId: rentalRef.id,
         providerOrderId: String(providerOrderId),
         phoneNumber: String(phoneNumber),
+        providerResponse: finalProviderResult || null,
         completedAt: FieldValue.serverTimestamp()
       });
     });
@@ -1021,11 +1203,8 @@ rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
       rentalId: rentalRef.id,
       providerOrderId: String(providerOrderId),
       phoneNumber: String(phoneNumber),
-      status: order?.status || 'waiting',
-      supplierPriceKobo:
-        Number.isFinite(actualCostKobo) && actualCostKobo > 0
-          ? actualCostKobo
-          : supplierPriceKobo,
+      status: orderStatus || 'waiting',
+      supplierPriceKobo: finalPriceKobo,
       chargedKobo: chargeKobo,
       chargedNaira: chargeKobo / 100,
       currency: 'NGN'
@@ -1186,7 +1365,7 @@ rentalsRouter.get('/:rentalId/messages', requireAuth, async (req, res, next) => 
         success: true,
         provider: 'BeReal SMS',
         status: order?.status || rental.status || null,
-        phoneNumber: order?.phone_number || rental.phoneNumber,
+        phoneNumber: order?.phone_number || order?.phoneNumber || rental.phoneNumber,
         code: code ? String(code) : null,
         message: message ? String(message) : null,
         sms: message ? String(message) : null
