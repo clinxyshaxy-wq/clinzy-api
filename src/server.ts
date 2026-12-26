@@ -12,6 +12,7 @@ import { numbersRouter } from './routes/numbers';
 import { webhooksRouter } from './routes/webhooks';
 import { providerTestRouter } from './routes/provider-test';
 import { rentalsRouter } from './routes/rentals';
+import { refundCheckerRouter } from './routes/refund-checker';
 import { sociosmsMarketplaceRouter } from './routes/marketplace';
 import { walletRouter } from './routes/wallet';
 import { paymentsRouter } from './routes/payments';
@@ -76,6 +77,8 @@ app.use('/v1/admin/provider-test', providerTestRouter);
 
 app.use('/v1/rentals', rentalsRouter);
 app.use('/v1/rentals', sociosmsMarketplaceRouter);
+
+app.use('/v1/cron', refundCheckerRouter);
 
 app.use('/v1/wallet', walletRouter);
 app.use('/v1/payments', paymentsRouter);
