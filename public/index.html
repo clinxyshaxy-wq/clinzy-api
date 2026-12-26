@@ -48,6 +48,17 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 .market-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#23c78b;margin-right:5px}
 @media(min-width:650px){.platform-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.app{padding-top:24px}.balance{font-size:34px}}
 @media(max-width:360px){.platform-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.app{padding-left:11px;padding-right:11px}.auth-card{padding:17px}}
+
+/* UPDATED MOBILE PLATFORM CARDS */
+.platform-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px}
+.platform-grid .service-card{display:flex;width:100%;min-width:0;min-height:78px;margin:0;padding:11px 10px;gap:9px;text-align:left;overflow:hidden}
+.platform-grid .service-logo{width:36px;height:36px;min-width:36px;margin:0;border-radius:11px;font-size:18px}
+.platform-grid .service-info{flex:1;min-width:0;overflow:hidden}
+.platform-grid .service-info strong{font-size:12px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;margin-bottom:4px}
+.platform-grid .service-info small{display:block;font-size:9px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.platform-grid .tag{flex:0 0 auto;font-size:9px;padding:5px 6px;white-space:nowrap}
+@media(min-width:650px){.platform-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:360px){.platform-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.platform-grid .service-card{padding:9px 8px;gap:7px}.platform-grid .service-logo{width:32px;height:32px;min-width:32px}.platform-grid .service-info strong{font-size:11px}.platform-grid .tag{font-size:8px;padding:4px 5px}}
 </style>
 </head>
 <body>
