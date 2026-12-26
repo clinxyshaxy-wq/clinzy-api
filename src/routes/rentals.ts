@@ -367,7 +367,7 @@ rentalsRouter.post(
       if (reservation.insufficient) {
         return res.status(400).json({
           error: 'INSUFFICIENT_WALLET_BALANCE',
-          balanceNaira: reservation.balance / 100,
+          balanceNaira: Number(reservation.balance ?? 0) / 100,
           requiredNaira: chargeKobo / 100
         });
       }
@@ -909,4 +909,3 @@ rentalsRouter.post(
     }
   }
 );
-
