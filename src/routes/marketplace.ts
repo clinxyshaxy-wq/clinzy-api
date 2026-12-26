@@ -3,41 +3,37 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/auth';
 
 import {
-  getBeRealServers,
-  getBeRealCountries,
-  getBeRealServices
-} from '../providers/berealsms';
+  getSocioServices,
+  getSocioCountries,
+  getSocioPrices
+} from '../providers/sociosms';
 
-export const berealMarketplaceRouter = Router();
+export const sociosmsMarketplaceRouter = Router();
 
 const MARKUP_PERCENT = 20;
 
-// ================================================
-// SHORT-LIVED BEREAL API CACHE
-// ================================================
-
-const berealCache = new Map<
+const cache = new Map<
   string,
   { expiresAt: number; promise: Promise<any> }
 >();
 
-function cachedRequest<T>(
+function cached<T>(
   key: string,
   ttlMs: number,
   loader: () => Promise<T>
 ): Promise<T> {
-  const existing = berealCache.get(key);
+  const existing = cache.get(key);
 
   if (existing && existing.expiresAt > Date.now()) {
     return existing.promise;
   }
 
   const promise = loader().catch(error => {
-    berealCache.delete(key);
+    cache.delete(key);
     throw error;
   });
 
-  berealCache.set(key, {
+  cache.set(key, {
     expiresAt: Date.now() + ttlMs,
     promise
   });
@@ -45,408 +41,203 @@ function cachedRequest<T>(
   return promise;
 }
 
-// ================================================
-// RESPONSE HELPERS
-// ================================================
-
 function getArray(result: any, key: string): any[] {
   if (Array.isArray(result)) return result;
   if (Array.isArray(result?.[key])) return result[key];
   if (Array.isArray(result?.data?.[key])) return result.data[key];
-  if (Array.isArray(result?.data)) return result.data;
   return [];
 }
 
-function serverId(item: any): string {
-  return String(item?.id ?? item?.server ?? item?.code ?? '')
-    .trim()
-    .toLowerCase();
+function text(value: any): string {
+  return String(value ?? '').trim();
 }
 
-function countryCode(item: any): string {
-  return String(
-    item?.code ?? item?.id ?? item?.country ?? item?.slug ?? ''
-  ).trim();
+function positiveNumber(value: any): number | null {
+  const number = Number(value);
+
+  return Number.isFinite(number) && number > 0
+    ? number
+    : null;
 }
 
-function countryName(item: any): string {
-  return String(
-    item?.name ?? item?.country_name ?? item?.country ?? item?.code ?? ''
-  ).trim();
-}
+function flagFromCode(code: string): string {
+  const normalized = code.trim().toUpperCase();
 
-function countryKey(value: unknown): string {
-  return String(value ?? '')
-    .trim()
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '');
-}
+  if (!/^[A-Z]{2}$/.test(normalized)) return '🌐';
 
-function countryFlag(item: any): string {
-  const supplied = String(
-    item?.flag ?? item?.emoji ?? item?.country_flag ?? ''
-  ).trim();
-
-  if (supplied) return supplied;
-
-  const code = String(
-    item?.iso2 ?? item?.iso ?? item?.alpha2 ?? ''
-  ).trim().toUpperCase();
-
-  if (/^[A-Z]{2}$/.test(code)) {
-    return String.fromCodePoint(
-      ...[...code].map(char => 127397 + char.charCodeAt(0))
-    );
-  }
-
-  return '🌐';
-}
-
-// ================================================
-// PLATFORM MATCHING
-// ================================================
-
-const PLATFORM_ALIASES: Record<string, string[]> = {
-  facebook: ['facebook', 'fb'],
-  instagram: ['instagram', 'ig'],
-  whatsapp: ['whatsapp', 'wa'],
-  tiktok: ['tiktok'],
-  telegram: ['telegram', 'tg'],
-  x: ['twitter'],
-  bereal: ['bereal'],
-  snapchat: ['snapchat', 'snap'],
-  youtube: ['youtube', 'yt'],
-  discord: ['discord'],
-  signal: ['signal'],
-  reddit: ['reddit'],
-  linkedin: ['linkedin']
-};
-
-function serviceMatches(item: any, platform: string): boolean {
-  const aliases = PLATFORM_ALIASES[platform] || [];
-
-  const code = String(
-    item?.code ?? item?.service ?? item?.id ?? ''
-  ).toLowerCase();
-
-  const name = String(
-    item?.name ?? item?.title ?? ''
-  ).toLowerCase();
-
-  const haystack = ` ${code} ${name} `
-    .replace(/[^a-z0-9]+/g, ' ');
-
-  return aliases.some(alias =>
-    haystack.includes(` ${alias} `)
-  );
-}
-
-function serviceCode(item: any): string {
-  return String(
-    item?.code ?? item?.service ?? item?.id ?? ''
-  ).trim();
-}
-
-// ================================================
-// PRICE CALCULATION
-// BeReal your_price_cents is already in KOBO.
-// ================================================
-
-function supplierPriceKobo(item: any): number {
-  const kobo = Number(item?.your_price_cents);
-
-  if (Number.isFinite(kobo) && kobo > 0) {
-    return Math.round(kobo);
-  }
-
-  const naira = Number(item?.your_price_ngn);
-
-  if (Number.isFinite(naira) && naira > 0) {
-    return Math.round(naira * 100);
-  }
-
-  return 0;
-}
-
-function customerPriceKobo(item: any): number | null {
-  const supplier = supplierPriceKobo(item);
-
-  if (!supplier) return null;
-
-  return Math.ceil(supplier * (1 + MARKUP_PERCENT / 100));
-}
-
-function stockCount(item: any): number | null {
-  const value = Number(item?.count ?? item?.stock);
-
-  if (
-    !Number.isFinite(value) ||
-    !Number.isInteger(value) ||
-    value < 0
-  ) {
-    return null;
-  }
-
-  return value;
-}
-
-// ================================================
-// CACHED PROVIDER REQUESTS
-// ================================================
-
-async function getAvailableServers(): Promise<any[]> {
-  return cachedRequest(
-    'bereal:servers',
-    60_000,
-    async () => {
-      const result = await getBeRealServers();
-
-      return getArray(result, 'servers')
-        .map(item => ({
-          id: serverId(item),
-          name: String(
-            item?.name ?? item?.title ?? serverId(item)
-          )
-        }))
-        .filter(item => /^[a-h]$/.test(item.id));
-    }
-  );
-}
-
-function getCachedCountries(server: string): Promise<any> {
-  return cachedRequest(
-    `bereal:countries:${server}`,
-    60_000,
-    () => getBeRealCountries(server)
-  );
-}
-
-function getCachedServices(
-  server: string,
-  country: string
-): Promise<any> {
-  return cachedRequest(
-    `bereal:services:${server}:${country}`,
-    10_000,
-    () => getBeRealServices(server, country)
+  return String.fromCodePoint(
+    ...[...normalized].map(char => 127397 + char.charCodeAt(0))
   );
 }
 
 // ================================================
-// LIVE COUNTRY CATALOGUE
+// SERVICES
 // ================================================
 
-berealMarketplaceRouter.get(
-  '/bereal/marketplace/countries',
+sociosmsMarketplaceRouter.get(
+  '/sociosms/marketplace/services',
   requireAuth,
   async (_req, res, next) => {
     try {
-      const servers = await getAvailableServers();
-
-      if (!servers.length) {
-        return res.status(502).json({
-          success: false,
-          error: 'NO_BEREAL_SERVERS_AVAILABLE'
-        });
-      }
-
-      const results = await Promise.all(
-        servers.map(async server => {
-          try {
-            const response = await getCachedCountries(server.id);
-
-            return {
-              server,
-              countries: getArray(response, 'countries')
-            };
-          } catch (error) {
-            console.warn(
-              'BEREAL COUNTRY SERVER ERROR:',
-              server.id,
-              error
-            );
-
-            return {
-              server,
-              countries: []
-            };
-          }
-        })
+      const result = await cached(
+        'sociosms:services',
+        60_000,
+        () => getSocioServices()
       );
 
-      const merged = new Map<string, any>();
-
-      for (const result of results) {
-        for (const country of result.countries) {
-          const name = countryName(country);
-          const code = countryCode(country);
-          const key = countryKey(name);
-
-          if (!name || !code || !key) continue;
-
-          const existing = merged.get(key) || {
-            key,
-            name,
-            flag: countryFlag(country),
-            serverCount: 0
-          };
-
-          existing.serverCount += 1;
-
-          if (
-            existing.flag === '🌐' &&
-            countryFlag(country) !== '🌐'
-          ) {
-            existing.flag = countryFlag(country);
-          }
-
-          merged.set(key, existing);
-        }
-      }
-
-      const countries = [...merged.values()]
-        .sort((a, b) => a.name.localeCompare(b.name));
+      const services = getArray(result, 'services')
+        .map(item => ({
+          id: text(item?.id ?? item?.service),
+          name: text(item?.name ?? item?.id),
+          logo: text(item?.logo ?? item?.logo_png ?? item?.logo_svg),
+          logoSlug: text(item?.logo_slug)
+        }))
+        .filter(item => item.id && item.name);
 
       return res.json({
         success: true,
-        live: true,
-        provider: 'BeReal SMS',
-        serversChecked: servers.length,
-        countries
+        provider: 'SocioSMS',
+        services
       });
     } catch (error) {
-      console.error('BEREAL MARKETPLACE COUNTRIES:', error);
+      console.error('SOCIOSMS SERVICES ERROR:', error);
       next(error);
     }
   }
 );
 
 // ================================================
-// LIVE PLATFORM OFFERS
-// Automatically checks every available server.
+// COUNTRIES FOR SELECTED SERVICE
 // ================================================
 
-berealMarketplaceRouter.get(
-  '/bereal/marketplace/offers',
+sociosmsMarketplaceRouter.get(
+  '/sociosms/marketplace/countries',
   requireAuth,
   async (req, res, next) => {
     try {
-      const platform = String(
-        req.query.platform ?? ''
-      ).trim().toLowerCase();
+      const service = text(req.query.service);
 
-      const selectedCountry = countryKey(req.query.country);
-
-      if (
-        !PLATFORM_ALIASES[platform] ||
-        !selectedCountry
-      ) {
+      if (!service) {
         return res.status(400).json({
           success: false,
-          error: 'INVALID_PLATFORM_OR_COUNTRY'
+          error: 'SERVICE_REQUIRED'
         });
       }
 
-      const servers = await getAvailableServers();
-
-      const results = await Promise.all(
-        servers.map(async server => {
-          try {
-            const countryResponse =
-              await getCachedCountries(server.id);
-
-            const countries = getArray(
-              countryResponse,
-              'countries'
-            );
-
-            const selected = countries.find(
-              (item: any) =>
-                countryKey(countryName(item)) === selectedCountry
-            );
-
-            if (!selected) return [];
-
-            const actualCountryCode = countryCode(selected);
-
-            const serviceResponse = await getCachedServices(
-              server.id,
-              actualCountryCode
-            );
-
-            const services = getArray(
-              serviceResponse,
-              'services'
-            );
-
-            return services
-              .filter((item: any) =>
-                serviceMatches(item, platform)
-              )
-              .map((item: any) => {
-                const code = serviceCode(item);
-                const stock = stockCount(item);
-                const supplier = supplierPriceKobo(item);
-                const price = customerPriceKobo(item);
-
-                return {
-                  platform,
-                  server: server.id,
-                  serverName: server.name,
-                  country: actualCountryCode,
-                  countryName: countryName(selected),
-                  service: code,
-                  serviceName: String(
-                    item?.name ?? code
-                  ),
-                  stock,
-                  supplierPriceKobo: supplier,
-                  customerPriceKobo: price,
-                  customerPriceNaira:
-                    price !== null ? price / 100 : null,
-                  markupPercent: MARKUP_PERCENT
-                };
-              })
-              .filter((offer: any) =>
-                offer.service &&
-                offer.stock !== null &&
-                offer.stock > 0 &&
-                offer.customerPriceKobo !== null &&
-                offer.customerPriceKobo > 0
-              );
-          } catch (error) {
-            console.warn(
-              'BEREAL OFFER SERVER ERROR:',
-              server.id,
-              error
-            );
-
-            return [];
-          }
-        })
+      const result = await cached(
+        `sociosms:countries:${service}`,
+        15_000,
+        () => getSocioCountries(service)
       );
 
-      const offers = results
-        .flat()
-        .sort(
-          (a: any, b: any) =>
-            a.customerPriceKobo - b.customerPriceKobo
-        );
+      const countries = getArray(result, 'countries')
+        .map(item => {
+          const code = text(
+            item?.country_code ?? item?.code
+          ).toUpperCase();
+
+          const price = positiveNumber(item?.price_ngn);
+
+          return {
+            code,
+            name: text(
+              item?.country_name ?? item?.name ?? code
+            ),
+            flag: text(item?.flag) || flagFromCode(code),
+            flagUrl: text(item?.flag_url),
+            supplierPriceNaira: price,
+            stock: Number.isFinite(Number(item?.stock))
+              ? Math.max(0, Number(item.stock))
+              : null
+          };
+        })
+        .filter(item => item.code && item.name)
+        .sort((a, b) => a.name.localeCompare(b.name));
 
       return res.json({
         success: true,
-        live: true,
-        provider: 'BeReal SMS',
-        platform,
-        country: selectedCountry,
+        provider: 'SocioSMS',
+        service,
+        countries
+      });
+    } catch (error) {
+      console.error('SOCIOSMS COUNTRIES ERROR:', error);
+      next(error);
+    }
+  }
+);
+
+// ================================================
+// LIVE SERVER PRICES FOR SELECTED SERVICE/COUNTRY
+// ================================================
+
+sociosmsMarketplaceRouter.get(
+  '/sociosms/marketplace/offers',
+  requireAuth,
+  async (req, res, next) => {
+    try {
+      const service = text(req.query.service);
+      const country = text(req.query.country).toUpperCase();
+
+      if (!service || !/^[A-Z]{2}$/.test(country)) {
+        return res.status(400).json({
+          success: false,
+          error: 'INVALID_SERVICE_OR_COUNTRY'
+        });
+      }
+
+      const result = await cached(
+        `sociosms:prices:${service}:${country}`,
+        10_000,
+        () => getSocioPrices(service, country)
+      );
+
+      const servers = getArray(result, 'servers');
+
+      const offers = servers.map(item => {
+        const supplierPrice = positiveNumber(item?.price_ngn);
+        const stockValue = Number(item?.stock);
+        const customerPrice = supplierPrice === null
+          ? null
+          : Math.ceil(
+              supplierPrice * (1 + MARKUP_PERCENT / 100)
+            );
+
+        return {
+          service,
+          country: text(item?.country_code ?? country),
+          countryName: text(item?.country_name),
+          flag: text(item?.flag) || flagFromCode(country),
+          flagUrl: text(item?.flag_url),
+          server: text(item?.server),
+          serverName: text(
+            item?.server_name ?? item?.server
+          ),
+          supplierPriceNaira: supplierPrice,
+          customerPriceNaira: customerPrice,
+          stock: Number.isFinite(stockValue)
+            ? Math.max(0, stockValue)
+            : null,
+          markupPercent: MARKUP_PERCENT
+        };
+      }).filter(item =>
+        item.server &&
+        item.supplierPriceNaira !== null &&
+        item.customerPriceNaira !== null
+      ).sort((a, b) =>
+        a.customerPriceNaira! - b.customerPriceNaira!
+      );
+
+      return res.json({
+        success: true,
+        provider: 'SocioSMS',
+        service,
+        country,
         checkedAt: new Date().toISOString(),
-        serversChecked: servers.length,
         offers
       });
     } catch (error) {
-      console.error('BEREAL MARKETPLACE OFFERS:', error);
+      console.error('SOCIOSMS OFFERS ERROR:', error);
       next(error);
     }
   }
