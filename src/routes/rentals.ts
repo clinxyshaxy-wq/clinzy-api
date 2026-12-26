@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { db } from '../firebase';
@@ -11,50 +12,22 @@ import {
 } from '../providers/smspool';
 
 import {
-  getBeRealServers,
-  getBeRealCountries,
-  getBeRealServices,
-  purchaseBeRealNumber,
-  getBeRealOrder,
-  cancelBeRealOrder
-} from '../providers/berealsms';
+  getSocioServices,
+  getSocioCountries,
+  getSocioPrices,
+  purchaseSocioNumber,
+  getSocioRental,
+  cancelSocioRental,
+  finishSocioRental
+} from '../providers/sociosms';
 
 export const rentalsRouter = Router();
 
 const MARKUP_PERCENT = 20;
-const OTP_MARKUP_PERCENT = 20;
 const RENTAL_QUOTE_LIFETIME_MS = 5 * 60 * 1000;
 
-function getExchangeRate(): number {
-  const rawRate = process.env.RENTAL_USD_NGN_RATE;
-  const rate = Number(rawRate);
-
-  if (!rawRate || !Number.isFinite(rate) || rate <= 0) {
-    throw new Error('RENTAL_USD_NGN_RATE is missing or invalid in Render.');
-  }
-
-  return rate;
-}
-
-function calculatePrice(providerUsd: number, rate: number): number {
-  if (!Number.isFinite(providerUsd) || providerUsd <= 0) {
-    throw new Error('Invalid SMSPool rental price.');
-  }
-
-  return Math.ceil(providerUsd * rate * (1 + MARKUP_PERCENT / 100) * 100);
-}
-
-function calculateOtpPrice(providerKobo: number): number {
-  if (!Number.isFinite(providerKobo) || providerKobo <= 0) {
-    throw new Error('Invalid BeReal provider price.');
-  }
-
-  return Math.ceil(providerKobo * (1 + OTP_MARKUP_PERCENT / 100));
-}
-
 function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return String(error);
+  return error instanceof Error ? error.message : String(error);
 }
 
 function getArray(result: any, key: string): any[] {
@@ -65,7 +38,56 @@ function getArray(result: any, key: string): any[] {
   return [];
 }
 
-function isConfirmedProviderRejection(error: unknown): boolean {
+function getExchangeRate(): number {
+  const raw = process.env.RENTAL_USD_NGN_RATE;
+  const rate = Number(raw);
+
+  if (!raw || !Number.isFinite(rate) || rate <= 0) {
+    throw new Error('RENTAL_USD_NGN_RATE is missing or invalid in Render.');
+  }
+
+  return rate;
+}
+
+function calculateSmsPoolPrice(providerUsd: number, rate: number): number {
+  if (!Number.isFinite(providerUsd) || providerUsd <= 0) {
+    throw new Error('Invalid SMSPool rental price.');
+  }
+
+  return Math.ceil(
+    providerUsd * rate * (1 + MARKUP_PERCENT / 100) * 100
+  );
+}
+
+function calculateSocioPrice(providerNgn: number): number {
+  if (!Number.isFinite(providerNgn) || providerNgn <= 0) {
+    throw new Error('Invalid SocioSMS price.');
+  }
+
+  return Math.ceil(providerNgn * 100 * (1 + MARKUP_PERCENT / 100));
+}
+
+function validStockCount(value: unknown): number | null {
+  const count = Number(value);
+
+  if (!Number.isInteger(count) || !Number.isFinite(count) || count < 0) {
+    return null;
+  }
+
+  return count;
+}
+
+function quoteHasExpired(quote: any): boolean {
+  const expiresAt = quote?.expiresAt;
+
+  if (!expiresAt || typeof expiresAt.toMillis !== 'function') {
+    return true;
+  }
+
+  return Date.now() >= expiresAt.toMillis();
+}
+
+function isConfirmedSmsPoolRejection(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
 
   try {
@@ -81,186 +103,85 @@ function isConfirmedProviderRejection(error: unknown): boolean {
   }
 }
 
-/**
- * Only refund when BeReal has returned a definite client-side rejection.
- * HTTP 502 is deliberately excluded because the supplier may have
- * completed the purchase even if the response failed.
- */
-function isConfirmedBeRealRejection(error: unknown): boolean {
+function getSocioRentalObject(result: any): any {
+  return (
+    result?.rental ||
+    result?.data?.rental ||
+    result?.data?.data?.rental ||
+    result?.data ||
+    result?.result?.rental ||
+    result?.result ||
+    result ||
+    {}
+  );
+}
+
+function getSocioRentalId(result: any): string | null {
+  const rental = getSocioRentalObject(result);
+  const value = rental?.id ?? rental?.rental_id ?? rental?.rentalId;
+
+  if (value === undefined || value === null || String(value).trim() === '') {
+    return null;
+  }
+
+  return String(value).trim();
+}
+
+function getSocioPhone(result: any): string | null {
+  const rental = getSocioRentalObject(result);
+  const value =
+    rental?.phone ??
+    rental?.phone_number ??
+    rental?.phoneNumber ??
+    rental?.number ??
+    rental?.msisdn;
+
+  if (value === undefined || value === null || !String(value).trim()) {
+    return null;
+  }
+
+  return String(value).trim();
+}
+
+function getSocioStatus(result: any): string {
+  const rental = getSocioRentalObject(result);
+  return String(rental?.status || 'waiting').toLowerCase();
+}
+
+function getSocioCode(result: any): string | null {
+  const rental = getSocioRentalObject(result);
+  const value = rental?.code ?? rental?.otp ?? rental?.sms_code;
+
+  return value ? String(value) : null;
+}
+
+function getSocioMessage(result: any): string | null {
+  const rental = getSocioRentalObject(result);
+  const value = rental?.message ?? rental?.sms ?? rental?.sms_text;
+
+  return value ? String(value) : null;
+}
+
+function getSocioPrice(result: any): number {
+  const rental = getSocioRentalObject(result);
+  const value = Number(rental?.price_ngn ?? rental?.price ?? 0);
+
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function getSocioProviderRejection(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
 
   try {
     const details = JSON.parse(error.message);
 
-    if (details.provider !== 'BeReal SMS') return false;
-
-    const status = Number(details.status);
-
-    return [400, 401, 402, 403, 404].includes(status);
+    return (
+      details.provider === 'SocioSMS' &&
+      [400, 401, 402, 403, 404, 422].includes(Number(details.status))
+    );
   } catch {
     return false;
   }
-}
-
-function validStockCount(value: unknown): number | null {
-  const count = Number(value);
-
-  if (!Number.isFinite(count) || !Number.isInteger(count) || count < 0) {
-    return null;
-  }
-
-  return count;
-}
-
-/**
- * BeReal documents your_price_cents in kobo.
- * Prefer that value; use your_price_ngn only as a fallback.
- */
-function getBeRealSupplierPriceKobo(item: any): number {
-  const kobo = Number(item?.your_price_cents);
-
-  if (Number.isFinite(kobo) && kobo > 0) {
-    return Math.round(kobo);
-  }
-
-  const naira = Number(item?.your_price_ngn);
-
-  if (Number.isFinite(naira) && naira > 0) {
-    return Math.round(naira * 100);
-  }
-
-  return 0;
-}
-
-function getBeRealServiceCode(item: any): string {
-  return String(item?.code ?? item?.service ?? item?.id ?? '').trim();
-}
-
-function quoteHasExpired(quote: any): boolean {
-  const expiresAt = quote?.expiresAt;
-
-  if (!expiresAt || typeof expiresAt.toMillis !== 'function') {
-    return true;
-  }
-
-  return Date.now() >= expiresAt.toMillis();
-}
-
-function rentalQuoteMatchesLiveData(
-  quote: any,
-  productId: string,
-  days: number,
-  stockCount: number,
-  providerPriceUsd: number,
-  exchangeRate: number,
-  amountKobo: number
-): boolean {
-  return (
-    quote?.provider === 'smspool' &&
-    quote?.productId === productId &&
-    Number(quote?.days) === days &&
-    Number(quote?.stockCount) === stockCount &&
-    Number(quote?.providerPriceUsd) === providerPriceUsd &&
-    Number(quote?.exchangeRate) === exchangeRate &&
-    Number(quote?.markupPercent) === MARKUP_PERCENT &&
-    Number(quote?.amountKobo) === amountKobo
-  );
-}
-
-/**
- * BeReal responses may wrap order information differently.
- * Inspect known response containers without assuming one exact shape.
- */
-function getBeRealOrderCandidates(result: any): any[] {
-  if (!result || typeof result !== 'object') return [];
-
-  return [
-    result?.order,
-    result?.data?.order,
-    result?.data?.data?.order,
-    result?.data,
-    result?.result?.order,
-    result?.result?.data,
-    result?.result,
-    result
-  ].filter(
-    item => item && typeof item === 'object' && !Array.isArray(item)
-  );
-}
-
-function getBeRealOrderId(result: any): string | null {
-  const candidates = getBeRealOrderCandidates(result);
-
-  for (const item of candidates) {
-    const value =
-      item.id ??
-      item.order_id ??
-      item.orderId ??
-      item.activation_id ??
-      item.activationId;
-
-    if (
-      value !== undefined &&
-      value !== null &&
-      String(value).trim() !== ''
-    ) {
-      return String(value).trim();
-    }
-  }
-
-  return null;
-}
-
-function getBeRealPhoneNumber(result: any): string | null {
-  const candidates = getBeRealOrderCandidates(result);
-
-  for (const item of candidates) {
-    const value =
-      item.phone_number ??
-      item.phoneNumber ??
-      item.number ??
-      item.msisdn ??
-      item.phone;
-
-    if (value !== undefined && value !== null && String(value).trim()) {
-      return String(value).trim();
-    }
-  }
-
-  return null;
-}
-
-function getBeRealOrderStatus(result: any): string {
-  const candidates = getBeRealOrderCandidates(result);
-
-  for (const item of candidates) {
-    if (item.status !== undefined && item.status !== null) {
-      return String(item.status);
-    }
-  }
-
-  return 'waiting';
-}
-
-function getBeRealActualCostKobo(result: any): number {
-  const candidates = getBeRealOrderCandidates(result);
-
-  for (const item of candidates) {
-    const value =
-      item.cost_cents ??
-      item.costCents ??
-      item.price_cents ??
-      item.priceCents ??
-      item.your_price_cents;
-
-    const amount = Number(value);
-
-    if (Number.isFinite(amount) && amount > 0) {
-      return Math.round(amount);
-    }
-  }
-
-  return 0;
 }
 
 // ======================================================
@@ -319,9 +240,9 @@ rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
     }
 
     const rate = getExchangeRate();
-    const customerPriceKobo = calculatePrice(providerPriceUsd, rate);
+    const customerPriceKobo = calculateSmsPoolPrice(providerPriceUsd, rate);
     const now = Date.now();
-    const quoteExpiresAtMs = now + RENTAL_QUOTE_LIFETIME_MS;
+    const expiresAt = now + RENTAL_QUOTE_LIFETIME_MS;
 
     let quoteId: string | null = null;
 
@@ -340,7 +261,7 @@ rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
         amountKobo: customerPriceKobo,
         status: 'active',
         createdAt: Timestamp.fromMillis(now),
-        expiresAt: Timestamp.fromMillis(quoteExpiresAtMs)
+        expiresAt: Timestamp.fromMillis(expiresAt)
       });
 
       quoteId = quoteRef.id;
@@ -352,7 +273,7 @@ rentalsRouter.post('/stock', requireAuth, async (req, res, next) => {
       productId,
       days,
       quoteId,
-      expiresAt: quoteId ? new Date(quoteExpiresAtMs).toISOString() : null,
+      expiresAt: quoteId ? new Date(expiresAt).toISOString() : null,
       quoteExpiresInSeconds: quoteId ? 300 : null,
       stock: { count: stockCount, price: providerPriceUsd },
       pricing: {
@@ -395,30 +316,27 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
     const walletRef = db.collection('wallets').doc(uid);
     const debitRef = db.collection('wallet_transactions').doc(`${orderId}_debit`);
 
-    const previousOrder = await orderRef.get();
+    const previous = await orderRef.get();
 
-    if (previousOrder.exists) {
-      const existing = previousOrder.data() || {};
+    if (previous.exists) {
+      const data = previous.data() || {};
 
-      return res.status(200).json({
-        success: existing.status === 'completed',
+      return res.json({
+        success: data.status === 'completed',
         orderId,
-        status: existing.status,
-        phoneNumber: existing.phoneNumber || null,
+        status: data.status,
+        phoneNumber: data.phoneNumber || null,
         message: 'This purchase request has already been submitted.'
       });
     }
 
-    const quoteSnapshot = await quoteRef.get();
+    const quoteDoc = await quoteRef.get();
 
-    if (!quoteSnapshot.exists) {
-      return res.status(409).json({
-        error: 'PRICE_CONFIRMATION_REQUIRED',
-        message: 'Your price confirmation is unavailable. Refresh and confirm again.'
-      });
+    if (!quoteDoc.exists) {
+      return res.status(409).json({ error: 'PRICE_CONFIRMATION_REQUIRED' });
     }
 
-    const quote = quoteSnapshot.data()!;
+    const quote = quoteDoc.data()!;
 
     if (
       quote.userId !== uid ||
@@ -426,98 +344,63 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
       quote.status !== 'active' ||
       quoteHasExpired(quote)
     ) {
-      return res.status(409).json({
-        error: 'PRICE_CONFIRMATION_REQUIRED',
-        message: 'Your price confirmation has expired or is no longer valid.'
-      });
+      return res.status(409).json({ error: 'PRICE_CONFIRMATION_REQUIRED' });
     }
 
     const productId = String(quote.productId || '');
     const days = Number(quote.days);
-
-    if (!productId || !Number.isInteger(days) || days < 1 || days > 365) {
-      return res.status(409).json({ error: 'PRICE_CONFIRMATION_REQUIRED' });
-    }
-
-    const liveStock = await getRentalStock(productId, days);
-    const liveStockCount = validStockCount(liveStock?.count);
-    const liveProviderPriceUsd = Number(liveStock?.price);
+    const stock = await getRentalStock(productId, days);
+    const stockCount = validStockCount(stock?.count);
+    const providerPriceUsd = Number(stock?.price);
 
     if (
-      liveStockCount === null ||
-      !Number.isFinite(liveProviderPriceUsd) ||
-      liveProviderPriceUsd <= 0 ||
-      liveStockCount < 1
+      stockCount === null ||
+      stockCount < 1 ||
+      !Number.isFinite(providerPriceUsd) ||
+      providerPriceUsd <= 0
     ) {
       return res.status(409).json({
-        error: 'PRICE_CONFIRMATION_REQUIRED',
-        message: 'Supplier stock or price is no longer available.'
+        error: 'SUPPLIER_STOCK_OR_PRICE_CHANGED'
       });
     }
 
-    const liveRate = getExchangeRate();
-    const liveChargeKobo = calculatePrice(liveProviderPriceUsd, liveRate);
+    const rate = getExchangeRate();
+    const chargeKobo = calculateSmsPoolPrice(providerPriceUsd, rate);
 
     if (
       quoteHasExpired(quote) ||
-      !rentalQuoteMatchesLiveData(
-        quote,
-        productId,
-        days,
-        liveStockCount,
-        liveProviderPriceUsd,
-        liveRate,
-        liveChargeKobo
-      )
+      Number(quote.stockCount) !== stockCount ||
+      Number(quote.providerPriceUsd) !== providerPriceUsd ||
+      Number(quote.exchangeRate) !== rate ||
+      Number(quote.amountKobo) !== chargeKobo
     ) {
       return res.status(409).json({
         error: 'PRICE_CONFIRMATION_REQUIRED',
-        message: 'The supplier price or stock has changed. Refresh and confirm again.'
+        message: 'Supplier price or stock changed. Please refresh your quote.'
       });
     }
 
-    const chargeKobo = liveChargeKobo;
-    const providerPriceUsd = liveProviderPriceUsd;
-    const rate = liveRate;
-
     const reservation = await db.runTransaction(async transaction => {
       const orderDoc = await transaction.get(orderRef);
-      const currentQuoteDoc = await transaction.get(quoteRef);
+      const currentQuote = await transaction.get(quoteRef);
       const walletDoc = await transaction.get(walletRef);
 
       if (orderDoc.exists) {
         return { existing: true, order: orderDoc.data() };
       }
 
-      if (!currentQuoteDoc.exists) return { quoteInvalid: true };
-
-      const currentQuote = currentQuoteDoc.data()!;
-
       if (
-        currentQuote.userId !== uid ||
-        currentQuote.provider !== 'smspool' ||
-        currentQuote.status !== 'active' ||
-        quoteHasExpired(currentQuote) ||
-        !rentalQuoteMatchesLiveData(
-          currentQuote,
-          productId,
-          days,
-          liveStockCount,
-          providerPriceUsd,
-          rate,
-          chargeKobo
-        )
+        !currentQuote.exists ||
+        currentQuote.data()?.status !== 'active' ||
+        quoteHasExpired(currentQuote.data())
       ) {
-        return { quoteInvalid: true };
+        return { invalid: true };
       }
 
-      const balanceKobo = Number(walletDoc.data()?.balanceKobo ?? 0);
+      const balance = Number(walletDoc.data()?.balanceKobo ?? 0);
 
-      if (!Number.isFinite(balanceKobo) || balanceKobo < chargeKobo) {
-        return {
-          insufficient: true,
-          balanceKobo: Number.isFinite(balanceKobo) ? balanceKobo : 0
-        };
+      if (!Number.isFinite(balance) || balance < chargeKobo) {
+        return { insufficient: true, balance };
       }
 
       transaction.update(quoteRef, {
@@ -527,7 +410,7 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
       });
 
       transaction.set(walletRef, {
-        balanceKobo: balanceKobo - chargeKobo,
+        balanceKobo: balance - chargeKobo,
         updatedAt: FieldValue.serverTimestamp()
       }, { merge: true });
 
@@ -549,35 +432,33 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
         providerPriceUsd,
         exchangeRate: rate,
         markupPercent: MARKUP_PERCENT,
-        stockCount: liveStockCount,
         amountKobo: chargeKobo,
         status: 'processing',
         createdAt: FieldValue.serverTimestamp()
       });
 
-      return { existing: false, balanceKobo: balanceKobo - chargeKobo };
+      return { insufficient: false };
     });
 
     if (reservation.existing) {
-      const existing = reservation.order || {};
+      const data = reservation.order || {};
 
-      return res.status(200).json({
-        success: existing.status === 'completed',
+      return res.json({
+        success: data.status === 'completed',
         orderId,
-        status: existing.status,
-        phoneNumber: existing.phoneNumber || null,
-        message: 'This purchase request has already been submitted.'
+        status: data.status,
+        phoneNumber: data.phoneNumber || null
       });
     }
 
-    if ('quoteInvalid' in reservation && reservation.quoteInvalid) {
+    if (reservation.invalid) {
       return res.status(409).json({ error: 'PRICE_CONFIRMATION_REQUIRED' });
     }
 
-    if ('insufficient' in reservation && reservation.insufficient) {
+    if (reservation.insufficient) {
       return res.status(400).json({
         error: 'INSUFFICIENT_WALLET_BALANCE',
-        balanceNaira: reservation.balanceKobo / 100,
+        balanceNaira: reservation.balance / 100,
         requiredNaira: chargeKobo / 100
       });
     }
@@ -587,25 +468,25 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
     try {
       providerResult = await purchaseRental(productId, days);
     } catch (providerError) {
-      const errorMessage = getErrorMessage(providerError);
+      const message = getErrorMessage(providerError);
 
-      console.error('CLINZY SMSPOOL PURCHASE ERROR:', errorMessage);
-
-      if (isConfirmedProviderRejection(providerError)) {
+      if (isConfirmedSmsPoolRejection(providerError)) {
         await db.runTransaction(async transaction => {
           const orderDoc = await transaction.get(orderRef);
           const walletDoc = await transaction.get(walletRef);
           const refundRef = db.collection('wallet_transactions').doc(`${orderId}_refund`);
           const refundDoc = await transaction.get(refundRef);
 
-          if (!orderDoc.exists || orderDoc.data()?.status !== 'processing' || refundDoc.exists) {
-            return;
-          }
+          if (
+            !orderDoc.exists ||
+            orderDoc.data()?.status !== 'processing' ||
+            refundDoc.exists
+          ) return;
 
-          const currentBalance = Number(walletDoc.data()?.balanceKobo ?? 0);
+          const balance = Number(walletDoc.data()?.balanceKobo ?? 0);
 
           transaction.set(walletRef, {
-            balanceKobo: currentBalance + chargeKobo,
+            balanceKobo: balance + chargeKobo,
             updatedAt: FieldValue.serverTimestamp()
           }, { merge: true });
 
@@ -620,21 +501,20 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
 
           transaction.update(orderRef, {
             status: 'refunded',
-            failureReason: errorMessage,
+            failureReason: message,
             refundedAt: FieldValue.serverTimestamp()
           });
         });
 
         return res.status(502).json({
           error: 'PROVIDER_REJECTED_PURCHASE',
-          refunded: true,
-          message: 'SMSPool rejected the purchase. Your wallet was refunded.'
+          refunded: true
         });
       }
 
       await orderRef.update({
         status: 'pending_review',
-        failureReason: errorMessage,
+        failureReason: message,
         updatedAt: FieldValue.serverTimestamp()
       });
 
@@ -642,7 +522,7 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
         success: false,
         orderId,
         status: 'pending_review',
-        message: 'Purchase outcome is being checked. Do not retry this order.'
+        message: 'Purchase outcome is being checked. Do not retry.'
       });
     }
 
@@ -650,7 +530,7 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
       await orderRef.update({
         status: 'pending_review',
         providerResponse: providerResult || null,
-        failureReason: 'SMSPool returned an incomplete purchase response.',
+        failureReason: 'Incomplete SMSPool purchase response.',
         updatedAt: FieldValue.serverTimestamp()
       });
 
@@ -658,11 +538,11 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
         success: false,
         orderId,
         status: 'pending_review',
-        message: 'Supplier response requires manual review. Do not retry.'
+        message: 'Supplier response requires review. Do not retry.'
       });
     }
 
-    const rentalRef = db.collection('rentals').doc();
+    const rentalRef = db.collection('rentals').doc(orderId);
 
     await db.runTransaction(async transaction => {
       transaction.create(rentalRef, {
@@ -675,6 +555,7 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
         status: 'active',
         testPurchase: false,
         orderId,
+        amountKobo: chargeKobo,
         createdAt: FieldValue.serverTimestamp()
       });
 
@@ -695,377 +576,280 @@ rentalsRouter.post('/purchase', requireAuth, async (req, res, next) => {
       chargedNaira: chargeKobo / 100,
       provider: 'SMSPool'
     });
-
   } catch (error) {
-    console.error('CLINZY PURCHASE ROUTE ERROR:', getErrorMessage(error));
+    console.error('CLINZY SMSPOOL PURCHASE ERROR:', getErrorMessage(error));
     next(error);
   }
 });
 
 // ======================================================
-// BEREAL SMS: SERVERS
+// SOCIOSMS: SERVICES
 // ======================================================
 
-rentalsRouter.get('/bereal/servers', requireAuth, async (_req, res, next) => {
+rentalsRouter.get('/sociosms/services', requireAuth, async (_req, res, next) => {
   try {
-    const result = await getBeRealServers();
+    const result = await getSocioServices();
 
     return res.json({
       success: true,
-      provider: 'BeReal SMS',
-      servers: getArray(result, 'servers')
+      provider: 'SocioSMS',
+      services: getArray(result, 'services')
     });
   } catch (error) {
-    console.error('CLINZY BEREAL SERVERS ERROR:', getErrorMessage(error));
+    console.error('SOCIOSMS SERVICES ERROR:', getErrorMessage(error));
     next(error);
   }
 });
 
 // ======================================================
-// BEREAL SMS: COUNTRIES
+// SOCIOSMS: COUNTRIES FOR A SERVICE
 // ======================================================
 
-rentalsRouter.get('/bereal/countries', requireAuth, async (req, res, next) => {
+rentalsRouter.get('/sociosms/countries', requireAuth, async (req, res, next) => {
   try {
-    const server = String(req.query.server || '').trim().toLowerCase();
+    const service = String(req.query.service || '').trim();
 
-    console.info('CLINZY BEREAL COUNTRIES REQUEST:', JSON.stringify({ server }));
-
-    if (!/^[a-h]$/.test(server)) {
-      return res.status(400).json({ error: 'INVALID_BEREAL_SERVER' });
+    if (!service || service.length > 100) {
+      return res.status(400).json({ error: 'SERVICE_REQUIRED' });
     }
 
-    const result = await getBeRealCountries(server);
-    const countries = getArray(result, 'countries');
-
-    console.info('CLINZY BEREAL COUNTRIES RESPONSE:', JSON.stringify({
-      server,
-      responseKeys: result && typeof result === 'object' ? Object.keys(result) : [],
-      countryCount: countries.length
-    }));
+    const result = await getSocioCountries(service);
 
     return res.json({
       success: true,
-      provider: 'BeReal SMS',
-      server,
-      countries
+      provider: 'SocioSMS',
+      service,
+      countries: getArray(result, 'countries')
     });
   } catch (error) {
-    console.error('CLINZY BEREAL COUNTRIES ERROR:', getErrorMessage(error));
+    console.error('SOCIOSMS COUNTRIES ERROR:', getErrorMessage(error));
     next(error);
   }
 });
 
 // ======================================================
-// BEREAL SMS: SERVICES AND LIVE PRICES
+// SOCIOSMS: PRICES AND SERVERS
 // ======================================================
 
-rentalsRouter.get('/bereal/services', requireAuth, async (req, res, next) => {
+rentalsRouter.get('/sociosms/prices', requireAuth, async (req, res, next) => {
   try {
-    const server = String(req.query.server || '').trim().toLowerCase();
+    const service = String(req.query.service || '').trim();
     const country = String(req.query.country || '').trim();
 
-    console.info('CLINZY BEREAL SERVICES REQUEST:', JSON.stringify({
-      server,
-      country
-    }));
-
-    if (!/^[a-h]$/.test(server)) {
-      return res.status(400).json({ error: 'INVALID_BEREAL_SERVER' });
+    if (!service || !country) {
+      return res.status(400).json({
+        error: 'SERVICE_AND_COUNTRY_REQUIRED'
+      });
     }
 
-    if (server !== 'a' && !/^[a-z0-9_-]{1,80}$/i.test(country)) {
-      return res.status(400).json({ error: 'INVALID_BEREAL_COUNTRY' });
-    }
-
-    const result = await getBeRealServices(server, country || 'all');
-    const services = getArray(result, 'services');
-
-    console.info('CLINZY BEREAL SERVICES RESPONSE:', JSON.stringify({
-      server,
-      country: country || 'all',
-      responseKeys: result && typeof result === 'object' ? Object.keys(result) : [],
-      serviceCount: services.length,
-      firstService: services[0] ? {
-        code: services[0].code ?? null,
-        name: services[0].name ?? null,
-        price_ngn: services[0].price_ngn ?? null,
-        your_price_ngn: services[0].your_price_ngn ?? null,
-        your_price_cents: services[0].your_price_cents ?? null,
-        count: services[0].count ?? null
-      } : null
-    }));
-
-    const formatted = services.map((item: any) => {
-      const serviceCode = getBeRealServiceCode(item);
-      const supplierPriceKobo = getBeRealSupplierPriceKobo(item);
-      const stock = validStockCount(item.count);
+    const result = await getSocioPrices(service, country);
+    const servers = getArray(result, 'servers').map((item: any) => {
+      const supplierPrice = Number(item.price_ngn ?? 0);
       const customerPriceKobo =
-        supplierPriceKobo > 0
-          ? calculateOtpPrice(supplierPriceKobo)
-          : null;
+        supplierPrice > 0 ? calculateSocioPrice(supplierPrice) : null;
 
       return {
-        service: serviceCode,
-        id: serviceCode,
-        code: serviceCode,
-        name: item.name || serviceCode,
-        price_ngn: item.price_ngn ?? null,
-        your_price_ngn: item.your_price_ngn ?? null,
-        your_price_cents: item.your_price_cents ?? null,
-        supplier_price_kobo: supplierPriceKobo > 0
-          ? supplierPriceKobo
-          : null,
-        stock,
-        customer_price_kobo: customerPriceKobo,
-        customer_price_naira: customerPriceKobo !== null
-          ? customerPriceKobo / 100
-          : null,
-        markup_percent: OTP_MARKUP_PERCENT
+        ...item,
+        currency: 'NGN',
+        customer_price_ngn:
+          customerPriceKobo !== null ? customerPriceKobo / 100 : null,
+        markup_percent: MARKUP_PERCENT
       };
     });
 
     return res.json({
       success: true,
-      provider: 'BeReal SMS',
-      server,
-      country: country || null,
+      provider: 'SocioSMS',
+      service,
+      country,
       currency: 'NGN',
-      services: formatted
+      servers
     });
   } catch (error) {
-    console.error('CLINZY BEREAL SERVICES ERROR:', getErrorMessage(error));
+    console.error('SOCIOSMS PRICES ERROR:', getErrorMessage(error));
     next(error);
   }
 });
 
 // ======================================================
-// BEREAL SMS: PURCHASE NUMBER
+// SOCIOSMS: CUSTOMER PURCHASE
 // ======================================================
 
-rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
+rentalsRouter.post('/sociosms/purchase', requireAuth, async (req, res, next) => {
   const uid = req.user!.uid;
 
   try {
-    const server = String(req.body?.server || '').trim().toLowerCase();
     const service = String(req.body?.service || '').trim();
     const country = String(req.body?.country || '').trim();
-    const operator = String(req.body?.operator || 'any').trim();
-    const idempotencyKey = String(req.body?.idempotencyKey || '').trim();
+    const server = String(req.body?.server || '').trim();
+    const idempotencyKey = String(req.body?.idempotencyKey || '');
+    const maxPriceNgn =
+      req.body?.maxPriceNgn === undefined
+        ? undefined
+        : Number(req.body.maxPriceNgn);
 
     if (
-      !/^[a-h]$/.test(server) ||
-      !/^[a-z0-9_-]{1,80}$/i.test(service) ||
-      (server !== 'a' && !/^[a-z0-9_-]{1,80}$/i.test(country)) ||
-      !/^[a-z0-9_-]{1,80}$/i.test(operator) ||
-      !/^[a-zA-Z0-9_-]{12,80}$/.test(idempotencyKey)
+      !service ||
+      !country ||
+      service.length > 100 ||
+      country.length > 20 ||
+      (server && !/^[A-F]$/i.test(server)) ||
+      !/^[a-zA-Z0-9_-]{12,80}$/.test(idempotencyKey) ||
+      (maxPriceNgn !== undefined &&
+        (!Number.isFinite(maxPriceNgn) || maxPriceNgn <= 0))
     ) {
-      return res.status(400).json({
-        error: 'INVALID_BEREAL_PURCHASE_DETAILS'
-      });
+      return res.status(400).json({ error: 'INVALID_PURCHASE_DETAILS' });
     }
 
-    const orderId = `bereal_${uid}_${idempotencyKey}`;
+    const orderId = `${uid}_${idempotencyKey}`;
     const orderRef = db.collection('rental_orders').doc(orderId);
     const walletRef = db.collection('wallets').doc(uid);
     const debitRef = db.collection('wallet_transactions').doc(`${orderId}_debit`);
+    const rentalRef = db.collection('rentals').doc(orderId);
 
-    // Check idempotency before contacting the supplier or charging again.
-    const previousOrder = await orderRef.get();
+    // Idempotency check: never submit a second supplier purchase for the same key.
+    const previous = await orderRef.get();
 
-    if (previousOrder.exists) {
-      const existing = previousOrder.data() || {};
+    if (previous.exists) {
+      const data = previous.data() || {};
 
       return res.status(200).json({
-        success: existing.status === 'completed',
+        success: data.status === 'completed',
         orderId,
-        status: existing.status,
-        rentalId: existing.rentalId || null,
-        providerOrderId: existing.providerOrderId || null,
-        phoneNumber: existing.phoneNumber || null,
-        refunded: existing.status === 'refunded',
-        message: 'This BeReal purchase request has already been submitted.'
+        status: data.status,
+        rentalId: data.rentalId || null,
+        phoneNumber: data.phoneNumber || null,
+        message: 'This purchase request has already been submitted. Do not retry with a new key.'
       });
     }
 
-    // Fetch fresh services before charging the customer's wallet.
-    const serviceResult = await getBeRealServices(server, country || 'all');
-    const services = getArray(serviceResult, 'services');
+    // Get the current supplier offer before creating the local order.
+    const priceResult = await getSocioPrices(service, country);
+    const offers = getArray(priceResult, 'servers');
 
-    const selected = services.find((item: any) =>
-      getBeRealServiceCode(item).toLowerCase() === service.toLowerCase()
+    const selectedOffer = offers.find((item: any) =>
+      server
+        ? String(item.server || '').toUpperCase() === server.toUpperCase()
+        : true
     );
 
-    if (!selected) {
+    if (!selectedOffer) {
       return res.status(409).json({
-        error: 'BEREAL_SERVICE_UNAVAILABLE'
+        error: 'SOCIOSMS_OFFER_UNAVAILABLE'
       });
     }
 
-    const supplierPriceKobo = getBeRealSupplierPriceKobo(selected);
-    const stock = validStockCount(selected.count);
+    const supplierPriceNgn = Number(selectedOffer.price_ngn);
 
-    if (!Number.isFinite(supplierPriceKobo) || supplierPriceKobo <= 0) {
+    if (!Number.isFinite(supplierPriceNgn) || supplierPriceNgn <= 0) {
       return res.status(502).json({
-        error: 'BEREAL_PROVIDER_PRICE_UNAVAILABLE'
+        error: 'SOCIOSMS_PRICE_UNAVAILABLE'
       });
     }
 
-    if (stock !== null && stock < 1) {
+    if (
+      maxPriceNgn !== undefined &&
+      supplierPriceNgn > maxPriceNgn
+    ) {
       return res.status(409).json({
-        error: 'BEREAL_OUT_OF_STOCK'
+        error: 'PRICE_LIMIT_EXCEEDED',
+        supplierPriceNgn
       });
     }
 
-    const chargeKobo = calculateOtpPrice(supplierPriceKobo);
+    const chargeKobo = calculateSocioPrice(supplierPriceNgn);
 
-    // Reserve the order and debit the wallet exactly once.
+    // Check available customer balance and create a pending order.
+    // No customer money is deducted at this stage.
     const reservation = await db.runTransaction(async transaction => {
       const orderDoc = await transaction.get(orderRef);
+      const walletDoc = await transaction.get(walletRef);
 
       if (orderDoc.exists) {
         return { existing: true, order: orderDoc.data() };
       }
 
-      const walletDoc = await transaction.get(walletRef);
-      const balanceKobo = Number(walletDoc.data()?.balanceKobo ?? 0);
+      const balance = Number(walletDoc.data()?.balanceKobo ?? 0);
 
-      if (!Number.isFinite(balanceKobo) || balanceKobo < chargeKobo) {
+      if (!Number.isFinite(balance) || balance < chargeKobo) {
         return {
           insufficient: true,
-          balanceKobo: Number.isFinite(balanceKobo) ? balanceKobo : 0
+          balance: Number.isFinite(balance) ? balance : 0
         };
       }
 
-      transaction.set(walletRef, {
-        balanceKobo: balanceKobo - chargeKobo,
-        updatedAt: FieldValue.serverTimestamp()
-      }, { merge: true });
-
-      transaction.create(debitRef, {
-        userId: uid,
-        type: 'otp_purchase',
-        provider: 'berealsms',
-        amountKobo: chargeKobo,
-        status: 'completed',
-        orderId,
-        createdAt: FieldValue.serverTimestamp()
-      });
-
       transaction.create(orderRef, {
         userId: uid,
-        provider: 'berealsms',
-        server,
+        provider: 'sociosms',
         serviceSlug: service,
-        countryId: country || null,
-        operator,
-        providerPriceKobo: supplierPriceKobo,
-        markupPercent: OTP_MARKUP_PERCENT,
+        countryId: country,
+        server: server || selectedOffer.server || null,
+        providerPriceNgn: supplierPriceNgn,
+        markupPercent: MARKUP_PERCENT,
         amountKobo: chargeKobo,
-        status: 'processing',
+        status: 'supplier_processing',
         createdAt: FieldValue.serverTimestamp()
       });
 
-      return {
-        existing: false,
-        balanceKobo: balanceKobo - chargeKobo
-      };
+      return { insufficient: false };
     });
 
     if (reservation.existing) {
-      const existing = reservation.order || {};
+      const data = reservation.order || {};
 
       return res.status(200).json({
-        success: existing.status === 'completed',
+        success: data.status === 'completed',
         orderId,
-        status: existing.status,
-        rentalId: existing.rentalId || null,
-        providerOrderId: existing.providerOrderId || null,
-        phoneNumber: existing.phoneNumber || null,
-        refunded: existing.status === 'refunded',
-        message: 'This BeReal purchase request has already been submitted.'
+        status: data.status,
+        rentalId: data.rentalId || null,
+        phoneNumber: data.phoneNumber || null
       });
     }
 
-    if ('insufficient' in reservation && reservation.insufficient) {
+    if (reservation.insufficient) {
       return res.status(400).json({
         error: 'INSUFFICIENT_WALLET_BALANCE',
-        balanceNaira: reservation.balanceKobo / 100,
+        balanceNaira: reservation.balance / 100,
         requiredNaira: chargeKobo / 100
       });
     }
 
+    // Submit exactly one supplier request.
     let providerResult: any;
 
     try {
-      providerResult = await purchaseBeRealNumber(
-        server,
+      providerResult = await purchaseSocioNumber(
         service,
-        country || 'all',
-        operator
+        country,
+        server || String(selectedOffer.server || ''),
+        maxPriceNgn
       );
     } catch (providerError) {
-      const errorMessage = getErrorMessage(providerError);
+      const message = getErrorMessage(providerError);
 
-      console.error('CLINZY BEREAL PURCHASE ERROR:', errorMessage);
+      console.error('SOCIOSMS PURCHASE ERROR:', message);
 
-      if (isConfirmedBeRealRejection(providerError)) {
-        await db.runTransaction(async transaction => {
-          const orderDoc = await transaction.get(orderRef);
-          const walletDoc = await transaction.get(walletRef);
-          const refundRef = db.collection('wallet_transactions').doc(`${orderId}_refund`);
-          const refundDoc = await transaction.get(refundRef);
-
-          if (
-            !orderDoc.exists ||
-            orderDoc.data()?.status !== 'processing' ||
-            refundDoc.exists
-          ) {
-            return;
-          }
-
-          const currentBalance = Number(walletDoc.data()?.balanceKobo ?? 0);
-
-          if (!Number.isFinite(currentBalance) || currentBalance < 0) {
-            throw new Error('INVALID_WALLET_BALANCE');
-          }
-
-          transaction.set(walletRef, {
-            balanceKobo: currentBalance + chargeKobo,
-            updatedAt: FieldValue.serverTimestamp()
-          }, { merge: true });
-
-          transaction.create(refundRef, {
-            userId: uid,
-            type: 'otp_refund',
-            provider: 'berealsms',
-            amountKobo: chargeKobo,
-            status: 'completed',
-            orderId,
-            createdAt: FieldValue.serverTimestamp()
-          });
-
-          transaction.update(orderRef, {
-            status: 'refunded',
-            failureReason: errorMessage.slice(0, 1000),
-            refundedAt: FieldValue.serverTimestamp()
-          });
+      if (getSocioProviderRejection(providerError)) {
+        await orderRef.update({
+          status: 'failed',
+          failureReason: message.slice(0, 1000),
+          updatedAt: FieldValue.serverTimestamp()
         });
 
         return res.status(502).json({
           success: false,
           orderId,
-          status: 'refunded',
-          refunded: true,
-          message: 'BeReal rejected the purchase. Your CLINZY wallet was refunded.'
+          status: 'failed',
+          charged: false,
+          message: 'SocioSMS rejected the purchase. Your CLINZY wallet was not charged.'
         });
       }
 
-      // Network errors and HTTP 502 are ambiguous.
-      // Do not refund automatically and do not submit another supplier order.
+      // Timeout/network errors may mean the supplier created the number.
+      // Never automatically retry or charge the customer in this situation.
       await orderRef.update({
         status: 'pending_review',
-        failureReason: errorMessage.slice(0, 1000),
+        failureReason: message.slice(0, 1000),
         updatedAt: FieldValue.serverTimestamp()
       });
 
@@ -1073,51 +857,27 @@ rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
         success: false,
         orderId,
         status: 'pending_review',
-        refunded: false,
-        message: 'Purchase status needs review. Do not retry this order.'
+        charged: false,
+        message: 'The supplier response is uncertain. Your wallet has not been charged. Please do not retry.'
       });
     }
 
-    // Extract the supplier order ID and phone number from supported response shapes.
-    let providerOrderId = getBeRealOrderId(providerResult);
-    let phoneNumber = getBeRealPhoneNumber(providerResult);
-    let finalProviderResult = providerResult;
+    const providerRentalId = getSocioRentalId(providerResult);
+    const phoneNumber = getSocioPhone(providerResult);
+    const providerRental = getSocioRentalObject(providerResult);
+    const actualSupplierPrice = getSocioPrice(providerResult);
+    const finalSupplierPrice =
+      actualSupplierPrice > 0 ? actualSupplierPrice : supplierPriceNgn;
+    const finalChargeKobo = calculateSocioPrice(finalSupplierPrice);
 
-    // If the purchase response includes an order ID but not the number,
-    // retrieve that exact order from BeReal once.
-    if (providerOrderId && !phoneNumber) {
-      try {
-        const orderDetails = await getBeRealOrder(providerOrderId);
-
-        finalProviderResult = {
-          purchaseResponse: providerResult,
-          orderDetails
-        };
-
-        phoneNumber = getBeRealPhoneNumber(orderDetails) || phoneNumber;
-        providerOrderId = getBeRealOrderId(orderDetails) || providerOrderId;
-      } catch (lookupError) {
-        console.error(
-          'CLINZY BEREAL ORDER LOOKUP ERROR:',
-          getErrorMessage(lookupError)
-        );
-      }
-    }
-
-    const actualCostKobo = getBeRealActualCostKobo(finalProviderResult);
-    const finalPriceKobo =
-      actualCostKobo > 0 ? actualCostKobo : supplierPriceKobo;
-    const orderStatus = getBeRealOrderStatus(finalProviderResult);
-
-    // Without both values, do not create an unusable My Numbers entry.
-    // Keep the supplier response and order ID for safe reconciliation.
-    if (!providerOrderId || !phoneNumber) {
+    // A successful response must include both the supplier rental ID and phone.
+    if (!providerRentalId || !phoneNumber) {
       await orderRef.update({
         status: 'pending_review',
-        providerOrderId: providerOrderId || null,
+        providerRentalId: providerRentalId || null,
         phoneNumber: phoneNumber || null,
-        providerResponse: finalProviderResult || null,
-        failureReason: 'BeReal returned an incomplete purchase response.',
+        providerResponse: providerResult || null,
+        failureReason: 'SocioSMS returned an incomplete rental response.',
         updatedAt: FieldValue.serverTimestamp()
       });
 
@@ -1125,93 +885,148 @@ rentalsRouter.post('/bereal/purchase', requireAuth, async (req, res, next) => {
         success: false,
         orderId,
         status: 'pending_review',
-        providerOrderId: providerOrderId || null,
-        phoneNumber: phoneNumber || null,
-        refunded: false,
-        message: 'Supplier response requires review. Do not retry this order.'
+        charged: false,
+        message: 'Supplier response needs checking. Your wallet has not been charged. Do not retry.'
       });
     }
 
-    /*
-     * Use a deterministic rental document ID based on the customer's
-     * idempotency order ID. This prevents duplicate rental records.
-     */
-    const rentalRef = db.collection('rentals').doc(orderId);
-
-    await db.runTransaction(async transaction => {
+    // Supplier created a number. Now atomically debit the customer and save it.
+    const completion = await db.runTransaction(async transaction => {
       const latestOrder = await transaction.get(orderRef);
+      const latestWallet = await transaction.get(walletRef);
       const existingRental = await transaction.get(rentalRef);
+      const existingDebit = await transaction.get(debitRef);
 
       if (!latestOrder.exists) {
-        throw new Error('BEREAL_LOCAL_ORDER_NOT_FOUND');
+        throw new Error('SOCIOSMS_LOCAL_ORDER_NOT_FOUND');
       }
 
       const currentOrder = latestOrder.data() || {};
 
-      if (currentOrder.status === 'refunded') {
-        throw new Error('BEREAL_ORDER_ALREADY_REFUNDED');
+      if (currentOrder.status === 'completed' && existingRental.exists) {
+        return {
+          completed: true,
+          alreadyCompleted: true
+        };
       }
 
-      if (existingRental.exists) {
-        const savedRental = existingRental.data() || {};
+      const balance = Number(latestWallet.data()?.balanceKobo ?? 0);
 
-        if (savedRental.userId !== uid) {
-          throw new Error('BEREAL_RENTAL_OWNERSHIP_CONFLICT');
+      // If the wallet changed while the supplier request was processing,
+      // keep the supplier number recorded for manual reconciliation.
+      if (!existingDebit.exists && (!Number.isFinite(balance) || balance < finalChargeKobo)) {
+        if (!existingRental.exists) {
+          transaction.create(rentalRef, {
+            userId: uid,
+            provider: 'sociosms',
+            providerRentalId,
+            serviceSlug: service,
+            countryId: country,
+            server: server || selectedOffer.server || null,
+            phoneNumber,
+            providerPriceNgn: finalSupplierPrice,
+            amountKobo: finalChargeKobo,
+            status: 'pending_review',
+            orderId,
+            createdAt: FieldValue.serverTimestamp()
+          });
         }
 
         transaction.update(orderRef, {
-          status: 'completed',
+          status: 'pending_review',
           rentalId: rentalRef.id,
-          providerOrderId: String(providerOrderId),
-          phoneNumber: String(phoneNumber),
-          completedAt: FieldValue.serverTimestamp()
+          providerRentalId,
+          phoneNumber,
+          providerResponse: providerResult,
+          failureReason: 'Customer wallet balance changed before debit.',
+          updatedAt: FieldValue.serverTimestamp()
         });
 
-        return;
+        return {
+          completed: false,
+          insufficient: true,
+          balance: Number.isFinite(balance) ? balance : 0
+        };
       }
 
-      transaction.create(rentalRef, {
-        userId: uid,
-        provider: 'berealsms',
-        providerOrderId: String(providerOrderId),
-        server,
-        serviceSlug: service,
-        countryId: country || null,
-        operator,
-        phoneNumber: String(phoneNumber),
-        providerPriceKobo: finalPriceKobo,
-        amountKobo: chargeKobo,
-        status: orderStatus || 'waiting',
-        orderId,
-        createdAt: FieldValue.serverTimestamp()
-      });
+      if (!existingDebit.exists) {
+        transaction.set(walletRef, {
+          balanceKobo: balance - finalChargeKobo,
+          updatedAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+
+        transaction.create(debitRef, {
+          userId: uid,
+          type: 'otp_purchase',
+          provider: 'sociosms',
+          amountKobo: finalChargeKobo,
+          status: 'completed',
+          orderId,
+          createdAt: FieldValue.serverTimestamp()
+        });
+      }
+
+      if (!existingRental.exists) {
+        transaction.create(rentalRef, {
+          userId: uid,
+          provider: 'sociosms',
+          providerRentalId,
+          serviceSlug: service,
+          countryId: country,
+          server: server || selectedOffer.server || null,
+          phoneNumber,
+          providerPriceNgn: finalSupplierPrice,
+          amountKobo: finalChargeKobo,
+          status: getSocioStatus(providerResult),
+          orderId,
+          createdAt: FieldValue.serverTimestamp()
+        });
+      }
 
       transaction.update(orderRef, {
         status: 'completed',
         rentalId: rentalRef.id,
-        providerOrderId: String(providerOrderId),
-        phoneNumber: String(phoneNumber),
-        providerResponse: finalProviderResult || null,
+        providerRentalId,
+        phoneNumber,
+        providerPriceNgn: finalSupplierPrice,
+        amountKobo: finalChargeKobo,
+        providerResponse: providerResult,
         completedAt: FieldValue.serverTimestamp()
       });
+
+      return {
+        completed: true,
+        alreadyCompleted: false
+      };
     });
+
+    if (completion.insufficient) {
+      return res.status(202).json({
+        success: false,
+        orderId,
+        status: 'pending_review',
+        rentalId: rentalRef.id,
+        phoneNumber,
+        charged: false,
+        message: 'The supplier created the number, but your wallet balance changed. The order needs review.'
+      });
+    }
 
     return res.json({
       success: true,
-      provider: 'BeReal SMS',
+      provider: 'SocioSMS',
       orderId,
       rentalId: rentalRef.id,
-      providerOrderId: String(providerOrderId),
-      phoneNumber: String(phoneNumber),
-      status: orderStatus || 'waiting',
-      supplierPriceKobo: finalPriceKobo,
-      chargedKobo: chargeKobo,
-      chargedNaira: chargeKobo / 100,
+      providerRentalId,
+      phoneNumber,
+      status: getSocioStatus(providerResult),
+      supplierPriceNgn: finalSupplierPrice,
+      chargedKobo: finalChargeKobo,
+      chargedNaira: finalChargeKobo / 100,
       currency: 'NGN'
     });
-
   } catch (error) {
-    console.error('CLINZY BEREAL PURCHASE ROUTE ERROR:', getErrorMessage(error));
+    console.error('CLINZY SOCIOSMS PURCHASE ROUTE ERROR:', getErrorMessage(error));
     next(error);
   }
 });
@@ -1260,6 +1075,12 @@ rentalsRouter.post(
       }
 
       const result = await purchaseRental(productId, days);
+
+      if (!result?.phonenumber || !result?.rental_code) {
+        return res.status(502).json({
+          error: 'INCOMPLETE_PROVIDER_RESPONSE'
+        });
+      }
 
       const rental = {
         userId: req.user!.uid,
@@ -1326,7 +1147,7 @@ rentalsRouter.get('/mine', requireAuth, async (req, res, next) => {
 
 // ======================================================
 // RETRIEVE INCOMING SMS
-// Supports BeReal SMS and SMSPool.
+// Supports SocioSMS and SMSPool.
 // ======================================================
 
 rentalsRouter.get('/:rentalId/messages', requireAuth, async (req, res, next) => {
@@ -1340,50 +1161,57 @@ rentalsRouter.get('/:rentalId/messages', requireAuth, async (req, res, next) => 
 
     const rental = doc.data()!;
 
-    if (rental.provider === 'berealsms') {
-      if (!rental.providerOrderId) {
-        return res.status(400).json({ error: 'PROVIDER_ORDER_ID_MISSING' });
+    if (rental.provider === 'sociosms') {
+      if (!rental.providerRentalId) {
+        return res.status(400).json({
+          error: 'PROVIDER_RENTAL_ID_MISSING'
+        });
       }
 
-      const result = await getBeRealOrder(String(rental.providerOrderId));
-      const order = result?.order || result?.data?.order || result?.data || result;
-      const code = order?.sms_code || order?.code || order?.otp || null;
-      const message = order?.sms_text || order?.message || order?.sms || null;
+      const result = await getSocioRental(String(rental.providerRentalId));
+      const current = getSocioRentalObject(result);
+      const code = getSocioCode(result);
+      const message = getSocioMessage(result);
+      const status = getSocioStatus(result);
 
-      const update: Record<string, any> = {};
+      const update: Record<string, any> = {
+        status,
+        updatedAt: FieldValue.serverTimestamp()
+      };
 
-      if (order?.status) update.status = String(order.status);
-      if (code) update.code = String(code);
-      if (message) update.message = String(message);
+      if (code) update.code = code;
+      if (message) update.message = message;
 
-      if (Object.keys(update).length > 0) {
-        update.updatedAt = FieldValue.serverTimestamp();
-        await rentalRef.update(update);
-      }
+      await rentalRef.update(update);
 
       return res.json({
         success: true,
-        provider: 'BeReal SMS',
-        status: order?.status || rental.status || null,
-        phoneNumber: order?.phone_number || order?.phoneNumber || rental.phoneNumber,
-        code: code ? String(code) : null,
-        message: message ? String(message) : null,
-        sms: message ? String(message) : null
+        provider: 'SocioSMS',
+        status,
+        phoneNumber: getSocioPhone(result) || rental.phoneNumber,
+        code,
+        message,
+        sms: message,
+        expiresAt: current?.expires_at || null
       });
     }
 
-    const rentalCode = rental.rentalCode;
+    if (rental.provider === 'smspool') {
+      if (!rental.rentalCode) {
+        return res.status(400).json({ error: 'RENTAL_CODE_MISSING' });
+      }
 
-    if (!rentalCode) {
-      return res.status(400).json({ error: 'RENTAL_CODE_MISSING' });
+      const result = await getRentalMessages(rental.rentalCode);
+
+      return res.json({
+        success: true,
+        provider: 'SMSPool',
+        messages: result.data ?? result.messages ?? result
+      });
     }
 
-    const result = await getRentalMessages(rentalCode);
-
-    return res.json({
-      success: true,
-      provider: 'SMSPool',
-      messages: result.data ?? result.messages ?? result
+    return res.status(400).json({
+      error: 'UNSUPPORTED_RENTAL_PROVIDER'
     });
   } catch (error) {
     console.error('CLINZY SMS RETRIEVAL ERROR:', getErrorMessage(error));
@@ -1392,7 +1220,8 @@ rentalsRouter.get('/:rentalId/messages', requireAuth, async (req, res, next) => 
 });
 
 // ======================================================
-// CANCEL BEREAL OTP AND REFUND AFTER PROVIDER CONFIRMATION
+// CANCEL SOCIOSMS NUMBER
+// Credit customer wallet only after supplier confirms.
 // ======================================================
 
 rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
@@ -1407,7 +1236,7 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
 
     const rental = rentalDoc.data()!;
 
-    if (rental.provider !== 'berealsms' || !rental.providerOrderId) {
+    if (rental.provider !== 'sociosms' || !rental.providerRentalId) {
       return res.status(400).json({
         error: 'CANCELLATION_NOT_SUPPORTED_FOR_THIS_RENTAL'
       });
@@ -1421,76 +1250,68 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
       });
     }
 
-    const result = await cancelBeRealOrder(String(rental.providerOrderId));
-    const order = result?.order || result?.data?.order || result?.data || {};
-    const providerStatus = String(order?.status || result?.status || '');
-    const refundedCents = Number(
-      result?.refunded_cents ?? result?.data?.refunded_cents ?? 0
-    );
+    const result = await cancelSocioRental(String(rental.providerRentalId));
+    const current = getSocioRentalObject(result);
+    const providerStatus = String(
+      current?.status || result?.status || ''
+    ).toLowerCase();
 
-    const providerRefundConfirmed =
-      providerStatus.toLowerCase() === 'cancelled' &&
-      Number.isFinite(refundedCents) &&
-      refundedCents > 0;
-
-    if (!providerRefundConfirmed) {
+    // "queued", "pending", and cancel-lock responses are NOT refunds.
+    if (providerStatus !== 'cancelled') {
       return res.status(409).json({
         success: false,
         refunded: false,
-        status: providerStatus || null,
-        message: 'BeReal has not confirmed the cancellation and refund. Your wallet has not been credited.'
+        status: providerStatus || 'pending',
+        message: 'SocioSMS has not confirmed cancellation. Your CLINZY wallet has not been credited.'
       });
     }
 
     const amountKobo = Number(rental.amountKobo);
 
     if (!Number.isFinite(amountKobo) || amountKobo <= 0) {
-      return res.status(500).json({ error: 'INVALID_RENTAL_REFUND_AMOUNT' });
+      return res.status(500).json({
+        error: 'INVALID_RENTAL_REFUND_AMOUNT'
+      });
     }
 
     const walletRef = db.collection('wallets').doc(uid);
     const orderId = String(rental.orderId || rentalRef.id);
     const refundRef = db.collection('wallet_transactions').doc(`${orderId}_refund`);
-    const orderRef = rental.orderId
-      ? db.collection('rental_orders').doc(String(rental.orderId))
-      : null;
+    const orderRef = db.collection('rental_orders').doc(orderId);
 
     const refundResult = await db.runTransaction(async transaction => {
       const latestRental = await transaction.get(rentalRef);
       const existingRefund = await transaction.get(refundRef);
       const walletDoc = await transaction.get(walletRef);
-      const orderDoc = orderRef ? await transaction.get(orderRef) : null;
+      const orderDoc = await transaction.get(orderRef);
 
       if (!latestRental.exists) {
-        return { refunded: false, reason: 'RENTAL_NOT_FOUND' };
+        return { refunded: false };
       }
 
-      if (
-        existingRefund.exists ||
-        latestRental.data()?.status === 'refunded'
-      ) {
+      if (existingRefund.exists || latestRental.data()?.status === 'refunded') {
         return { refunded: true, alreadyRefunded: true };
       }
 
-      const currentBalance = Number(walletDoc.data()?.balanceKobo ?? 0);
+      const balance = Number(walletDoc.data()?.balanceKobo ?? 0);
 
-      if (!Number.isFinite(currentBalance) || currentBalance < 0) {
+      if (!Number.isFinite(balance) || balance < 0) {
         throw new Error('INVALID_WALLET_BALANCE');
       }
 
       transaction.set(walletRef, {
-        balanceKobo: currentBalance + amountKobo,
+        balanceKobo: balance + amountKobo,
         updatedAt: FieldValue.serverTimestamp()
       }, { merge: true });
 
       transaction.create(refundRef, {
         userId: uid,
         type: 'otp_refund',
+        provider: 'sociosms',
         amountKobo,
         status: 'completed',
         orderId,
         rentalId: rentalRef.id,
-        provider: 'berealsms',
         createdAt: FieldValue.serverTimestamp()
       });
 
@@ -1499,7 +1320,7 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
         refundedAt: FieldValue.serverTimestamp()
       });
 
-      if (orderRef && orderDoc?.exists) {
+      if (orderDoc.exists) {
         transaction.update(orderRef, {
           status: 'refunded',
           refundedAt: FieldValue.serverTimestamp()
@@ -1514,11 +1335,56 @@ rentalsRouter.post('/:rentalId/cancel', requireAuth, async (req, res, next) => {
       refunded: refundResult.refunded,
       alreadyRefunded: refundResult.alreadyRefunded || false,
       refundedNaira: amountKobo / 100,
-      provider: 'BeReal SMS'
+      provider: 'SocioSMS'
+    });
+  } catch (error) {
+    console.error('CLINZY SOCIOSMS CANCELLATION ERROR:', getErrorMessage(error));
+    next(error);
+  }
+});
+
+// ======================================================
+// FINISH SOCIOSMS NUMBER
+// Finishing a number does not refund the customer.
+// ======================================================
+
+rentalsRouter.post('/:rentalId/finish', requireAuth, async (req, res, next) => {
+  try {
+    const uid = req.user!.uid;
+    const rentalRef = db.collection('rentals').doc(req.params.rentalId);
+    const rentalDoc = await rentalRef.get();
+
+    if (!rentalDoc.exists || rentalDoc.data()?.userId !== uid) {
+      return res.status(404).json({ error: 'RENTAL_NOT_FOUND' });
+    }
+
+    const rental = rentalDoc.data()!;
+
+    if (rental.provider !== 'sociosms' || !rental.providerRentalId) {
+      return res.status(400).json({
+        error: 'FINISH_NOT_SUPPORTED_FOR_THIS_RENTAL'
+      });
+    }
+
+    const result = await finishSocioRental(String(rental.providerRentalId));
+    const current = getSocioRentalObject(result);
+    const status = String(current?.status || result?.status || 'completed');
+
+    await rentalRef.update({
+      status,
+      finishedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
     });
 
+    return res.json({
+      success: true,
+      provider: 'SocioSMS',
+      status,
+      refunded: false,
+      message: 'Number marked as finished. Finishing does not refund the wallet.'
+    });
   } catch (error) {
-    console.error('CLINZY BEREAL CANCELLATION ERROR:', getErrorMessage(error));
+    console.error('CLINZY SOCIOSMS FINISH ERROR:', getErrorMessage(error));
     next(error);
   }
 });
