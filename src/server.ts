@@ -12,7 +12,7 @@ import { numbersRouter } from './routes/numbers';
 import { webhooksRouter } from './routes/webhooks';
 import { providerTestRouter } from './routes/provider-test';
 import { rentalsRouter } from './routes/rentals';
-import { berealMarketplaceRouter } from './routes/marketplace';
+import { sociosmsMarketplaceRouter } from './routes/marketplace';
 import { walletRouter } from './routes/wallet';
 import { paymentsRouter } from './routes/payments';
 import { registrationRouter } from './routes/registration';
@@ -75,7 +75,7 @@ app.use('/v1/webhooks', webhooksRouter);
 app.use('/v1/admin/provider-test', providerTestRouter);
 
 app.use('/v1/rentals', rentalsRouter);
-app.use('/v1/rentals', berealMarketplaceRouter);
+app.use('/v1/rentals', sociosmsMarketplaceRouter);
 
 app.use('/v1/wallet', walletRouter);
 app.use('/v1/payments', paymentsRouter);
