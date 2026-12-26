@@ -109,13 +109,14 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
     <div><div class="heading" id="marketPlatformTitle">BeReal Services</div><div class="small muted">Live number marketplace</div></div>
    </div>
    <div class="card">
-    <div class="field"><label>Select supplier server</label><select id="marketServer"><option value="">Loading servers...</option></select></div><div class="field"><label>Select country</label><select id="marketCountry"><option value="">Select a server first</option></select></div>
+    <div class="field"><label>Select platform</label><select id="marketPlatform"><option value="bereal">BeReal</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option><option value="x">X</option><option value="snapchat">Snapchat</option><option value="youtube">YouTube</option><option value="discord">Discord</option><option value="signal">Signal</option><option value="reddit">Reddit</option><option value="linkedin">LinkedIn</option></select></div><div class="field"><label>Select country</label><select id="marketCountry"><option value="">Loading countries...</option></select></div>
     <button id="refreshMarket" class="btn btn-dark full" type="button">↻ Refresh live stock</button>
     <div class="notice"><span class="market-live-dot"></span>Live supplier stock. Prices and availability can change.</div>
     <div id="marketStatus" class="notice">Select a country to see available numbers.</div>
    </div>
    <div class="section-head"><strong>AVAILABLE NUMBERS</strong><span id="marketOfferCount">0 offers</span></div>
    <div id="marketOffers"><div class="card empty">Choose a country to view available numbers.</div></div>
+   <div id="marketPurchaseResult"></div>
    <div class="notice">Purchases depend on supplier confirmation, wallet balance and live stock. Some platforms may reject rented numbers.</div>
   </section>
 
@@ -239,17 +240,28 @@ window.go=(page)=>{
  if(page==="numbers"||page==="inbox")loadNumbers();
  if(page==="transactions")loadTransactions();
  if(page==="bereal"){
-  if(!berealServers.length)loadBerealServers();
-  else if(marketSelectedServer)loadMarketplaceCountries();
+  if(!marketCountries.length)loadMarketplaceCountries();
+  else if($("marketCountry").value)loadMarketplaceOffers();
   startMarketplaceRefresh();
  }else stopMarketplaceRefresh();
  window.scrollTo({top:0,behavior:"smooth"});
 };
 
-/* LIVE PROVIDER CATALOGUES ONLY — no hardcoded social platforms */
+/* LIVE PLATFORM SHORTCUTS — offers and stock are checked only after platform + country selection */
+const LIVE_PLATFORMS=[
+ {id:"bereal",name:"BeReal",logo:"B"},{id:"facebook",name:"Facebook",logo:"f"},{id:"instagram",name:"Instagram",logo:"◎"},
+ {id:"whatsapp",name:"WhatsApp",logo:"◉"},{id:"tiktok",name:"TikTok",logo:"♪"},{id:"telegram",name:"Telegram",logo:"➤"},
+ {id:"x",name:"X",logo:"𝕏"},{id:"snapchat",name:"Snapchat",logo:"👻"},{id:"youtube",name:"YouTube",logo:"▶"},
+ {id:"discord",name:"Discord",logo:"◉"},{id:"signal",name:"Signal",logo:"✦"},{id:"reddit",name:"Reddit",logo:"r"},{id:"linkedin",name:"LinkedIn",logo:"in"}
+];
+function selectMarketplacePlatform(platform){
+ $("marketPlatform").value=platform;go("bereal");
+ if($("marketCountry").value)loadMarketplaceOffers();
+}
+window.selectMarketplacePlatform=selectMarketplacePlatform;
 function renderLiveProviderCards(){
- const message='<div class="card empty">Live supplier services will appear here after the provider catalogues load.</div>';
- ["homePlatforms","servicesPlatforms"].forEach(id=>{const el=$(id);if(el)el.innerHTML=message;});
+ const html=LIVE_PLATFORMS.map(p=>`<button class="card service-card" type="button" onclick="selectMarketplacePlatform('${p.id}')"><span class="service-logo" style="background:#263d76">${p.logo}</span><span class="service-info"><strong>${p.name}</strong><small>Check live number availability</small></span><span class="tag">Browse</span></button>`).join("");
+ ["homePlatforms","servicesPlatforms"].forEach(id=>{const el=$(id);if(el)el.innerHTML=html;});
 }
 renderLiveProviderCards();
 
@@ -264,7 +276,18 @@ async function loadCustomerProfile(user){
 }
 
 /* WALLET */
-async function loadWallet(){try{const data=getData(await api("/v1/wallet"));walletBalance=Number(data.balance??data.wallet?.balance??data.availableBalance??0);updateBalance();}catch(e){console.error("Wallet:",e.message);}}
+async function loadWallet(){
+ try{
+  const data=getData(await api("/v1/wallet"));
+  const candidates=[data.balanceNaira,data.balance,data.availableBalanceNaira,data.availableBalance,data.wallet?.balanceNaira,data.wallet?.balance,data.wallet?.availableBalance];
+  let amount=null;
+  for(const value of candidates){if(value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value))){amount=Number(value);break;}}
+  if(amount===null&&data.balanceKobo!==undefined&&Number.isFinite(Number(data.balanceKobo)))amount=Number(data.balanceKobo)/100;
+  if(amount===null&&data.wallet?.balanceKobo!==undefined&&Number.isFinite(Number(data.wallet.balanceKobo)))amount=Number(data.wallet.balanceKobo)/100;
+  if(amount===null)throw new Error("Wallet API returned no recognised balance field. The displayed balance has not been reset.");
+  walletBalance=amount;updateBalance();
+ }catch(e){console.error("Wallet:",e.message);const el=$("balanceText");if(el&&balanceVisible)el.textContent="Unavailable";toast("Wallet could not be verified. Your saved balance has not been changed.");}
+}
 function updateBalance(){$("balanceText").textContent=balanceVisible?money(walletBalance):"₦••••••";$("balanceIcon").innerHTML=balanceVisible?'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>':'<path d="m3 3 18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7s-3.6 7-10 7a10 10 0 0 1-4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';$("toggleBalance").setAttribute("aria-label",balanceVisible?"Hide wallet balance":"Show wallet balance");}
 $("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance();};
 
@@ -302,7 +325,7 @@ onAuthStateChanged(auth,async user=>{
  if(authStateBusy)return;authStateBusy=true;
  try{
   currentUser=user;
-  if(user){currentUser=auth.currentUser;token=await currentUser.getIdToken();$("authScreen").classList.add("hidden");$("mainApp").classList.remove("hidden");updateGreeting();await loadCustomerProfile(currentUser);await loadWallet();void loadBerealServers();}
+  if(user){currentUser=auth.currentUser;token=await currentUser.getIdToken();$("authScreen").classList.add("hidden");$("mainApp").classList.remove("hidden");updateGreeting();await loadCustomerProfile(currentUser);await loadWallet();void loadMarketplaceCountries();}
   else{token=null;currentUser=null;stopMarketplaceRefresh();$("mainApp").classList.add("hidden");$("authScreen").classList.remove("hidden");showAuth("login");}
  }catch(e){console.error("Authentication state error:",e);token=null;$("mainApp").classList.add("hidden");$("authScreen").classList.remove("hidden");toast("Could not load your account. Please refresh.");}
  finally{authStateBusy=false;}
@@ -331,8 +354,8 @@ async function loadNumbers(){
  const numbers=$("numbersList"),inbox=$("inboxList");if(numbers)numbers.innerHTML='<div class="empty">Loading numbers...</div>';if(inbox)inbox.innerHTML='<div class="empty">Loading inbox...</div>';
  try{
   const data=getData(await api("/v1/rentals/mine"));myRentals=Array.isArray(data)?data:(data.rentals||data.items||[]);
-  if(numbers)numbers.innerHTML=myRentals.length?myRentals.map(r=>`<div class="list-item"><div><strong>${escapeHtml(r.phoneNumber||r.number||r.phone||"Rental")}</strong><div class="small muted">${escapeHtml(r.serviceSlug||r.service||r.product||"Rental")} · ${escapeHtml(r.status||"")}</div></div><button class="btn btn-dark btn-small" onclick="getMessages('${escapeAttr(r.id||r.rentalId||"")}')">Messages</button></div>`).join(""):'<div class="empty">No rentals found.</div>';
-  if(inbox)inbox.innerHTML=myRentals.length?myRentals.map(r=>`<div class="list-item"><div><strong>${escapeHtml(r.phoneNumber||r.number||r.phone||"Rental")}</strong><div class="small muted">${escapeHtml(r.serviceSlug||r.service||r.product||"Rental")}</div></div><button class="btn btn-primary btn-small" onclick="getMessages('${escapeAttr(r.id||r.rentalId||"")}')">Check OTP</button></div>`).join(""):'<div class="empty">No active rentals to check.</div>';
+  if(numbers)numbers.innerHTML=myRentals.length?myRentals.map(r=>`<div class="list-item"><div><strong>${escapeHtml(r.phoneNumber||r.phone_number||r.number||r.phone||"Rental")}</strong><div class="small muted">${escapeHtml(r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"Rental")} · ${escapeHtml(r.status||"")}</div></div><button class="btn btn-dark btn-small" onclick="getMessages('${escapeAttr(r.id||r.rentalId||r.rental_id||"")}')">Messages</button></div>`).join(""):'<div class="empty">No rentals found.</div>';
+  if(inbox)inbox.innerHTML=myRentals.length?myRentals.map(r=>`<div class="list-item"><div><strong>${escapeHtml(r.phoneNumber||r.phone_number||r.number||r.phone||"Rental")}</strong><div class="small muted">${escapeHtml(r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"Rental")}</div></div><button class="btn btn-primary btn-small" onclick="getMessages('${escapeAttr(r.id||r.rentalId||r.rental_id||"")}')">Check OTP</button></div>`).join(""):'<div class="empty">No active rentals to check.</div>';
  }catch(e){if(numbers)numbers.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';if(inbox)inbox.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';}
 }
 window.loadNumbers=loadNumbers;
@@ -345,62 +368,67 @@ window.getMessages=async id=>{
 };
 
 /* BEREAL LIVE MARKETPLACE — uses the actual backend routes */
-function extractList(data,key){
- let r=data;
- for(let depth=0;depth<3;depth++){
-  if(Array.isArray(r))return r;
-  if(!r||typeof r!=="object")return [];
-  const found=[key,"items","offers","countries","services","servers"].find(k=>Array.isArray(r[k]));
-  if(found)return r[found];
-  if(r.data&&typeof r.data==="object"){r=r.data;continue;}
-  if(r.result&&typeof r.result==="object"){r=r.result;continue;}
-  break;
- }
- return [];
-}
-function serverId(x){return String((typeof x==="string"||typeof x==="number")?x:(x.id??x.server_id??x.server??x.code??x.value??"")).trim();}
-function serverLabel(x){const id=serverId(x);return String(x.name??x.label??x.title??(id?"Server "+id.toUpperCase():"Supplier server"));}
-function countryId(c){return String((typeof c==="string"||typeof c==="number")?c:(c.id??c.country_id??c.iso_code??c.iso2??c.code??c.country??c.value??c.name??c.countryName??"")).trim();}
-function countryLabel(c){return String((typeof c==="string"||typeof c==="number")?c:(c.name??c.country_name??c.countryName??c.country??countryId(c)));}
-function countryFlag(c){const code=String(c.iso2||c.iso||c.countryCode||c.code2||"").toUpperCase();return String(c.flag||(/^[A-Z]{2}$/.test(code)?String.fromCodePoint(...[...code].map(v=>127397+v.charCodeAt(0))):"🌐"));}
-async function loadBerealServers(){
- const sel=$("marketServer");sel.innerHTML='<option value="">Loading servers...</option>';
- try{const data=await api("/v1/rentals/bereal/servers");berealServers=extractList(data,"servers");if(!berealServers.length){sel.innerHTML='<option value="">No supplier servers available</option>';$("marketStatus").textContent="The supplier returned no servers.";return;}
- sel.innerHTML='<option value="">Select server</option>'+berealServers.map(x=>`<option value="${escapeAttr(serverId(x))}">${escapeHtml(serverLabel(x))}</option>`).join("");
- if(berealServers.length===1){sel.value=serverId(berealServers[0]);marketSelectedServer=sel.value;await loadMarketplaceCountries();}
- }catch(e){sel.innerHTML='<option value="">Could not load servers</option>';$("marketStatus").textContent=e.message;}
-}
+function extractList(data,key){const r=getData(data);if(Array.isArray(r))return r;for(const k of [key,"items","offers","countries","services","servers","products"])if(Array.isArray(r?.[k]))return r[k];return [];}
+function countryId(c){return String(c.key??c.code??c.id??c.name??"").trim();}
+function countryLabel(c){return String(c.name??c.countryName??c.country??countryId(c));}
+function countryFlag(c){return String(c.flag||"🌐");}
 async function loadMarketplaceCountries(){
- const server=$("marketServer").value||marketSelectedServer,sel=$("marketCountry");marketSelectedServer=server;marketCountries=[];marketOffers=[];
- if(!server){sel.innerHTML='<option value="">Select a server first</option>';return;}
- sel.innerHTML='<option value="">Loading countries...</option>';
- try{const data=await api("/v1/rentals/bereal/countries?server="+encodeURIComponent(server));marketCountries=extractList(data,"countries");
- if(server==="a")sel.innerHTML='<option value="">All countries</option>'+(marketCountries.length?marketCountries.map(c=>`<option value="${escapeAttr(countryId(c))}">${escapeHtml(countryFlag(c)+" "+countryLabel(c))}</option>`).join(""):"");
- else sel.innerHTML='<option value="">Select country</option>'+marketCountries.map(c=>`<option value="${escapeAttr(countryId(c))}">${escapeHtml(countryFlag(c)+" "+countryLabel(c))}</option>`).join("");
- $("marketStatus").textContent=marketCountries.length?marketCountries.length+" supplier countries loaded.":(server==="a"?"Server A supports all countries.":"No countries returned for this server.");
- if(server==="a")await loadMarketplaceOffers();
+ const sel=$("marketCountry");sel.innerHTML='<option value="">Loading countries...</option>';
+ try{
+  const data=getData(await api("/v1/rentals/bereal/marketplace/countries"));
+  marketCountries=extractList(data,"countries");
+  if(!marketCountries.length){sel.innerHTML='<option value="">No supplier countries available</option>';$("marketStatus").textContent="The supplier returned no countries.";return;}
+  sel.innerHTML='<option value="">Select country</option>'+marketCountries.map(c=>`<option value="${escapeAttr(countryId(c))}">${escapeHtml(countryFlag(c)+" "+countryLabel(c))} · ${Number(c.serverCount||0)} server(s)</option>`).join("");
+  $("marketStatus").textContent=marketCountries.length+" live supplier countries loaded across available servers. Choose a platform and country.";
+  renderLiveProviderCards();
  }catch(e){sel.innerHTML='<option value="">Could not load countries</option>';$("marketStatus").textContent=e.message;}
 }
-function normalizeOffer(o){const service=String(o.service??o.code??o.id??"").trim();const raw=o.customer_price_naira??o.your_price_ngn??o.price_ngn??(o.customer_price_kobo!=null?Number(o.customer_price_kobo)/100:null);return {server:marketSelectedServer,country:String($("marketCountry").value||""),service,serviceName:String(o.name??o.serviceName??o.title??service),stock:o.stock==null?null:Number(o.stock),price:raw==null?null:Number(raw),serverName:serverLabel(berealServers.find(x=>serverId(x)===marketSelectedServer)||{id:marketSelectedServer}),countryName:$("marketCountry").selectedOptions[0]?.textContent||"All countries"};}
+function normalizeOffer(o){
+ const raw=o.customerPriceNaira??o.customer_price_naira??(o.customerPriceKobo!=null?Number(o.customerPriceKobo)/100:null);
+ return {server:String(o.server??""),serverName:String(o.serverName??o.server??"Supplier"),country:String(o.country??$("marketCountry").value??""),countryName:String(o.countryName??$("marketCountry").selectedOptions[0]?.textContent??""),service:String(o.service??o.code??o.id??""),serviceName:String(o.serviceName??o.name??o.title??o.service??""),stock:o.stock==null?null:Number(o.stock),price:raw==null?null:Number(raw)};
+}
 async function loadMarketplaceOffers(){
- const server=$("marketServer").value||marketSelectedServer,country=$("marketCountry").value,box=$("marketOffers"),status=$("marketStatus");
- if(!server){box.innerHTML='<div class="card empty">Select a supplier server first.</div>';return;}
- if(server!=="a"&&!country){box.innerHTML='<div class="card empty">Choose a country to view live services.</div>';return;}
- const requestId=++marketRequestId;box.innerHTML='<div class="card empty">Loading live BeReal services...</div>';status.textContent="Loading supplier services...";
- try{const q="/v1/rentals/bereal/services?server="+encodeURIComponent(server)+(country?"&country="+encodeURIComponent(country):"");const data=await api(q);if(requestId!==marketRequestId)return;const offers=extractList(data,"services").map(normalizeOffer).filter(x=>x.service);marketOffers=offers;
- $("marketOfferCount").textContent=offers.length+" offers";if(!offers.length){box.innerHTML='<div class="card empty">No live services were returned for this server and country.</div>';status.textContent="No matching supplier services.";return;}
- status.textContent="Loaded "+offers.length+" live supplier services.";
- box.innerHTML=offers.map((o,i)=>{const can=Number.isFinite(o.stock)&&o.stock>0&&Number.isFinite(o.price)&&o.price>0;return `<div class="market-offer"><div class="market-offer-top"><div><div class="market-offer-title">${escapeHtml(o.serviceName)}</div><div class="market-offer-meta">${escapeHtml(o.countryName)}<br>${escapeHtml(o.serverName)} · Code: ${escapeHtml(o.service)}</div></div><div class="market-offer-price">${o.price>0?money(o.price):"Price unavailable"}</div></div><div class="market-offer-bottom"><span class="${o.stock>0?"market-stock":"muted"}">${o.stock==null?"Stock unavailable":o.stock+" available"}</span><button class="btn btn-primary btn-small" data-buy-offer="${i}" ${can?"":"disabled"}>${can?"Buy number":"Unavailable"}</button></div></div>`;}).join("");box.querySelectorAll("[data-buy-offer]").forEach(btn=>btn.onclick=()=>purchaseMarketplaceOffer(Number(btn.dataset.buyOffer),btn));
- }catch(e){if(requestId!==marketRequestId)return;marketOffers=[];box.innerHTML='<div class="card empty">'+escapeHtml(e.message)+'</div>';status.textContent="Could not load live services.";$("marketOfferCount").textContent="0 offers";}
+ const country=$("marketCountry").value,platform=$("marketPlatform").value,box=$("marketOffers"),status=$("marketStatus");
+ if(!platform||!country){box.innerHTML='<div class="card empty">Choose a platform and country to view matching live numbers.</div>';$("marketOfferCount").textContent="0 available";marketOffers=[];return;}
+ const requestId=++marketRequestId;box.innerHTML='<div class="card empty">Searching all supplier servers for '+escapeHtml(platform)+' numbers...</div>';status.textContent="Checking live supplier stock and prices...";
+ try{
+  const q="/v1/rentals/bereal/marketplace/offers?platform="+encodeURIComponent(platform)+"&country="+encodeURIComponent(country);
+  const data=getData(await api(q));if(requestId!==marketRequestId)return;
+  const raw=extractList(data,"offers").map(normalizeOffer);
+  marketOffers=raw.filter(x=>x.service&&Number.isFinite(x.stock)&&x.stock>0&&Number.isFinite(x.price)&&x.price>0);
+  renderLiveProviderCards(marketOffers);
+  $("marketOfferCount").textContent=marketOffers.length+" available";
+  if(!marketOffers.length){box.innerHTML='<div class="card empty">No '+escapeHtml(platform)+' numbers are currently available in '+escapeHtml(country)+'. The supplier returned no offers with both confirmed stock and a valid price. Try another country or platform.</div>';status.textContent="No purchasable offers found.";return;}
+  status.textContent="Found "+marketOffers.length+" purchasable "+platform+" offer(s) across "+String(data.serversChecked??"the")+" supplier servers.";
+  box.innerHTML=marketOffers.map((o,i)=>`<div class="market-offer"><div class="market-offer-top"><div><div class="market-offer-title">${escapeHtml(o.serviceName)}</div><div class="market-offer-meta">${escapeHtml(o.countryName)}<br>${escapeHtml(o.serverName)} · Code: ${escapeHtml(o.service)}</div></div><div class="market-offer-price">${money(o.price)}</div></div><div class="market-offer-bottom"><span class="market-stock">${o.stock} available</span><button class="btn btn-primary btn-small" data-buy-offer="${i}">Buy number</button></div></div>`).join("");
+  box.querySelectorAll("[data-buy-offer]").forEach(btn=>btn.onclick=()=>purchaseMarketplaceOffer(Number(btn.dataset.buyOffer),btn));
+ }catch(e){if(requestId!==marketRequestId)return;marketOffers=[];box.innerHTML='<div class="card empty">'+escapeHtml(e.message)+'</div>';status.textContent="Could not load live offers.";$("marketOfferCount").textContent="0 available";}
 }
 async function purchaseMarketplaceOffer(index,button){const o=marketOffers[index];if(!o)return toast("Offer unavailable. Refresh the catalogue.");if(marketPurchaseBusy)return toast("A purchase is already processing.");if(!o.service||!Number.isFinite(o.stock)||o.stock<1||!Number.isFinite(o.price)||o.price<=0)return toast("This service is unavailable.");if(!confirm("Purchase "+o.serviceName+" for "+money(o.price)+"?\n\nContinue?"))return;marketPurchaseBusy=true;button.disabled=true;button.textContent="Purchasing...";
- try{const payload={server:o.server,country:o.country,service:o.service,operator:"any",idempotencyKey:makeIdempotencyKey("bereal")};const r=getData(await api("/v1/rentals/bereal/purchase",{method:"POST",body:JSON.stringify(payload)}));if(r.phoneNumber){toast("Number purchased: "+r.phoneNumber);}else if(["success","completed","confirmed","active"].includes(String(r.status||"").toLowerCase())){toast(r.message||"Supplier confirmed the purchase.");}else{toast(r.message||("Purchase status: "+(r.status||"pending")));}await loadWallet();await loadNumbers();await loadMarketplaceOffers();}
- catch(e){toast(e.message);button.disabled=false;button.textContent="Buy number";}finally{marketPurchaseBusy=false;}}
-function startMarketplaceRefresh(){stopMarketplaceRefresh();marketRefreshTimer=setInterval(()=>{if($("berealPage").classList.contains("active")&&marketSelectedServer&&(marketSelectedServer==="a"||$("marketCountry").value))loadMarketplaceOffers();},45000);}
+ try{
+  const payload={server:o.server,country:o.country,service:o.service,operator:"any",idempotencyKey:makeIdempotencyKey("bereal")};
+  const response=await api("/v1/rentals/bereal/purchase",{method:"POST",body:JSON.stringify(payload)});const r=getData(response)||{};
+  const status=String(r.status||"").toLowerCase();
+  const phone=r.phoneNumber||r.phone_number||r.number||r.msisdn||"";
+  const rentalId=r.rentalId||r.rental_id||r.id||"";
+  if(status==="pending_review"||r.pendingReview===true){toast("Order pending review. Do not purchase again. "+(r.orderId?"Order: "+r.orderId:""));}
+  else if(r.refunded===true||status==="refunded"){toast("Supplier rejected the order. Check wallet transactions for the refund record.");}
+  else if(phone&&rentalId){
+   const resultBox=$("marketPurchaseResult");
+   resultBox.innerHTML=`<div class="card"><div class="small muted">PURCHASE CONFIRMED · BEREAL NUMBER</div><div class="heading" id="purchasedNumberText">${escapeHtml(phone)}</div><div class="small muted">Rental ID: ${escapeHtml(rentalId)}</div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-dark btn-small" id="copyPurchasedNumber">Copy number</button><button class="btn btn-primary btn-small" id="checkPurchasedOtp">Check OTP</button></div><div id="purchasedOtpStatus" class="small muted" style="margin-top:10px"></div></div>`;
+   $("copyPurchasedNumber").onclick=async()=>{try{await navigator.clipboard.writeText(phone);toast("Number copied.");}catch(_){toast("Copy failed. Select the number and copy it manually.");}};
+   $("checkPurchasedOtp").onclick=()=>window.getMessages(rentalId);
+   toast("BeReal number purchased successfully.");
+  }else{toast(r.message||"Purchase response received, but the supplier has not confirmed a number yet. Check My Numbers before trying again.");}
+  await loadWallet();await loadNumbers();await loadMarketplaceOffers();
+ }
+ catch(e){toast(e.message);button.disabled=false;button.textContent="Buy number";}
+ finally{marketPurchaseBusy=false;}}
+function startMarketplaceRefresh(){stopMarketplaceRefresh();marketRefreshTimer=setInterval(()=>{if($("berealPage").classList.contains("active")&&$("marketPlatform").value&&$("marketCountry").value)loadMarketplaceOffers();},45000);}
 function stopMarketplaceRefresh(){if(marketRefreshTimer){clearInterval(marketRefreshTimer);marketRefreshTimer=null;}}
-$("marketServer").onchange=async()=>{marketSelectedServer=$("marketServer").value;marketOffers=[];$("marketOfferCount").textContent="0 offers";$("marketOffers").innerHTML='<div class="card empty">Choose a country to view live services.</div>';await loadMarketplaceCountries();};
+$("marketPlatform").onchange=()=>loadMarketplaceOffers();
 $("marketCountry").onchange=()=>loadMarketplaceOffers();
-$("refreshMarket").onclick=async()=>{const b=$("refreshMarket");setLoading(b,true,"Refreshing...");try{if(!berealServers.length)await loadBerealServers();else if(!marketSelectedServer)await loadMarketplaceCountries();else await loadMarketplaceCountries();}finally{setLoading(b,false,"↻ Refresh live stock");}};
+$("refreshMarket").onclick=async()=>{const b=$("refreshMarket");setLoading(b,true,"Refreshing...");try{if(!marketCountries.length)await loadMarketplaceCountries();else await loadMarketplaceOffers();}finally{setLoading(b,false,"↻ Refresh live stock");}};
 
 /* SUPPORT EMAIL */
 $("supportSend").onclick=()=>{
