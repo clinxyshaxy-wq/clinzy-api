@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -412,6 +413,10 @@ const firebaseConfig={
 
 const API="https://clinzy-api.onrender.com";
 const TERMS_VERSION="2026-12-27-v1";
+
+/* ADMIN UID EXCEPTION */
+const ADMIN_UID="CyspkWYbedgAhR3af3oHVMQmR52";
+
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
@@ -645,7 +650,9 @@ $("resendCode").onclick=async()=>{
 $("changeRegistrationEmail").onclick=()=>{
  clearInterval(resendTimer);
  showAuth("register");
-};async function saveGoogleProfile(user,isRegistration){
+};
+
+async function saveGoogleProfile(user,isRegistration){
  const displayName=user.displayName||"";
  const parts=displayName.trim().split(/\s+/);
  const firstName=parts.shift()||"Customer";
@@ -793,7 +800,10 @@ onAuthStateChanged(auth,async user=>{
  }
 
  try{
-  if(!user.emailVerified){
+  /* Only the specified admin UID can bypass the frontend verification gate. */
+  const isAdminAccount=user.uid===ADMIN_UID;
+
+  if(!user.emailVerified&&!isAdminAccount){
    await signOut(auth);
    showAuth("login");
    showError("loginError","Please verify your email before signing in.");
@@ -1129,10 +1139,13 @@ async function loadTransactions(){
    </div>`).join(""):'<div class="empty">No transactions yet.</div>';
  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
-window.loadTransactions=loadTransactions;/* SUPPORT */
+window.loadTransactions=loadTransactions;
+
+/* SUPPORT */
 $("supportSend").onclick=()=>{
  const email=$("supportEmail").value.trim(),subject=$("supportSubject").value.trim(),message=$("supportMessage").value.trim();
- if(!email||!subject||!message)return toast("Complete all support fields.");location.href="mailto:support@clinzy.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent("Account email: "+email+"\n\n"+message);
+ if(!email||!subject||!message)return toast("Complete all support fields.");
+ location.href="mailto:support@clinzy.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent("Account email: "+email+"\n\n"+message);
 };
 </script>
 </body>
