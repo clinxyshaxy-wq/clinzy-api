@@ -4,799 +4,951 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080d1b">
+<meta name="theme-color" content="#050816">
 <title>CLINZY NUMBERS</title>
 
 <style>
 :root{
-  --bg:#080d1b;
-  --panel:#111a2d;
-  --panel2:#16223a;
-  --line:#24324c;
-  --text:#f5f7ff;
-  --muted:#91a0bb;
-  --blue:#4388ff;
-  --purple:#865bff;
-  --green:#23c78b;
-  --red:#ff536b;
+ --bg:#050816;
+ --panel:#0c1428;
+ --panel2:#111d36;
+ --line:#1d3153;
+ --text:#f5f7ff;
+ --muted:#91a4c4;
+ --blue:#398bff;
+ --purple:#9255ff;
+ --green:#23d69a;
+ --red:#ff536b;
+ --glow:0 0 18px #398bff35;
 }
 
 *{box-sizing:border-box}
 
 html{
-  -webkit-text-size-adjust:100%;
-  text-size-adjust:100%;
-  scroll-behavior:smooth;
+ -webkit-text-size-adjust:100%;
+ text-size-adjust:100%;
+ scroll-behavior:smooth;
 }
 
 body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  font-size:13px;
-  -webkit-font-smoothing:antialiased;
+ margin:0;
+ background:
+  radial-gradient(ellipse at 10% 0%,#173d7930,transparent 35%),
+  radial-gradient(ellipse at 95% 30%,#702d9c20,transparent 32%),
+  var(--bg);
+ color:var(--text);
+ font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ font-size:13px;
+ -webkit-font-smoothing:antialiased;
 }
 
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
-button:disabled{opacity:.5}
+button:disabled{opacity:.45;cursor:not-allowed}
 .hidden{display:none!important}
 
 .app{
-  width:100%;
-  max-width:1050px;
-  margin:auto;
-  padding:14px 13px calc(105px + env(safe-area-inset-bottom));
+ width:100%;
+ max-width:1050px;
+ margin:auto;
+ padding:14px 13px calc(100px + env(safe-area-inset-bottom));
 }
 
 .topbar{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  margin-bottom:18px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ margin-bottom:18px;
 }
 
 .brand{
-  display:flex;
-  align-items:center;
-  gap:9px;
-  font-size:15px;
-  font-weight:900;
-  letter-spacing:.2px;
+ display:flex;
+ align-items:center;
+ gap:9px;
+ font-size:15px;
+ font-weight:900;
+ letter-spacing:.4px;
 }
 
 .brand-mark{
-  width:34px;
-  height:34px;
-  border-radius:11px;
-  background:linear-gradient(135deg,var(--blue),var(--purple));
-  display:grid;
-  place-items:center;
-  flex-shrink:0;
+ width:36px;
+ height:36px;
+ border-radius:12px;
+ background:linear-gradient(135deg,var(--blue),var(--purple));
+ display:grid;
+ place-items:center;
+ flex-shrink:0;
+ box-shadow:0 0 18px #4388ff75,0 0 30px #865bff35;
 }
 
 .top-actions{display:flex;gap:8px}
 
 .icon-btn{
-  width:38px;
-  height:38px;
-  border:1px solid var(--line);
-  border-radius:12px;
-  background:var(--panel);
-  color:white;
-  display:grid;
-  place-items:center;
-  padding:0;
+ width:39px;
+ height:39px;
+ border:1px solid #29436b;
+ border-radius:13px;
+ background:linear-gradient(145deg,#101d36,#0a1225);
+ color:white;
+ display:grid;
+ place-items:center;
+ padding:0;
+ box-shadow:var(--glow);
 }
 
 .icon-btn svg{
-  width:19px;
-  height:19px;
-  display:block;
-  stroke:currentColor;
-  fill:none;
-  stroke-width:1.8;
-  stroke-linecap:round;
-  stroke-linejoin:round;
+ width:19px;
+ height:19px;
+ display:block;
+ stroke:currentColor;
+ fill:none;
+ stroke-width:1.8;
+ stroke-linecap:round;
+ stroke-linejoin:round;
 }
 
 .page{display:none}
 .page.active{display:block}
 
 .heading{
-  font-size:18px;
-  font-weight:850;
-  line-height:1.3;
-  margin:5px 0;
-  overflow-wrap:anywhere;
+ font-size:19px;
+ font-weight:850;
+ line-height:1.3;
+ margin:5px 0;
+ overflow-wrap:anywhere;
 }
 
 .subheading{
-  color:var(--muted);
-  font-size:11px;
-  margin-bottom:15px;
-  line-height:1.6;
+ color:var(--muted);
+ font-size:11px;
+ margin-bottom:15px;
+ line-height:1.7;
 }
 
 .card{
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:16px;
-  padding:13px;
-  margin-bottom:12px;
-  min-width:0;
+ background:linear-gradient(145deg,#101b32,#0a1224);
+ border:1px solid #20375b;
+ border-radius:17px;
+ padding:13px;
+ margin-bottom:12px;
+ min-width:0;
+ box-shadow:0 5px 22px #0003;
 }
 
 .wallet{
-  background:linear-gradient(120deg,#173d83,#46318c);
-  border:0;
+ position:relative;
+ overflow:hidden;
+ background:
+  radial-gradient(circle at 90% 10%,#a35cff45,transparent 38%),
+  radial-gradient(circle at 5% 100%,#318dff55,transparent 45%),
+  linear-gradient(125deg,#102d60,#21194c 65%,#11152e);
+ border:1px solid #547ce966;
+ box-shadow:0 0 25px #398bff30,0 0 45px #9255ff15;
 }
 
-.wallet-label{font-size:11px;color:#d7e4ff}
+.wallet:after{
+ content:"";
+ position:absolute;
+ width:170px;
+ height:170px;
+ right:-75px;
+ bottom:-100px;
+ border:1px solid #ffffff16;
+ border-radius:50%;
+ box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff05;
+ pointer-events:none;
+}
+
+.wallet-label{
+ font-size:11px;
+ color:#d7e4ff;
+}
 
 .balance-row{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin:9px 0 14px;
+ display:flex;
+ align-items:center;
+ gap:10px;
+ margin:9px 0 14px;
+ position:relative;
+ z-index:1;
 }
 
 .balance{
-  font-size:27px;
-  font-weight:900;
-  overflow-wrap:anywhere;
+ font-size:28px;
+ font-weight:900;
+ overflow-wrap:anywhere;
+ letter-spacing:.3px;
+ text-shadow:0 0 15px #8dbaff35;
+ transition:opacity .2s ease,filter .2s ease;
+}
+
+.balance.masked{
+ letter-spacing:3px;
 }
 
 .bank-eye{
-  width:36px;
-  height:36px;
-  flex-shrink:0;
-  border:1px solid #ffffff35;
-  background:#ffffff18;
-  border-radius:11px;
-  color:white;
+ width:39px;
+ height:39px;
+ flex-shrink:0;
+ border:1px solid #ffffff45;
+ background:#ffffff15;
+ border-radius:12px;
+ color:white;
+ display:grid;
+ place-items:center;
+ transition:.2s;
 }
 
-.wallet-actions{display:flex;gap:8px;flex-wrap:wrap}
+.bank-eye:active{transform:scale(.93)}
+.bank-eye svg{
+ width:19px;
+ height:19px;
+ stroke:currentColor;
+ fill:none;
+ stroke-width:1.8;
+ stroke-linecap:round;
+ stroke-linejoin:round;
+}
+
+.wallet-actions{
+ display:flex;
+ gap:8px;
+ flex-wrap:wrap;
+ position:relative;
+ z-index:1;
+}
 
 .btn{
-  border:0;
-  border-radius:10px;
-  padding:10px 13px;
-  font-weight:750;
+ border:0;
+ border-radius:11px;
+ padding:10px 13px;
+ font-weight:750;
+ transition:transform .2s,box-shadow .2s;
 }
 
+.btn:active{transform:scale(.97)}
+
 .btn-primary{
-  background:linear-gradient(110deg,var(--blue),var(--purple));
-  color:white;
+ background:linear-gradient(110deg,#287fff,#8655ff);
+ color:white;
+ box-shadow:0 0 15px #4388ff50,0 0 25px #865bff20;
+}
+
+.btn-primary:not(:disabled):hover{
+ box-shadow:0 0 22px #4388ff80;
 }
 
 .btn-dark{
-  background:var(--panel2);
-  color:white;
-  border:1px solid var(--line);
+ background:#111f39;
+ color:white;
+ border:1px solid #29436b;
 }
 
-.btn-light{background:#ffffff20;color:white}
+.btn-light{
+ background:#ffffff1c;
+ color:white;
+ border:1px solid #ffffff25;
+}
+
 .btn-danger{background:#492334;color:#ff9aaa}
 .btn-small{padding:8px 10px;font-size:10px}
 .full{width:100%}
 
 .section-head{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:8px;
-  margin:19px 1px 10px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+ margin:19px 1px 10px;
 }
 
-.section-head strong{font-size:11px}
-.section-head span{color:var(--muted);font-size:10px}
+.section-head strong{
+ font-size:11px;
+ letter-spacing:.7px;
+}
+
+.section-head span{
+ color:var(--muted);
+ font-size:10px;
+}
 
 /* PLATFORM CARDS */
 
 .platform-grid{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  align-items:stretch;
-  gap:9px;
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ align-items:stretch;
+ gap:10px;
 }
 
 .service-card{
-  display:grid!important;
-  grid-template-columns:36px minmax(0,1fr) 10px;
-  align-items:center;
-  gap:8px;
-  text-align:left;
-  width:100%;
-  min-width:0;
-  overflow:hidden;
+ display:grid!important;
+ grid-template-columns:36px minmax(0,1fr) 10px;
+ align-items:center;
+ gap:8px;
+ text-align:left;
+ width:100%;
+ min-width:0;
+ overflow:hidden;
 }
 
 .platform-grid .service-card{
-  margin:0;
-  padding:9px!important;
-  min-height:68px;
+ margin:0;
+ padding:10px!important;
+ min-height:70px;
+ border:1px solid #203b66;
+ background:linear-gradient(145deg,#111e37,#0a1327);
+ box-shadow:0 0 12px #398bff0b;
+ transition:.2s;
+}
+
+.platform-grid .service-card:active{
+ border-color:#4388ff;
+ box-shadow:0 0 18px #4388ff35;
+ transform:scale(.98);
 }
 
 .service-logo{
-  width:36px;
-  height:36px;
-  min-width:36px;
-  max-width:36px;
-  flex:0 0 36px;
-  border-radius:11px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  overflow:hidden;
-  font-size:19px;
-  font-weight:900;
-  color:#ffffff;
-  -webkit-text-fill-color:currentColor;
-  background:linear-gradient(135deg,#4388ff,#865bff);
-  line-height:1;
-  text-align:center;
+ width:36px;
+ height:36px;
+ min-width:36px;
+ max-width:36px;
+ flex:0 0 36px;
+ border-radius:11px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ overflow:hidden;
+ font-size:19px;
+ font-weight:900;
+ color:#ffffff;
+ -webkit-text-fill-color:currentColor;
+ background:linear-gradient(135deg,#4388ff,#865bff);
+ line-height:1;
+ text-align:center;
+ box-shadow:0 0 12px #4388ff20;
 }
 
 .service-logo svg{
-  width:22px;
-  height:22px;
-  display:block;
-  flex-shrink:0;
+ width:22px;
+ height:22px;
+ display:block;
+ flex-shrink:0;
 }
 
 .platform-grid .service-card>.service-logo{
-  grid-column:1;
-  grid-row:1;
+ grid-column:1;
+ grid-row:1;
 }
 
 .service-info{
-  flex:1;
-  min-width:0;
-  width:100%;
-  overflow:hidden;
+ flex:1;
+ min-width:0;
+ width:100%;
+ overflow:hidden;
 }
 
 .platform-grid .service-info{
-  grid-column:2;
-  min-width:0;
+ grid-column:2;
+ min-width:0;
 }
 
 .service-info strong{
-  display:block;
-  font-size:11px;
-  margin-bottom:3px;
-  line-height:1.3;
-  overflow-wrap:anywhere;
+ display:block;
+ font-size:11px;
+ margin-bottom:3px;
+ line-height:1.3;
+ overflow-wrap:anywhere;
 }
 
 .platform-grid .service-info strong{
-  display:-webkit-box;
-  white-space:normal;
-  overflow-wrap:anywhere;
-  word-break:normal;
-  -webkit-box-orient:vertical;
-  -webkit-line-clamp:2;
-  overflow:hidden;
-  font-size:10px;
-  line-height:1.3;
-  max-height:2.6em;
-  margin:0 0 3px;
+ display:-webkit-box;
+ white-space:normal;
+ overflow-wrap:anywhere;
+ word-break:normal;
+ -webkit-box-orient:vertical;
+ -webkit-line-clamp:2;
+ overflow:hidden;
+ font-size:10px;
+ line-height:1.3;
+ max-height:2.6em;
+ margin:0 0 3px;
 }
 
 .service-info small{
-  color:var(--muted);
-  font-size:9px;
+ color:var(--muted);
+ font-size:9px;
 }
 
 .platform-grid .service-info small{
-  display:block;
-  overflow:hidden;
-  white-space:nowrap;
-  text-overflow:ellipsis;
-  font-size:9px;
+ display:block;
+ overflow:hidden;
+ white-space:nowrap;
+ text-overflow:ellipsis;
+ font-size:9px;
 }
 
 .platform-grid .service-card>span:last-child{
-  grid-column:3;
-  grid-row:1;
-  text-align:center;
-  min-width:10px;
+ grid-column:3;
+ grid-row:1;
+ text-align:center;
+ min-width:10px;
+ color:#8db4ff;
 }
 
 .field{margin:11px 0}
 
 .field label{
-  display:block;
-  color:var(--muted);
-  font-size:10px;
-  margin-bottom:6px;
+ display:block;
+ color:var(--muted);
+ font-size:10px;
+ margin-bottom:6px;
 }
 
 .field input,
 .field select,
 .field textarea{
-  width:100%;
-  padding:11px;
-  border:1px solid var(--line);
-  border-radius:10px;
-  background:#0b1324;
-  color:white;
-  outline:none;
-  min-width:0;
+ width:100%;
+ padding:11px;
+ border:1px solid #263c60;
+ border-radius:11px;
+ background:#080f20;
+ color:white;
+ outline:none;
+ min-width:0;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus{
+ border-color:#4388ff;
+ box-shadow:0 0 0 2px #4388ff20,0 0 14px #4388ff18;
 }
 
 .field textarea{min-height:105px}
 
 .form-grid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:9px;
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:9px;
 }
 
 .notice{
-  padding:10px;
-  border-radius:10px;
-  background:#192a43;
-  color:#b9c9e6;
-  font-size:10px;
-  line-height:1.6;
-  margin:10px 0;
+ padding:10px;
+ border-radius:11px;
+ background:#122441;
+ border:1px solid #25436c;
+ color:#b9c9e6;
+ font-size:10px;
+ line-height:1.7;
+ margin:10px 0;
 }
 
 .list-item{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  padding:11px 0;
-  border-bottom:1px solid var(--line);
-  gap:10px;
-  min-width:0;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ padding:11px 0;
+ border-bottom:1px solid #1c2e4c;
+ gap:10px;
+ min-width:0;
 }
 
 .list-item:last-child{border-bottom:0}
-
 .muted{color:var(--muted)}
 .small{font-size:10px}
-.price{font-weight:850;color:#83aaff}
+.price{font-weight:850;color:#83b5ff}
 
 .empty{
-  text-align:center;
-  padding:25px 10px;
-  color:var(--muted);
-  font-size:11px;
+ text-align:center;
+ padding:25px 10px;
+ color:var(--muted);
+ font-size:11px;
 }
 
 .bottom-nav{
-  position:fixed;
-  bottom:0;
-  left:0;
-  right:0;
-  background:#0d1526f5;
-  border-top:1px solid var(--line);
-  z-index:10;
-  padding:8px 5px calc(8px + env(safe-area-inset-bottom));
-  -webkit-backdrop-filter:blur(14px);
-  backdrop-filter:blur(14px);
+ position:fixed;
+ bottom:0;
+ left:0;
+ right:0;
+ background:#070d1df5;
+ border-top:1px solid #243b60;
+ z-index:10;
+ padding:9px 5px calc(9px + env(safe-area-inset-bottom));
+ -webkit-backdrop-filter:blur(18px);
+ backdrop-filter:blur(18px);
+ box-shadow:0 -8px 25px #0005;
 }
 
 .nav-inner{
-  width:100%;
-  max-width:600px;
-  margin:auto;
-  display:flex;
-  justify-content:space-around;
+ width:100%;
+ max-width:600px;
+ margin:auto;
+ display:flex;
+ justify-content:space-around;
 }
 
 .nav-btn{
-  border:0;
-  background:transparent;
-  color:var(--muted);
-  font-size:10px;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:4px;
-  min-width:55px;
-  padding:3px;
+ border:1px solid transparent;
+ background:transparent;
+ color:#8292af;
+ font-size:10px;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ gap:4px;
+ min-width:90px;
+ padding:7px 16px;
+ border-radius:12px;
 }
 
-.nav-btn b{font-size:18px;font-weight:500}
-.nav-btn.active{color:#83aaff}
+.nav-btn b{font-size:19px;font-weight:500}
+
+.nav-btn.active{
+ color:#a9caff;
+ background:#18345d55;
+ border-color:#398bff45;
+ text-shadow:0 0 12px #4388ff;
+}
 
 .toast{
-  position:fixed;
-  left:50%;
-  bottom:calc(82px + env(safe-area-inset-bottom));
-  transform:translateX(-50%);
-  background:#202d45;
-  color:white;
-  padding:11px 16px;
-  border-radius:10px;
-  z-index:150;
-  max-width:90%;
-  font-size:11px;
+ position:fixed;
+ left:50%;
+ bottom:calc(82px + env(safe-area-inset-bottom));
+ transform:translateX(-50%);
+ background:#172742;
+ border:1px solid #31517d;
+ color:white;
+ padding:11px 16px;
+ border-radius:11px;
+ z-index:150;
+ max-width:90%;
+ font-size:11px;
+ box-shadow:0 0 20px #398bff25;
 }
 
 .market-offer{
-  background:#0d172a;
-  border:1px solid var(--line);
-  border-radius:13px;
-  padding:12px;
-  margin:9px 0;
-  min-width:0;
+ background:linear-gradient(145deg,#101e37,#0a1327);
+ border:1px solid #243c61;
+ border-radius:14px;
+ padding:12px;
+ margin:9px 0;
+ min-width:0;
+ box-shadow:0 0 15px #398bff0b;
 }
 
 .market-offer-top{
-  display:flex;
-  justify-content:space-between;
-  gap:10px;
-  min-width:0;
+ display:flex;
+ justify-content:space-between;
+ gap:10px;
+ min-width:0;
 }
 
 .market-offer-title{
-  font-size:12px;
-  font-weight:800;
-  overflow-wrap:anywhere;
+ font-size:12px;
+ font-weight:800;
+ overflow-wrap:anywhere;
 }
 
 .market-offer-meta{
-  font-size:10px;
-  color:var(--muted);
-  margin-top:5px;
-  line-height:1.7;
+ font-size:10px;
+ color:var(--muted);
+ margin-top:5px;
+ line-height:1.7;
 }
 
 .market-offer-price{
-  font-size:15px;
-  font-weight:900;
-  color:#8db4ff;
-  white-space:nowrap;
+ font-size:15px;
+ font-weight:900;
+ color:#8db4ff;
+ white-space:nowrap;
+ text-shadow:0 0 12px #4388ff35;
 }
 
 .market-offer-bottom{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin-top:11px;
-  gap:10px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ margin-top:11px;
+ gap:10px;
 }
 
 .market-stock{font-size:10px;color:#65e6b5}
 
 .rental-card{
-  background:#111a2d;
-  border:1px solid #263653;
-  border-radius:15px;
-  padding:12px;
-  margin:11px 0;
-  min-width:0;
+ background:linear-gradient(145deg,#101b32,#0a1224);
+ border:1px solid #263d61;
+ border-radius:15px;
+ padding:12px;
+ margin:11px 0;
+ min-width:0;
 }
 
 .rental-top{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  min-width:0;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ min-width:0;
 }
 
 .rental-platform{
-  display:flex;
-  align-items:center;
-  gap:9px;
-  min-width:0;
-  flex:1;
+ display:flex;
+ align-items:center;
+ gap:9px;
+ min-width:0;
+ flex:1;
 }
 
 .rental-platform .service-logo{
-  width:34px;
-  height:34px;
-  min-width:34px;
-  max-width:34px;
-  flex-basis:34px;
+ width:34px;
+ height:34px;
+ min-width:34px;
+ max-width:34px;
+ flex-basis:34px;
 }
 
 .rental-platform>div{
-  min-width:0;
-  overflow:hidden;
+ min-width:0;
+ overflow:hidden;
 }
 
 .rental-platform strong{
-  display:block;
-  overflow-wrap:anywhere;
-  word-break:normal;
-  font-size:11px;
-  line-height:1.35;
+ display:block;
+ overflow-wrap:anywhere;
+ word-break:normal;
+ font-size:11px;
+ line-height:1.35;
 }
 
 .rental-country{
-  font-size:10px;
-  color:#aebbd2;
-  margin-top:3px;
-  overflow-wrap:anywhere;
+ font-size:10px;
+ color:#aebbd2;
+ margin-top:3px;
+ overflow-wrap:anywhere;
 }
 
 .rental-status{
-  flex-shrink:0;
-  font-size:9px;
-  font-weight:900;
-  padding:6px 7px;
-  border-radius:7px;
-  background:#24324c;
-  color:#a9c8ff;
+ flex-shrink:0;
+ font-size:9px;
+ font-weight:900;
+ padding:6px 7px;
+ border-radius:7px;
+ background:#24324c;
+ color:#a9c8ff;
 }
 
 .rental-status.expired{
-  background:#482331;
-  color:#ff9aaa;
+ background:#482331;
+ color:#ff9aaa;
 }
 
 .rental-status.delivered,
 .rental-status.completed{
-  background:#143b32;
-  color:#6de7b8;
+ background:#143b32;
+ color:#6de7b8;
 }
 
 .number-box{
-  background:#0a1324;
-  border:1px solid var(--line);
-  border-radius:11px;
-  padding:11px;
-  margin-top:12px;
+ background:#080f20;
+ border:1px solid #243a5d;
+ border-radius:11px;
+ padding:11px;
+ margin-top:12px;
 }
 
 .number-label{
-  font-size:9px;
-  color:var(--muted);
-  letter-spacing:.8px;
+ font-size:9px;
+ color:var(--muted);
+ letter-spacing:.8px;
 }
 
 .number-value{
-  font-size:17px;
-  font-weight:900;
-  margin-top:6px;
-  overflow-wrap:anywhere;
+ font-size:17px;
+ font-weight:900;
+ margin-top:6px;
+ overflow-wrap:anywhere;
 }
 
 .sms-box{
-  margin-top:11px;
-  padding:11px;
-  border-radius:11px;
-  background:#0c1728;
-  border:1px solid #25344d;
+ margin-top:11px;
+ padding:11px;
+ border-radius:11px;
+ background:#080f20;
+ border:1px solid #253a5c;
 }
 
 .sms-message{
-  font-size:11px;
-  line-height:1.7;
-  overflow-wrap:anywhere;
-  margin-top:8px;
+ font-size:11px;
+ line-height:1.7;
+ overflow-wrap:anywhere;
+ margin-top:8px;
 }
 
 .otp-code{
-  font-size:22px;
-  font-weight:900;
-  letter-spacing:3px;
-  color:#70e3b3;
-  margin-top:8px;
+ font-size:22px;
+ font-weight:900;
+ letter-spacing:3px;
+ color:#70e3b3;
+ margin-top:8px;
+ text-shadow:0 0 15px #23d69a40;
 }
 
 .profile-avatar{
-  width:46px;
-  height:46px;
-  border-radius:14px;
-  background:linear-gradient(135deg,#4388ff,#865bff);
-  display:grid;
-  place-items:center;
-  font-size:21px;
-  font-weight:900;
-  flex-shrink:0;
+ width:46px;
+ height:46px;
+ border-radius:14px;
+ background:linear-gradient(135deg,#4388ff,#865bff);
+ display:grid;
+ place-items:center;
+ font-size:21px;
+ font-weight:900;
+ flex-shrink:0;
+ box-shadow:0 0 17px #4388ff40;
 }
 
 .policy-copy{
-  font-size:11px;
-  line-height:1.85;
-  color:#c0cbe0;
+ font-size:11px;
+ line-height:1.85;
+ color:#c0cbe0;
 }
 
 .policy-copy h3{
-  color:white;
-  font-size:12px;
-  margin:17px 0 5px;
+ color:white;
+ font-size:12px;
+ margin:17px 0 5px;
 }
 
 .modal{
-  position:fixed;
-  inset:0;
-  background:#000b;
-  z-index:100;
-  display:none;
-  align-items:center;
-  justify-content:center;
-  padding:18px;
+ position:fixed;
+ inset:0;
+ background:#000b;
+ z-index:100;
+ display:none;
+ align-items:center;
+ justify-content:center;
+ padding:18px;
 }
 
 .modal.show{display:flex}
 
 .modal-card{
-  background:#111a2d;
-  border:1px solid var(--line);
-  border-radius:16px;
-  width:100%;
-  max-width:500px;
-  max-height:80vh;
-  overflow:auto;
-  padding:17px;
+ background:#101b32;
+ border:1px solid #29436b;
+ border-radius:16px;
+ width:100%;
+ max-width:500px;
+ max-height:80vh;
+ overflow:auto;
+ padding:17px;
 }
 
 .modal-head{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin-bottom:12px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ margin-bottom:12px;
 }
 
 .modal-head button{
-  background:#26334a;
-  color:white;
-  border:0;
-  border-radius:8px;
-  padding:7px 11px;
+ background:#26334a;
+ color:white;
+ border:0;
+ border-radius:8px;
+ padding:7px 11px;
 }
 
 /* AUTHENTICATION */
 
 #authScreen{
-  min-height:100vh;
-  min-height:100dvh;
-  padding:25px 16px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:
-    radial-gradient(ellipse at 15% 15%,#254d9b55,transparent 42%),
-    radial-gradient(ellipse at 85% 80%,#7439c955,transparent 42%),
-    #080d1b;
+ min-height:100vh;
+ min-height:100dvh;
+ padding:25px 16px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ background:
+  radial-gradient(ellipse at 15% 15%,#254d9b55,transparent 42%),
+  radial-gradient(ellipse at 85% 80%,#7439c955,transparent 42%),
+  #050816;
 }
 
 .auth-wrap-inner{
-  width:100%;
-  max-width:410px;
+ width:100%;
+ max-width:410px;
 }
 
 .auth-logo{
-  text-align:center;
-  margin-bottom:20px;
+ text-align:center;
+ margin-bottom:20px;
 }
 
 .auth-logo .brand{
-  justify-content:center;
-  font-size:21px;
+ justify-content:center;
+ font-size:21px;
 }
 
 .auth-logo p{
-  color:#a7b5d0;
-  font-size:11px;
+ color:#a7b5d0;
+ font-size:11px;
 }
 
 .auth-card{
-  background:#17233b;
-  border:1px solid #ffffff20;
-  padding:19px;
-  border-radius:20px;
+ background:linear-gradient(145deg,#121f39,#0b1428);
+ border:1px solid #36517b;
+ padding:19px;
+ border-radius:20px;
+ box-shadow:0 0 30px #398bff20,0 0 55px #865bff10;
 }
 
 .auth-title{
-  font-size:19px;
-  font-weight:850;
+ font-size:19px;
+ font-weight:850;
 }
 
 .auth-description{
-  font-size:10px;
-  color:var(--muted);
-  margin:7px 0 16px;
+ font-size:10px;
+ color:var(--muted);
+ margin:7px 0 16px;
 }
 
 .auth-tabs{
-  display:flex;
-  background:#080f20;
-  padding:4px;
-  border-radius:11px;
-  margin-bottom:17px;
+ display:flex;
+ background:#080f20;
+ padding:4px;
+ border-radius:11px;
+ margin-bottom:17px;
 }
 
 .auth-tabs button{
-  flex:1;
-  padding:10px;
-  border:0;
-  border-radius:8px;
-  background:transparent;
-  color:var(--muted);
-  font-weight:700;
+ flex:1;
+ padding:10px;
+ border:0;
+ border-radius:8px;
+ background:transparent;
+ color:var(--muted);
+ font-weight:700;
 }
 
 .auth-tabs button.active{
-  background:linear-gradient(110deg,#285fbd,#7045c8);
-  color:white;
+ background:linear-gradient(110deg,#285fbd,#7045c8);
+ color:white;
+ box-shadow:0 0 15px #4388ff40;
 }
 
 .auth-card .field input{
-  background:#0a1325;
-  border-color:#2b3b59;
-  border-radius:11px;
-  padding:12px;
+ background:#080f20;
+ border-color:#2b3b59;
+ border-radius:11px;
+ padding:12px;
 }
 
 .auth-card .btn{
-  padding:12px;
-  border-radius:11px;
-  margin-top:7px;
+ padding:12px;
+ border-radius:11px;
+ margin-top:7px;
 }
 
 .auth-error,.auth-success{
-  display:none;
-  padding:10px;
-  margin-bottom:12px;
-  border-radius:10px;
-  font-size:10px;
-  overflow-wrap:anywhere;
+ display:none;
+ padding:10px;
+ margin-bottom:12px;
+ border-radius:10px;
+ font-size:10px;
+ overflow-wrap:anywhere;
 }
 
 .auth-error{
-  background:#421d2a;
-  color:#ff8d9d;
+ background:#421d2a;
+ color:#ff8d9d;
 }
 
 .auth-success{
-  background:#12372e;
-  color:#65e6b5;
+ background:#12372e;
+ color:#65e6b5;
 }
 
 .auth-error.show,.auth-success.show{display:block}
 
 .auth-footer{
-  text-align:center;
-  color:#8796b2;
-  font-size:10px;
-  margin-top:17px;
+ text-align:center;
+ color:#8796b2;
+ font-size:10px;
+ margin-top:17px;
 }
 
+.terms-agreement{
+ display:flex;
+ align-items:flex-start;
+ gap:9px;
+ padding:12px;
+ margin:13px 0;
+ border:1px solid #29436b;
+ border-radius:12px;
+ background:#080f20;
+ font-size:10px;
+ color:#c1cde1;
+ line-height:1.7;
+}
+
+.terms-agreement input{
+ width:17px;
+ height:17px;
+ flex-shrink:0;
+ margin:1px 0 0;
+ accent-color:#4388ff;
+}
+
+.terms-agreement a{
+ color:#8ebaff;
+ text-decoration:none;
+ font-weight:800;
+}
+
+.terms-agreement a:active{opacity:.7}
+
+.terms-required{
+ font-size:9px;
+ color:#ff9aaa;
+ margin:5px 0 10px;
+ display:none;
+}
+
+.terms-required.show{display:block}
+
 @media(max-width:360px){
-  .platform-grid .service-card{
-    grid-template-columns:32px minmax(0,1fr) 8px;
-    gap:6px;
-    padding:8px!important;
-  }
+ .platform-grid .service-card{
+  grid-template-columns:32px minmax(0,1fr) 8px;
+  gap:6px;
+  padding:8px!important;
+ }
 
-  .platform-grid .service-card>.service-logo{
-    width:32px;
-    height:32px;
-    min-width:32px;
-    max-width:32px;
-    flex-basis:32px;
-  }
+ .platform-grid .service-card>.service-logo{
+  width:32px;
+  height:32px;
+  min-width:32px;
+  max-width:32px;
+  flex-basis:32px;
+ }
 
-  .platform-grid .service-info strong{font-size:9px}
-  .balance{font-size:24px}
+ .platform-grid .service-info strong{font-size:9px}
+ .balance{font-size:24px}
 }
 
 @media(min-width:650px){
-  .platform-grid{
-    grid-template-columns:repeat(3,minmax(0,1fr));
-  }
+ .platform-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+ }
 
-  .app{padding-top:23px}
+ .app{padding-top:23px}
 }
 
 @media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{
-    scroll-behavior:auto!important;
-    animation-duration:.01ms!important;
-    transition-duration:.01ms!important;
-  }
+ *,*::before,*::after{
+  scroll-behavior:auto!important;
+  animation-duration:.01ms!important;
+  transition-duration:.01ms!important;
+ }
 }
 </style>
 </head>
@@ -869,7 +1021,22 @@ button:disabled{opacity:.5}
      <input id="confirmPassword" type="password" required>
     </div>
 
-    <button class="btn btn-primary full" id="registerSubmit">Create account</button>
+    <label class="terms-agreement">
+     <input type="checkbox" id="agreeTerms" required>
+     <span>
+      I have read and agree to the
+      <a href="#" onclick="openPolicy('terms');return false">Terms &amp; Conditions</a>
+      and
+      <a href="#" onclick="openPolicy('privacy');return false">Privacy Policy</a>.
+      I understand that I must follow the platform rules when using CLINZY NUMBERS.
+     </span>
+    </label>
+
+    <div id="termsRequired" class="terms-required">
+     You must agree to the Terms &amp; Conditions and Privacy Policy before creating your account.
+    </div>
+
+    <button class="btn btn-primary full" id="registerSubmit" disabled>Create account</button>
    </form>
   </div>
 
@@ -908,8 +1075,13 @@ button:disabled{opacity:.5}
    <div class="card wallet">
     <div class="wallet-label">Available wallet balance</div>
     <div class="balance-row">
-     <div class="balance" id="balanceText">₦0.00</div>
-     <button class="bank-eye" id="toggleBalance">◉</button>
+     <div class="balance masked" id="balanceText">₦••••••</div>
+     <button class="bank-eye" id="toggleBalance" aria-label="Reveal wallet balance" title="Reveal balance">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
+       <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+     </button>
     </div>
     <div class="wallet-actions">
      <button class="btn btn-light" onclick="go('deposit')">＋ Add funds</button>
@@ -942,7 +1114,7 @@ button:disabled{opacity:.5}
   </section>
 
   <section id="sociosmsPage" class="page">
-   <button class="btn btn-dark btn-small" onclick="go('home')">← Back</button>
+   <button class="btn btn-dark btn-small" onclick="go('services')">← Back</button>
 
    <div style="display:flex;align-items:center;gap:12px;margin:17px 0">
     <div class="service-logo" id="marketLogo">C</div>
@@ -1038,7 +1210,7 @@ button:disabled{opacity:.5}
 
     <div class="list-item"><span class="muted">First name</span><strong id="profileFirstName">—</strong></div>
     <div class="list-item"><span class="muted">Last name</span><strong id="profileLastName">—</strong></div>
-    <div class="list-item"><span class="muted">Account status</span><strong style="color:#23c78b">Active</strong></div>
+    <div class="list-item"><span class="muted">Account status</span><strong style="color:#23d69a">Active</strong></div>
    </div>
 
    <div class="card">
@@ -1057,6 +1229,14 @@ button:disabled{opacity:.5}
    <div class="heading">Privacy Policy</div>
    <div class="card policy-copy">
     <p>CLINZY NUMBERS respects your privacy. We use account, wallet, payment and rental information to operate the service, process transactions, provide support and protect accounts. Payment and number providers may receive information required to fulfil your requests. Contact support for privacy questions or account requests.</p>
+    <h3>Information we use</h3>
+    <p>We may use your name, email address, account details, wallet activity, rental information and support messages to provide and maintain the service.</p>
+    <h3>Third-party providers</h3>
+    <p>Payment and virtual-number providers may process information needed to complete the services you request.</p>
+    <h3>Account security</h3>
+    <p>Keep your login details private. Contact support if you believe your account has been accessed without permission.</p>
+    <h3>Privacy requests</h3>
+    <p>Contact CLINZY NUMBERS support for questions about your personal information.</p>
    </div>
    <button class="btn btn-dark full" onclick="go('profile')">Back</button>
   </section>
@@ -1064,7 +1244,21 @@ button:disabled{opacity:.5}
   <section id="termsPage" class="page">
    <div class="heading">Terms and Conditions</div>
    <div class="card policy-copy">
-    <p>By using CLINZY NUMBERS, you agree to use the platform lawfully. You are responsible for your account credentials and activity. Number availability and SMS delivery depend on third-party providers. Fraud, spam, impersonation and unlawful use are prohibited. Wallet and purchases are subject to provider confirmation and platform rules.</p>
+    <p>By creating an account or using CLINZY NUMBERS, you agree to these Terms and Conditions.</p>
+    <h3>1. Account responsibility</h3>
+    <p>You are responsible for your account credentials and all activity carried out through your account. Provide accurate information and keep your password secure.</p>
+    <h3>2. Lawful use</h3>
+    <p>You must use CLINZY NUMBERS only for lawful purposes. Fraud, spam, impersonation, harassment, unlawful activity and attempts to bypass third-party platform rules are prohibited.</p>
+    <h3>3. Virtual numbers and SMS</h3>
+    <p>Number availability, rental duration and SMS delivery depend on third-party providers. CLINZY NUMBERS cannot guarantee that every service will accept every virtual number or that every SMS will arrive.</p>
+    <h3>4. Wallet and payments</h3>
+    <p>Wallet funding and purchases are subject to payment-provider confirmation. Prices and stock may change. Check your rental history if a purchase response is delayed or uncertain.</p>
+    <h3>5. Suspensions and misuse</h3>
+    <p>Accounts may be restricted where there is suspected fraud, abuse, unlawful use or a breach of these terms.</p>
+    <h3>6. Changes</h3>
+    <p>These terms may be updated when necessary. Continued use of the service after an update means you accept the updated terms.</p>
+    <h3>7. Support</h3>
+    <p>Contact CLINZY NUMBERS support if you have questions about these terms or your account.</p>
    </div>
    <button class="btn btn-dark full" onclick="go('profile')">Back</button>
   </section>
@@ -1100,8 +1294,6 @@ button:disabled{opacity:.5}
   <div class="nav-inner">
    <button class="nav-btn active" data-page="home" onclick="go('home')"><b>⌂</b>Home</button>
    <button class="nav-btn" data-page="services" onclick="go('services')"><b>▦</b>Get Number</button>
-   <button class="nav-btn" data-page="numbers" onclick="go('numbers')"><b>▣</b>Numbers</button>
-   <button class="nav-btn" data-page="inbox" onclick="go('inbox')"><b>✉</b>Inbox</button>
   </div>
  </nav>
 </div>
@@ -1111,7 +1303,7 @@ button:disabled{opacity:.5}
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut,updateProfile}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,doc,getDoc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={
  apiKey:"AIzaSyB3fR6AZNcir7gFW1MotvgUo-_p-wp2feo",
@@ -1124,6 +1316,8 @@ const firebaseConfig={
 };
 
 const API="https://clinzy-api.onrender.com";
+const TERMS_VERSION="2026-12-27-v1";
+
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
@@ -1132,7 +1326,7 @@ const $=id=>document.getElementById(id);
 let currentUser=null;
 let token=null;
 let walletBalance=0;
-let balanceVisible=true;
+let balanceVisible=false;
 let marketServices=[];
 let marketCountries=[];
 let marketOffers=[];
@@ -1205,6 +1399,43 @@ window.showAuth=mode=>{
  $("registerTab").classList.toggle("active",mode==="register");
  $("loginError").classList.remove("show");
  $("registerError").classList.remove("show");
+ $("termsRequired").classList.remove("show");
+};
+
+$("agreeTerms").addEventListener("change",()=>{
+ $("registerSubmit").disabled=!$("agreeTerms").checked;
+ $("termsRequired").classList.remove("show");
+});
+
+window.openPolicy=page=>{
+ const content=page==="terms"?$("termsPage"):$("privacyPage");
+ const title=page==="terms"?"Terms and Conditions":"Privacy Policy";
+ const text=content.querySelector(".policy-copy")?.innerHTML||"";
+
+ const win=window.open("","_blank");
+
+ if(!win){
+  toast("Please allow the policy page to open.");
+  return;
+ }
+
+ win.document.write(`
+  <!DOCTYPE html>
+  <html>
+  <head>
+   <meta name="viewport" content="width=device-width,initial-scale=1">
+   <title>${title}</title>
+   <style>
+    body{background:#050816;color:#e8edff;font:14px/1.8 Arial,sans-serif;padding:22px}
+    h3{color:#91baff}
+    p{color:#c0cbe0}
+    .box{max-width:650px;margin:auto;background:#101b32;border:1px solid #29436b;border-radius:15px;padding:20px}
+   </style>
+  </head>
+  <body><div class="box"><h2>${title}</h2>${text}</div></body>
+  </html>
+ `);
+ win.document.close();
 };
 
 $("loginForm").onsubmit=async e=>{
@@ -1236,6 +1467,11 @@ $("registerForm").onsubmit=async e=>{
  const password=$("registerPassword").value;
  const b=$("registerSubmit");
 
+ if(!$("agreeTerms").checked){
+  $("termsRequired").classList.add("show");
+  return;
+ }
+
  if(
   password.length<10||
   !/[A-Z]/.test(password)||
@@ -1265,14 +1501,24 @@ $("registerForm").onsubmit=async e=>{
    firstName,
    lastName,
    email,
-   createdAt:new Date()
+   createdAt:serverTimestamp(),
+   termsAccepted:true,
+   privacyPolicyAccepted:true,
+   termsVersion:TERMS_VERSION,
+   termsAcceptedAt:serverTimestamp()
   },{merge:true});
+
+  $("agreeTerms").checked=false;
+  $("registerSubmit").disabled=true;
+
+  toast("Account created successfully.");
 
  }catch(x){
   $("registerError").textContent=x.message;
   $("registerError").classList.add("show");
  }finally{
   setLoading(b,false,"Create account");
+  b.disabled=!$("agreeTerms").checked;
  }
 };
 
@@ -1361,6 +1607,48 @@ async function loadProfile(user){
  $("supportEmail").value=user.email||"";
 }
 
+function eyeIcon(show){
+ return show?
+ `<svg viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M3 3l18 18"></path>
+  <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
+  <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a15 15 0 0 1-3.1 3.8"></path>
+  <path d="M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.2 0 2.3-.2 3.3-.6"></path>
+ </svg>`:
+ `<svg viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
+  <circle cx="12" cy="12" r="3"></circle>
+ </svg>`;
+}
+
+function updateBalance(){
+ const el=$("balanceText");
+ const eye=$("toggleBalance");
+
+ el.textContent=balanceVisible?money(walletBalance):"₦••••••";
+ el.classList.toggle("masked",!balanceVisible);
+
+ eye.innerHTML=eyeIcon(balanceVisible);
+ eye.setAttribute("aria-label",balanceVisible?"Hide wallet balance":"Reveal wallet balance");
+ eye.title=balanceVisible?"Hide balance":"Reveal balance";
+}
+
+function hideBalance(){
+ balanceVisible=false;
+ updateBalance();
+}
+
+$("toggleBalance").onclick=()=>{
+ balanceVisible=!balanceVisible;
+ updateBalance();
+};
+
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden)hideBalance();
+});
+
+window.addEventListener("pagehide",hideBalance);
+
 async function loadWallet(){
  try{
   const d=unwrap(await api("/v1/wallet"));
@@ -1388,25 +1676,17 @@ async function loadWallet(){
 
  }catch(e){
   $("balanceText").textContent="Unavailable";
+  $("balanceText").classList.remove("masked");
   console.error(e);
  }
 }
-
-function updateBalance(){
- $("balanceText").textContent=balanceVisible?money(walletBalance):"₦••••••";
- $("toggleBalance").textContent=balanceVisible?"◉":"◎";
-}
-
-$("toggleBalance").onclick=()=>{
- balanceVisible=!balanceVisible;
- updateBalance();
-};
 
 onAuthStateChanged(auth,async user=>{
  currentUser=user;
 
  if(!user){
   token=null;
+  hideBalance();
   $("mainApp").classList.add("hidden");
   $("authScreen").classList.remove("hidden");
   showAuth("login");
@@ -1418,6 +1698,8 @@ onAuthStateChanged(auth,async user=>{
 
   $("authScreen").classList.add("hidden");
   $("mainApp").classList.remove("hidden");
+
+  hideBalance();
 
   await loadProfile(user);
   await loadWallet();
@@ -1476,12 +1758,6 @@ function serviceName(s){
  return String(s.name??s.service_name??s.title??s.service??s.code??s.id??"Service");
 }
 
-/*
- * Platform logo lookup.
- * Matching ignores spaces and punctuation, so names such as
- * "Google Play", "google_play" and "Google-Play" are recognised.
- */
-
 function brand(name){
  const v=String(name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 
@@ -1527,12 +1803,11 @@ function brand(name){
   {keys:["bumble"],mark:"B",bg:"#ffc629",color:"#222222"},
   {keys:["okcupid"],mark:"OK",bg:"#e84b80"},
   {keys:["grindr"],mark:"G",bg:"#ffb900",color:"#222222"},
-  {keys:["payPal"],mark:"P",bg:"#003087"},
+  {keys:["paypal"],mark:"P",bg:"#003087"},
   {keys:["binance"],mark:"B",bg:"#f3ba2f",color:"#222222"},
   {keys:["coinbase"],mark:"C",bg:"#1652f0"},
   {keys:["bybit"],mark:"B",bg:"#f7a600",color:"#222222"},
   {keys:["opensea"],mark:"O",bg:"#2081e2"},
-  {keys:["discord"],mark:"D",bg:"#5865f2"},
   {keys:["zalo"],mark:"Z",bg:"#0068ff"},
   {keys:["vk"],mark:"VK",bg:"#0077ff"},
   {keys:["weibo"],mark:"W",bg:"#e6162d"},
@@ -1569,8 +1844,7 @@ function brand(name){
   {keys:["temu"],mark:"T",bg:"#fb7701"},
   {keys:["etsy"],mark:"E",bg:"#f1641e"},
   {keys:["patreon"],mark:"P",bg:"#ff424d"},
-  {keys:["onlyfans"],mark:"OF",bg:"#00aff0"},
-  {keys:["telegramx"],mark:"X",bg:"#1689c7"}
+  {keys:["onlyfans"],mark:"OF",bg:"#00aff0"}
  ];
 
  const found=brands.find(b=>
