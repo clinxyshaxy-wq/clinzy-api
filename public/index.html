@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,25 +9,13 @@
 
 <style>
 :root{
- --bg:#000000;
- --panel:#080808;
- --panel2:#101010;
- --line:#252525;
- --text:#f5f7ff;
- --muted:#929292;
- --blue:#398bff;
- --purple:#9255ff;
- --green:#23d69a;
- --red:#ff536b;
- --glow:0 0 18px #398bff20;
+ --bg:#000;--panel:#080808;--panel2:#101010;--line:#252525;
+ --text:#f5f7ff;--muted:#929292;--blue:#398bff;
+ --purple:#9255ff;--green:#23d69a;--red:#ff536b;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth}
-body{
- margin:0;background:#000;color:var(--text);
- font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
- font-size:13px;-webkit-font-smoothing:antialiased;
-}
+body{margin:0;background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:13px;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -34,34 +23,21 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .app{width:100%;max-width:1050px;margin:auto;padding:14px 13px calc(100px + env(safe-area-inset-bottom))}
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .brand{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:900;letter-spacing:.4px}
-.brand-mark{
- width:36px;height:36px;border-radius:12px;
- background:linear-gradient(135deg,var(--blue),var(--purple));
- display:grid;place-items:center;flex-shrink:0;
-}
+.brand-mark{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--purple));display:grid;place-items:center;flex-shrink:0}
 .top-actions{display:flex;gap:8px}
-.icon-btn{
- width:39px;height:39px;border:1px solid #292929;border-radius:13px;
- background:#090909;color:white;display:grid;place-items:center;padding:0;
-}
+.icon-btn{width:39px;height:39px;border:1px solid #292929;border-radius:13px;background:#090909;color:white;display:grid;place-items:center;padding:0}
 .icon-btn svg{width:19px;height:19px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .page{display:none}
 .page.active{display:block}
 .heading{font-size:19px;font-weight:850;line-height:1.3;margin:5px 0;overflow-wrap:anywhere}
 .subheading{color:var(--muted);font-size:11px;margin-bottom:15px;line-height:1.7}
-.card{
- background:#080808;border:1px solid #242424;border-radius:17px;
- padding:13px;margin-bottom:12px;min-width:0;
-}
+.card{background:#080808;border:1px solid #242424;border-radius:17px;padding:13px;margin-bottom:12px;min-width:0}
 .wallet{position:relative;overflow:hidden;background:#090909;border-color:#333}
 .wallet-label{font-size:11px;color:#d7d7d7}
 .balance-row{display:flex;align-items:center;gap:10px;margin:9px 0 14px}
 .balance{font-size:28px;font-weight:900;overflow-wrap:anywhere;letter-spacing:.3px}
 .balance.masked{letter-spacing:3px}
-.bank-eye{
- width:35px;height:35px;flex-shrink:0;border:1px solid #444;
- background:#151515;border-radius:10px;color:white;display:grid;place-items:center;
-}
+.bank-eye{width:35px;height:35px;flex-shrink:0;border:1px solid #444;background:#151515;border-radius:10px;color:white;display:grid;place-items:center}
 .bank-eye svg{width:14px;height:14px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .wallet-actions{display:flex;gap:8px;flex-wrap:wrap}
 .btn{border:0;border-radius:11px;padding:10px 13px;font-weight:750;transition:transform .2s}
@@ -76,40 +52,22 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .section-head strong{font-size:11px;letter-spacing:.7px}
 .section-head span{color:var(--muted);font-size:10px}
 .platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px}
-.service-card{
- display:grid!important;grid-template-columns:36px minmax(0,1fr) 10px;
- align-items:center;gap:8px;text-align:left;width:100%;min-width:0;overflow:hidden;
-}
-.platform-grid .service-card{
- margin:0;padding:10px!important;min-height:70px;
- border:1px solid #292929;background:#080808;transition:.2s;
-}
+.service-card{display:grid!important;grid-template-columns:36px minmax(0,1fr) 10px;align-items:center;gap:8px;text-align:left;width:100%;min-width:0;overflow:hidden}
+.platform-grid .service-card{margin:0;padding:10px!important;min-height:70px;border:1px solid #292929;background:#080808;transition:.2s}
 .platform-grid .service-card:active{border-color:#4388ff;transform:scale(.98)}
-.service-logo{
- width:36px;height:36px;min-width:36px;max-width:36px;flex:0 0 36px;
- border-radius:11px;display:flex;align-items:center;justify-content:center;
- overflow:hidden;font-size:19px;font-weight:900;color:white;
- -webkit-text-fill-color:currentColor;line-height:1;text-align:center;
-}
+.service-logo{width:36px;height:36px;min-width:36px;max-width:36px;flex:0 0 36px;border-radius:11px;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:19px;font-weight:900;color:white;-webkit-text-fill-color:currentColor;line-height:1;text-align:center}
 .service-logo svg{width:22px;height:22px;display:block;flex-shrink:0}
 .platform-grid .service-card>.service-logo{grid-column:1;grid-row:1}
 .service-info{flex:1;min-width:0;width:100%;overflow:hidden}
 .platform-grid .service-info{grid-column:2;min-width:0}
 .service-info strong{display:block;font-size:11px;margin-bottom:3px;line-height:1.3;overflow-wrap:anywhere}
-.platform-grid .service-info strong{
- display:-webkit-box;white-space:normal;overflow-wrap:anywhere;
- -webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
- font-size:10px;line-height:1.3;max-height:2.6em;margin:0 0 3px;
-}
+.platform-grid .service-info strong{display:-webkit-box;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:10px;line-height:1.3;max-height:2.6em;margin:0 0 3px}
 .service-info small{color:var(--muted);font-size:9px}
 .platform-grid .service-info small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:9px}
 .platform-grid .service-card>span:last-child{grid-column:3;grid-row:1;text-align:center;min-width:10px;color:#8db4ff}
 .field{margin:11px 0}
 .field label{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}
-.field input,.field select,.field textarea{
- width:100%;padding:11px;border:1px solid #303030;border-radius:11px;
- background:#090909;color:white;outline:none;min-width:0;
-}
+.field input,.field select,.field textarea{width:100%;padding:11px;border:1px solid #303030;border-radius:11px;background:#090909;color:white;outline:none;min-width:0}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:#4388ff}
 .field textarea{min-height:105px}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -120,25 +78,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .small{font-size:10px}
 .price{font-weight:850;color:#83b5ff}
 .empty{text-align:center;padding:25px 10px;color:var(--muted);font-size:11px}
-.bottom-nav{
- position:fixed;bottom:0;left:0;right:0;background:#050505;
- border-top:1px solid #252525;z-index:10;
- padding:9px 5px calc(9px + env(safe-area-inset-bottom));
- -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
-}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#050505;border-top:1px solid #252525;z-index:10;padding:9px 5px calc(9px + env(safe-area-inset-bottom));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .nav-inner{width:100%;max-width:600px;margin:auto;display:flex;justify-content:space-around}
-.nav-btn{
- border:1px solid transparent;background:transparent;color:#888;
- font-size:10px;display:flex;flex-direction:column;align-items:center;
- justify-content:center;gap:4px;flex:1;min-width:0;padding:7px 4px;border-radius:12px;
-}
+.nav-btn{border:1px solid transparent;background:transparent;color:#888;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:1;min-width:0;padding:7px 4px;border-radius:12px}
 .nav-btn b{font-size:19px;font-weight:500}
 .nav-btn.active{color:white;background:#171717;border-color:#383838}
-.toast{
- position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));
- transform:translateX(-50%);background:#171717;border:1px solid #444;color:white;
- padding:11px 16px;border-radius:11px;z-index:150;max-width:90%;font-size:11px;
-}
+.toast{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#171717;border:1px solid #444;color:white;padding:11px 16px;border-radius:11px;z-index:150;max-width:90%;font-size:11px}
 .market-offer{background:#090909;border:1px solid #292929;border-radius:14px;padding:12px;margin:9px 0;min-width:0}
 .market-offer-top{display:flex;justify-content:space-between;gap:10px;min-width:0}
 .market-offer-title{font-size:12px;font-weight:800;overflow-wrap:anywhere}
@@ -170,10 +115,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .modal-card{background:#101010;border:1px solid #333;border-radius:16px;width:100%;max-width:500px;max-height:80vh;overflow:auto;padding:17px}
 .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .modal-head button{background:#26334a;color:white;border:0;border-radius:8px;padding:7px 11px}
-#authScreen{
- min-height:100vh;min-height:100dvh;padding:25px 16px;
- display:flex;align-items:center;justify-content:center;background:#000;
-}
+#authScreen{min-height:100vh;min-height:100dvh;padding:25px 16px;display:flex;align-items:center;justify-content:center;background:#000}
 .auth-wrap-inner{width:100%;max-width:410px}
 .auth-logo{text-align:center;margin-bottom:20px}
 .auth-logo .brand{justify-content:center;font-size:21px}
@@ -196,6 +138,16 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .terms-agreement a{color:#8ebaff;text-decoration:none;font-weight:800}
 .terms-required{font-size:9px;color:#ff9aaa;margin:5px 0 10px;display:none}
 .terms-required.show{display:block}
+.auth-divider{display:flex;align-items:center;gap:10px;color:#777;font-size:10px;margin:15px 0}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;background:#292929;flex:1}
+.google-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#101010;border:1px solid #383838;color:white;border-radius:11px;padding:11px;font-weight:750}
+.google-mark{width:19px;height:19px;border-radius:50%;background:white;color:#4285f4;font-size:14px;font-weight:900;display:grid;place-items:center}
+.otp-panel{text-align:left}
+.otp-digits{font-size:20px!important;letter-spacing:8px!important;text-align:center;font-weight:900}
+.otp-hint{font-size:10px;color:#aaa;line-height:1.7;margin:10px 0}
+.otp-actions{display:flex;gap:8px;margin-top:10px}
+.otp-actions button{flex:1}
+.resend-note{text-align:center;color:#888;font-size:10px;margin-top:12px}
 @media(max-width:360px){
  .platform-grid .service-card{grid-template-columns:32px minmax(0,1fr) 8px;gap:6px;padding:8px!important}
  .platform-grid .service-card>.service-logo{width:32px;height:32px;min-width:32px;max-width:32px;flex-basis:32px}
@@ -216,38 +168,62 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <p>Your numbers. Your connections. Your control.</p>
   </div>
   <div class="auth-card">
-   <div class="auth-tabs">
-    <button id="loginTab" class="active" onclick="showAuth('login')">Sign in</button>
-    <button id="registerTab" onclick="showAuth('register')">Create account</button>
+   <div id="authTabs" class="auth-tabs">
+    <button id="loginTab" class="active" type="button" onclick="showAuth('login')">Sign in</button>
+    <button id="registerTab" type="button" onclick="showAuth('register')">Create account</button>
    </div>
+
    <form id="loginForm">
     <div class="auth-title">Welcome back</div>
     <p class="auth-description">Sign in to your account.</p>
     <div id="loginError" class="auth-error"></div>
     <div id="loginSuccess" class="auth-success"></div>
-    <div class="field"><label>Email address</label><input id="loginEmail" type="email" required placeholder="Email address"></div>
-    <div class="field"><label>Password</label><input id="loginPassword" type="password" required placeholder="Password"></div>
+    <div class="field"><label>Email address</label><input id="loginEmail" type="email" autocomplete="email" required placeholder="Email address"></div>
+    <div class="field"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Password"></div>
     <button class="btn btn-primary full" id="loginSubmit">Sign in securely</button>
-    <p class="small muted" style="text-align:center"><a href="#" onclick="resetPassword();return false">Forgot password?</a></p>
+    <div class="auth-divider">OR</div>
+    <button class="google-btn" id="googleLogin" type="button"><span class="google-mark">G</span> Continue with Google</button>
+    <p class="small muted" style="text-align:center;margin-top:16px"><a href="#" onclick="resetPassword();return false">Forgot password?</a></p>
    </form>
+
    <form id="registerForm" class="hidden">
     <div class="auth-title">Create account</div>
     <p class="auth-description">Join CLINZY NUMBERS.</p>
     <div id="registerError" class="auth-error"></div>
     <div class="form-grid">
-     <div class="field"><label>First name</label><input id="firstName" required></div>
-     <div class="field"><label>Last name</label><input id="lastName" required></div>
+     <div class="field"><label>First name</label><input id="firstName" autocomplete="given-name" required></div>
+     <div class="field"><label>Last name</label><input id="lastName" autocomplete="family-name" required></div>
     </div>
-    <div class="field"><label>Email</label><input id="registerEmail" type="email" required></div>
-    <div class="field"><label>Password</label><input id="registerPassword" type="password" required minlength="10"></div>
-    <div class="field"><label>Confirm password</label><input id="confirmPassword" type="password" required></div>
+    <div class="field"><label>Email</label><input id="registerEmail" type="email" autocomplete="email" required></div>
+    <div class="field"><label>Password</label><input id="registerPassword" type="password" autocomplete="new-password" required minlength="10"></div>
+    <div class="field"><label>Confirm password</label><input id="confirmPassword" type="password" autocomplete="new-password" required></div>
     <label class="terms-agreement">
      <input type="checkbox" id="agreeTerms">
      <span>I have read and agree to the <a href="#" onclick="openPolicy('terms');return false">Terms &amp; Conditions</a> and <a href="#" onclick="openPolicy('privacy');return false">Privacy Policy</a>. I understand that I must follow the platform rules when using CLINZY NUMBERS.</span>
     </label>
     <div id="termsRequired" class="terms-required">You must agree to the Terms &amp; Conditions and Privacy Policy before creating your account.</div>
-    <button class="btn btn-primary full" id="registerSubmit" disabled>Create account</button>
+    <button class="btn btn-primary full" id="registerSubmit" disabled>Create account and send code</button>
+    <div class="auth-divider">OR</div>
+    <button class="google-btn" id="googleRegister" type="button"><span class="google-mark">G</span> Sign up with Google</button>
    </form>
+
+   <section id="verifyEmailPanel" class="hidden otp-panel">
+    <div class="auth-title">Verify your email</div>
+    <p class="auth-description">Enter the 6-digit code we sent to:</p>
+    <div id="verifyEmailAddress" class="notice"></div>
+    <div id="verifyError" class="auth-error"></div>
+    <div id="verifySuccess" class="auth-success"></div>
+    <form id="verifyForm">
+     <div class="field">
+      <label>6-digit verification code</label>
+      <input id="verificationCode" class="otp-digits" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="000000">
+     </div>
+     <button class="btn btn-primary full" id="verifySubmit">Verify email</button>
+    </form>
+    <div class="resend-note" id="resendNote">You can request another code shortly.</div>
+    <button class="btn btn-dark full" id="resendCode" type="button" disabled>Resend code</button>
+    <button class="btn btn-dark full" id="changeRegistrationEmail" type="button">Back to registration</button>
+   </section>
   </div>
   <div class="auth-footer">CLINZY NUMBERS © 2026</div>
  </div>
@@ -418,7 +394,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut,updateProfile}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{
+ getAuth,onAuthStateChanged,signInWithEmailAndPassword,
+ sendPasswordResetEmail,signOut,GoogleAuthProvider,signInWithPopup
+}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={
@@ -430,16 +409,20 @@ const firebaseConfig={
  appId:"1:127262932286:web:62002e9c93a577c857406f",
  measurementId:"G-1MN221Q0P1"
 };
+
 const API="https://clinzy-api.onrender.com";
 const TERMS_VERSION="2026-12-27-v1";
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
+const googleProvider=new GoogleAuthProvider();
+googleProvider.setCustomParameters({prompt:"select_account"});
 const $=id=>document.getElementById(id);
 
 let currentUser=null,token=null,walletBalance=0,balanceVisible=false;
 let marketServices=[],marketCountries=[],marketOffers=[],myRentals=[];
 let marketTimer=null,marketRequest=0,buying=false;
+let pendingEmail="",resendTimer=null,resendSeconds=0;
 
 const money=n=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
 const unwrap=x=>x?.data??x?.result??x;
@@ -457,6 +440,20 @@ async function api(path,options={}){
  if(!r.ok)throw Error(d.message||d.error||"Request failed ("+r.status+")");
  return d;
 }
+async function publicApi(path,options={}){
+ const r=await fetch(API+path,{
+  ...options,
+  headers:{"Content-Type":"application/json",...(options.headers||{})}
+ });
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok){
+  const e=new Error(d.message||d.error||"Request failed ("+r.status+")");
+  e.code=d.error||"REQUEST_FAILED";
+  e.status=r.status;
+  throw e;
+ }
+ return d;
+}
 function setLoading(b,v,label){b.disabled=v;b.textContent=v?"Please wait...":label}
 function getList(data,key){
  const d=unwrap(data);
@@ -464,17 +461,70 @@ function getList(data,key){
  for(const k of [key,"items","offers","servers","countries","services"])if(Array.isArray(d?.[k]))return d[k];
  return[];
 }
+function showError(id,message){
+ $(id).textContent=message;
+ $(id).classList.add("show");
+}
+function clearMessage(id){
+ $(id).textContent="";
+ $(id).classList.remove("show");
+}
+function friendlyAuthError(error){
+ const code=error?.code||"";
+ if(code==="auth/wrong-password")return"Wrong password. Please try again.";
+ if(code==="auth/invalid-credential")return"Wrong password. Please try again.";
+ if(code==="auth/user-not-found")return"Account not found. Check your email or create an account.";
+ if(code==="auth/email-already-in-use"||code==="EMAIL_ALREADY_EXISTS")return"Email already exists. Please sign in.";
+ if(code==="auth/user-disabled")return"This account has not been activated. Verify your email first.";
+ if(code==="auth/too-many-requests")return"Too many attempts. Please wait and try again.";
+ if(code==="auth/network-request-failed")return"Network error. Check your internet connection.";
+ if(code==="auth/popup-closed-by-user")return"Google sign-in was cancelled.";
+ if(code==="auth/popup-blocked")return"Your browser blocked the Google sign-in window. Allow pop-ups and try again.";
+ return error?.message||"Something went wrong. Please try again.";
+}
 
 /* AUTH */
 window.showAuth=mode=>{
+ clearInterval(resendTimer);
+ $("authTabs").classList.remove("hidden");
  $("loginForm").classList.toggle("hidden",mode!=="login");
  $("registerForm").classList.toggle("hidden",mode!=="register");
+ $("verifyEmailPanel").classList.add("hidden");
  $("loginTab").classList.toggle("active",mode==="login");
  $("registerTab").classList.toggle("active",mode==="register");
- $("loginError").classList.remove("show");
- $("registerError").classList.remove("show");
+ clearMessage("loginError");clearMessage("loginSuccess");
+ clearMessage("registerError");clearMessage("verifyError");clearMessage("verifySuccess");
  $("termsRequired").classList.remove("show");
 };
+function showVerify(email){
+ pendingEmail=email;
+ $("authTabs").classList.add("hidden");
+ $("loginForm").classList.add("hidden");
+ $("registerForm").classList.add("hidden");
+ $("verifyEmailPanel").classList.remove("hidden");
+ $("verifyEmailAddress").textContent=email;
+ $("verificationCode").value="";
+ clearMessage("verifyError");clearMessage("verifySuccess");
+ startResendCountdown(60);
+ setTimeout(()=>$("verificationCode").focus(),200);
+}
+function startResendCountdown(seconds){
+ clearInterval(resendTimer);
+ resendSeconds=seconds;
+ $("resendCode").disabled=true;
+ const update=()=>{
+  $("resendNote").textContent=resendSeconds>0
+   ?"You can request another code in "+resendSeconds+" seconds."
+   :"You can request another verification code now.";
+  $("resendCode").disabled=resendSeconds>0;
+ };
+ update();
+ resendTimer=setInterval(()=>{
+  resendSeconds--;
+  update();
+  if(resendSeconds<=0)clearInterval(resendTimer);
+ },1000);
+}
 $("agreeTerms").addEventListener("change",()=>{
  $("registerSubmit").disabled=!$("agreeTerms").checked;
  $("termsRequired").classList.remove("show");
@@ -488,32 +538,166 @@ window.openPolicy=page=>{
  win.document.write(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{background:#000;color:#e8edff;font:14px/1.8 Arial;padding:22px}h3{color:#91baff}p{color:#c0cbe0}.box{max-width:650px;margin:auto;background:#101010;border:1px solid #333;border-radius:15px;padding:20px}</style></head><body><div class="box"><h2>${title}</h2>${text}</div></body></html>`);
  win.document.close();
 };
+
+/* EMAIL AND PASSWORD LOGIN */
 $("loginForm").onsubmit=async e=>{
- e.preventDefault();const b=$("loginSubmit");setLoading(b,true,"Sign in securely");
- try{await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value)}
- catch(x){$("loginError").textContent=x.message;$("loginError").classList.add("show")}
- finally{setLoading(b,false,"Sign in securely")}
+ e.preventDefault();
+ clearMessage("loginError");clearMessage("loginSuccess");
+ const b=$("loginSubmit");setLoading(b,true,"Signing in...");
+ try{
+  await signInWithEmailAndPassword(auth,$("loginEmail").value.trim().toLowerCase(),$("loginPassword").value);
+ }catch(x){
+  showError("loginError",friendlyAuthError(x));
+ }finally{
+  setLoading(b,false,"Sign in securely");
+ }
 };
+
+/* START EMAIL REGISTRATION AND SEND OTP */
 $("registerForm").onsubmit=async e=>{
  e.preventDefault();
- const firstName=$("firstName").value.trim(),lastName=$("lastName").value.trim();
- const email=$("registerEmail").value.trim(),password=$("registerPassword").value,b=$("registerSubmit");
- if(!$("agreeTerms").checked){$("termsRequired").classList.add("show");return}
- if(password.length<10||!/[A-Z]/.test(password)||!/[a-z]/.test(password)||!/\d/.test(password)||!/[^\w]/.test(password)){toast("Use 10+ characters with uppercase, lowercase, number and symbol.");return}
- if(password!==$("confirmPassword").value){toast("Passwords do not match.");return}
- setLoading(b,true,"Creating account");
+ clearMessage("registerError");
+ const firstName=$("firstName").value.trim();
+ const lastName=$("lastName").value.trim();
+ const email=$("registerEmail").value.trim().toLowerCase();
+ const password=$("registerPassword").value;
+ const b=$("registerSubmit");
+
+ if(!$("agreeTerms").checked){
+  $("termsRequired").classList.add("show");return;
+ }
+ if(password.length<10||!/[A-Z]/.test(password)||!/[a-z]/.test(password)||!/\d/.test(password)||!/[^\w]/.test(password)){
+  showError("registerError","Use at least 10 characters with uppercase, lowercase, number and symbol.");return;
+ }
+ if(password!==$("confirmPassword").value){
+  showError("registerError","Passwords do not match.");return;
+ }
+ setLoading(b,true,"Sending verification code...");
  try{
-  const cred=await createUserWithEmailAndPassword(auth,email,password);
-  await updateProfile(cred.user,{displayName:firstName+" "+lastName});
-  await setDoc(doc(db,"users",cred.user.uid),{firstName,lastName,email,createdAt:serverTimestamp(),termsAccepted:true,privacyPolicyAccepted:true,termsVersion:TERMS_VERSION,termsAcceptedAt:serverTimestamp()},{merge:true});
-  $("agreeTerms").checked=false;$("registerSubmit").disabled=true;toast("Account created successfully.");
- }catch(x){$("registerError").textContent=x.message;$("registerError").classList.add("show")}
- finally{setLoading(b,false,"Create account");b.disabled=!$("agreeTerms").checked}
+  await publicApi("/v1/auth/register/start",{
+   method:"POST",
+   body:JSON.stringify({
+    firstName,lastName,email,password,
+    termsAccepted:true,
+    termsVersion:TERMS_VERSION
+   })
+  });
+  showVerify(email);
+  toast("Verification code sent to your email.");
+ }catch(x){
+  showError("registerError",friendlyAuthError(x));
+ }finally{
+  setLoading(b,false,"Create account and send code");
+  b.disabled=!$("agreeTerms").checked;
+ }
 };
+
+/* VERIFY EMAIL */
+$("verifyForm").onsubmit=async e=>{
+ e.preventDefault();
+ clearMessage("verifyError");clearMessage("verifySuccess");
+ const code=$("verificationCode").value.trim();
+ const b=$("verifySubmit");
+ if(!/^\d{6}$/.test(code)){
+  showError("verifyError","Enter the complete 6-digit code.");return;
+ }
+ setLoading(b,true,"Verifying...");
+ try{
+  await publicApi("/v1/auth/register/verify",{
+   method:"POST",
+   body:JSON.stringify({email:pendingEmail,code})
+  });
+  clearInterval(resendTimer);
+  $("loginEmail").value=pendingEmail;
+  $("loginPassword").value="";
+  showAuth("login");
+  $("loginSuccess").textContent="Email verified successfully. You can now sign in.";
+  $("loginSuccess").classList.add("show");
+  toast("Email verified. Sign in to continue.");
+ }catch(x){
+  showError("verifyError",friendlyAuthError(x));
+ }finally{
+  setLoading(b,false,"Verify email");
+ }
+};
+
+/* RESEND OTP */
+$("resendCode").onclick=async()=>{
+ if(!pendingEmail||resendSeconds>0)return;
+ const b=$("resendCode");
+ setLoading(b,true,"Sending...");
+ try{
+  await publicApi("/v1/auth/register/resend",{
+   method:"POST",
+   body:JSON.stringify({email:pendingEmail})
+  });
+  clearMessage("verifyError");
+  showError("verifySuccess","A new verification code has been sent.");
+  startResendCountdown(60);
+ }catch(x){
+  showError("verifyError",friendlyAuthError(x));
+  if(x.code==="RESEND_WAIT")startResendCountdown(60);
+ }finally{
+  b.textContent="Resend code";
+  b.disabled=resendSeconds>0;
+ }
+};
+$("changeRegistrationEmail").onclick=()=>{
+ clearInterval(resendTimer);
+ showAuth("register");
+};
+
+/* GOOGLE SIGN-IN AND SIGN-UP */
+async function googleLogin(isRegistration){
+ clearMessage("loginError");clearMessage("registerError");
+ if(isRegistration&&!$("agreeTerms").checked){
+  $("termsRequired").classList.add("show");
+  return;
+ }
+ const button=$(isRegistration?"googleRegister":"googleLogin");
+ setLoading(button,true,"Connecting to Google...");
+ try{
+  const result=await signInWithPopup(auth,googleProvider);
+  const user=result.user;
+  if(!user.emailVerified)throw new Error("Google did not confirm this email address.");
+  const displayName=user.displayName||"";
+  const parts=displayName.trim().split(/\s+/);
+  const firstName=parts.shift()||"Customer";
+  const lastName=parts.join(" ");
+  const profile={
+   uid:user.uid,
+   firstName,
+   lastName,
+   displayName,
+   email:user.email||"",
+   updatedAt:serverTimestamp()
+  };
+  if(isRegistration){
+   profile.termsAccepted=true;
+   profile.privacyPolicyAccepted=true;
+   profile.termsVersion=TERMS_VERSION;
+   profile.termsAcceptedAt=serverTimestamp();
+  }
+  await setDoc(doc(db,"users",user.uid),profile,{merge:true});
+ }catch(x){
+  if(isRegistration)showError("registerError",friendlyAuthError(x));
+  else showError("loginError",friendlyAuthError(x));
+ }finally{
+  button.disabled=false;
+  button.innerHTML='<span class="google-mark">G</span> '+(isRegistration?"Sign up with Google":"Continue with Google");
+ }
+}
+$("googleLogin").onclick=()=>googleLogin(false);
+$("googleRegister").onclick=()=>googleLogin(true);
+
 window.resetPassword=async()=>{
- const email=$("loginEmail").value.trim();if(!email)return toast("Enter your email first.");
- try{await sendPasswordResetEmail(auth,email);$("loginSuccess").textContent="Password reset email sent.";$("loginSuccess").classList.add("show")}
- catch(e){toast(e.message)}
+ const email=$("loginEmail").value.trim();
+ if(!email)return toast("Enter your email first.");
+ try{
+  await sendPasswordResetEmail(auth,email);
+  $("loginSuccess").textContent="Password reset email sent.";
+  $("loginSuccess").classList.add("show");
+ }catch(e){showError("loginError",friendlyAuthError(e))}
 };
 
 /* NAVIGATION */
@@ -551,7 +735,8 @@ function eyeIcon(show){
 }
 function updateBalance(){
  const el=$("balanceText"),eye=$("toggleBalance");
- el.textContent=balanceVisible?money(walletBalance):"₦••••••";el.classList.toggle("masked",!balanceVisible);
+ el.textContent=balanceVisible?money(walletBalance):"₦••••••";
+ el.classList.toggle("masked",!balanceVisible);
  eye.innerHTML=eyeIcon(balanceVisible);
  eye.setAttribute("aria-label",balanceVisible?"Hide wallet balance":"Reveal wallet balance");
 }
@@ -559,23 +744,30 @@ function hideBalance(){balanceVisible=false;updateBalance()}
 $("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance()};
 document.addEventListener("visibilitychange",()=>{if(document.hidden)hideBalance()});
 window.addEventListener("pagehide",hideBalance);
-async function loadWallet(){
- try{
-  const d=unwrap(await api("/v1/wallet"));
-  let v=d.balanceNaira??d.balance??d.availableBalanceNaira??d.availableBalance??d.wallet?.balanceNaira??d.wallet?.balance;
-  if(v==null&&d.balanceKobo!=null)v=Number(d.balanceKobo)/100;
-  if(v==null&&d.wallet?.balanceKobo!=null)v=Number(d.wallet.balanceKobo)/100;
-  if(v==null)throw Error("Balance unavailable");
-  walletBalance=Number(v);updateBalance();
- }catch(e){$("balanceText").textContent="Unavailable";$("balanceText").classList.remove("masked");console.error(e)}
-}
+
 onAuthStateChanged(auth,async user=>{
  currentUser=user;
- if(!user){token=null;hideBalance();$("mainApp").classList.add("hidden");$("authScreen").classList.remove("hidden");showAuth("login");return}
+ if(!user){
+  token=null;hideBalance();
+  $("mainApp").classList.add("hidden");
+  $("authScreen").classList.remove("hidden");
+  showAuth("login");
+  return;
+ }
  try{
+  if(!user.emailVerified){
+   await signOut(auth);
+   showAuth("login");
+   showError("loginError","Please verify your email before signing in.");
+   return;
+  }
   token=await user.getIdToken();
-  $("authScreen").classList.add("hidden");$("mainApp").classList.remove("hidden");
-  hideBalance();await loadProfile(user);await loadWallet();await loadSocioServices();
+  $("authScreen").classList.add("hidden");
+  $("mainApp").classList.remove("hidden");
+  hideBalance();
+  await loadProfile(user);
+  await loadWallet();
+  await loadSocioServices();
  }catch(e){toast(e.message)}
 });
 $("logoutButton").onclick=()=>signOut(auth);
@@ -592,6 +784,20 @@ $("depositButton").onclick=async()=>{
   location.href=url;
  }catch(e){toast(e.message)}finally{setLoading(b,false,"Continue to payment")}
 };
+async function loadWallet(){
+ try{
+  const d=unwrap(await api("/v1/wallet"));
+  let v=d.balanceNaira??d.balance??d.availableBalanceNaira??d.availableBalance??d.wallet?.balanceNaira??d.wallet?.balance;
+  if(v==null&&d.balanceKobo!=null)v=Number(d.balanceKobo)/100;
+  if(v==null&&d.wallet?.balanceKobo!=null)v=Number(d.wallet.balanceKobo)/100;
+  if(v==null)throw Error("Balance unavailable");
+  walletBalance=Number(v);updateBalance();
+ }catch(e){
+  $("balanceText").textContent="Unavailable";
+  $("balanceText").classList.remove("masked");
+  console.error(e);
+ }
+}
 
 /* SERVICE BRANDING */
 function serviceId(s){return String(s.service??s.code??s.slug??s.id??s.name??"").trim()}
@@ -794,20 +1000,14 @@ async function purchase(i,button){
   if(gotResponse)setLoading(button,false,"Buy number");
  }
 }
-
 async function copyText(value){
- try{
-  await navigator.clipboard.writeText(String(value));
-  toast("Copied.");
- }catch(e){
-  toast("Copy unavailable. Please copy manually.");
- }
+ try{await navigator.clipboard.writeText(String(value));toast("Copied.")}
+ catch(e){toast("Copy unavailable. Please copy manually.")}
 }
 
 /* RENTALS AND INBOX */
 function rentalId(r){return r.id||r.rentalId||r.rental_id||""}
 function rentalPhone(r){return r.phoneNumber||r.phone_number||r.number||r.phone||"Number unavailable"}
-function rentalService(r){return r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"Service"}
 function statusLabel(s){
  const v=String(s||"waiting").toLowerCase();
  if(v.includes("expire"))return"EXPIRED";
@@ -874,10 +1074,8 @@ async function loadNumbers(){
 window.loadNumbers=loadNumbers;
 async function refreshOne(id){
  if(!id)return toast("Rental ID unavailable.");
- try{
-  await api("/v1/rentals/"+encodeURIComponent(id)+"/messages");
-  await loadNumbers();toast("Inbox refreshed.");
- }catch(e){toast(e.message)}
+ try{await api("/v1/rentals/"+encodeURIComponent(id)+"/messages");await loadNumbers();toast("Inbox refreshed.")}
+ catch(e){toast(e.message)}
 }
 
 /* TRANSACTIONS */
