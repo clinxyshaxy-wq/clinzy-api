@@ -5,7 +5,7 @@ import { timingSafeEqual } from 'crypto';
 
 export const adminRecoveryRouter = Router();
 
-const ADMIN_UID = 'CyspkWYbedgAhR3af3oHVMQmR52';
+const ADMIN_UID = 'CyspkWYbedgAhR3af3oHVMYQmR52';
 
 adminRecoveryRouter.post('/restore', async (req, res) => {
   try {
