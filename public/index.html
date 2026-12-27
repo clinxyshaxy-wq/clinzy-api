@@ -244,7 +244,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </header>
 
   <section id="homePage" class="page active">
-   <div class="heading"><span id="greetingText">Good morning</span>, <span id="welcomeName">Customer</span> 👋</div>
+   <div class="heading"><span id="greetingText">Good day</span>, <span id="welcomeName">Customer</span> 👋</div>
    <div class="subheading">Your virtual number dashboard.</div>
    <div class="card wallet">
     <div class="wallet-label">Available wallet balance</div>
@@ -700,8 +700,7 @@ async function googleLogin(isRegistration){
  try{
   sessionStorage.setItem("clinzyGoogleRegistration",isRegistration?"1":"0");
   sessionStorage.setItem("clinzyGoogleRedirectStarted","1");
-  await signInWithRedirect(auth,googleProvider);
- }catch(x){
+  await signInWithRedirect(auth,googleProvider); }catch(x){
   sessionStorage.removeItem("clinzyGoogleRegistration");
   sessionStorage.removeItem("clinzyGoogleRedirectStarted");
   if(isRegistration)showError("registerError",friendlyAuthError(x));
@@ -772,18 +771,6 @@ function startRefresh(){
 }
 
 function stopRefresh(){if(marketTimer){clearInterval(marketTimer);marketTimer=null}}
-
-/* AUTOMATIC TIME-BASED DASHBOARD GREETING */
-function updateGreeting(){
- const hour=new Date().getHours();
- let greeting="Good evening";
- if(hour>=5&&hour<12) greeting="Good morning";
- else if(hour>=12&&hour<17) greeting="Good afternoon";
- const greetingElement=$("greetingText");
- if(greetingElement) greetingElement.textContent=greeting;
-}
-updateGreeting();
-setInterval(updateGreeting,60000);
 
 /* PROFILE AND WALLET */
 async function loadProfile(user){
@@ -1111,55 +1098,91 @@ async function copyText(value){
 }
 
 /* RENTALS AND INBOX */
-function rentalId(r){return r.id||r.rentalId||r.rental_id||""}
-function rentalPhone(r){return r.phoneNumber||r.phone_number||r.number||r.phone||"Number unavailable"}
+function rentalId(r){
+ return r.id||r.rentalId||r.rental_id||"";
+}
 
-function statusLabel(s){
- const v=String(s||"waiting").toLowerCase();
- if(v.includes("expire"))return"EXPIRED";
- if(v.includes("complete")||v.includes("deliver"))return"DELIVERED";
- if(v.includes("cancel"))return"CANCELLED";if(v.includes("fail"))return"FAILED";
- return"WAITING";
+function rentalPhone(r){
+ return r.phoneNumber||r.phone_number||r.number||r.phone||"Number unavailable";
 }
 
 function dateValue(v){
- if(!v)return"";
+ if(!v)return "";
  if(v._seconds)return new Date(v._seconds*1000).toLocaleString();
- const d=new Date(v);return isNaN(d.getTime())?"":d.toLocaleString();
+ if(v.seconds)return new Date(v.seconds*1000).toLocaleString();
+ const d=new Date(v);
+ return isNaN(d.getTime())?"":d.toLocaleString();
 }
 
-function rentalCard(r,message){
+function latestRentalMessage(response){
+ const d=unwrap(response)||{};
+ if(Array.isArray(d))return d[d.length-1]||{};
+ if(Array.isArray(d.messages))return d.messages[d.messages.length-1]||{};
+ if(Array.isArray(d.items))return d.items[d.items.length-1]||{};
+ if(Array.isArray(d.sms))return d.sms[d.sms.length-1]||{};
+ if(d.messageData&&typeof d.messageData==="object")return d.messageData;
+ if(d.latestMessage&&typeof d.latestMessage==="object")return d.latestMessage;
+ if(d.data&&typeof d.data==="object"&&!Array.isArray(d.data))return latestRentalMessage(d.data);
+ return d;
+}
+
+function statusLabel(status,message){
+ const v=String(status||"waiting").toLowerCase();
+ const hasMessage=!!(
+  message?.code||message?.otp||message?.verificationCode||
+  message?.sms||message?.text||
+  (typeof message?.message==="string"&&message.message.trim())
+ );
+ if(hasMessage)return "SUCCESSFUL";
+ if(v.includes("expire"))return "EXPIRED";
+ if(v.includes("complete")||v.includes("deliver")||v.includes("success"))return "SUCCESSFUL";
+ if(v.includes("cancel"))return "CANCELLED";
+ if(v.includes("fail"))return "FAILED";
+ return "WAITING";
+}
+
+function rentalCard(r,response){
+ const message=latestRentalMessage(response);
  const service=r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"Service";
- const status=statusLabel(message?.status||r.status);
  const country=r.countryName||r.country_name||r.countryId||r.country_id||"";
  const phone=rentalPhone(r);
  const code=message?.code||message?.otp||message?.verificationCode||"";
- const sms=message?.sms||message?.message||message?.text||"";
+ const sms=message?.sms||message?.text||
+  (typeof message?.message==="string"?message.message:"");
+ const status=statusLabel(response?.status||r.status,message);
  const time=dateValue(message?.createdAt||message?.created_at||message?.receivedAt||message?.timestamp||message?.smsTime);
  const amount=r.amountKobo!=null?Number(r.amountKobo)/100:r.amountNaira!=null?Number(r.amountNaira):null;
  const id=rentalId(r);
  return `
   <div class="rental-card">
    <div class="rental-top">
-    <div class="rental-platform">${logoHtml(service)}<div><strong>${esc(service)}</strong><div class="rental-country">${esc(country)}</div></div></div>
+    <div class="rental-platform">
+     ${logoHtml(service)}
+     <div><strong>${esc(service)}</strong><div class="rental-country">${esc(country)}</div></div>
+    </div>
     <span class="rental-status ${status.toLowerCase()}">${status}</span>
    </div>
    <div class="number-box">
-    <div class="number-label">YOUR NUMBER</div>
+    <div class="number-label">YOUR VIRTUAL NUMBER</div>
     <div class="number-value">${esc(phone)}</div>
     <button class="btn btn-dark btn-small" style="margin-top:9px" data-copy="${esc(phone)}">Copy Number</button>
    </div>
-   <div class="small muted" style="margin-top:10px">SMS · ${esc(time||"Waiting for message")}</div>
+   <div class="small muted" style="margin-top:12px">${time?"SMS received · "+esc(time):"Waiting for SMS"}</div>
    ${amount!==null?`<div class="small muted" style="margin-top:7px">Rental price · ${money(amount)}</div>`:""}
    <div class="sms-box">
     ${code?`
      <div class="number-label">VERIFICATION CODE</div>
      <div class="otp-code">${esc(code)}</div>
-     <button class="btn btn-primary btn-small" style="margin-top:9px" data-copy="${esc(code)}">Copy Code</button>
+     <button class="btn btn-primary btn-small" style="margin-top:9px" data-copy="${esc(code)}">Copy Verification Code</button>
     `:""}
-    ${sms?`<div class="sms-message">${esc(sms)}</div>`:status==="EXPIRED"?`<div class="sms-message muted">No code was received for this number.</div>`:`<div class="sms-message muted">No SMS received yet. Refresh to check again.</div>`}
+    ${sms?`
+     <div class="number-label" style="margin-top:12px">RECEIVED MESSAGE</div>
+     <div class="sms-message">${esc(sms)}</div>
+    `:!code?`
+     <div class="sms-message muted">${status==="EXPIRED"?"This number expired without receiving a code.":status==="CANCELLED"?"This number has been cancelled.":"Your verification message will appear here when received."}</div>
+    `:""}
    </div>
-   <button class="btn btn-dark btn-small" style="margin-top:10px" data-check="${esc(id)}">Refresh SMS</button>
+   <button class="btn btn-dark btn-small" style="margin-top:12px;width:100%" data-check="${esc(id)}">↻ Refresh Inbox</button>
   </div>`;
 }
 
@@ -1169,23 +1192,31 @@ async function loadNumbers(){
  try{
   const d=unwrap(await api("/v1/rentals/mine"));
   myRentals=Array.isArray(d)?d:(d.rentals||d.items||[]);
-  if(!myRentals.length){inbox.innerHTML='<div class="empty">Your Inbox is empty. Purchase a number from Services to see it here.</div>';return}
+  if(!myRentals.length){
+   inbox.innerHTML='<div class="empty">Your Inbox is empty. Purchase a number from Services to see it here.</div>';
+   return;
+  }
   const results=await Promise.all(myRentals.map(async r=>{
-   try{return unwrap(await api("/v1/rentals/"+encodeURIComponent(rentalId(r))+"/messages"))}
-   catch(e){return{status:r.status,error:e.message}}
+   try{return unwrap(await api("/v1/rentals/"+encodeURIComponent(rentalId(r))+"/messages"));}
+   catch(e){return {status:r.status,error:e.message};}
   }));
   inbox.innerHTML=myRentals.map((r,i)=>rentalCard(r,results[i])).join("");
   inbox.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
   inbox.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>refreshOne(b.dataset.check));
- }catch(e){inbox.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+ }catch(e){
+  inbox.innerHTML='<div class="empty">'+esc(e.message)+'</div>';
+ }
 }
 
 window.loadNumbers=loadNumbers;
 
 async function refreshOne(id){
  if(!id)return toast("Rental ID unavailable.");
- try{await api("/v1/rentals/"+encodeURIComponent(id)+"/messages");await loadNumbers();toast("Inbox refreshed.")}
- catch(e){toast(e.message)}
+ try{
+  await api("/v1/rentals/"+encodeURIComponent(id)+"/messages");
+  await loadNumbers();
+  toast("Inbox refreshed.");
+ }catch(e){toast(e.message);}
 }
 
 /* TRANSACTIONS */
