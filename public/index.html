@@ -180,6 +180,30 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .im-refund strong{display:block;color:#ffd28a;font-size:12px;margin-bottom:4px}.im-refund button{display:block;width:100%;margin-top:10px;border:1px solid #a66c23;background:#3a260d;color:#ffd28a;border-radius:10px;padding:10px;font-weight:850;font-size:11px}
 .im-controls{padding:13px;border-top:1px solid #242424;background:#090909}.im-control-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.im-expiry{font-size:10px;color:#aaa}.im-expiry strong{display:block;color:#f4f4f4;font-size:12px;margin-top:3px}.im-check{border:1px solid #333;background:#171717;color:#fff;border-radius:10px;padding:9px 12px;font-size:10px;font-weight:800}.im-cancel{width:100%;border:1px solid #a83a4a;background:#260d12;color:#ff8290;border-radius:12px;padding:12px;font-size:11px;font-weight:900;letter-spacing:.2px}.im-browser{height:43px;margin:12px auto 0;width:72%;border:1px solid #333;border-radius:22px;background:#161616;display:flex;align-items:center;justify-content:center;gap:7px;color:#aaa;font-size:10px}.im-browser span{color:#eee;font-weight:750}
 
+
+/* CLINZY compact conversation list */
+.inbox-heading-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:5px 0 17px}
+.inbox-refresh{width:38px;height:38px;border:1px solid #292929;border-radius:50%;background:#101010;color:#eee;font-size:22px}
+.inbox-filters{display:flex;gap:9px;align-items:center;margin:8px 0 15px;overflow-x:auto;scrollbar-width:none}
+.inbox-filter{border:1px solid #303030;border-radius:22px;background:#111;color:#a6a6a6;padding:10px 15px;font-size:11px;font-weight:800;white-space:nowrap}
+.inbox-filter span{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:5px;padding:0 5px;border-radius:10px;background:#292929;color:#ddd;font-size:9px}
+.inbox-filter.active{background:#f3f3f3;color:#111;border-color:#f3f3f3}.inbox-filter.active span{background:#d9d9d9;color:#111}
+.inbox-search{height:44px;border:1px solid #292929;background:#101010;border-radius:14px;display:flex;align-items:center;gap:10px;padding:0 13px;margin-bottom:10px}
+.inbox-search svg{width:18px;height:18px;stroke:#888;fill:none;stroke-width:1.8;stroke-linecap:round;flex-shrink:0}
+.inbox-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#fff;font-size:12px}
+.inbox-search input::placeholder{color:#777}
+.inbox-list{border-top:1px solid #202020}
+.inbox-entry{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:14px 2px;border:0;border-bottom:1px solid #202020;background:transparent;color:#f5f5f5;min-width:0}
+.inbox-entry-logo{position:relative;width:47px;height:47px;flex:0 0 47px;border-radius:15px;background:linear-gradient(145deg,#8f54ff,#d7c5ff);display:grid;place-items:center;color:#fff;overflow:visible}
+.inbox-entry-logo>.service-logo{width:100%;height:100%;max-width:none;min-width:0;flex-basis:auto;border-radius:15px;background:transparent;font-size:21px}
+.inbox-flag{position:absolute;right:-4px;bottom:-3px;width:20px;height:20px;border:2px solid #000;border-radius:50%;background:#222;display:grid;place-items:center;font-size:11px;font-style:normal;line-height:1}
+.inbox-entry-copy{display:block;flex:1;min-width:0}
+.inbox-entry-copy strong{display:block;font-size:12px;font-weight:800;line-height:1.4}
+.inbox-entry-copy small{display:block;color:#888;font-size:10px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inbox-status{display:block;font-size:10px;font-style:normal;margin-top:5px;color:#a7a7a7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inbox-status.typing{color:#ad8aff}.inbox-status.refunded{color:#65dcae}.inbox-status.success{color:#65dcae}.inbox-status.cancelled{color:#ff8997}
+.inbox-chevron{font-size:22px;color:#555;padding:0 5px}
+
 </style>
 </head>
 
@@ -320,12 +344,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </section>
 
   <section id="inboxPage" class="page">
-   <div class="heading">Inbox</div>
-   <div class="subheading">Your purchased numbers and incoming verification messages.</div>
-   <div class="card">
-    <button class="btn btn-dark btn-small" onclick="loadNumbers()">↻ Refresh inbox</button>
-    <div id="inboxList"></div>
-   </div>
+   <div class="inbox-heading-row"><div><div class="heading">Inbox</div><div class="subheading" style="margin-bottom:0">Your numbers and verification updates.</div></div><button class="inbox-refresh" onclick="loadNumbers()" aria-label="Refresh inbox">↻</button></div>
+   <div class="inbox-filters"><button class="inbox-filter active" id="filterServices" onclick="setInboxFilter('services')">Services <span id="serviceCount">14</span></button><button class="inbox-filter" id="filterClinzy" onclick="setInboxFilter('clinzy')">CLINZY Number</button></div>
+   <label class="inbox-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><input id="inboxSearch" type="search" placeholder="Search" oninput="renderInboxList()"></label>
+   <div id="inboxList" class="inbox-list"><div class="empty">Loading your numbers...</div></div>
   </section>
 
   <section id="depositPage" class="page">
@@ -821,7 +843,9 @@ function updateBalance(){
 }
 
 function hideBalance(){balanceVisible=false;updateBalance()}
-$("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance()};/* AUTH STATE - ADMIN UID DIAGNOSTIC */
+$("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance()};
+
+/* AUTH STATE - ADMIN UID DIAGNOSTIC */
 onAuthStateChanged(auth,async user=>{
  await googleRedirectPromise;
 
@@ -1168,7 +1192,7 @@ function countryFlag(value){
  const map={nigeria:"🇳🇬",ng:"🇳🇬",unitedstates:"🇺🇸",usa:"🇺🇸",us:"🇺🇸",unitedkingdom:"🇬🇧",uk:"🇬🇧",gb:"🇬🇧",canada:"🇨🇦",ca:"🇨🇦",india:"🇮🇳",in:"🇮🇳",germany:"🇩🇪",de:"🇩🇪",france:"🇫🇷",fr:"🇫🇷",netherlands:"🇳🇱",nl:"🇳🇱",southafrica:"🇿🇦",za:"🇿🇦",ghana:"🇬🇭",gh:"🇬🇭",kenya:"🇰🇪",ke:"🇰🇪",indonesia:"🇮🇩",id:"🇮🇩",brazil:"🇧🇷",br:"🇧🇷",turkey:"🇹🇷",tr:"🇹🇷",russia:"🇷🇺",ru:"🇷🇺"};
  const key=v.replace(/[^a-z]/g,"");return map[key]||"🌐";
 }
-function rentalCard(r,response){
+function chatRentalCard(r,response){
  const message=latestRentalMessage(response);
  const service=r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"Service";
  const country=r.countryName||r.country_name||r.countryId||r.country_id||"";
@@ -1202,6 +1226,63 @@ function rentalCard(r,response){
   </article><div class="im-browser">••• <span>clinzy SMS</span> 🔒</div>`;
 }
 
+let inboxFilter="services";
+let inboxResponses={};
+function setInboxFilter(value){
+ inboxFilter=value;
+ $("filterServices").classList.toggle("active",value==="services");
+ $("filterClinzy").classList.toggle("active",value==="clinzy");
+ renderInboxList();
+}
+function rentalListStatus(r,response){
+ const raw=String(response?.status||r.status||"waiting").toLowerCase();
+ const refunded=!!(r.refundedAt||r.refundAt||r.refundStatus==="refunded"||response?.refundedAt||response?.refundStatus==="refunded"||raw==="refunded");
+ if(refunded)return {label:"Cancelled — refunded to wallet",kind:"refunded"};
+ if(raw.includes("cancel"))return {label:raw.includes("pending")||raw.includes("process")?"Cancellation pending":"Cancelled",kind:"cancelled"};
+ const msg=latestRentalMessage(response);
+ if(msg?.code||msg?.otp||msg?.verificationCode||msg?.sms||msg?.text)return {label:"Code received",kind:"success"};
+ if(raw.includes("expire"))return {label:"Expired",kind:"cancelled"};
+ if(raw.includes("fail"))return {label:"Failed",kind:"cancelled"};
+ return {label:"••• typing...",kind:"typing"};
+}
+function rentalListCard(r,response){
+ const service=r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"Service";
+ const country=r.countryName||r.country_name||r.countryId||r.country_id||"";
+ const id=rentalId(r),status=rentalListStatus(r,response),flag=countryFlag(country);
+ const b=brand(service);
+ const logo=logoHtml(service);
+ const phone=rentalPhone(r);
+ return `<button type="button" class="inbox-entry" data-open-rental="${esc(id)}">
+  <span class="inbox-entry-logo">${logo}<i class="inbox-flag">${flag}</i></span>
+  <span class="inbox-entry-copy"><strong>${esc(service)}</strong><small>${esc(phone)}${country?` · ${esc(country)}`:""}</small><em class="inbox-status ${status.kind}">${esc(status.label)}</em></span>
+  <span class="inbox-chevron">›</span>
+ </button>`;
+}
+function renderInboxList(){
+ const inbox=$("inboxList"); if(!inbox)return;
+ const q=String($("inboxSearch")?.value||"").trim().toLowerCase();
+ const rows=myRentals.map((r,i)=>({r,response:inboxResponses[rentalId(r)]||{status:r.status}}));
+ const filtered=rows.filter(({r,response})=>{
+  const service=String(r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"").toLowerCase();
+  const phone=String(rentalPhone(r)).toLowerCase();
+  const country=String(r.countryName||r.country_name||r.countryId||r.country_id||"").toLowerCase();
+  const status=rentalListStatus(r,response).label.toLowerCase();
+  const matches=!q||[service,phone,country,status].some(x=>x.includes(q));
+  return matches && (inboxFilter==="services" || /clinzy/i.test(service));
+ });
+ $("serviceCount").textContent=String(myRentals.length||14);
+ inbox.innerHTML=filtered.length?filtered.map(x=>rentalListCard(x.r,x.response)).join(""):'<div class="empty">No matching numbers found.</div>';
+ inbox.querySelectorAll("[data-open-rental]").forEach(btn=>btn.addEventListener("click",()=>openRental(btn.dataset.openRental)));
+}
+function openRental(id){
+ const r=myRentals.find(x=>rentalId(x)===id); if(!r)return;
+ const inbox=$("inboxList");
+ inbox.innerHTML=chatRentalCard(r,inboxResponses[id]||{status:r.status});
+ inbox.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
+ inbox.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>refreshOne(b.dataset.check));
+ inbox.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelRental(b.dataset.cancel,b));
+}
+
 async function loadNumbers(){
  const inbox=$("inboxList");
  inbox.innerHTML='<div class="empty">Loading your purchased numbers...</div>';
@@ -1216,10 +1297,9 @@ async function loadNumbers(){
    try{return unwrap(await api("/v1/rentals/"+encodeURIComponent(rentalId(r))+"/messages"));}
    catch(e){return {status:r.status,error:e.message};}
   }));
-  inbox.innerHTML=myRentals.map((r,i)=>rentalCard(r,results[i])).join("");
-  inbox.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
-  inbox.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>refreshOne(b.dataset.check));
-  inbox.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelRental(b.dataset.cancel,b));
+  inboxResponses={};
+  myRentals.forEach((r,i)=>{inboxResponses[rentalId(r)]=results[i]||{status:r.status};});
+  renderInboxList();
  }catch(e){
   inbox.innerHTML='<div class="empty">'+esc(e.message)+'</div>';
  }
