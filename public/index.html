@@ -1182,7 +1182,10 @@ function rentalCard(r,response){
      <div class="sms-message muted">${status==="EXPIRED"?"This number expired without receiving a code.":status==="CANCELLED"?"This number has been cancelled.":"Your verification message will appear here when received."}</div>
     `:""}
    </div>
-   <button class="btn btn-dark btn-small" style="margin-top:12px;width:100%" data-check="${esc(id)}">↻ Refresh Inbox</button>
+   <div class="rental-actions" style="display:flex;gap:8px;margin-top:12px">
+    <button class="btn btn-dark btn-small" style="flex:1" data-check="${esc(id)}">↻ Refresh Inbox</button>
+    ${status==="WAITING"&&id?`<button class="btn btn-danger btn-small" style="flex:1" data-cancel="${esc(id)}">Cancel Number</button>`:""}
+   </div>
   </div>`;
 }
 
@@ -1203,6 +1206,7 @@ async function loadNumbers(){
   inbox.innerHTML=myRentals.map((r,i)=>rentalCard(r,results[i])).join("");
   inbox.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
   inbox.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>refreshOne(b.dataset.check));
+  inbox.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelRental(b.dataset.cancel,b));
  }catch(e){
   inbox.innerHTML='<div class="empty">'+esc(e.message)+'</div>';
  }
@@ -1217,6 +1221,30 @@ async function refreshOne(id){
   await loadNumbers();
   toast("Inbox refreshed.");
  }catch(e){toast(e.message);}
+}
+
+async function cancelRental(id,button){
+ if(!id)return toast("Rental ID unavailable.");
+ if(!confirm("Cancel this number? The provider must confirm cancellation. A refund is only issued if the provider confirms that a refund is due. Continue?"))return;
+ const originalText=button.textContent;
+ button.disabled=true;
+ button.textContent="CANCELLING...";
+ try{
+  const result=unwrap(await api("/v1/rentals/"+encodeURIComponent(id)+"/cancel",{
+   method:"POST",
+   body:JSON.stringify({})
+  }))||{};
+  await loadWallet();
+  await loadNumbers();
+  const state=String(result.status||result.rentalStatus||"").toLowerCase();
+  if(state.includes("cancel"))toast(result.message||"Cancellation status updated. Your wallet has been refreshed.");
+  else if(state.includes("canceling")||state.includes("cancelling")||state.includes("queued"))toast(result.message||"Cancellation request submitted and is being processed.");
+  else toast(result.message||"Cancellation request sent. Check the rental status in your Inbox.");
+ }catch(e){
+  toast("Cancellation failed: "+e.message);
+  button.disabled=false;
+  button.textContent=originalText;
+ }
 }
 
 /* TRANSACTIONS */
