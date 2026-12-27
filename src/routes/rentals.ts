@@ -259,7 +259,6 @@ rentalsRouter.post(
         .doc(`${orderId}_debit`);
       const rentalRef = db.collection('rentals').doc(orderId);
 
-      // Never submit the same purchase request twice.
       const previous = await orderRef.get();
 
       if (previous.exists) {
@@ -276,7 +275,6 @@ rentalsRouter.post(
         });
       }
 
-      // Fetch the current supplier price.
       const priceResult = await getSocioPrices(service, country);
       const offers = getArray(priceResult, 'servers');
 
@@ -312,8 +310,6 @@ rentalsRouter.post(
 
       const chargeKobo = customerPriceKobo(supplierPriceNgn);
 
-      // Check balance and create order.
-      // Customer money is NOT deducted here.
       const reservation = await db.runTransaction(async transaction => {
         const orderDoc = await transaction.get(orderRef);
         const walletDoc = await transaction.get(walletRef);
@@ -372,7 +368,6 @@ rentalsRouter.post(
         });
       }
 
-      // Contact supplier only once.
       let providerResult: any;
 
       try {
@@ -403,7 +398,6 @@ rentalsRouter.post(
           });
         }
 
-        // Timeout or uncertain response: never retry automatically.
         await orderRef.update({
           status: 'pending_review',
           failureReason: message.slice(0, 1000),
@@ -435,7 +429,6 @@ rentalsRouter.post(
 
       const finalChargeKobo = customerPriceKobo(finalSupplierPrice);
 
-      // A successful supplier response must include an ID and phone number.
       if (!providerRentalId || !phoneNumber) {
         await orderRef.update({
           status: 'pending_review',
@@ -454,8 +447,6 @@ rentalsRouter.post(
         });
       }
 
-      // Supplier confirmed the number.
-      // Now debit wallet and save rental atomically.
       const completion = await db.runTransaction(async transaction => {
         const latestOrder = await transaction.get(orderRef);
         const latestWallet = await transaction.get(walletRef);
@@ -600,6 +591,7 @@ rentalsRouter.post(
 // ======================================================
 // CUSTOMER NUMBERS
 // GET /v1/rentals/mine
+// Includes the actual saved purchase price.
 // ======================================================
 
 rentalsRouter.get('/mine', requireAuth, async (req, res, next) => {
@@ -615,11 +607,28 @@ rentalsRouter.get('/mine', requireAuth, async (req, res, next) => {
       return {
         id: doc.id,
         phoneNumber: data.phoneNumber || null,
-        provider: data.provider,
+        provider: data.provider || null,
         serviceSlug: data.serviceSlug || null,
         countryId: data.countryId || null,
-        status: data.status,
-        createdAt: data.createdAt || null
+        server: data.server || null,
+
+        // Actual amount charged, stored in kobo.
+        amountKobo:
+          Number.isFinite(Number(data.amountKobo))
+            ? Number(data.amountKobo)
+            : null,
+
+        // Supplier's original price, in NGN.
+        providerPriceNgn:
+          Number.isFinite(Number(data.providerPriceNgn))
+            ? Number(data.providerPriceNgn)
+            : null,
+
+        status: data.status || 'waiting',
+        code: data.code || null,
+        message: data.message || null,
+        createdAt: data.createdAt || null,
+        updatedAt: data.updatedAt || null
       };
     });
 
