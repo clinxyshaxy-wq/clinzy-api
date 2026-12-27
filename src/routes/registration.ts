@@ -1,18 +1,59 @@
 import { Router } from 'express';
-import { randomInt, randomBytes, createHash, timingSafeEqual } from 'crypto';
-import * as nodemailer from 'nodemailer';
 import { auth, db } from '../firebase';
+import { FieldValue } from 'firebase-admin/firestore';
+import nodemailer from 'nodemailer';
+import {
+  createHash,
+  randomBytes,
+  randomInt,
+  randomUUID,
+  timingSafeEqual
+} from 'node:crypto';
 
 export const registrationRouter = Router();
 
-const OTP_COLLECTION = 'emailVerificationPending';
-const OTP_EXPIRY_MS = 10 * 60 * 1000;
-const RESEND_COOLDOWN_MS = 60 * 1000;
+const PENDING = 'emailVerificationPending';
+const USERS = 'users';
+
+const CODE_LIFETIME = 10 * 60 * 1000;
+const RESEND_COOLDOWN = 60 * 1000;
 const MAX_ATTEMPTS = 5;
 const MAX_RESENDS = 5;
 
-function emailId(email: string): string {
-  return createHash('sha256').update(email).digest('hex');
+type PendingRegistration = {
+  uid: string;
+  firstName: string;
+  lastName: string;
+  displayName: string;
+  email: string;
+  codeHash: string;
+  salt: string;
+  expiresAt: number;
+  resendAvailableAt: number;
+  attempts: number;
+  resendCount: number;
+  verified?: boolean;
+  resendLock?: string | null;
+  termsAccepted: boolean;
+  termsVersion: string;
+};
+
+function cleanString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function validEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function validPassword(password: string): boolean {
+  return (
+    password.length >= 10 &&
+    /[A-Z]/.test(password) &&
+    /[a-z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9]/.test(password)
+  );
 }
 
 function hashCode(code: string, salt: string): string {
@@ -21,459 +62,682 @@ function hashCode(code: string, salt: string): string {
     .digest('hex');
 }
 
-function safeEqual(a: string, b: string): boolean {
+function safeCompare(a: string, b: string): boolean {
   const first = Buffer.from(a, 'hex');
   const second = Buffer.from(b, 'hex');
 
-  return first.length === second.length &&
-    timingSafeEqual(first, second);
+  if (first.length !== second.length) return false;
+
+  return timingSafeEqual(first, second);
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, char => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  })[char] as string);
+function createCode(): string {
+  return String(randomInt(100000, 1000000));
 }
 
-function getMailer() {
+function getTransporter() {
+  const host = process.env.SMTP_HOST;
+  const port = Number(process.env.SMTP_PORT || 465);
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
 
-  if (!user || !pass) {
-    throw new Error('SMTP_USER or SMTP_PASS is missing.');
+  if (!host || !user || !pass) {
+    throw new Error('SMTP_NOT_CONFIGURED');
   }
 
-  const port = Number(process.env.SMTP_PORT || 465);
-
   return nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    host,
     port,
     secure: port === 465,
-    auth: { user, pass }
+    auth: { user, pass },
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000
   });
 }
 
-async function sendCode(email: string, firstName: string, code: string) {
-  const transporter = getMailer();
+async function sendVerificationEmail(
+  email: string,
+  firstName: string,
+  code: string
+): Promise<void> {
+  const transporter = getTransporter();
+
+  const fromName =
+    process.env.EMAIL_FROM_NAME || 'CLINZY NUMBERS';
 
   await transporter.sendMail({
-    from: {
-      name: process.env.EMAIL_FROM_NAME || 'CLINZY NUMBERS',
-      address: process.env.SMTP_USER!
-    },
+    from: `"${fromName}" <${process.env.SMTP_USER}>`,
     to: email,
     subject: 'Your CLINZY NUMBERS verification code',
-    text:
-      `Hello ${firstName},\n\n` +
-      `Your CLINZY NUMBERS verification code is ${code}.\n\n` +
-      `This code expires in 10 minutes. Do not share it with anyone.`,
+    text: `Hello ${firstName},
+
+Your CLINZY NUMBERS verification code is:
+
+${code}
+
+This code expires in 10 minutes.
+
+If you did not request this code, you can ignore this email.
+
+CLINZY NUMBERS`,
     html: `
-      <div style="font-family:Arial,sans-serif;background:#080d1b;padding:30px;color:#fff">
+      <div style="font-family:Arial,sans-serif;background:#080d1b;padding:30px;color:#ffffff">
         <div style="max-width:480px;margin:auto;background:#111a2d;padding:28px;border-radius:16px">
-          <h2 style="color:#fff">CLINZY NUMBERS</h2>
+          <h2 style="color:#ffffff">CLINZY NUMBERS</h2>
           <p>Hello ${escapeHtml(firstName)},</p>
           <p>Your email verification code is:</p>
-          <div style="font-size:32px;letter-spacing:9px;font-weight:bold;padding:18px;background:#080d1b;text-align:center;border-radius:10px">
-            ${code}
+          <div style="background:#080d1b;padding:20px;text-align:center;border-radius:12px">
+            <strong style="font-size:32px;letter-spacing:8px;color:#8b9cff">${code}</strong>
           </div>
-          <p>This code expires in 10 minutes.</p>
-          <p style="color:#aab5cc;font-size:13px">If you did not request this code, you can ignore this email. Never share your code with anyone.</p>
+          <p style="color:#aab5ca">This code expires in 10 minutes.</p>
+          <p style="color:#aab5ca">If you did not request this code, ignore this email.</p>
         </div>
       </div>
     `
   });
 }
 
-function createCode() {
-  return String(randomInt(100000, 1000000));
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, character => {
+    const entities: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    };
+
+    return entities[character];
+  });
 }
 
-function validPassword(password: string) {
-  return password.length >= 10 &&
-    /[A-Z]/.test(password) &&
-    /[a-z]/.test(password) &&
-    /[0-9]/.test(password) &&
-    /[^A-Za-z0-9]/.test(password);
+function sendError(
+  res: any,
+  status: number,
+  error: string,
+  message: string
+) {
+  return res.status(status).json({
+    success: false,
+    error,
+    message
+  });
 }
 
-// START REGISTRATION
-async function startRegistration(req: any, res: any) {
-  const firstName =
-    typeof req.body?.firstName === 'string'
-      ? req.body.firstName.trim()
-      : '';
+/*
+|--------------------------------------------------------------------------
+| START REGISTRATION
+|--------------------------------------------------------------------------
+*/
 
-  const lastName =
-    typeof req.body?.lastName === 'string'
-      ? req.body.lastName.trim()
-      : '';
-
-  const email =
-    typeof req.body?.email === 'string'
-      ? req.body.email.trim().toLowerCase()
-      : '';
-
+registrationRouter.post('/register/start', async (req, res) => {
+  const firstName = cleanString(req.body?.firstName);
+  const lastName = cleanString(req.body?.lastName);
+  const email = cleanString(req.body?.email).toLowerCase();
   const password =
     typeof req.body?.password === 'string'
       ? req.body.password
       : '';
 
+  const termsAccepted = req.body?.termsAccepted === true;
+  const termsVersion = cleanString(req.body?.termsVersion);
+
   if (!firstName || firstName.length > 50) {
-    return res.status(400).json({
-      error: 'INVALID_FIRST_NAME',
-      message: 'Enter a valid first name.'
-    });
+    return sendError(
+      res,
+      400,
+      'INVALID_FIRST_NAME',
+      'Enter a valid first name.'
+    );
   }
 
   if (!lastName || lastName.length > 50) {
-    return res.status(400).json({
-      error: 'INVALID_LAST_NAME',
-      message: 'Enter a valid last name.'
-    });
+    return sendError(
+      res,
+      400,
+      'INVALID_LAST_NAME',
+      'Enter a valid last name.'
+    );
   }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return res.status(400).json({
-      error: 'INVALID_EMAIL',
-      message: 'Enter a valid email address.'
-    });
+  if (!validEmail(email)) {
+    return sendError(
+      res,
+      400,
+      'INVALID_EMAIL',
+      'Enter a valid email address.'
+    );
   }
 
   if (!validPassword(password)) {
-    return res.status(400).json({
-      error: 'WEAK_PASSWORD',
-      message: 'Password must be at least 10 characters and include uppercase, lowercase, a number and a symbol.'
-    });
+    return sendError(
+      res,
+      400,
+      'WEAK_PASSWORD',
+      'Password must be at least 10 characters and include uppercase, lowercase, a number and a symbol.'
+    );
   }
 
-  if (req.body?.termsAccepted !== true) {
-    return res.status(400).json({
-      error: 'TERMS_NOT_ACCEPTED',
-      message: 'Please accept the Terms and Privacy Policy.'
-    });
+  if (!termsAccepted || !termsVersion) {
+    return sendError(
+      res,
+      400,
+      'TERMS_NOT_ACCEPTED',
+      'Please accept the Terms and Privacy Policy.'
+    );
   }
 
-  let uid: string | null = null;
+  const pendingRef = db.collection(PENDING).doc(email);
+
+  let createdUid: string | null = null;
 
   try {
+    const existingPending = await pendingRef.get();
+
+    if (existingPending.exists) {
+      const pending = existingPending.data() as PendingRegistration;
+
+      if (pending.expiresAt > Date.now()) {
+        return res.status(200).json({
+          success: true,
+          pending: true,
+          email,
+          message: 'Verification is already pending. Check your email.'
+        });
+      }
+
+      // Expired pending registrations can be cleaned up safely.
+      await pendingRef.delete();
+
+      try {
+        const oldUser = await auth.getUser(pending.uid);
+
+        if (oldUser.disabled && !oldUser.emailVerified) {
+          await auth.deleteUser(pending.uid);
+        }
+      } catch {
+        // The old account may already have been removed.
+      }
+    }
+
+    try {
+      await auth.getUserByEmail(email);
+
+      return sendError(
+        res,
+        409,
+        'EMAIL_ALREADY_EXISTS',
+        'Email already exists. Please sign in.'
+      );
+    } catch (error: any) {
+      if (error?.code !== 'auth/user-not-found') {
+        throw error;
+      }
+    }
+
+    const displayName = `${firstName} ${lastName}`;
     const user = await auth.createUser({
       email,
       password,
-      displayName: `${firstName} ${lastName}`,
+      displayName,
       emailVerified: false,
       disabled: true
     });
 
-    uid = user.uid;
+    createdUid = user.uid;
 
     const code = createCode();
     const salt = randomBytes(16).toString('hex');
     const now = Date.now();
 
-    await db.collection(OTP_COLLECTION).doc(emailId(email)).set({
-      uid,
-      email,
+    const pendingData: PendingRegistration = {
+      uid: user.uid,
       firstName,
       lastName,
+      displayName,
+      email,
       codeHash: hashCode(code, salt),
       salt,
-      expiresAt: now + OTP_EXPIRY_MS,
-      nextResendAt: now + RESEND_COOLDOWN_MS,
+      expiresAt: now + CODE_LIFETIME,
+      resendAvailableAt: now + RESEND_COOLDOWN,
       attempts: 0,
       resendCount: 0,
       verified: false,
+      resendLock: null,
       termsAccepted: true,
-      termsVersion: String(req.body?.termsVersion || ''),
-      createdAt: now
+      termsVersion
+    };
+
+    await pendingRef.set({
+      ...pendingData,
+      createdAt: FieldValue.serverTimestamp()
     });
 
-    await sendCode(email, firstName, code);
+    try {
+      await sendVerificationEmail(email, firstName, code);
+    } catch (mailError) {
+      await pendingRef.delete();
+      await auth.deleteUser(user.uid);
+      createdUid = null;
 
-    return res.status(200).json({
+      console.error('Verification email delivery failed.');
+
+      return sendError(
+        res,
+        503,
+        'EMAIL_SEND_FAILED',
+        'We could not send your verification email. Please try again later.'
+      );
+    }
+
+    return res.status(201).json({
       success: true,
-      message: 'Verification code sent to your email.',
+      pending: true,
       email,
-      expiresIn: 600,
-      resendAfter: 60
+      message: 'Verification code sent to your email.'
     });
 
   } catch (error: any) {
-    console.error('Registration start error:', error?.message || error);
+    console.error('Registration start failed:', error?.code || 'UNKNOWN');
 
-    if (uid) {
+    if (createdUid) {
       try {
-        await db.collection(OTP_COLLECTION).doc(emailId(email)).delete();
-        await auth.deleteUser(uid);
-      } catch (cleanupError) {
-        console.error('Registration cleanup error:', cleanupError);
+        await pendingRef.delete();
+        await auth.deleteUser(createdUid);
+      } catch {
+        // Cleanup will be retried manually if necessary.
       }
     }
 
-    if (
-      error?.code === 'auth/email-already-exists' ||
-      error?.code === 'auth/email-already-in-use'
-    ) {
-      return res.status(409).json({
-        error: 'EMAIL_ALREADY_EXISTS',
-        message: 'Email already exists. Please sign in.'
-      });
+    if (error?.code === 'auth/email-already-exists') {
+      return sendError(
+        res,
+        409,
+        'EMAIL_ALREADY_EXISTS',
+        'Email already exists. Please sign in.'
+      );
     }
 
-    return res.status(500).json({
-      error: 'REGISTRATION_FAILED',
-      message: 'We could not send your verification code. Please try again.'
-    });
+    return sendError(
+      res,
+      500,
+      'REGISTRATION_FAILED',
+      'Registration failed. Please try again.'
+    );
   }
-}
+});
 
-registrationRouter.post('/register/start', startRegistration);
+/*
+|--------------------------------------------------------------------------
+| VERIFY EMAIL CODE
+|--------------------------------------------------------------------------
+*/
 
-// Compatibility: /register also starts email verification.
-registrationRouter.post('/register', startRegistration);
-
-
-// VERIFY EMAIL CODE
 registrationRouter.post('/register/verify', async (req, res) => {
-  const email =
-    typeof req.body?.email === 'string'
-      ? req.body.email.trim().toLowerCase()
-      : '';
+  const email = cleanString(req.body?.email).toLowerCase();
+  const code = cleanString(req.body?.code);
 
-  const code =
-    typeof req.body?.code === 'string'
-      ? req.body.code.trim()
-      : '';
-
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return res.status(400).json({
-      error: 'INVALID_EMAIL',
-      message: 'Enter a valid email address.'
-    });
+  if (!validEmail(email)) {
+    return sendError(
+      res,
+      400,
+      'INVALID_EMAIL',
+      'Enter a valid email address.'
+    );
   }
 
   if (!/^\d{6}$/.test(code)) {
-    return res.status(400).json({
-      error: 'INVALID_CODE',
-      message: 'Enter the 6-digit verification code.'
-    });
+    return sendError(
+      res,
+      400,
+      'INVALID_CODE',
+      'Enter the six-digit verification code.'
+    );
   }
 
-  const ref = db.collection(OTP_COLLECTION).doc(emailId(email));
+  const pendingRef = db.collection(PENDING).doc(email);
 
   try {
     const result = await db.runTransaction(async transaction => {
-      const snapshot = await transaction.get(ref);
+      const snapshot = await transaction.get(pendingRef);
 
       if (!snapshot.exists) {
-        throw new Error('CODE_NOT_FOUND');
+        return { failure: 'NOT_FOUND' as const };
       }
 
-      const data = snapshot.data()!;
+      const pending = snapshot.data() as PendingRegistration;
 
-      if (data.verified === true) {
-        return data;
+      if (pending.verified === true) {
+        return {
+          uid: pending.uid,
+          pending
+        };
       }
 
-      if (Date.now() > data.expiresAt) {
-        throw new Error('CODE_EXPIRED');
+      if (pending.expiresAt <= Date.now()) {
+        return { failure: 'EXPIRED' as const };
       }
 
-      if (data.attempts >= MAX_ATTEMPTS) {
-        throw new Error('TOO_MANY_ATTEMPTS');
+      if (pending.attempts >= MAX_ATTEMPTS) {
+        return { failure: 'TOO_MANY_ATTEMPTS' as const };
       }
 
-      const submittedHash = hashCode(code, data.salt);
+      const submittedHash = hashCode(code, pending.salt);
 
-      if (!safeEqual(submittedHash, data.codeHash)) {
-        transaction.update(ref, {
-          attempts: data.attempts + 1
+      if (!safeCompare(submittedHash, pending.codeHash)) {
+        transaction.update(pendingRef, {
+          attempts: FieldValue.increment(1)
         });
 
-        throw new Error('WRONG_CODE');
+        return { failure: 'WRONG_CODE' as const };
       }
 
-      transaction.update(ref, {
+      transaction.update(pendingRef, {
         verified: true,
-        verifiedAt: Date.now()
+        verifiedAt: FieldValue.serverTimestamp()
       });
 
-      return data;
+      return {
+        uid: pending.uid,
+        pending
+      };
     });
 
+    if ('failure' in result) {
+      if (result.failure === 'NOT_FOUND') {
+        return sendError(
+          res,
+          404,
+          'VERIFICATION_NOT_FOUND',
+          'No pending verification was found. Please register again.'
+        );
+      }
+
+      if (result.failure === 'EXPIRED') {
+        return sendError(
+          res,
+          400,
+          'CODE_EXPIRED',
+          'Your verification code has expired. Request a new code.'
+        );
+      }
+
+      if (result.failure === 'TOO_MANY_ATTEMPTS') {
+        return sendError(
+          res,
+          429,
+          'TOO_MANY_ATTEMPTS',
+          'Too many incorrect attempts. Request a new verification code.'
+        );
+      }
+
+      return sendError(
+        res,
+        400,
+        'WRONG_CODE',
+        'Incorrect verification code. Please try again.'
+      );
+    }
+
+    const pending = result.pending;
+
+    // This is deliberately repeatable. If a previous request failed
+    // after marking the record verified, the user can retry safely.
     await auth.updateUser(result.uid, {
       emailVerified: true,
       disabled: false
     });
 
-    await db.collection('users').doc(result.uid).set({
+    await db.collection(USERS).doc(result.uid).set({
       uid: result.uid,
-      firstName: result.firstName,
-      lastName: result.lastName,
-      displayName: `${result.firstName} ${result.lastName}`,
-      email: result.email,
+      firstName: pending.firstName,
+      lastName: pending.lastName,
+      displayName: pending.displayName,
+      email: pending.email,
       role: 'user',
-      createdAt: Date.now(),
-      termsAccepted: true,
-      privacyPolicyAccepted: true,
-      termsVersion: result.termsVersion || '',
-      termsAcceptedAt: Date.now()
+      termsAccepted: pending.termsAccepted,
+      termsVersion: pending.termsVersion,
+      termsAcceptedAt: FieldValue.serverTimestamp(),
+      emailVerified: true,
+      createdAt: FieldValue.serverTimestamp()
     }, { merge: true });
 
-    await ref.delete();
+    await pendingRef.delete();
 
     return res.status(200).json({
       success: true,
-      message: 'Email verified successfully. You can now sign in.',
+      message: 'Email verified successfully. Your account is ready.',
+      uid: result.uid,
       email
     });
 
   } catch (error: any) {
-    const reason = error?.message;
+    console.error('Email verification failed:', error?.code || 'UNKNOWN');
 
-    if (reason === 'CODE_NOT_FOUND') {
-      return res.status(404).json({
-        error: 'CODE_NOT_FOUND',
-        message: 'No pending registration was found. Please register again.'
-      });
-    }
-
-    if (reason === 'CODE_EXPIRED') {
-      return res.status(400).json({
-        error: 'CODE_EXPIRED',
-        message: 'Your verification code has expired. Request a new code.'
-      });
-    }
-
-    if (reason === 'TOO_MANY_ATTEMPTS') {
-      return res.status(429).json({
-        error: 'TOO_MANY_ATTEMPTS',
-        message: 'Too many incorrect codes. Request a new code.'
-      });
-    }
-
-    if (reason === 'WRONG_CODE') {
-      return res.status(400).json({
-        error: 'WRONG_CODE',
-        message: 'Incorrect verification code. Please try again.'
-      });
-    }
-
-    console.error('Email verification error:', error?.message || error);
-
-    return res.status(500).json({
-      error: 'VERIFICATION_FAILED',
-      message: 'Verification could not be completed. Please try again.'
-    });
+    return sendError(
+      res,
+      500,
+      'VERIFICATION_FAILED',
+      'Verification could not be completed. Please try again.'
+    );
   }
 });
 
+/*
+|--------------------------------------------------------------------------
+| RESEND VERIFICATION CODE
+|--------------------------------------------------------------------------
+*/
 
-// RESEND EMAIL CODE
 registrationRouter.post('/register/resend', async (req, res) => {
-  const email =
-    typeof req.body?.email === 'string'
-      ? req.body.email.trim().toLowerCase()
-      : '';
+  const email = cleanString(req.body?.email).toLowerCase();
 
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return res.status(400).json({
-      error: 'INVALID_EMAIL',
-      message: 'Enter a valid email address.'
-    });
+  if (!validEmail(email)) {
+    return sendError(
+      res,
+      400,
+      'INVALID_EMAIL',
+      'Enter a valid email address.'
+    );
   }
 
-  const ref = db.collection(OTP_COLLECTION).doc(emailId(email));
+  const pendingRef = db.collection(PENDING).doc(email);
+  const lockId = randomUUID();
 
   try {
-    const data = await db.runTransaction(async transaction => {
-      const snapshot = await transaction.get(ref);
+    const reservation = await db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(pendingRef);
 
       if (!snapshot.exists) {
-        throw new Error('CODE_NOT_FOUND');
+        return { failure: 'NOT_FOUND' as const };
       }
 
-      const oldData = snapshot.data()!;
-
-      if (oldData.verified === true) {
-        throw new Error('ALREADY_VERIFIED');
-      }
-
-      if (Date.now() < oldData.nextResendAt) {
-        throw new Error('RESEND_WAIT');
-      }
-
-      if (oldData.resendCount >= MAX_RESENDS) {
-        throw new Error('RESEND_LIMIT');
-      }
-
-      const code = createCode();
-      const salt = randomBytes(16).toString('hex');
+      const pending = snapshot.data() as PendingRegistration;
       const now = Date.now();
 
-      transaction.update(ref, {
-        codeHash: hashCode(code, salt),
-        salt,
-        expiresAt: now + OTP_EXPIRY_MS,
-        nextResendAt: now + RESEND_COOLDOWN_MS,
-        attempts: 0,
-        resendCount: oldData.resendCount + 1
+      if (pending.verified) {
+        return { failure: 'ALREADY_VERIFIED' as const };
+      }
+
+      if (pending.expiresAt <= now) {
+        return { failure: 'EXPIRED' as const };
+      }
+
+      if (pending.attempts >= MAX_ATTEMPTS) {
+        return { failure: 'TOO_MANY_ATTEMPTS' as const };
+      }
+
+      if (pending.resendCount >= MAX_RESENDS) {
+        return { failure: 'RESEND_LIMIT' as const };
+      }
+
+      if (pending.resendLock) {
+        return { failure: 'RESEND_BUSY' as const };
+      }
+
+      if (pending.resendAvailableAt > now) {
+        return {
+          failure: 'RESEND_WAIT' as const,
+          waitSeconds: Math.ceil(
+            (pending.resendAvailableAt - now) / 1000
+          )
+        };
+      }
+
+      transaction.update(pendingRef, {
+        resendLock: lockId
       });
 
       return {
-        code,
-        firstName: oldData.firstName
+        pending
       };
     });
 
-    await sendCode(email, data.firstName, data.code);
+    if ('failure' in reservation) {
+      const failure = reservation.failure;
+
+      if (failure === 'NOT_FOUND') {
+        return sendError(
+          res,
+          404,
+          'VERIFICATION_NOT_FOUND',
+          'No pending verification was found. Please register again.'
+        );
+      }
+
+      if (failure === 'EXPIRED') {
+        return sendError(
+          res,
+          400,
+          'CODE_EXPIRED',
+          'Your verification session has expired. Please register again.'
+        );
+      }
+
+      if (failure === 'TOO_MANY_ATTEMPTS') {
+        return sendError(
+          res,
+          429,
+          'TOO_MANY_ATTEMPTS',
+          'Too many incorrect attempts. Please register again.'
+        );
+      }
+
+      if (failure === 'RESEND_LIMIT') {
+        return sendError(
+          res,
+          429,
+          'RESEND_LIMIT',
+          'You have reached the maximum number of resend attempts.'
+        );
+      }
+
+      if (failure === 'RESEND_BUSY') {
+        return sendError(
+          res,
+          429,
+          'RESEND_BUSY',
+          'A verification email is already being sent. Please wait.'
+        );
+      }
+
+      if (failure === 'ALREADY_VERIFIED') {
+        return sendError(
+          res,
+          400,
+          'ALREADY_VERIFIED',
+          'This email has already been verified. Please sign in.'
+        );
+      }
+
+      return res.status(429).json({
+        success: false,
+        error: 'RESEND_WAIT',
+        message: `Please wait ${reservation.waitSeconds} seconds before requesting another code.`,
+        waitSeconds: reservation.waitSeconds
+      });
+    }
+
+    const pending = reservation.pending;
+    const code = createCode();
+    const salt = randomBytes(16).toString('hex');
+
+    try {
+      await sendVerificationEmail(
+        email,
+        pending.firstName,
+        code
+      );
+    } catch {
+      await db.runTransaction(async transaction => {
+        const snapshot = await transaction.get(pendingRef);
+
+        if (
+          snapshot.exists &&
+          snapshot.data()?.resendLock === lockId
+        ) {
+          transaction.update(pendingRef, {
+            resendLock: null
+          });
+        }
+      });
+
+      return sendError(
+        res,
+        503,
+        'EMAIL_SEND_FAILED',
+        'We could not send your new code. Please try again.'
+      );
+    }
+
+    const committed = await db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(pendingRef);
+
+      if (
+        !snapshot.exists ||
+        snapshot.data()?.resendLock !== lockId
+      ) {
+        return false;
+      }
+
+      const now = Date.now();
+
+      transaction.update(pendingRef, {
+        codeHash: hashCode(code, salt),
+        salt,
+        expiresAt: now + CODE_LIFETIME,
+        resendAvailableAt: now + RESEND_COOLDOWN,
+        resendCount: FieldValue.increment(1),
+        attempts: 0,
+        resendLock: null
+      });
+
+      return true;
+    });
+
+    if (!committed) {
+      return sendError(
+        res,
+        409,
+        'RESEND_CONFLICT',
+        'The verification session changed. Please try again.'
+      );
+    }
 
     return res.status(200).json({
       success: true,
-      message: 'A new verification code has been sent.',
-      resendAfter: 60,
-      expiresIn: 600
+      message: 'A new verification code has been sent.'
     });
 
   } catch (error: any) {
-    const reason = error?.message;
+    console.error('Resend failed:', error?.code || 'UNKNOWN');
 
-    if (reason === 'CODE_NOT_FOUND') {
-      return res.status(404).json({
-        error: 'CODE_NOT_FOUND',
-        message: 'No pending registration was found. Please register again.'
-      });
-    }
-
-    if (reason === 'ALREADY_VERIFIED') {
-      return res.status(400).json({
-        error: 'ALREADY_VERIFIED',
-        message: 'This email has already been verified. Please sign in.'
-      });
-    }
-
-    if (reason === 'RESEND_WAIT') {
-      return res.status(429).json({
-        error: 'RESEND_WAIT',
-        message: 'Please wait before requesting another code.'
-      });
-    }
-
-    if (reason === 'RESEND_LIMIT') {
-      return res.status(429).json({
-        error: 'RESEND_LIMIT',
-        message: 'You have reached the resend limit. Please try again later.'
-      });
-    }
-
-    console.error('Resend code error:', error?.message || error);
-
-    return res.status(500).json({
-      error: 'RESEND_FAILED',
-      message: 'We could not resend your code. Please try again.'
-    });
+    return sendError(
+      res,
+      500,
+      'RESEND_FAILED',
+      'Unable to resend your code. Please try again.'
+    );
   }
 });
