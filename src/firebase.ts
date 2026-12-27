@@ -11,6 +11,9 @@ if (!serviceAccountJson) {
 
 const serviceAccount = JSON.parse(serviceAccountJson);
 
+console.log('Firebase Admin project:', serviceAccount.project_id);
+console.log('Firebase Admin email:', serviceAccount.client_email);
+
 const app = getApps()[0] ?? initializeApp({
   credential: cert(serviceAccount),
   projectId: serviceAccount.project_id || process.env.FIREBASE_PROJECT_ID,
