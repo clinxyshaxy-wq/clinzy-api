@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import { auth, db } from '../firebase';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -136,6 +137,8 @@ CLINZY NUMBERS`,
       </div>
     `
   });
+
+  await transporter.close();
 }
 
 function escapeHtml(value: string): string {
@@ -175,6 +178,7 @@ registrationRouter.post('/register/start', async (req, res) => {
   const firstName = cleanString(req.body?.firstName);
   const lastName = cleanString(req.body?.lastName);
   const email = cleanString(req.body?.email).toLowerCase();
+
   const password =
     typeof req.body?.password === 'string'
       ? req.body.password
@@ -247,7 +251,6 @@ registrationRouter.post('/register/start', async (req, res) => {
         });
       }
 
-      // Expired pending registrations can be cleaned up safely.
       await pendingRef.delete();
 
       try {
@@ -257,7 +260,7 @@ registrationRouter.post('/register/start', async (req, res) => {
           await auth.deleteUser(pending.uid);
         }
       } catch {
-        // The old account may already have been removed.
+        // Old account may already have been removed.
       }
     }
 
@@ -277,6 +280,7 @@ registrationRouter.post('/register/start', async (req, res) => {
     }
 
     const displayName = `${firstName} ${lastName}`;
+
     const user = await auth.createUser({
       email,
       password,
@@ -316,12 +320,16 @@ registrationRouter.post('/register/start', async (req, res) => {
 
     try {
       await sendVerificationEmail(email, firstName, code);
-    } catch (mailError) {
+    } catch (mailError: any) {
+      console.error(
+        'Verification email delivery failed:',
+        mailError?.code || 'UNKNOWN',
+        mailError?.message || 'No error message'
+      );
+
       await pendingRef.delete();
       await auth.deleteUser(user.uid);
       createdUid = null;
-
-      console.error('Verification email delivery failed.');
 
       return sendError(
         res,
@@ -339,14 +347,18 @@ registrationRouter.post('/register/start', async (req, res) => {
     });
 
   } catch (error: any) {
-    console.error('Registration start failed:', error?.code || 'UNKNOWN');
+    console.error(
+      'Registration start failed:',
+      error?.code || 'UNKNOWN',
+      error?.message || 'No error message'
+    );
 
     if (createdUid) {
       try {
         await pendingRef.delete();
         await auth.deleteUser(createdUid);
       } catch {
-        // Cleanup will be retried manually if necessary.
+        // Cleanup can be retried manually.
       }
     }
 
@@ -482,8 +494,6 @@ registrationRouter.post('/register/verify', async (req, res) => {
 
     const pending = result.pending;
 
-    // This is deliberately repeatable. If a previous request failed
-    // after marking the record verified, the user can retry safely.
     await auth.updateUser(result.uid, {
       emailVerified: true,
       disabled: false
@@ -513,7 +523,11 @@ registrationRouter.post('/register/verify', async (req, res) => {
     });
 
   } catch (error: any) {
-    console.error('Email verification failed:', error?.code || 'UNKNOWN');
+    console.error(
+      'Email verification failed:',
+      error?.code || 'UNKNOWN',
+      error?.message || 'No error message'
+    );
 
     return sendError(
       res,
@@ -589,9 +603,7 @@ registrationRouter.post('/register/resend', async (req, res) => {
         resendLock: lockId
       });
 
-      return {
-        pending
-      };
+      return { pending };
     });
 
     if ('failure' in reservation) {
@@ -669,7 +681,13 @@ registrationRouter.post('/register/resend', async (req, res) => {
         pending.firstName,
         code
       );
-    } catch {
+    } catch (mailError: any) {
+      console.error(
+        'Resend email delivery failed:',
+        mailError?.code || 'UNKNOWN',
+        mailError?.message || 'No error message'
+      );
+
       await db.runTransaction(async transaction => {
         const snapshot = await transaction.get(pendingRef);
 
@@ -731,7 +749,11 @@ registrationRouter.post('/register/resend', async (req, res) => {
     });
 
   } catch (error: any) {
-    console.error('Resend failed:', error?.code || 'UNKNOWN');
+    console.error(
+      'Resend failed:',
+      error?.code || 'UNKNOWN',
+      error?.message || 'No error message'
+    );
 
     return sendError(
       res,
