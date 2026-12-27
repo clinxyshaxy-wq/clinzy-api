@@ -182,9 +182,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
  transition:opacity .2s ease,filter .2s ease;
 }
 
-.balance.masked{
- letter-spacing:3px;
-}
+.balance.masked{letter-spacing:3px}
 
 .bank-eye{
  width:39px;
@@ -200,9 +198,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 }
 
 .bank-eye:active{transform:scale(.93)}
+
 .bank-eye svg{
- width:19px;
- height:19px;
+ width:14px;
+ height:14px;
+ display:block;
  stroke:currentColor;
  fill:none;
  stroke-width:1.8;
@@ -496,9 +496,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
  display:flex;
  flex-direction:column;
  align-items:center;
+ justify-content:center;
  gap:4px;
- min-width:90px;
- padding:7px 16px;
+ flex:1;
+ min-width:0;
+ padding:7px 4px;
  border-radius:12px;
 }
 
@@ -1065,6 +1067,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
    </div>
   </header>
 
+  <!-- HOME -->
+
   <section id="homePage" class="page active">
    <div class="heading">
     <span id="greetingText">Good day</span>,
@@ -1089,13 +1093,17 @@ button:disabled{opacity:.45;cursor:not-allowed}
     </div>
    </div>
 
-   <div class="section-head">
-    <strong>GET NUMBER</strong>
-    <span>Live services</span>
-   </div>
-
-   <div class="platform-grid" id="homePlatforms">
-    <div class="empty">Loading services...</div>
+   <div class="card">
+    <div class="section-head" style="margin-top:2px">
+     <strong>GET A VIRTUAL NUMBER</strong>
+     <span>Live services</span>
+    </div>
+    <p class="muted small" style="line-height:1.7">
+     Choose from available social media platforms and get a verification number.
+    </p>
+    <button class="btn btn-primary full" onclick="go('services')">
+     Get Number&nbsp; →
+    </button>
    </div>
 
    <div class="section-head"><strong>YOUR ACCOUNT</strong></div>
@@ -1107,14 +1115,20 @@ button:disabled{opacity:.45;cursor:not-allowed}
    </div>
   </section>
 
+  <!-- SERVICES -->
+
   <section id="servicesPage" class="page">
-   <div class="heading">Get Number</div>
-   <div class="subheading">Choose a platform to find available numbers.</div>
-   <div class="platform-grid" id="servicesPlatforms"></div>
+   <div class="heading">Services</div>
+   <div class="subheading">Choose a platform to find available numbers and live prices.</div>
+   <div class="platform-grid" id="servicesPlatforms">
+    <div class="empty">Loading services...</div>
+   </div>
   </section>
 
+  <!-- SOCIOSMS MARKETPLACE -->
+
   <section id="sociosmsPage" class="page">
-   <button class="btn btn-dark btn-small" onclick="go('services')">← Back</button>
+   <button class="btn btn-dark btn-small" onclick="go('services')">← Back to Services</button>
 
    <div style="display:flex;align-items:center;gap:12px;margin:17px 0">
     <div class="service-logo" id="marketLogo">C</div>
@@ -1156,6 +1170,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <div id="marketPurchaseResult"></div>
   </section>
 
+  <!-- DEPOSIT -->
+
   <section id="depositPage" class="page">
    <div class="heading">Add funds</div>
    <div class="subheading">Fund your CLINZY wallet.</div>
@@ -1168,6 +1184,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
    </div>
   </section>
 
+  <!-- NUMBERS -->
+
   <section id="numbersPage" class="page">
    <div class="heading">My numbers</div>
    <div class="subheading">Your active and previous rentals.</div>
@@ -1176,6 +1194,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div id="numbersList"></div>
    </div>
   </section>
+
+  <!-- INBOX -->
 
   <section id="inboxPage" class="page">
    <div class="heading">OTP Inbox</div>
@@ -1186,6 +1206,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
    </div>
   </section>
 
+  <!-- TRANSACTIONS -->
+
   <section id="transactionsPage" class="page">
    <div class="heading">Transactions</div>
    <div class="subheading">Your wallet activity.</div>
@@ -1194,6 +1216,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div id="transactionsList"></div>
    </div>
   </section>
+
+  <!-- PROFILE -->
 
   <section id="profilePage" class="page">
    <div class="heading">My Account</div>
@@ -1225,6 +1249,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
    </div>
   </section>
 
+  <!-- PRIVACY -->
+
   <section id="privacyPage" class="page">
    <div class="heading">Privacy Policy</div>
    <div class="card policy-copy">
@@ -1240,6 +1266,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
    </div>
    <button class="btn btn-dark full" onclick="go('profile')">Back</button>
   </section>
+
+  <!-- TERMS -->
 
   <section id="termsPage" class="page">
    <div class="heading">Terms and Conditions</div>
@@ -1263,6 +1291,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <button class="btn btn-dark full" onclick="go('profile')">Back</button>
   </section>
 
+  <!-- SUPPORT -->
+
   <section id="supportPage" class="page">
    <div class="heading">Help and Support</div>
    <div class="card">
@@ -1283,6 +1313,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <button class="btn btn-dark full" onclick="go('profile')">Back</button>
   </section>
 
+  <!-- NOTIFICATIONS -->
+
   <section id="notificationsPage" class="page">
    <div class="heading">Notifications</div>
    <div class="card"><div class="empty">No new notifications.</div></div>
@@ -1290,10 +1322,22 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
  </div>
 
+ <!-- FOUR-TAB NAVIGATION -->
+
  <nav class="bottom-nav">
   <div class="nav-inner">
-   <button class="nav-btn active" data-page="home" onclick="go('home')"><b>⌂</b>Home</button>
-   <button class="nav-btn" data-page="services" onclick="go('services')"><b>▦</b>Get Number</button>
+   <button class="nav-btn active" data-page="home" onclick="go('home')">
+    <b>⌂</b>Home
+   </button>
+   <button class="nav-btn" data-page="services" onclick="go('services')">
+    <b>▦</b>Services
+   </button>
+   <button class="nav-btn" data-page="numbers" onclick="go('numbers')">
+    <b>▣</b>Numbers
+   </button>
+   <button class="nav-btn" data-page="inbox" onclick="go('inbox')">
+    <b>✉</b>Inbox
+   </button>
   </div>
  </nav>
 </div>
@@ -1539,9 +1583,15 @@ window.resetPassword=async()=>{
 /* NAVIGATION */
 
 window.go=page=>{
- document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+ const target=$(page+"Page");
 
- $(page+"Page")?.classList.add("active");
+ if(!target){
+  console.warn("Page not found:",page);
+  return;
+ }
+
+ document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+ target.classList.add("active");
 
  document.querySelectorAll(".nav-btn").forEach(x=>{
   x.classList.toggle("active",x.dataset.page===page);
@@ -1870,6 +1920,8 @@ function logoHtml(name){
  `;
 }
 
+/* SERVICES ARE DISPLAYED ONLY ON SERVICES PAGE */
+
 function renderServices(){
  const html=marketServices.map(s=>{
   const id=serviceId(s);
@@ -1887,11 +1939,9 @@ function renderServices(){
   `;
  }).join("")||'<div class="empty">No live services returned.</div>';
 
- ["homePlatforms","servicesPlatforms"].forEach(id=>{
-  $(id).innerHTML=html;
- });
+ $("servicesPlatforms").innerHTML=html;
 
- document.querySelectorAll("[data-service]").forEach(b=>{
+ document.querySelectorAll("#servicesPlatforms [data-service]").forEach(b=>{
   b.onclick=()=>openMarketplace(b.dataset.service);
  });
 }
@@ -1918,10 +1968,10 @@ async function loadSocioServices(){
   }
 
  }catch(e){
-  $("homePlatforms").innerHTML=
-   '<div class="empty">Could not load live services. Open Get Number to retry.</div>';
+  $("servicesPlatforms").innerHTML=
+   '<div class="empty">Could not load live services. Please refresh or try again.</div>';
 
-  $("servicesPlatforms").innerHTML=$("homePlatforms").innerHTML;
+  console.error("Service loading error:",e);
  }
 }
 
