@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -128,7 +127,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .auth-tabs button.active{background:linear-gradient(110deg,#285fbd,#7045c8);color:white}
 .auth-card .field input{background:#050505;border-color:#292929;border-radius:11px;padding:12px}
 .auth-card .btn{padding:12px;border-radius:11px;margin-top:7px}
-.auth-error,.auth-success{display:none;padding:10px;margin-bottom:12px;border-radius:10px;font-size:10px;overflow-wrap:anywhere}
+.auth-error,.auth-success{display:none;padding:10px;margin-bottom:12px;border-radius:10px;font-size:10px;overflow-wrap:anywhere;white-space:pre-wrap}
 .auth-error{background:#421d2a;color:#ff8d9d}
 .auth-success{background:#12372e;color:#65e6b5}
 .auth-error.show,.auth-success.show{display:block}
@@ -414,7 +413,7 @@ const firebaseConfig={
 const API="https://clinzy-api.onrender.com";
 const TERMS_VERSION="2026-12-27-v1";
 
-/* ADMIN UID EXCEPTION */
+/* ADMIN UID */
 const ADMIN_UID="CyspkWYbedgAhR3af3oHVMQmR52";
 
 const app=initializeApp(firebaseConfig);
@@ -438,6 +437,7 @@ function toast(s){
  clearTimeout(window.toastTimer);
  window.toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),3500);
 }
+
 async function api(path,options={}){
  if(!token)throw Error("Please sign in again.");
  const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(options.headers||{})}});
@@ -445,6 +445,7 @@ async function api(path,options={}){
  if(!r.ok)throw Error(d.message||d.error||"Request failed ("+r.status+")");
  return d;
 }
+
 async function publicApi(path,options={}){
  const r=await fetch(API+path,{
   ...options,
@@ -459,21 +460,26 @@ async function publicApi(path,options={}){
  }
  return d;
 }
+
 function setLoading(b,v,label){b.disabled=v;b.textContent=v?"Please wait...":label}
+
 function getList(data,key){
  const d=unwrap(data);
  if(Array.isArray(d))return d;
  for(const k of [key,"items","offers","servers","countries","services"])if(Array.isArray(d?.[k]))return d[k];
  return[];
 }
+
 function showError(id,message){
  $(id).textContent=message;
  $(id).classList.add("show");
 }
+
 function clearMessage(id){
  $(id).textContent="";
  $(id).classList.remove("show");
 }
+
 function friendlyAuthError(error){
  const code=error?.code||"";
  if(code==="auth/wrong-password")return"Wrong password. Please try again.";
@@ -501,6 +507,7 @@ window.showAuth=mode=>{
  clearMessage("registerError");clearMessage("verifyError");clearMessage("verifySuccess");
  $("termsRequired").classList.remove("show");
 };
+
 function showVerify(email){
  pendingEmail=email;
  $("authTabs").classList.add("hidden");
@@ -513,6 +520,7 @@ function showVerify(email){
  startResendCountdown(60);
  setTimeout(()=>$("verificationCode").focus(),200);
 }
+
 function startResendCountdown(seconds){
  clearInterval(resendTimer);
  resendSeconds=seconds;
@@ -530,10 +538,12 @@ function startResendCountdown(seconds){
   if(resendSeconds<=0)clearInterval(resendTimer);
  },1000);
 }
+
 $("agreeTerms").addEventListener("change",()=>{
  $("registerSubmit").disabled=!$("agreeTerms").checked;
  $("termsRequired").classList.remove("show");
 });
+
 window.openPolicy=page=>{
  const content=page==="terms"?$("termsPage"):$("privacyPage");
  const title=page==="terms"?"Terms and Conditions":"Privacy Policy";
@@ -647,6 +657,7 @@ $("resendCode").onclick=async()=>{
   b.disabled=resendSeconds>0;
  }
 };
+
 $("changeRegistrationEmail").onclick=()=>{
  clearInterval(resendTimer);
  showAuth("register");
@@ -751,12 +762,14 @@ window.go=page=>{
  if(page==="sociosms"){loadSocioServices();startRefresh()}else stopRefresh();
  window.scrollTo({top:0,behavior:"smooth"});
 };
+
 function startRefresh(){
  stopRefresh();
  marketTimer=setInterval(()=>{
   if($("sociosmsPage").classList.contains("active")&&$("marketService").value&&$("marketCountry").value&&!buying)loadPrices();
  },60000);
 }
+
 function stopRefresh(){if(marketTimer){clearInterval(marketTimer);marketTimer=null}}
 
 /* PROFILE AND WALLET */
@@ -769,10 +782,12 @@ async function loadProfile(user){
  $("profileFirstName").textContent=first||"Not provided";$("profileLastName").textContent=last||"Not provided";
  $("profileAvatar").textContent=full[0]||"C";$("supportEmail").value=user.email||"";
 }
+
 function eyeIcon(show){
  return show?`<svg viewBox="0 0 24 24"><path d="M3 3l18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a15 15 0 0 1-3.1 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.2 0 2.3-.2 3.3-.6"></path></svg>`:
  `<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
 }
+
 function updateBalance(){
  const el=$("balanceText"),eye=$("toggleBalance");
  el.textContent=balanceVisible?money(walletBalance):"₦••••••";
@@ -780,10 +795,11 @@ function updateBalance(){
  eye.innerHTML=eyeIcon(balanceVisible);
  eye.setAttribute("aria-label",balanceVisible?"Hide wallet balance":"Reveal wallet balance");
 }
+
 function hideBalance(){balanceVisible=false;updateBalance()}
 $("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance()};
 
-/* AUTH STATE */
+/* AUTH STATE - ADMIN UID DIAGNOSTIC */
 onAuthStateChanged(auth,async user=>{
  await googleRedirectPromise;
 
@@ -792,7 +808,8 @@ onAuthStateChanged(auth,async user=>{
  currentUser=user;
 
  if(!user){
-  token=null;hideBalance();
+  token=null;
+  hideBalance();
   $("mainApp").classList.add("hidden");
   $("authScreen").classList.remove("hidden");
   showAuth("login");
@@ -800,25 +817,35 @@ onAuthStateChanged(auth,async user=>{
  }
 
  try{
-  /* Only the specified admin UID can bypass the frontend verification gate. */
   const isAdminAccount=user.uid===ADMIN_UID;
 
   if(!user.emailVerified&&!isAdminAccount){
+   const diagnostic=
+    "This account is not recognised as the admin account.\n\n"+
+    "Signed-in UID: "+user.uid+"\n"+
+    "Expected admin UID: "+ADMIN_UID+"\n"+
+    "Email verified: "+user.emailVerified;
+
    await signOut(auth);
    showAuth("login");
-   showError("loginError","Please verify your email before signing in.");
+   showError("loginError",diagnostic);
    return;
   }
 
   token=await user.getIdToken();
+
   $("authScreen").classList.add("hidden");
   $("mainApp").classList.remove("hidden");
 
   await loadProfile(user);
   await loadWallet();
   await loadSocioServices();
- }catch(e){toast(e.message)}
+
+ }catch(e){
+  toast(e.message);
+ }
 });
+
 $("logoutButton").onclick=()=>signOut(auth);
 
 /* DEPOSIT */
@@ -833,6 +860,7 @@ $("depositButton").onclick=async()=>{
   location.href=url;
  }catch(e){toast(e.message)}finally{setLoading(b,false,"Continue to payment")}
 };
+
 async function loadWallet(){
  try{
   const d=unwrap(await api("/v1/wallet"));
@@ -850,7 +878,8 @@ async function loadWallet(){
 
 /* SERVICE BRANDING */
 function serviceId(s){return String(s.service??s.code??s.slug??s.id??s.name??"").trim()}
-function serviceName(s){return String(s.name??s.service_name??s.title??s.service??s.code??s.id??"Service")}
+function serviceName(s){return String(s.name??s.service_name??s.title??s.service??s.code??s.id??"")}
+
 function brand(name){
  const v=String(name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
  const brands=[
@@ -901,10 +930,12 @@ function brand(name){
  const found=brands.find(b=>b.keys.some(k=>v.includes(k.toLowerCase().replace(/[^a-z0-9]/g,""))));
  return found||{mark:(String(name||"C").trim().charAt(0)||"C").toUpperCase(),bg:"linear-gradient(135deg,#4388ff,#865bff)",color:"#fff"};
 }
+
 function logoHtml(name){
  const b=brand(name);
  return `<span class="service-logo" style="background:${b.bg};color:${b.color||"#fff"};-webkit-text-fill-color:${b.color||"#fff"}" aria-hidden="true">${esc(b.mark)}</span>`;
 }
+
 function renderServices(){
  $("servicesPlatforms").innerHTML=marketServices.map(s=>{
   const id=serviceId(s),name=serviceName(s);
@@ -912,6 +943,7 @@ function renderServices(){
  }).join("")||'<div class="empty">No live services returned.</div>';
  document.querySelectorAll("#servicesPlatforms [data-service]").forEach(b=>b.onclick=()=>openMarketplace(b.dataset.service));
 }
+
 async function loadSocioServices(){
  try{
   marketServices=getList(await api("/v1/rentals/sociosms/services"),"services");
@@ -924,6 +956,7 @@ async function loadSocioServices(){
   console.error("Service loading error:",e);
  }
 }
+
 async function openMarketplace(id){
  go("sociosms");
  if(!marketServices.length)await loadSocioServices();
@@ -936,9 +969,12 @@ async function openMarketplace(id){
   await loadCountries();
  }
 }
+
 window.openSocioMarketplace=openMarketplace;
+
 function countryId(c){return String(c.country_code??c.country??c.code??c.id??c.key??c.name??"")}
 function countryName(c){return String(c.country_name??c.name??c.countryName??c.country??c.label??countryId(c))}
+
 function flag(c){
  if(c.flag)return c.flag;
  const id=countryId(c).toUpperCase();
@@ -947,6 +983,7 @@ function flag(c){
  const known={"syria":"🇸🇾","nigeria":"🇳🇬","united states":"🇺🇸","united kingdom":"🇬🇧","ghana":"🇬🇭","canada":"🇨🇦","india":"🇮🇳","turkey":"🇹🇷","russia":"🇷🇺"};
  return known[name]||"🌐";
 }
+
 async function loadCountries(){
  const service=$("marketService").value,select=$("marketCountry");
  select.disabled=true;select.innerHTML='<option>Loading countries...</option>';
@@ -959,6 +996,7 @@ async function loadCountries(){
   select.disabled=false;$("marketStatus").textContent=marketCountries.length+" countries available.";
  }catch(e){select.innerHTML='<option value="">Could not load countries</option>';$("marketStatus").textContent=e.message}
 }
+
 $("marketService").onchange=()=>{
  const s=marketServices.find(x=>serviceId(x)===$("marketService").value);
  $("marketHeading").textContent=s?serviceName(s):"Get Number";
@@ -966,12 +1004,15 @@ $("marketService").onchange=()=>{
  $("marketLogo").textContent=b.mark;$("marketLogo").style.background=b.bg;$("marketLogo").style.color=b.color||"#fff";
  loadCountries();
 };
+
 $("marketCountry").onchange=loadPrices;
+
 function serverId(s){return String(s.server??s.id??s.key??"")}
 function serverName(s){return String(s.name??s.server_name??s.title??(serverId(s)?"Server "+serverId(s):"Available server"))}
 function supplierPrice(s){return Number(s.price_ngn??s.price??0)}
 function customerPrice(s){return Number(s.customer_price_ngn??s.price_ngn??s.price??0)}
 function stock(s){const n=Number(s.stock??s.count??s.available??s.quantity);return Number.isFinite(n)?n:null}
+
 async function loadPrices(){
  const service=$("marketService").value,country=$("marketCountry").value;
  if(!service||!country)return;
@@ -999,6 +1040,7 @@ async function loadPrices(){
   $("marketOffers").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("marketOfferCount").textContent="0 offers";
  }
 }
+
 $("refreshMarket").onclick=()=>{
  if(!$("marketService").value)return loadSocioServices();
  if(!$("marketCountry").value)return loadCountries();
@@ -1049,6 +1091,7 @@ async function purchase(i,button){
   if(gotResponse)setLoading(button,false,"Buy number");
  }
 }
+
 async function copyText(value){
  try{await navigator.clipboard.writeText(String(value));toast("Copied.")}
  catch(e){toast("Copy unavailable. Please copy manually.")}
@@ -1057,6 +1100,7 @@ async function copyText(value){
 /* RENTALS AND INBOX */
 function rentalId(r){return r.id||r.rentalId||r.rental_id||""}
 function rentalPhone(r){return r.phoneNumber||r.phone_number||r.number||r.phone||"Number unavailable"}
+
 function statusLabel(s){
  const v=String(s||"waiting").toLowerCase();
  if(v.includes("expire"))return"EXPIRED";
@@ -1064,11 +1108,13 @@ function statusLabel(s){
  if(v.includes("cancel"))return"CANCELLED";if(v.includes("fail"))return"FAILED";
  return"WAITING";
 }
+
 function dateValue(v){
  if(!v)return"";
  if(v._seconds)return new Date(v._seconds*1000).toLocaleString();
  const d=new Date(v);return isNaN(d.getTime())?"":d.toLocaleString();
 }
+
 function rentalCard(r,message){
  const service=r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"Service";
  const status=statusLabel(message?.status||r.status);
@@ -1103,6 +1149,7 @@ function rentalCard(r,message){
    <button class="btn btn-dark btn-small" style="margin-top:10px" data-check="${esc(id)}">Refresh SMS</button>
   </div>`;
 }
+
 async function loadNumbers(){
  const inbox=$("inboxList");
  inbox.innerHTML='<div class="empty">Loading your purchased numbers...</div>';
@@ -1113,32 +1160,41 @@ async function loadNumbers(){
   const results=await Promise.all(myRentals.map(async r=>{
    try{return unwrap(await api("/v1/rentals/"+encodeURIComponent(rentalId(r))+"/messages"))}
    catch(e){return{status:r.status,error:e.message}}
-  }));inbox.innerHTML=myRentals.map((r,i)=>rentalCard(r,results[i])).join("");inbox.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));inbox.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>refreshOne(b.dataset.check));
+  }));
+  inbox.innerHTML=myRentals.map((r,i)=>rentalCard(r,results[i])).join("");
+  inbox.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
+  inbox.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>refreshOne(b.dataset.check));
  }catch(e){inbox.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
+
 window.loadNumbers=loadNumbers;
+
 async function refreshOne(id){
  if(!id)return toast("Rental ID unavailable.");
  try{await api("/v1/rentals/"+encodeURIComponent(id)+"/messages");await loadNumbers();toast("Inbox refreshed.")}
  catch(e){toast(e.message)}
 }
+
 /* TRANSACTIONS */
 function dateText(v){
  if(!v)return"Date unavailable";
  if(v._seconds)return new Date(v._seconds*1000).toLocaleString();
  const d=new Date(v);return isNaN(d.getTime())?"Date unavailable":d.toLocaleString();
 }
+
 async function loadTransactions(){
  const box=$("transactionsList");box.innerHTML='<div class="empty">Loading...</div>';
  try{
   const d=unwrap(await api("/v1/wallet/transactions"));
-  const rows=Array.isArray(d)?d:(d.transactions||d.items||[]);box.innerHTML=rows.length?rows.map(x=>`
+  const rows=Array.isArray(d)?d:(d.transactions||d.items||[]);
+  box.innerHTML=rows.length?rows.map(x=>`
    <div class="list-item">
     <div><strong>${esc(x.description||x.type||"Wallet transaction")}</strong><div class="small muted">${esc(dateText(x.createdAt||x.created_at))}</div></div>
     <strong class="price">${money(x.amount??Number(x.amountKobo||0)/100)}</strong>
    </div>`).join(""):'<div class="empty">No transactions yet.</div>';
  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
+
 window.loadTransactions=loadTransactions;
 
 /* SUPPORT */
