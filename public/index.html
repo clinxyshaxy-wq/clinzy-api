@@ -249,7 +249,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div class="wallet-label">Available wallet balance</div>
     <div class="balance-row">
      <div class="balance masked" id="balanceText">₦••••••</div>
-     <button class="bank-eye" id="toggleBalance" aria-label="Hide wallet balance">
+     <button class="bank-eye" id="toggleBalance" aria-label="Reveal wallet balance">
       <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
      </button>
     </div>
@@ -395,8 +395,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{
  getAuth,onAuthStateChanged,signInWithEmailAndPassword,
- sendPasswordResetEmail,signOut,GoogleAuthProvider,
- signInWithRedirect,getRedirectResult
+ sendPasswordResetEmail,signOut,GoogleAuthProvider,signInWithPopup
 }from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -419,7 +418,7 @@ const googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
 const $=id=>document.getElementById(id);
 
-let currentUser=null,token=null,walletBalance=0,balanceVisible=true;
+let currentUser=null,token=null,walletBalance=0,balanceVisible=false;
 let marketServices=[],marketCountries=[],marketOffers=[],myRentals=[];
 let marketTimer=null,marketRequest=0,buying=false;
 let pendingEmail="",resendTimer=null,resendSeconds=0;
@@ -644,83 +643,51 @@ $("resendCode").onclick=async()=>{
 };
 $("changeRegistrationEmail").onclick=()=>{
  clearInterval(resendTimer);
- showAuth("register");async function saveGoogleProfile(user,isRegistration){
- const displayName=user.displayName||"";
- const parts=displayName.trim().split(/\s+/);
- const firstName=parts.shift()||"Customer";
- const lastName=parts.join(" ");
- const profile={
-  uid:user.uid,
-  firstName,
-  lastName,
-  displayName,
-  email:user.email||"",
-  updatedAt:serverTimestamp()
- };
- if(isRegistration){
-  profile.termsAccepted=true;
-  profile.privacyPolicyAccepted=true;
-  profile.termsVersion=TERMS_VERSION;
-  profile.termsAcceptedAt=serverTimestamp();
- }
- await setDoc(doc(db,"users",user.uid),profile,{merge:true});
-}
+ showAuth("register");
+};
 
+/* GOOGLE SIGN-IN AND SIGN-UP */
 async function googleLogin(isRegistration){
  clearMessage("loginError");clearMessage("registerError");
-
  if(isRegistration&&!$("agreeTerms").checked){
   $("termsRequired").classList.add("show");
   return;
  }
-
  const button=$(isRegistration?"googleRegister":"googleLogin");
  setLoading(button,true,"Connecting to Google...");
-
  try{
-  sessionStorage.setItem("clinzyGoogleRegistration",isRegistration?"1":"0");
-  sessionStorage.setItem("clinzyGoogleRedirectStarted","1");
-  await signInWithRedirect(auth,googleProvider);
- }catch(x){
-  sessionStorage.removeItem("clinzyGoogleRegistration");
-  sessionStorage.removeItem("clinzyGoogleRedirectStarted");
-  if(isRegistration)showError("registerError",friendlyAuthError(x));
-  else showError("loginError",friendlyAuthError(x));
-
-  button.disabled=false;
-  button.innerHTML='<span class="google-mark">G</span> '+(isRegistration?"Sign up with Google":"Continue with Google");
- }
-}
-
-$("googleLogin").onclick=()=>googleLogin(false);
-$("googleRegister").onclick=()=>googleLogin(true);
-
-/* PROCESS GOOGLE REDIRECT RESULT ONCE */
-const googleRedirectPromise=(async()=>{
- const redirectStarted=sessionStorage.getItem("clinzyGoogleRedirectStarted")==="1";
- const isRegistration=sessionStorage.getItem("clinzyGoogleRegistration")==="1";
-
- try{
-  const result=await getRedirectResult(auth);
-
-  if(result?.user){
-   if(!result.user.emailVerified){
-    throw new Error("Google did not confirm this email address.");
-   }
-   await saveGoogleProfile(result.user,isRegistration);
-  }else if(redirectStarted&&!auth.currentUser){
-   const message="Google sign-in was not completed. Please try again.";
-   if(isRegistration)showError("registerError",message);
-   else showError("loginError",message);
+  const result=await signInWithPopup(auth,googleProvider);
+  const user=result.user;
+  if(!user.emailVerified)throw new Error("Google did not confirm this email address.");
+  const displayName=user.displayName||"";
+  const parts=displayName.trim().split(/\s+/);
+  const firstName=parts.shift()||"Customer";
+  const lastName=parts.join(" ");
+  const profile={
+   uid:user.uid,
+   firstName,
+   lastName,
+   displayName,
+   email:user.email||"",
+   updatedAt:serverTimestamp()
+  };
+  if(isRegistration){
+   profile.termsAccepted=true;
+   profile.privacyPolicyAccepted=true;
+   profile.termsVersion=TERMS_VERSION;
+   profile.termsAcceptedAt=serverTimestamp();
   }
+  await setDoc(doc(db,"users",user.uid),profile,{merge:true});
  }catch(x){
   if(isRegistration)showError("registerError",friendlyAuthError(x));
   else showError("loginError",friendlyAuthError(x));
  }finally{
-  sessionStorage.removeItem("clinzyGoogleRegistration");
-  sessionStorage.removeItem("clinzyGoogleRedirectStarted");
+  button.disabled=false;
+  button.innerHTML='<span class="google-mark">G</span> '+(isRegistration?"Sign up with Google":"Continue with Google");
  }
-})();
+}
+$("googleLogin").onclick=()=>googleLogin(false);
+$("googleRegister").onclick=()=>googleLogin(true);
 
 window.resetPassword=async()=>{
  const email=$("loginEmail").value.trim();
@@ -774,15 +741,11 @@ function updateBalance(){
 }
 function hideBalance(){balanceVisible=false;updateBalance()}
 $("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance()};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)hideBalance()});
+window.addEventListener("pagehide",hideBalance);
 
-/* AUTH STATE */
 onAuthStateChanged(auth,async user=>{
- await googleRedirectPromise;
-
- if(auth.currentUser!==user)return;
-
  currentUser=user;
-
  if(!user){
   token=null;hideBalance();
   $("mainApp").classList.add("hidden");
@@ -790,7 +753,6 @@ onAuthStateChanged(auth,async user=>{
   showAuth("login");
   return;
  }
-
  try{
   if(!user.emailVerified){
    await signOut(auth);
@@ -798,11 +760,10 @@ onAuthStateChanged(auth,async user=>{
    showError("loginError","Please verify your email before signing in.");
    return;
   }
-
   token=await user.getIdToken();
   $("authScreen").classList.add("hidden");
   $("mainApp").classList.remove("hidden");
-
+  hideBalance();
   await loadProfile(user);
   await loadWallet();
   await loadSocioServices();
@@ -1145,4 +1106,3 @@ $("supportSend").onclick=()=>{
 </script>
 </body>
 </html>
-};
