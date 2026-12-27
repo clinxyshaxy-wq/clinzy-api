@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -353,8 +352,15 @@ function extractList(data,key){
 }
 function serviceId(s){return String(s.service??s.code??s.slug??s.id??s.name??"").trim();}
 function serviceName(s){return String(s.name??s.service_name??s.title??s.service??s.code??s.id??"Service");}
-function countryId(c){return String(c.country??c.code??c.id??c.key??c.name??"").trim();}
-function countryName(c){return String(c.name??c.country_name??c.countryName??c.country??c.label??countryId(c));}
+
+/* FIX: SocioSMS country objects use country_code and country_name. */
+function countryId(c){
+ return String(c.country_code??c.country??c.code??c.id??c.key??c.name??"").trim();
+}
+function countryName(c){
+ return String(c.country_name??c.name??c.countryName??c.country??c.label??countryId(c));
+}
+
 function serverId(s){return String(s.server??s.id??s.key??"").trim();}
 function serverName(s){return String(s.name??s.server_name??s.title??(serverId(s)?"Server "+serverId(s):"Available server"));}
 function serverPrice(s){return Number(s.customer_price_ngn??s.price_ngn??s.price??0);}
