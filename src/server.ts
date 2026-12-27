@@ -17,6 +17,7 @@ import { sociosmsMarketplaceRouter } from './routes/marketplace';
 import { walletRouter } from './routes/wallet';
 import { paymentsRouter } from './routes/payments';
 import { registrationRouter } from './routes/registration';
+import { adminRecoveryRouter } from './routes/admin-recovery';
 
 import { registerProvider } from './providers';
 import { smsPoolProvider } from './providers/smspool';
@@ -69,6 +70,7 @@ app.get('/', (req, res, next) => {
 });
 
 app.use('/v1/auth', registrationRouter);
+app.use('/v1/admin-recovery', adminRecoveryRouter);
 app.use('/health', healthRouter);
 app.use('/v1/countries', countriesRouter);
 app.use('/v1/numbers', numbersRouter);
