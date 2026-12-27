@@ -249,7 +249,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div class="wallet-label">Available wallet balance</div>
     <div class="balance-row">
      <div class="balance masked" id="balanceText">₦••••••</div>
-     <button class="bank-eye" id="toggleBalance" aria-label="Reveal wallet balance">
+     <button class="bank-eye" id="toggleBalance" aria-label="Hide wallet balance">
       <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
      </button>
     </div>
@@ -395,7 +395,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{
  getAuth,onAuthStateChanged,signInWithEmailAndPassword,
- sendPasswordResetEmail,signOut,GoogleAuthProvider,signInWithPopup
+ sendPasswordResetEmail,signOut,GoogleAuthProvider,
+ signInWithRedirect,getRedirectResult
 }from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -418,7 +419,7 @@ const googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
 const $=id=>document.getElementById(id);
 
-let currentUser=null,token=null,walletBalance=0,balanceVisible=false;
+let currentUser=null,token=null,walletBalance=0,balanceVisible=true;
 let marketServices=[],marketCountries=[],marketOffers=[],myRentals=[];
 let marketTimer=null,marketRequest=0,buying=false;
 let pendingEmail="",resendTimer=null,resendSeconds=0;
@@ -644,50 +645,83 @@ $("resendCode").onclick=async()=>{
 $("changeRegistrationEmail").onclick=()=>{
  clearInterval(resendTimer);
  showAuth("register");
-};
+};async function saveGoogleProfile(user,isRegistration){
+ const displayName=user.displayName||"";
+ const parts=displayName.trim().split(/\s+/);
+ const firstName=parts.shift()||"Customer";
+ const lastName=parts.join(" ");
+ const profile={
+  uid:user.uid,
+  firstName,
+  lastName,
+  displayName,
+  email:user.email||"",
+  updatedAt:serverTimestamp()
+ };
+ if(isRegistration){
+  profile.termsAccepted=true;
+  profile.privacyPolicyAccepted=true;
+  profile.termsVersion=TERMS_VERSION;
+  profile.termsAcceptedAt=serverTimestamp();
+ }
+ await setDoc(doc(db,"users",user.uid),profile,{merge:true});
+}
 
-/* GOOGLE SIGN-IN AND SIGN-UP */
 async function googleLogin(isRegistration){
  clearMessage("loginError");clearMessage("registerError");
+
  if(isRegistration&&!$("agreeTerms").checked){
   $("termsRequired").classList.add("show");
   return;
  }
+
  const button=$(isRegistration?"googleRegister":"googleLogin");
  setLoading(button,true,"Connecting to Google...");
+
  try{
-  const result=await signInWithPopup(auth,googleProvider);
-  const user=result.user;
-  if(!user.emailVerified)throw new Error("Google did not confirm this email address.");
-  const displayName=user.displayName||"";
-  const parts=displayName.trim().split(/\s+/);
-  const firstName=parts.shift()||"Customer";
-  const lastName=parts.join(" ");
-  const profile={
-   uid:user.uid,
-   firstName,
-   lastName,
-   displayName,
-   email:user.email||"",
-   updatedAt:serverTimestamp()
-  };
-  if(isRegistration){
-   profile.termsAccepted=true;
-   profile.privacyPolicyAccepted=true;
-   profile.termsVersion=TERMS_VERSION;
-   profile.termsAcceptedAt=serverTimestamp();
-  }
-  await setDoc(doc(db,"users",user.uid),profile,{merge:true});
+  sessionStorage.setItem("clinzyGoogleRegistration",isRegistration?"1":"0");
+  sessionStorage.setItem("clinzyGoogleRedirectStarted","1");
+  await signInWithRedirect(auth,googleProvider);
  }catch(x){
+  sessionStorage.removeItem("clinzyGoogleRegistration");
+  sessionStorage.removeItem("clinzyGoogleRedirectStarted");
   if(isRegistration)showError("registerError",friendlyAuthError(x));
   else showError("loginError",friendlyAuthError(x));
- }finally{
+
   button.disabled=false;
   button.innerHTML='<span class="google-mark">G</span> '+(isRegistration?"Sign up with Google":"Continue with Google");
  }
 }
+
 $("googleLogin").onclick=()=>googleLogin(false);
 $("googleRegister").onclick=()=>googleLogin(true);
+
+/* PROCESS GOOGLE REDIRECT RESULT ONCE */
+const googleRedirectPromise=(async()=>{
+ const redirectStarted=sessionStorage.getItem("clinzyGoogleRedirectStarted")==="1";
+ const isRegistration=sessionStorage.getItem("clinzyGoogleRegistration")==="1";
+
+ try{
+  const result=await getRedirectResult(auth);
+
+  if(result?.user){
+   if(!result.user.emailVerified){
+    throw new Error("Google did not confirm this email address.");
+   }
+   await saveGoogleProfile(result.user,isRegistration);
+  }else if(redirectStarted&&!auth.currentUser){
+   const message="Google sign-in was not completed. Please try again.";
+   if(isRegistration)showError("registerError",message);
+   else showError("loginError",message);
+  }
+ }catch(x){
+  if(isRegistration)showError("registerError",friendlyAuthError(x));
+  else showError("loginError",friendlyAuthError(x));
+ }finally{
+  sessionStorage.removeItem("clinzyGoogleRegistration");
+  sessionStorage.removeItem("clinzyGoogleRedirectStarted");
+ }
+})();
 
 window.resetPassword=async()=>{
  const email=$("loginEmail").value.trim();
@@ -741,11 +775,15 @@ function updateBalance(){
 }
 function hideBalance(){balanceVisible=false;updateBalance()}
 $("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance()};
-document.addEventListener("visibilitychange",()=>{if(document.hidden)hideBalance()});
-window.addEventListener("pagehide",hideBalance);
 
+/* AUTH STATE */
 onAuthStateChanged(auth,async user=>{
+ await googleRedirectPromise;
+
+ if(auth.currentUser!==user)return;
+
  currentUser=user;
+
  if(!user){
   token=null;hideBalance();
   $("mainApp").classList.add("hidden");
@@ -753,6 +791,7 @@ onAuthStateChanged(auth,async user=>{
   showAuth("login");
   return;
  }
+
  try{
   if(!user.emailVerified){
    await signOut(auth);
@@ -760,10 +799,11 @@ onAuthStateChanged(auth,async user=>{
    showError("loginError","Please verify your email before signing in.");
    return;
   }
+
   token=await user.getIdToken();
   $("authScreen").classList.add("hidden");
   $("mainApp").classList.remove("hidden");
-  hideBalance();
+
   await loadProfile(user);
   await loadWallet();
   await loadSocioServices();
@@ -1011,8 +1051,7 @@ function statusLabel(s){
  const v=String(s||"waiting").toLowerCase();
  if(v.includes("expire"))return"EXPIRED";
  if(v.includes("complete")||v.includes("deliver"))return"DELIVERED";
- if(v.includes("cancel"))return"CANCELLED";
- if(v.includes("fail"))return"FAILED";
+ if(v.includes("cancel"))return"CANCELLED";if(v.includes("fail"))return"FAILED";
  return"WAITING";
 }
 function dateValue(v){
@@ -1064,10 +1103,7 @@ async function loadNumbers(){
   const results=await Promise.all(myRentals.map(async r=>{
    try{return unwrap(await api("/v1/rentals/"+encodeURIComponent(rentalId(r))+"/messages"))}
    catch(e){return{status:r.status,error:e.message}}
-  }));
-  inbox.innerHTML=myRentals.map((r,i)=>rentalCard(r,results[i])).join("");
-  inbox.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
-  inbox.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>refreshOne(b.dataset.check));
+  }));inbox.innerHTML=myRentals.map((r,i)=>rentalCard(r,results[i])).join("");inbox.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));inbox.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>refreshOne(b.dataset.check));
  }catch(e){inbox.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
 window.loadNumbers=loadNumbers;
@@ -1076,7 +1112,6 @@ async function refreshOne(id){
  try{await api("/v1/rentals/"+encodeURIComponent(id)+"/messages");await loadNumbers();toast("Inbox refreshed.")}
  catch(e){toast(e.message)}
 }
-
 /* TRANSACTIONS */
 function dateText(v){
  if(!v)return"Date unavailable";
@@ -1087,21 +1122,17 @@ async function loadTransactions(){
  const box=$("transactionsList");box.innerHTML='<div class="empty">Loading...</div>';
  try{
   const d=unwrap(await api("/v1/wallet/transactions"));
-  const rows=Array.isArray(d)?d:(d.transactions||d.items||[]);
-  box.innerHTML=rows.length?rows.map(x=>`
+  const rows=Array.isArray(d)?d:(d.transactions||d.items||[]);box.innerHTML=rows.length?rows.map(x=>`
    <div class="list-item">
     <div><strong>${esc(x.description||x.type||"Wallet transaction")}</strong><div class="small muted">${esc(dateText(x.createdAt||x.created_at))}</div></div>
     <strong class="price">${money(x.amount??Number(x.amountKobo||0)/100)}</strong>
    </div>`).join(""):'<div class="empty">No transactions yet.</div>';
  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
-window.loadTransactions=loadTransactions;
-
-/* SUPPORT */
+window.loadTransactions=loadTransactions;/* SUPPORT */
 $("supportSend").onclick=()=>{
  const email=$("supportEmail").value.trim(),subject=$("supportSubject").value.trim(),message=$("supportMessage").value.trim();
- if(!email||!subject||!message)return toast("Complete all support fields.");
- location.href="mailto:support@clinzy.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent("Account email: "+email+"\n\n"+message);
+ if(!email||!subject||!message)return toast("Complete all support fields.");location.href="mailto:support@clinzy.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent("Account email: "+email+"\n\n"+message);
 };
 </script>
 </body>
