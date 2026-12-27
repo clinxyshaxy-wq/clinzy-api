@@ -706,7 +706,7 @@ rentalsRouter.get(
 // ======================================================
 // CANCEL NUMBER
 // POST /v1/rentals/:rentalId/cancel
-// Refund only after confirmed supplier cancellation.
+// Refund only after confirmed supplier refund.
 // ======================================================
 
 rentalsRouter.post(
@@ -748,16 +748,51 @@ rentalsRouter.post(
       );
 
       const current = getRentalObject(result);
-      const providerStatus = String(
-        current?.status || result?.status || ''
-      ).toLowerCase();
 
-      if (providerStatus !== 'cancelled') {
+      const queued =
+        result?.queued === true ||
+        current?.queued === true ||
+        String(result?.status || current?.status || '').toLowerCase() === 'cancelling';
+
+      if (queued) {
+        await rentalRef.update({
+          status: 'cancelling',
+          updatedAt: FieldValue.serverTimestamp()
+        });
+
+        return res.status(202).json({
+          success: true,
+          refunded: false,
+          status: 'cancelling',
+          message: 'Cancellation is queued by SocioSMS. Your wallet will be credited after the supplier confirms the refund.'
+        });
+      }
+
+      const refundedNgn = Number(
+        result?.refunded_ngn ??
+        current?.refunded_ngn ??
+        0
+      );
+
+      const refundConfirmed =
+        Number.isFinite(refundedNgn) &&
+        refundedNgn > 0;
+
+      if (!refundConfirmed) {
+        const providerStatus = String(
+          current?.status || result?.status || 'pending'
+        ).toLowerCase();
+
+        await rentalRef.update({
+          status: providerStatus,
+          updatedAt: FieldValue.serverTimestamp()
+        });
+
         return res.status(409).json({
           success: false,
           refunded: false,
-          status: providerStatus || 'pending',
-          message: 'SocioSMS has not confirmed cancellation. Your wallet has not been credited.'
+          status: providerStatus,
+          message: 'SocioSMS has not confirmed an actual refund. Your wallet has not been credited.'
         });
       }
 
@@ -771,8 +806,10 @@ rentalsRouter.post(
 
       const walletRef = db.collection('wallets').doc(uid);
       const orderId = String(rental.orderId || rentalRef.id);
+
       const refundRef = db.collection('wallet_transactions')
         .doc(`${orderId}_refund`);
+
       const orderRef = db.collection('rental_orders').doc(orderId);
 
       const refund = await db.runTransaction(async transaction => {
@@ -811,6 +848,7 @@ rentalsRouter.post(
           type: 'otp_refund',
           provider: 'sociosms',
           amountKobo,
+          providerRefundNgn: refundedNgn,
           status: 'completed',
           orderId,
           rentalId: rentalRef.id,
@@ -819,7 +857,8 @@ rentalsRouter.post(
 
         transaction.update(rentalRef, {
           status: 'refunded',
-          refundedAt: FieldValue.serverTimestamp()
+          refundedAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp()
         });
 
         if (orderDoc.exists) {
@@ -840,6 +879,7 @@ rentalsRouter.post(
         refunded: refund.refunded,
         alreadyRefunded: refund.alreadyRefunded || false,
         refundedNaira: amountKobo / 100,
+        providerRefundNaira: refundedNgn,
         provider: 'SocioSMS'
       });
     } catch (error) {
