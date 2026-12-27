@@ -1,957 +1,209 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050816">
+<meta name="theme-color" content="#000000">
 <title>CLINZY NUMBERS</title>
 
 <style>
 :root{
- --bg:#050816;
- --panel:#0c1428;
- --panel2:#111d36;
- --line:#1d3153;
+ --bg:#000000;
+ --panel:#080808;
+ --panel2:#101010;
+ --line:#252525;
  --text:#f5f7ff;
- --muted:#91a4c4;
+ --muted:#929292;
  --blue:#398bff;
  --purple:#9255ff;
  --green:#23d69a;
  --red:#ff536b;
- --glow:0 0 18px #398bff35;
+ --glow:0 0 18px #398bff20;
 }
-
 *{box-sizing:border-box}
-
-html{
- -webkit-text-size-adjust:100%;
- text-size-adjust:100%;
- scroll-behavior:smooth;
-}
-
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth}
 body{
- margin:0;
- background:
-  radial-gradient(ellipse at 10% 0%,#173d7930,transparent 35%),
-  radial-gradient(ellipse at 95% 30%,#702d9c20,transparent 32%),
-  var(--bg);
- color:var(--text);
+ margin:0;background:#000;color:var(--text);
  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
- font-size:13px;
- -webkit-font-smoothing:antialiased;
+ font-size:13px;-webkit-font-smoothing:antialiased;
 }
-
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}
 .hidden{display:none!important}
-
-.app{
- width:100%;
- max-width:1050px;
- margin:auto;
- padding:14px 13px calc(100px + env(safe-area-inset-bottom));
-}
-
-.topbar{
- display:flex;
- align-items:center;
- justify-content:space-between;
- margin-bottom:18px;
-}
-
-.brand{
- display:flex;
- align-items:center;
- gap:9px;
- font-size:15px;
- font-weight:900;
- letter-spacing:.4px;
-}
-
+.app{width:100%;max-width:1050px;margin:auto;padding:14px 13px calc(100px + env(safe-area-inset-bottom))}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:900;letter-spacing:.4px}
 .brand-mark{
- width:36px;
- height:36px;
- border-radius:12px;
+ width:36px;height:36px;border-radius:12px;
  background:linear-gradient(135deg,var(--blue),var(--purple));
- display:grid;
- place-items:center;
- flex-shrink:0;
- box-shadow:0 0 18px #4388ff75,0 0 30px #865bff35;
+ display:grid;place-items:center;flex-shrink:0;
 }
-
 .top-actions{display:flex;gap:8px}
-
 .icon-btn{
- width:39px;
- height:39px;
- border:1px solid #29436b;
- border-radius:13px;
- background:linear-gradient(145deg,#101d36,#0a1225);
- color:white;
- display:grid;
- place-items:center;
- padding:0;
- box-shadow:var(--glow);
+ width:39px;height:39px;border:1px solid #292929;border-radius:13px;
+ background:#090909;color:white;display:grid;place-items:center;padding:0;
 }
-
-.icon-btn svg{
- width:19px;
- height:19px;
- display:block;
- stroke:currentColor;
- fill:none;
- stroke-width:1.8;
- stroke-linecap:round;
- stroke-linejoin:round;
-}
-
+.icon-btn svg{width:19px;height:19px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .page{display:none}
 .page.active{display:block}
-
-.heading{
- font-size:19px;
- font-weight:850;
- line-height:1.3;
- margin:5px 0;
- overflow-wrap:anywhere;
-}
-
-.subheading{
- color:var(--muted);
- font-size:11px;
- margin-bottom:15px;
- line-height:1.7;
-}
-
+.heading{font-size:19px;font-weight:850;line-height:1.3;margin:5px 0;overflow-wrap:anywhere}
+.subheading{color:var(--muted);font-size:11px;margin-bottom:15px;line-height:1.7}
 .card{
- background:linear-gradient(145deg,#101b32,#0a1224);
- border:1px solid #20375b;
- border-radius:17px;
- padding:13px;
- margin-bottom:12px;
- min-width:0;
- box-shadow:0 5px 22px #0003;
+ background:#080808;border:1px solid #242424;border-radius:17px;
+ padding:13px;margin-bottom:12px;min-width:0;
 }
-
-.wallet{
- position:relative;
- overflow:hidden;
- background:
-  radial-gradient(circle at 90% 10%,#a35cff45,transparent 38%),
-  radial-gradient(circle at 5% 100%,#318dff55,transparent 45%),
-  linear-gradient(125deg,#102d60,#21194c 65%,#11152e);
- border:1px solid #547ce966;
- box-shadow:0 0 25px #398bff30,0 0 45px #9255ff15;
-}
-
-.wallet:after{
- content:"";
- position:absolute;
- width:170px;
- height:170px;
- right:-75px;
- bottom:-100px;
- border:1px solid #ffffff16;
- border-radius:50%;
- box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff05;
- pointer-events:none;
-}
-
-.wallet-label{
- font-size:11px;
- color:#d7e4ff;
-}
-
-.balance-row{
- display:flex;
- align-items:center;
- gap:10px;
- margin:9px 0 14px;
- position:relative;
- z-index:1;
-}
-
-.balance{
- font-size:28px;
- font-weight:900;
- overflow-wrap:anywhere;
- letter-spacing:.3px;
- text-shadow:0 0 15px #8dbaff35;
- transition:opacity .2s ease,filter .2s ease;
-}
-
+.wallet{position:relative;overflow:hidden;background:#090909;border-color:#333}
+.wallet-label{font-size:11px;color:#d7d7d7}
+.balance-row{display:flex;align-items:center;gap:10px;margin:9px 0 14px}
+.balance{font-size:28px;font-weight:900;overflow-wrap:anywhere;letter-spacing:.3px}
 .balance.masked{letter-spacing:3px}
-
 .bank-eye{
- width:39px;
- height:39px;
- flex-shrink:0;
- border:1px solid #ffffff45;
- background:#ffffff15;
- border-radius:12px;
- color:white;
- display:grid;
- place-items:center;
- transition:.2s;
+ width:35px;height:35px;flex-shrink:0;border:1px solid #444;
+ background:#151515;border-radius:10px;color:white;display:grid;place-items:center;
 }
-
-.bank-eye:active{transform:scale(.93)}
-
-.bank-eye svg{
- width:14px;
- height:14px;
- display:block;
- stroke:currentColor;
- fill:none;
- stroke-width:1.8;
- stroke-linecap:round;
- stroke-linejoin:round;
-}
-
-.wallet-actions{
- display:flex;
- gap:8px;
- flex-wrap:wrap;
- position:relative;
- z-index:1;
-}
-
-.btn{
- border:0;
- border-radius:11px;
- padding:10px 13px;
- font-weight:750;
- transition:transform .2s,box-shadow .2s;
-}
-
+.bank-eye svg{width:14px;height:14px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wallet-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:11px;padding:10px 13px;font-weight:750;transition:transform .2s}
 .btn:active{transform:scale(.97)}
-
-.btn-primary{
- background:linear-gradient(110deg,#287fff,#8655ff);
- color:white;
- box-shadow:0 0 15px #4388ff50,0 0 25px #865bff20;
-}
-
-.btn-primary:not(:disabled):hover{
- box-shadow:0 0 22px #4388ff80;
-}
-
-.btn-dark{
- background:#111f39;
- color:white;
- border:1px solid #29436b;
-}
-
-.btn-light{
- background:#ffffff1c;
- color:white;
- border:1px solid #ffffff25;
-}
-
+.btn-primary{background:linear-gradient(110deg,#287fff,#8655ff);color:white}
+.btn-dark{background:#151515;color:white;border:1px solid #333}
+.btn-light{background:#191919;color:white;border:1px solid #383838}
 .btn-danger{background:#492334;color:#ff9aaa}
 .btn-small{padding:8px 10px;font-size:10px}
 .full{width:100%}
-
-.section-head{
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:8px;
- margin:19px 1px 10px;
-}
-
-.section-head strong{
- font-size:11px;
- letter-spacing:.7px;
-}
-
-.section-head span{
- color:var(--muted);
- font-size:10px;
-}
-
-/* PLATFORM CARDS */
-
-.platform-grid{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- align-items:stretch;
- gap:10px;
-}
-
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:19px 1px 10px}
+.section-head strong{font-size:11px;letter-spacing:.7px}
+.section-head span{color:var(--muted);font-size:10px}
+.platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px}
 .service-card{
- display:grid!important;
- grid-template-columns:36px minmax(0,1fr) 10px;
- align-items:center;
- gap:8px;
- text-align:left;
- width:100%;
- min-width:0;
- overflow:hidden;
+ display:grid!important;grid-template-columns:36px minmax(0,1fr) 10px;
+ align-items:center;gap:8px;text-align:left;width:100%;min-width:0;overflow:hidden;
 }
-
 .platform-grid .service-card{
- margin:0;
- padding:10px!important;
- min-height:70px;
- border:1px solid #203b66;
- background:linear-gradient(145deg,#111e37,#0a1327);
- box-shadow:0 0 12px #398bff0b;
- transition:.2s;
+ margin:0;padding:10px!important;min-height:70px;
+ border:1px solid #292929;background:#080808;transition:.2s;
 }
-
-.platform-grid .service-card:active{
- border-color:#4388ff;
- box-shadow:0 0 18px #4388ff35;
- transform:scale(.98);
-}
-
+.platform-grid .service-card:active{border-color:#4388ff;transform:scale(.98)}
 .service-logo{
- width:36px;
- height:36px;
- min-width:36px;
- max-width:36px;
- flex:0 0 36px;
- border-radius:11px;
- display:flex;
- align-items:center;
- justify-content:center;
- overflow:hidden;
- font-size:19px;
- font-weight:900;
- color:#ffffff;
- -webkit-text-fill-color:currentColor;
- background:linear-gradient(135deg,#4388ff,#865bff);
- line-height:1;
- text-align:center;
- box-shadow:0 0 12px #4388ff20;
+ width:36px;height:36px;min-width:36px;max-width:36px;flex:0 0 36px;
+ border-radius:11px;display:flex;align-items:center;justify-content:center;
+ overflow:hidden;font-size:19px;font-weight:900;color:white;
+ -webkit-text-fill-color:currentColor;line-height:1;text-align:center;
 }
-
-.service-logo svg{
- width:22px;
- height:22px;
- display:block;
- flex-shrink:0;
-}
-
-.platform-grid .service-card>.service-logo{
- grid-column:1;
- grid-row:1;
-}
-
-.service-info{
- flex:1;
- min-width:0;
- width:100%;
- overflow:hidden;
-}
-
-.platform-grid .service-info{
- grid-column:2;
- min-width:0;
-}
-
-.service-info strong{
- display:block;
- font-size:11px;
- margin-bottom:3px;
- line-height:1.3;
- overflow-wrap:anywhere;
-}
-
+.service-logo svg{width:22px;height:22px;display:block;flex-shrink:0}
+.platform-grid .service-card>.service-logo{grid-column:1;grid-row:1}
+.service-info{flex:1;min-width:0;width:100%;overflow:hidden}
+.platform-grid .service-info{grid-column:2;min-width:0}
+.service-info strong{display:block;font-size:11px;margin-bottom:3px;line-height:1.3;overflow-wrap:anywhere}
 .platform-grid .service-info strong{
- display:-webkit-box;
- white-space:normal;
- overflow-wrap:anywhere;
- word-break:normal;
- -webkit-box-orient:vertical;
- -webkit-line-clamp:2;
- overflow:hidden;
- font-size:10px;
- line-height:1.3;
- max-height:2.6em;
- margin:0 0 3px;
+ display:-webkit-box;white-space:normal;overflow-wrap:anywhere;
+ -webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+ font-size:10px;line-height:1.3;max-height:2.6em;margin:0 0 3px;
 }
-
-.service-info small{
- color:var(--muted);
- font-size:9px;
-}
-
-.platform-grid .service-info small{
- display:block;
- overflow:hidden;
- white-space:nowrap;
- text-overflow:ellipsis;
- font-size:9px;
-}
-
-.platform-grid .service-card>span:last-child{
- grid-column:3;
- grid-row:1;
- text-align:center;
- min-width:10px;
- color:#8db4ff;
-}
-
+.service-info small{color:var(--muted);font-size:9px}
+.platform-grid .service-info small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:9px}
+.platform-grid .service-card>span:last-child{grid-column:3;grid-row:1;text-align:center;min-width:10px;color:#8db4ff}
 .field{margin:11px 0}
-
-.field label{
- display:block;
- color:var(--muted);
- font-size:10px;
- margin-bottom:6px;
+.field label{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}
+.field input,.field select,.field textarea{
+ width:100%;padding:11px;border:1px solid #303030;border-radius:11px;
+ background:#090909;color:white;outline:none;min-width:0;
 }
-
-.field input,
-.field select,
-.field textarea{
- width:100%;
- padding:11px;
- border:1px solid #263c60;
- border-radius:11px;
- background:#080f20;
- color:white;
- outline:none;
- min-width:0;
-}
-
-.field input:focus,
-.field select:focus,
-.field textarea:focus{
- border-color:#4388ff;
- box-shadow:0 0 0 2px #4388ff20,0 0 14px #4388ff18;
-}
-
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#4388ff}
 .field textarea{min-height:105px}
-
-.form-grid{
- display:grid;
- grid-template-columns:1fr 1fr;
- gap:9px;
-}
-
-.notice{
- padding:10px;
- border-radius:11px;
- background:#122441;
- border:1px solid #25436c;
- color:#b9c9e6;
- font-size:10px;
- line-height:1.7;
- margin:10px 0;
-}
-
-.list-item{
- display:flex;
- justify-content:space-between;
- align-items:center;
- padding:11px 0;
- border-bottom:1px solid #1c2e4c;
- gap:10px;
- min-width:0;
-}
-
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.notice{padding:10px;border-radius:11px;background:#101010;border:1px solid #292929;color:#b9c9e6;font-size:10px;line-height:1.7;margin:10px 0}
+.list-item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #222;gap:10px;min-width:0}
 .list-item:last-child{border-bottom:0}
 .muted{color:var(--muted)}
 .small{font-size:10px}
 .price{font-weight:850;color:#83b5ff}
-
-.empty{
- text-align:center;
- padding:25px 10px;
- color:var(--muted);
- font-size:11px;
-}
-
+.empty{text-align:center;padding:25px 10px;color:var(--muted);font-size:11px}
 .bottom-nav{
- position:fixed;
- bottom:0;
- left:0;
- right:0;
- background:#070d1df5;
- border-top:1px solid #243b60;
- z-index:10;
+ position:fixed;bottom:0;left:0;right:0;background:#050505;
+ border-top:1px solid #252525;z-index:10;
  padding:9px 5px calc(9px + env(safe-area-inset-bottom));
- -webkit-backdrop-filter:blur(18px);
- backdrop-filter:blur(18px);
- box-shadow:0 -8px 25px #0005;
+ -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
 }
-
-.nav-inner{
- width:100%;
- max-width:600px;
- margin:auto;
- display:flex;
- justify-content:space-around;
-}
-
+.nav-inner{width:100%;max-width:600px;margin:auto;display:flex;justify-content:space-around}
 .nav-btn{
- border:1px solid transparent;
- background:transparent;
- color:#8292af;
- font-size:10px;
- display:flex;
- flex-direction:column;
- align-items:center;
- justify-content:center;
- gap:4px;
- flex:1;
- min-width:0;
- padding:7px 4px;
- border-radius:12px;
+ border:1px solid transparent;background:transparent;color:#888;
+ font-size:10px;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:4px;flex:1;min-width:0;padding:7px 4px;border-radius:12px;
 }
-
 .nav-btn b{font-size:19px;font-weight:500}
-
-.nav-btn.active{
- color:#a9caff;
- background:#18345d55;
- border-color:#398bff45;
- text-shadow:0 0 12px #4388ff;
-}
-
+.nav-btn.active{color:white;background:#171717;border-color:#383838}
 .toast{
- position:fixed;
- left:50%;
- bottom:calc(82px + env(safe-area-inset-bottom));
- transform:translateX(-50%);
- background:#172742;
- border:1px solid #31517d;
- color:white;
- padding:11px 16px;
- border-radius:11px;
- z-index:150;
- max-width:90%;
- font-size:11px;
- box-shadow:0 0 20px #398bff25;
+ position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));
+ transform:translateX(-50%);background:#171717;border:1px solid #444;color:white;
+ padding:11px 16px;border-radius:11px;z-index:150;max-width:90%;font-size:11px;
 }
-
-.market-offer{
- background:linear-gradient(145deg,#101e37,#0a1327);
- border:1px solid #243c61;
- border-radius:14px;
- padding:12px;
- margin:9px 0;
- min-width:0;
- box-shadow:0 0 15px #398bff0b;
-}
-
-.market-offer-top{
- display:flex;
- justify-content:space-between;
- gap:10px;
- min-width:0;
-}
-
-.market-offer-title{
- font-size:12px;
- font-weight:800;
- overflow-wrap:anywhere;
-}
-
-.market-offer-meta{
- font-size:10px;
- color:var(--muted);
- margin-top:5px;
- line-height:1.7;
-}
-
-.market-offer-price{
- font-size:15px;
- font-weight:900;
- color:#8db4ff;
- white-space:nowrap;
- text-shadow:0 0 12px #4388ff35;
-}
-
-.market-offer-bottom{
- display:flex;
- justify-content:space-between;
- align-items:center;
- margin-top:11px;
- gap:10px;
-}
-
+.market-offer{background:#090909;border:1px solid #292929;border-radius:14px;padding:12px;margin:9px 0;min-width:0}
+.market-offer-top{display:flex;justify-content:space-between;gap:10px;min-width:0}
+.market-offer-title{font-size:12px;font-weight:800;overflow-wrap:anywhere}
+.market-offer-meta{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.7}
+.market-offer-price{font-size:15px;font-weight:900;color:#8db4ff;white-space:nowrap}
+.market-offer-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:11px;gap:10px}
 .market-stock{font-size:10px;color:#65e6b5}
-
-.rental-card{
- background:linear-gradient(145deg,#101b32,#0a1224);
- border:1px solid #263d61;
- border-radius:15px;
- padding:12px;
- margin:11px 0;
- min-width:0;
-}
-
-.rental-top{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:8px;
- min-width:0;
-}
-
-.rental-platform{
- display:flex;
- align-items:center;
- gap:9px;
- min-width:0;
- flex:1;
-}
-
-.rental-platform .service-logo{
- width:34px;
- height:34px;
- min-width:34px;
- max-width:34px;
- flex-basis:34px;
-}
-
-.rental-platform>div{
- min-width:0;
- overflow:hidden;
-}
-
-.rental-platform strong{
- display:block;
- overflow-wrap:anywhere;
- word-break:normal;
- font-size:11px;
- line-height:1.35;
-}
-
-.rental-country{
- font-size:10px;
- color:#aebbd2;
- margin-top:3px;
- overflow-wrap:anywhere;
-}
-
-.rental-status{
- flex-shrink:0;
- font-size:9px;
- font-weight:900;
- padding:6px 7px;
- border-radius:7px;
- background:#24324c;
- color:#a9c8ff;
-}
-
-.rental-status.expired{
- background:#482331;
- color:#ff9aaa;
-}
-
-.rental-status.delivered,
-.rental-status.completed{
- background:#143b32;
- color:#6de7b8;
-}
-
-.number-box{
- background:#080f20;
- border:1px solid #243a5d;
- border-radius:11px;
- padding:11px;
- margin-top:12px;
-}
-
-.number-label{
- font-size:9px;
- color:var(--muted);
- letter-spacing:.8px;
-}
-
-.number-value{
- font-size:17px;
- font-weight:900;
- margin-top:6px;
- overflow-wrap:anywhere;
-}
-
-.sms-box{
- margin-top:11px;
- padding:11px;
- border-radius:11px;
- background:#080f20;
- border:1px solid #253a5c;
-}
-
-.sms-message{
- font-size:11px;
- line-height:1.7;
- overflow-wrap:anywhere;
- margin-top:8px;
-}
-
-.otp-code{
- font-size:22px;
- font-weight:900;
- letter-spacing:3px;
- color:#70e3b3;
- margin-top:8px;
- text-shadow:0 0 15px #23d69a40;
-}
-
-.profile-avatar{
- width:46px;
- height:46px;
- border-radius:14px;
- background:linear-gradient(135deg,#4388ff,#865bff);
- display:grid;
- place-items:center;
- font-size:21px;
- font-weight:900;
- flex-shrink:0;
- box-shadow:0 0 17px #4388ff40;
-}
-
-.policy-copy{
- font-size:11px;
- line-height:1.85;
- color:#c0cbe0;
-}
-
-.policy-copy h3{
- color:white;
- font-size:12px;
- margin:17px 0 5px;
-}
-
-.modal{
- position:fixed;
- inset:0;
- background:#000b;
- z-index:100;
- display:none;
- align-items:center;
- justify-content:center;
- padding:18px;
-}
-
+.rental-card{background:#080808;border:1px solid #303030;border-radius:15px;padding:12px;margin:11px 0;min-width:0}
+.rental-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.rental-platform{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.rental-platform .service-logo{width:34px;height:34px;min-width:34px;max-width:34px;flex-basis:34px}
+.rental-platform>div{min-width:0;overflow:hidden}
+.rental-platform strong{display:block;overflow-wrap:anywhere;font-size:11px;line-height:1.35}
+.rental-country{font-size:10px;color:#aaa;margin-top:3px;overflow-wrap:anywhere}
+.rental-status{flex-shrink:0;font-size:9px;font-weight:900;padding:6px 7px;border-radius:7px;background:#242424;color:#a9c8ff}
+.rental-status.expired,.rental-status.cancelled,.rental-status.failed{background:#482331;color:#ff9aaa}
+.rental-status.delivered,.rental-status.completed{background:#143b32;color:#6de7b8}
+.number-box{background:#050505;border:1px solid #292929;border-radius:11px;padding:11px;margin-top:12px}
+.number-label{font-size:9px;color:#999;letter-spacing:.8px}
+.number-value{font-size:17px;font-weight:900;margin-top:6px;overflow-wrap:anywhere}
+.sms-box{margin-top:11px;padding:11px;border-radius:11px;background:#050505;border:1px solid #292929}
+.sms-message{font-size:11px;line-height:1.7;overflow-wrap:anywhere;margin-top:8px;white-space:pre-wrap}
+.otp-code{font-size:22px;font-weight:900;letter-spacing:3px;color:#70e3b3;margin-top:8px}
+.profile-avatar{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#4388ff,#865bff);display:grid;place-items:center;font-size:21px;font-weight:900;flex-shrink:0}
+.policy-copy{font-size:11px;line-height:1.85;color:#c0cbe0}
+.policy-copy h3{color:white;font-size:12px;margin:17px 0 5px}
+.modal{position:fixed;inset:0;background:#000b;z-index:100;display:none;align-items:center;justify-content:center;padding:18px}
 .modal.show{display:flex}
-
-.modal-card{
- background:#101b32;
- border:1px solid #29436b;
- border-radius:16px;
- width:100%;
- max-width:500px;
- max-height:80vh;
- overflow:auto;
- padding:17px;
-}
-
-.modal-head{
- display:flex;
- justify-content:space-between;
- align-items:center;
- margin-bottom:12px;
-}
-
-.modal-head button{
- background:#26334a;
- color:white;
- border:0;
- border-radius:8px;
- padding:7px 11px;
-}
-
-/* AUTHENTICATION */
-
+.modal-card{background:#101010;border:1px solid #333;border-radius:16px;width:100%;max-width:500px;max-height:80vh;overflow:auto;padding:17px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.modal-head button{background:#26334a;color:white;border:0;border-radius:8px;padding:7px 11px}
 #authScreen{
- min-height:100vh;
- min-height:100dvh;
- padding:25px 16px;
- display:flex;
- align-items:center;
- justify-content:center;
- background:
-  radial-gradient(ellipse at 15% 15%,#254d9b55,transparent 42%),
-  radial-gradient(ellipse at 85% 80%,#7439c955,transparent 42%),
-  #050816;
+ min-height:100vh;min-height:100dvh;padding:25px 16px;
+ display:flex;align-items:center;justify-content:center;background:#000;
 }
-
-.auth-wrap-inner{
- width:100%;
- max-width:410px;
-}
-
-.auth-logo{
- text-align:center;
- margin-bottom:20px;
-}
-
-.auth-logo .brand{
- justify-content:center;
- font-size:21px;
-}
-
-.auth-logo p{
- color:#a7b5d0;
- font-size:11px;
-}
-
-.auth-card{
- background:linear-gradient(145deg,#121f39,#0b1428);
- border:1px solid #36517b;
- padding:19px;
- border-radius:20px;
- box-shadow:0 0 30px #398bff20,0 0 55px #865bff10;
-}
-
-.auth-title{
- font-size:19px;
- font-weight:850;
-}
-
-.auth-description{
- font-size:10px;
- color:var(--muted);
- margin:7px 0 16px;
-}
-
-.auth-tabs{
- display:flex;
- background:#080f20;
- padding:4px;
- border-radius:11px;
- margin-bottom:17px;
-}
-
-.auth-tabs button{
- flex:1;
- padding:10px;
- border:0;
- border-radius:8px;
- background:transparent;
- color:var(--muted);
- font-weight:700;
-}
-
-.auth-tabs button.active{
- background:linear-gradient(110deg,#285fbd,#7045c8);
- color:white;
- box-shadow:0 0 15px #4388ff40;
-}
-
-.auth-card .field input{
- background:#080f20;
- border-color:#2b3b59;
- border-radius:11px;
- padding:12px;
-}
-
-.auth-card .btn{
- padding:12px;
- border-radius:11px;
- margin-top:7px;
-}
-
-.auth-error,.auth-success{
- display:none;
- padding:10px;
- margin-bottom:12px;
- border-radius:10px;
- font-size:10px;
- overflow-wrap:anywhere;
-}
-
-.auth-error{
- background:#421d2a;
- color:#ff8d9d;
-}
-
-.auth-success{
- background:#12372e;
- color:#65e6b5;
-}
-
+.auth-wrap-inner{width:100%;max-width:410px}
+.auth-logo{text-align:center;margin-bottom:20px}
+.auth-logo .brand{justify-content:center;font-size:21px}
+.auth-logo p{color:#999;font-size:11px}
+.auth-card{background:#080808;border:1px solid #292929;padding:19px;border-radius:20px}
+.auth-title{font-size:19px;font-weight:850}
+.auth-description{font-size:10px;color:var(--muted);margin:7px 0 16px}
+.auth-tabs{display:flex;background:#050505;padding:4px;border-radius:11px;margin-bottom:17px}
+.auth-tabs button{flex:1;padding:10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-weight:700}
+.auth-tabs button.active{background:linear-gradient(110deg,#285fbd,#7045c8);color:white}
+.auth-card .field input{background:#050505;border-color:#292929;border-radius:11px;padding:12px}
+.auth-card .btn{padding:12px;border-radius:11px;margin-top:7px}
+.auth-error,.auth-success{display:none;padding:10px;margin-bottom:12px;border-radius:10px;font-size:10px;overflow-wrap:anywhere}
+.auth-error{background:#421d2a;color:#ff8d9d}
+.auth-success{background:#12372e;color:#65e6b5}
 .auth-error.show,.auth-success.show{display:block}
-
-.auth-footer{
- text-align:center;
- color:#8796b2;
- font-size:10px;
- margin-top:17px;
-}
-
-.terms-agreement{
- display:flex;
- align-items:flex-start;
- gap:9px;
- padding:12px;
- margin:13px 0;
- border:1px solid #29436b;
- border-radius:12px;
- background:#080f20;
- font-size:10px;
- color:#c1cde1;
- line-height:1.7;
-}
-
-.terms-agreement input{
- width:17px;
- height:17px;
- flex-shrink:0;
- margin:1px 0 0;
- accent-color:#4388ff;
-}
-
-.terms-agreement a{
- color:#8ebaff;
- text-decoration:none;
- font-weight:800;
-}
-
-.terms-agreement a:active{opacity:.7}
-
-.terms-required{
- font-size:9px;
- color:#ff9aaa;
- margin:5px 0 10px;
- display:none;
-}
-
+.auth-footer{text-align:center;color:#777;font-size:10px;margin-top:17px}
+.terms-agreement{display:flex;align-items:flex-start;gap:9px;padding:12px;margin:13px 0;border:1px solid #292929;border-radius:12px;background:#050505;font-size:10px;color:#c1cde1;line-height:1.7}
+.terms-agreement input{width:17px;height:17px;flex-shrink:0;margin:1px 0 0;accent-color:#4388ff}
+.terms-agreement a{color:#8ebaff;text-decoration:none;font-weight:800}
+.terms-required{font-size:9px;color:#ff9aaa;margin:5px 0 10px;display:none}
 .terms-required.show{display:block}
-
 @media(max-width:360px){
- .platform-grid .service-card{
-  grid-template-columns:32px minmax(0,1fr) 8px;
-  gap:6px;
-  padding:8px!important;
- }
-
- .platform-grid .service-card>.service-logo{
-  width:32px;
-  height:32px;
-  min-width:32px;
-  max-width:32px;
-  flex-basis:32px;
- }
-
+ .platform-grid .service-card{grid-template-columns:32px minmax(0,1fr) 8px;gap:6px;padding:8px!important}
+ .platform-grid .service-card>.service-logo{width:32px;height:32px;min-width:32px;max-width:32px;flex-basis:32px}
  .platform-grid .service-info strong{font-size:9px}
  .balance{font-size:24px}
 }
-
-@media(min-width:650px){
- .platform-grid{
-  grid-template-columns:repeat(3,minmax(0,1fr));
- }
-
- .app{padding-top:23px}
-}
-
-@media(prefers-reduced-motion:reduce){
- *,*::before,*::after{
-  scroll-behavior:auto!important;
-  animation-duration:.01ms!important;
-  transition-duration:.01ms!important;
- }
-}
+@media(min-width:650px){.platform-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.app{padding-top:23px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 
@@ -963,128 +215,67 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <div class="brand"><span class="brand-mark">C</span> CLINZY NUMBERS</div>
    <p>Your numbers. Your connections. Your control.</p>
   </div>
-
   <div class="auth-card">
    <div class="auth-tabs">
     <button id="loginTab" class="active" onclick="showAuth('login')">Sign in</button>
     <button id="registerTab" onclick="showAuth('register')">Create account</button>
    </div>
-
    <form id="loginForm">
     <div class="auth-title">Welcome back</div>
     <p class="auth-description">Sign in to your account.</p>
     <div id="loginError" class="auth-error"></div>
     <div id="loginSuccess" class="auth-success"></div>
-
-    <div class="field">
-     <label>Email address</label>
-     <input id="loginEmail" type="email" required placeholder="Email address">
-    </div>
-
-    <div class="field">
-     <label>Password</label>
-     <input id="loginPassword" type="password" required placeholder="Password">
-    </div>
-
+    <div class="field"><label>Email address</label><input id="loginEmail" type="email" required placeholder="Email address"></div>
+    <div class="field"><label>Password</label><input id="loginPassword" type="password" required placeholder="Password"></div>
     <button class="btn btn-primary full" id="loginSubmit">Sign in securely</button>
-    <p class="small muted" style="text-align:center">
-     <a href="#" onclick="resetPassword();return false">Forgot password?</a>
-    </p>
+    <p class="small muted" style="text-align:center"><a href="#" onclick="resetPassword();return false">Forgot password?</a></p>
    </form>
-
    <form id="registerForm" class="hidden">
     <div class="auth-title">Create account</div>
     <p class="auth-description">Join CLINZY NUMBERS.</p>
     <div id="registerError" class="auth-error"></div>
-
     <div class="form-grid">
-     <div class="field">
-      <label>First name</label>
-      <input id="firstName" required>
-     </div>
-     <div class="field">
-      <label>Last name</label>
-      <input id="lastName" required>
-     </div>
+     <div class="field"><label>First name</label><input id="firstName" required></div>
+     <div class="field"><label>Last name</label><input id="lastName" required></div>
     </div>
-
-    <div class="field">
-     <label>Email</label>
-     <input id="registerEmail" type="email" required>
-    </div>
-
-    <div class="field">
-     <label>Password</label>
-     <input id="registerPassword" type="password" required minlength="10">
-    </div>
-
-    <div class="field">
-     <label>Confirm password</label>
-     <input id="confirmPassword" type="password" required>
-    </div>
-
+    <div class="field"><label>Email</label><input id="registerEmail" type="email" required></div>
+    <div class="field"><label>Password</label><input id="registerPassword" type="password" required minlength="10"></div>
+    <div class="field"><label>Confirm password</label><input id="confirmPassword" type="password" required></div>
     <label class="terms-agreement">
-     <input type="checkbox" id="agreeTerms" required>
-     <span>
-      I have read and agree to the
-      <a href="#" onclick="openPolicy('terms');return false">Terms &amp; Conditions</a>
-      and
-      <a href="#" onclick="openPolicy('privacy');return false">Privacy Policy</a>.
-      I understand that I must follow the platform rules when using CLINZY NUMBERS.
-     </span>
+     <input type="checkbox" id="agreeTerms">
+     <span>I have read and agree to the <a href="#" onclick="openPolicy('terms');return false">Terms &amp; Conditions</a> and <a href="#" onclick="openPolicy('privacy');return false">Privacy Policy</a>. I understand that I must follow the platform rules when using CLINZY NUMBERS.</span>
     </label>
-
-    <div id="termsRequired" class="terms-required">
-     You must agree to the Terms &amp; Conditions and Privacy Policy before creating your account.
-    </div>
-
+    <div id="termsRequired" class="terms-required">You must agree to the Terms &amp; Conditions and Privacy Policy before creating your account.</div>
     <button class="btn btn-primary full" id="registerSubmit" disabled>Create account</button>
    </form>
   </div>
-
   <div class="auth-footer">CLINZY NUMBERS © 2026</div>
  </div>
 </div>
 
 <div id="mainApp" class="hidden">
  <div class="app">
-
   <header class="topbar">
    <div class="brand"><span class="brand-mark">C</span> CLINZY NUMBERS</div>
    <div class="top-actions">
-    <button class="icon-btn" onclick="go('notifications')" aria-label="Notifications" title="Notifications">
-     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
-      <path d="M10 21h4"></path>
-     </svg>
+    <button class="icon-btn" onclick="go('notifications')" aria-label="Notifications">
+     <svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
     </button>
-    <button class="icon-btn" onclick="go('profile')" aria-label="Profile" title="Profile">
-     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="8" r="4"></circle>
-      <path d="M4 21a8 8 0 0 1 16 0"></path>
-     </svg>
+    <button class="icon-btn" onclick="go('profile')" aria-label="Profile">
+     <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
     </button>
    </div>
   </header>
 
-  <!-- HOME -->
-
   <section id="homePage" class="page active">
-   <div class="heading">
-    <span id="greetingText">Good day</span>,
-    <span id="welcomeName">Customer</span> 👋
-   </div>
+   <div class="heading"><span id="greetingText">Good day</span>, <span id="welcomeName">Customer</span> 👋</div>
    <div class="subheading">Your virtual number dashboard.</div>
-
    <div class="card wallet">
     <div class="wallet-label">Available wallet balance</div>
     <div class="balance-row">
      <div class="balance masked" id="balanceText">₦••••••</div>
-     <button class="bank-eye" id="toggleBalance" aria-label="Reveal wallet balance" title="Reveal balance">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
-       <circle cx="12" cy="12" r="3"></circle>
-      </svg>
+     <button class="bank-eye" id="toggleBalance" aria-label="Reveal wallet balance">
+      <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
      </button>
     </div>
     <div class="wallet-actions">
@@ -1092,252 +283,133 @@ button:disabled{opacity:.45;cursor:not-allowed}
      <button class="btn btn-light" onclick="go('transactions')">Transactions ↗</button>
     </div>
    </div>
-
    <div class="card">
-    <div class="section-head" style="margin-top:2px">
-     <strong>GET A VIRTUAL NUMBER</strong>
-     <span>Live services</span>
-    </div>
-    <p class="muted small" style="line-height:1.7">
-     Choose from available social media platforms and get a verification number.
-    </p>
-    <button class="btn btn-primary full" onclick="go('services')">
-     Get Number&nbsp; →
-    </button>
+    <div class="section-head" style="margin-top:2px"><strong>GET A VIRTUAL NUMBER</strong><span>Live services</span></div>
+    <p class="muted small" style="line-height:1.7">Choose from available social media platforms and get a verification number.</p>
+    <button class="btn btn-primary full" onclick="go('services')">Get Number&nbsp; →</button>
    </div>
-
    <div class="section-head"><strong>YOUR ACCOUNT</strong></div>
-
    <div class="card">
-    <div class="list-item" onclick="go('numbers')"><span>My numbers</span><span>›</span></div>
-    <div class="list-item" onclick="go('inbox')"><span>OTP inbox</span><span>›</span></div>
+    <div class="list-item" onclick="go('inbox')"><span>My purchased numbers &amp; OTP messages</span><span>›</span></div>
     <div class="list-item" onclick="go('transactions')"><span>Transaction history</span><span>›</span></div>
    </div>
   </section>
 
-  <!-- SERVICES -->
-
   <section id="servicesPage" class="page">
    <div class="heading">Services</div>
    <div class="subheading">Choose a platform to find available numbers and live prices.</div>
-   <div class="platform-grid" id="servicesPlatforms">
-    <div class="empty">Loading services...</div>
-   </div>
+   <div class="platform-grid" id="servicesPlatforms"><div class="empty">Loading services...</div></div>
   </section>
-
-  <!-- SOCIOSMS MARKETPLACE -->
 
   <section id="sociosmsPage" class="page">
    <button class="btn btn-dark btn-small" onclick="go('services')">← Back to Services</button>
-
    <div style="display:flex;align-items:center;gap:12px;margin:17px 0">
     <div class="service-logo" id="marketLogo">C</div>
-    <div style="min-width:0">
-     <div class="heading" id="marketHeading">Get Number</div>
-     <div class="small muted">Live virtual number marketplace</div>
-    </div>
+    <div style="min-width:0"><div class="heading" id="marketHeading">Get Number</div><div class="small muted">Live virtual number marketplace</div></div>
    </div>
-
    <div class="card">
-    <div class="field">
-     <label>Choose service</label>
-     <select id="marketService">
-      <option value="">Loading services...</option>
-     </select>
-    </div>
-
-    <div class="field">
-     <label>Choose country</label>
-     <select id="marketCountry" disabled>
-      <option value="">Select a service first</option>
-     </select>
-    </div>
-
+    <div class="field"><label>Choose service</label><select id="marketService"><option value="">Loading services...</option></select></div>
+    <div class="field"><label>Choose country</label><select id="marketCountry" disabled><option value="">Select a service first</option></select></div>
     <button id="refreshMarket" class="btn btn-dark full">↻ Refresh live prices</button>
     <div class="notice">● Live supplier stock and prices. Availability can change.</div>
     <div id="marketStatus" class="notice">Choose a service and country.</div>
    </div>
-
-   <div class="section-head">
-    <strong>AVAILABLE NUMBERS</strong>
-    <span id="marketOfferCount">0 offers</span>
-   </div>
-
-   <div id="marketOffers">
-    <div class="card empty">Choose a service and country.</div>
-   </div>
-
+   <div class="section-head"><strong>AVAILABLE NUMBERS</strong><span id="marketOfferCount">0 offers</span></div>
+   <div id="marketOffers"><div class="card empty">Choose a service and country.</div></div>
    <div id="marketPurchaseResult"></div>
   </section>
 
-  <!-- DEPOSIT -->
-
-  <section id="depositPage" class="page">
-   <div class="heading">Add funds</div>
-   <div class="subheading">Fund your CLINZY wallet.</div>
-   <div class="card">
-    <div class="field">
-     <label>Amount (₦)</label>
-     <input id="depositAmount" type="number" min="100" placeholder="Enter amount">
-    </div>
-    <button class="btn btn-primary full" id="depositButton">Continue to payment</button>
-   </div>
-  </section>
-
-  <!-- NUMBERS -->
-
-  <section id="numbersPage" class="page">
-   <div class="heading">My numbers</div>
-   <div class="subheading">Your active and previous rentals.</div>
-   <div class="card">
-    <button class="btn btn-dark btn-small" onclick="loadNumbers()">↻ Refresh</button>
-    <div id="numbersList"></div>
-   </div>
-  </section>
-
-  <!-- INBOX -->
-
   <section id="inboxPage" class="page">
-   <div class="heading">OTP Inbox</div>
-   <div class="subheading">Your incoming verification messages.</div>
+   <div class="heading">Inbox</div>
+   <div class="subheading">Your purchased numbers and incoming verification messages.</div>
    <div class="card">
     <button class="btn btn-dark btn-small" onclick="loadNumbers()">↻ Refresh inbox</button>
     <div id="inboxList"></div>
    </div>
   </section>
 
-  <!-- TRANSACTIONS -->
-
-  <section id="transactionsPage" class="page">
-   <div class="heading">Transactions</div>
-   <div class="subheading">Your wallet activity.</div>
+  <section id="depositPage" class="page">
+   <div class="heading">Add funds</div><div class="subheading">Fund your CLINZY wallet.</div>
    <div class="card">
-    <button class="btn btn-dark btn-small" onclick="loadTransactions()">↻ Refresh</button>
-    <div id="transactionsList"></div>
+    <div class="field"><label>Amount (₦)</label><input id="depositAmount" type="number" min="100" placeholder="Enter amount"></div>
+    <button class="btn btn-primary full" id="depositButton">Continue to payment</button>
    </div>
   </section>
 
-  <!-- PROFILE -->
+  <section id="transactionsPage" class="page">
+   <div class="heading">Transactions</div><div class="subheading">Your wallet activity.</div>
+   <div class="card"><button class="btn btn-dark btn-small" onclick="loadTransactions()">↻ Refresh</button><div id="transactionsList"></div></div>
+  </section>
 
   <section id="profilePage" class="page">
-   <div class="heading">My Account</div>
-   <div class="subheading">Your account information and settings.</div>
-
+   <div class="heading">My Account</div><div class="subheading">Your account information and settings.</div>
    <div class="card">
     <div style="display:flex;align-items:center;gap:13px;margin-bottom:15px">
      <div class="profile-avatar" id="profileAvatar">C</div>
-     <div style="min-width:0">
-      <strong id="profileName">Customer</strong>
-      <div class="small muted" id="profileEmail"></div>
-     </div>
+     <div style="min-width:0"><strong id="profileName">Customer</strong><div class="small muted" id="profileEmail"></div></div>
     </div>
-
     <div class="list-item"><span class="muted">First name</span><strong id="profileFirstName">—</strong></div>
     <div class="list-item"><span class="muted">Last name</span><strong id="profileLastName">—</strong></div>
     <div class="list-item"><span class="muted">Account status</span><strong style="color:#23d69a">Active</strong></div>
    </div>
-
    <div class="card">
     <div class="list-item" onclick="go('privacy')">Privacy Policy <span>›</span></div>
     <div class="list-item" onclick="go('terms')">Terms and Conditions <span>›</span></div>
     <div class="list-item" onclick="go('support')">Help and Support <span>›</span></div>
     <div class="list-item" onclick="go('notifications')">Notifications <span>›</span></div>
    </div>
-
-   <div class="card">
-    <button class="btn btn-danger full" id="logoutButton">Sign out</button>
-   </div>
+   <div class="card"><button class="btn btn-danger full" id="logoutButton">Sign out</button></div>
   </section>
-
-  <!-- PRIVACY -->
 
   <section id="privacyPage" class="page">
    <div class="heading">Privacy Policy</div>
    <div class="card policy-copy">
     <p>CLINZY NUMBERS respects your privacy. We use account, wallet, payment and rental information to operate the service, process transactions, provide support and protect accounts. Payment and number providers may receive information required to fulfil your requests. Contact support for privacy questions or account requests.</p>
-    <h3>Information we use</h3>
-    <p>We may use your name, email address, account details, wallet activity, rental information and support messages to provide and maintain the service.</p>
-    <h3>Third-party providers</h3>
-    <p>Payment and virtual-number providers may process information needed to complete the services you request.</p>
-    <h3>Account security</h3>
-    <p>Keep your login details private. Contact support if you believe your account has been accessed without permission.</p>
-    <h3>Privacy requests</h3>
-    <p>Contact CLINZY NUMBERS support for questions about your personal information.</p>
+    <h3>Information we use</h3><p>We may use your name, email address, account details, wallet activity, rental information and support messages to provide and maintain the service.</p>
+    <h3>Third-party providers</h3><p>Payment and virtual-number providers may process information needed to complete the services you request.</p>
+    <h3>Account security</h3><p>Keep your login details private. Contact support if you believe your account has been accessed without permission.</p>
+    <h3>Privacy requests</h3><p>Contact CLINZY NUMBERS support for questions about your personal information.</p>
    </div>
    <button class="btn btn-dark full" onclick="go('profile')">Back</button>
   </section>
-
-  <!-- TERMS -->
 
   <section id="termsPage" class="page">
    <div class="heading">Terms and Conditions</div>
    <div class="card policy-copy">
     <p>By creating an account or using CLINZY NUMBERS, you agree to these Terms and Conditions.</p>
-    <h3>1. Account responsibility</h3>
-    <p>You are responsible for your account credentials and all activity carried out through your account. Provide accurate information and keep your password secure.</p>
-    <h3>2. Lawful use</h3>
-    <p>You must use CLINZY NUMBERS only for lawful purposes. Fraud, spam, impersonation, harassment, unlawful activity and attempts to bypass third-party platform rules are prohibited.</p>
-    <h3>3. Virtual numbers and SMS</h3>
-    <p>Number availability, rental duration and SMS delivery depend on third-party providers. CLINZY NUMBERS cannot guarantee that every service will accept every virtual number or that every SMS will arrive.</p>
-    <h3>4. Wallet and payments</h3>
-    <p>Wallet funding and purchases are subject to payment-provider confirmation. Prices and stock may change. Check your rental history if a purchase response is delayed or uncertain.</p>
-    <h3>5. Suspensions and misuse</h3>
-    <p>Accounts may be restricted where there is suspected fraud, abuse, unlawful use or a breach of these terms.</p>
-    <h3>6. Changes</h3>
-    <p>These terms may be updated when necessary. Continued use of the service after an update means you accept the updated terms.</p>
-    <h3>7. Support</h3>
-    <p>Contact CLINZY NUMBERS support if you have questions about these terms or your account.</p>
+    <h3>1. Account responsibility</h3><p>You are responsible for your account credentials and all activity carried out through your account. Provide accurate information and keep your password secure.</p>
+    <h3>2. Lawful use</h3><p>You must use CLINZY NUMBERS only for lawful purposes. Fraud, spam, impersonation, harassment, unlawful activity and attempts to bypass third-party platform rules are prohibited.</p>
+    <h3>3. Virtual numbers and SMS</h3><p>Number availability, rental duration and SMS delivery depend on third-party providers. CLINZY NUMBERS cannot guarantee that every service will accept every virtual number or that every SMS will arrive.</p>
+    <h3>4. Wallet and payments</h3><p>Wallet funding and purchases are subject to payment-provider confirmation. Prices and stock may change. Check your rental history if a purchase response is delayed or uncertain.</p>
+    <h3>5. Suspensions and misuse</h3><p>Accounts may be restricted where there is suspected fraud, abuse, unlawful use or a breach of these terms.</p>
+    <h3>6. Changes</h3><p>These terms may be updated when necessary. Continued use of the service after an update means you accept the updated terms.</p>
+    <h3>7. Support</h3><p>Contact CLINZY NUMBERS support if you have questions about these terms or your account.</p>
    </div>
    <button class="btn btn-dark full" onclick="go('profile')">Back</button>
   </section>
 
-  <!-- SUPPORT -->
-
   <section id="supportPage" class="page">
    <div class="heading">Help and Support</div>
    <div class="card">
-    <div class="field">
-     <label>Your email</label>
-     <input id="supportEmail" type="email">
-    </div>
-    <div class="field">
-     <label>Subject</label>
-     <input id="supportSubject">
-    </div>
-    <div class="field">
-     <label>Message</label>
-     <textarea id="supportMessage"></textarea>
-    </div>
+    <div class="field"><label>Your email</label><input id="supportEmail" type="email"></div>
+    <div class="field"><label>Subject</label><input id="supportSubject"></div>
+    <div class="field"><label>Message</label><textarea id="supportMessage"></textarea></div>
     <button class="btn btn-primary full" id="supportSend">Prepare support email</button>
    </div>
    <button class="btn btn-dark full" onclick="go('profile')">Back</button>
   </section>
 
-  <!-- NOTIFICATIONS -->
-
   <section id="notificationsPage" class="page">
    <div class="heading">Notifications</div>
    <div class="card"><div class="empty">No new notifications.</div></div>
   </section>
-
  </div>
-
- <!-- FOUR-TAB NAVIGATION -->
 
  <nav class="bottom-nav">
   <div class="nav-inner">
-   <button class="nav-btn active" data-page="home" onclick="go('home')">
-    <b>⌂</b>Home
-   </button>
-   <button class="nav-btn" data-page="services" onclick="go('services')">
-    <b>▦</b>Services
-   </button>
-   <button class="nav-btn" data-page="numbers" onclick="go('numbers')">
-    <b>▣</b>Numbers
-   </button>
-   <button class="nav-btn" data-page="inbox" onclick="go('inbox')">
-    <b>✉</b>Inbox
-   </button>
+   <button class="nav-btn active" data-page="home" onclick="go('home')"><b>⌂</b>Home</button>
+   <button class="nav-btn" data-page="services" onclick="go('services')"><b>▦</b>Services</button>
+   <button class="nav-btn" data-page="inbox" onclick="go('inbox')"><b>✉</b>Inbox</button>
   </div>
  </nav>
 </div>
@@ -1358,84 +430,42 @@ const firebaseConfig={
  appId:"1:127262932286:web:62002e9c93a577c857406f",
  measurementId:"G-1MN221Q0P1"
 };
-
 const API="https://clinzy-api.onrender.com";
 const TERMS_VERSION="2026-12-27-v1";
-
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 const $=id=>document.getElementById(id);
 
-let currentUser=null;
-let token=null;
-let walletBalance=0;
-let balanceVisible=false;
-let marketServices=[];
-let marketCountries=[];
-let marketOffers=[];
-let myRentals=[];
-let marketTimer=null;
-let marketRequest=0;
-let buying=false;
+let currentUser=null,token=null,walletBalance=0,balanceVisible=false;
+let marketServices=[],marketCountries=[],marketOffers=[],myRentals=[];
+let marketTimer=null,marketRequest=0,buying=false;
 
 const money=n=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
-
 const unwrap=x=>x?.data??x?.result??x;
-
-const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;",
- "<":"&lt;",
- ">":"&gt;",
- '"':"&quot;",
- "'":"&#39;"
-}[c]));
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function toast(s){
- $("toast").textContent=s;
- $("toast").classList.remove("hidden");
+ $("toast").textContent=s;$("toast").classList.remove("hidden");
  clearTimeout(window.toastTimer);
  window.toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),3500);
 }
-
 async function api(path,options={}){
  if(!token)throw Error("Please sign in again.");
-
- const r=await fetch(API+path,{
-  ...options,
-  headers:{
-   "Content-Type":"application/json",
-   Authorization:"Bearer "+token,
-   ...(options.headers||{})
-  }
- });
-
+ const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(options.headers||{})}});
  const d=await r.json().catch(()=>({}));
-
  if(!r.ok)throw Error(d.message||d.error||"Request failed ("+r.status+")");
-
  return d;
 }
-
-function setLoading(b,v,label){
- b.disabled=v;
- b.textContent=v?"Please wait...":label;
-}
-
+function setLoading(b,v,label){b.disabled=v;b.textContent=v?"Please wait...":label}
 function getList(data,key){
  const d=unwrap(data);
-
  if(Array.isArray(d))return d;
-
- for(const k of [key,"items","offers","servers","countries","services"]){
-  if(Array.isArray(d?.[k]))return d[k];
- }
-
+ for(const k of [key,"items","offers","servers","countries","services"])if(Array.isArray(d?.[k]))return d[k];
  return[];
 }
 
 /* AUTH */
-
 window.showAuth=mode=>{
  $("loginForm").classList.toggle("hidden",mode!=="login");
  $("registerForm").classList.toggle("hidden",mode!=="register");
@@ -1445,1095 +475,437 @@ window.showAuth=mode=>{
  $("registerError").classList.remove("show");
  $("termsRequired").classList.remove("show");
 };
-
 $("agreeTerms").addEventListener("change",()=>{
  $("registerSubmit").disabled=!$("agreeTerms").checked;
  $("termsRequired").classList.remove("show");
 });
-
 window.openPolicy=page=>{
  const content=page==="terms"?$("termsPage"):$("privacyPage");
  const title=page==="terms"?"Terms and Conditions":"Privacy Policy";
  const text=content.querySelector(".policy-copy")?.innerHTML||"";
-
  const win=window.open("","_blank");
-
- if(!win){
-  toast("Please allow the policy page to open.");
-  return;
- }
-
- win.document.write(`
-  <!DOCTYPE html>
-  <html>
-  <head>
-   <meta name="viewport" content="width=device-width,initial-scale=1">
-   <title>${title}</title>
-   <style>
-    body{background:#050816;color:#e8edff;font:14px/1.8 Arial,sans-serif;padding:22px}
-    h3{color:#91baff}
-    p{color:#c0cbe0}
-    .box{max-width:650px;margin:auto;background:#101b32;border:1px solid #29436b;border-radius:15px;padding:20px}
-   </style>
-  </head>
-  <body><div class="box"><h2>${title}</h2>${text}</div></body>
-  </html>
- `);
+ if(!win)return toast("Please allow the policy page to open.");
+ win.document.write(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{background:#000;color:#e8edff;font:14px/1.8 Arial;padding:22px}h3{color:#91baff}p{color:#c0cbe0}.box{max-width:650px;margin:auto;background:#101010;border:1px solid #333;border-radius:15px;padding:20px}</style></head><body><div class="box"><h2>${title}</h2>${text}</div></body></html>`);
  win.document.close();
 };
-
 $("loginForm").onsubmit=async e=>{
- e.preventDefault();
-
- const b=$("loginSubmit");
- setLoading(b,true,"Sign in securely");
-
- try{
-  await signInWithEmailAndPassword(
-   auth,
-   $("loginEmail").value.trim(),
-   $("loginPassword").value
-  );
- }catch(x){
-  $("loginError").textContent=x.message;
-  $("loginError").classList.add("show");
- }finally{
-  setLoading(b,false,"Sign in securely");
- }
+ e.preventDefault();const b=$("loginSubmit");setLoading(b,true,"Sign in securely");
+ try{await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value)}
+ catch(x){$("loginError").textContent=x.message;$("loginError").classList.add("show")}
+ finally{setLoading(b,false,"Sign in securely")}
 };
-
 $("registerForm").onsubmit=async e=>{
  e.preventDefault();
-
- const firstName=$("firstName").value.trim();
- const lastName=$("lastName").value.trim();
- const email=$("registerEmail").value.trim();
- const password=$("registerPassword").value;
- const b=$("registerSubmit");
-
- if(!$("agreeTerms").checked){
-  $("termsRequired").classList.add("show");
-  return;
- }
-
- if(
-  password.length<10||
-  !/[A-Z]/.test(password)||
-  !/[a-z]/.test(password)||
-  !/\d/.test(password)||
-  !/[^\w]/.test(password)
- ){
-  toast("Use 10+ characters with uppercase, lowercase, number and symbol.");
-  return;
- }
-
- if(password!==$("confirmPassword").value){
-  toast("Passwords do not match.");
-  return;
- }
-
+ const firstName=$("firstName").value.trim(),lastName=$("lastName").value.trim();
+ const email=$("registerEmail").value.trim(),password=$("registerPassword").value,b=$("registerSubmit");
+ if(!$("agreeTerms").checked){$("termsRequired").classList.add("show");return}
+ if(password.length<10||!/[A-Z]/.test(password)||!/[a-z]/.test(password)||!/\d/.test(password)||!/[^\w]/.test(password)){toast("Use 10+ characters with uppercase, lowercase, number and symbol.");return}
+ if(password!==$("confirmPassword").value){toast("Passwords do not match.");return}
  setLoading(b,true,"Creating account");
-
  try{
   const cred=await createUserWithEmailAndPassword(auth,email,password);
-
-  await updateProfile(cred.user,{
-   displayName:firstName+" "+lastName
-  });
-
-  await setDoc(doc(db,"users",cred.user.uid),{
-   firstName,
-   lastName,
-   email,
-   createdAt:serverTimestamp(),
-   termsAccepted:true,
-   privacyPolicyAccepted:true,
-   termsVersion:TERMS_VERSION,
-   termsAcceptedAt:serverTimestamp()
-  },{merge:true});
-
-  $("agreeTerms").checked=false;
-  $("registerSubmit").disabled=true;
-
-  toast("Account created successfully.");
-
- }catch(x){
-  $("registerError").textContent=x.message;
-  $("registerError").classList.add("show");
- }finally{
-  setLoading(b,false,"Create account");
-  b.disabled=!$("agreeTerms").checked;
- }
+  await updateProfile(cred.user,{displayName:firstName+" "+lastName});
+  await setDoc(doc(db,"users",cred.user.uid),{firstName,lastName,email,createdAt:serverTimestamp(),termsAccepted:true,privacyPolicyAccepted:true,termsVersion:TERMS_VERSION,termsAcceptedAt:serverTimestamp()},{merge:true});
+  $("agreeTerms").checked=false;$("registerSubmit").disabled=true;toast("Account created successfully.");
+ }catch(x){$("registerError").textContent=x.message;$("registerError").classList.add("show")}
+ finally{setLoading(b,false,"Create account");b.disabled=!$("agreeTerms").checked}
 };
-
 window.resetPassword=async()=>{
- const email=$("loginEmail").value.trim();
-
- if(!email)return toast("Enter your email first.");
-
- try{
-  await sendPasswordResetEmail(auth,email);
-  $("loginSuccess").textContent="Password reset email sent.";
-  $("loginSuccess").classList.add("show");
- }catch(e){
-  toast(e.message);
- }
+ const email=$("loginEmail").value.trim();if(!email)return toast("Enter your email first.");
+ try{await sendPasswordResetEmail(auth,email);$("loginSuccess").textContent="Password reset email sent.";$("loginSuccess").classList.add("show")}
+ catch(e){toast(e.message)}
 };
 
 /* NAVIGATION */
-
 window.go=page=>{
- const target=$(page+"Page");
-
- if(!target){
-  console.warn("Page not found:",page);
-  return;
- }
-
+ const target=$(page+"Page");if(!target){console.warn("Page not found:",page);return}
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
  target.classList.add("active");
-
- document.querySelectorAll(".nav-btn").forEach(x=>{
-  x.classList.toggle("active",x.dataset.page===page);
- });
-
- if(page==="numbers"||page==="inbox")loadNumbers();
+ document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
+ if(page==="inbox")loadNumbers();
  if(page==="transactions")loadTransactions();
-
- if(page==="sociosms"){
-  loadSocioServices();
-  startRefresh();
- }else{
-  stopRefresh();
- }
-
+ if(page==="sociosms"){loadSocioServices();startRefresh()}else stopRefresh();
  window.scrollTo({top:0,behavior:"smooth"});
 };
-
 function startRefresh(){
  stopRefresh();
-
  marketTimer=setInterval(()=>{
-  if(
-   $("sociosmsPage").classList.contains("active")&&
-   $("marketService").value&&
-   $("marketCountry").value&&
-   !buying
-  ){
-   loadPrices();
-  }
+  if($("sociosmsPage").classList.contains("active")&&$("marketService").value&&$("marketCountry").value&&!buying)loadPrices();
  },60000);
 }
-
-function stopRefresh(){
- if(marketTimer){
-  clearInterval(marketTimer);
-  marketTimer=null;
- }
-}
+function stopRefresh(){if(marketTimer){clearInterval(marketTimer);marketTimer=null}}
 
 /* PROFILE AND WALLET */
-
 async function loadProfile(user){
  let p={};
-
- try{
-  const s=await getDoc(doc(db,"users",user.uid));
-  if(s.exists())p=s.data();
- }catch(e){
-  console.warn(e);
- }
-
- const first=p.firstName||"";
- const last=p.lastName||"";
- const full=[first,last].filter(Boolean).join(" ")||user.displayName||"Customer";
-
+ try{const s=await getDoc(doc(db,"users",user.uid));if(s.exists())p=s.data()}catch(e){console.warn(e)}
+ const first=p.firstName||"",last=p.lastName||"",full=[first,last].filter(Boolean).join(" ")||user.displayName||"Customer";
  $("welcomeName").textContent=first||full.split(" ")[0];
- $("profileName").textContent=full;
- $("profileEmail").textContent=user.email||"";
- $("profileFirstName").textContent=first||"Not provided";
- $("profileLastName").textContent=last||"Not provided";
- $("profileAvatar").textContent=full[0]||"C";
- $("supportEmail").value=user.email||"";
+ $("profileName").textContent=full;$("profileEmail").textContent=user.email||"";
+ $("profileFirstName").textContent=first||"Not provided";$("profileLastName").textContent=last||"Not provided";
+ $("profileAvatar").textContent=full[0]||"C";$("supportEmail").value=user.email||"";
 }
-
 function eyeIcon(show){
- return show?
- `<svg viewBox="0 0 24 24" aria-hidden="true">
-  <path d="M3 3l18 18"></path>
-  <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
-  <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a15 15 0 0 1-3.1 3.8"></path>
-  <path d="M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.2 0 2.3-.2 3.3-.6"></path>
- </svg>`:
- `<svg viewBox="0 0 24 24" aria-hidden="true">
-  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
-  <circle cx="12" cy="12" r="3"></circle>
- </svg>`;
+ return show?`<svg viewBox="0 0 24 24"><path d="M3 3l18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a15 15 0 0 1-3.1 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.2 0 2.3-.2 3.3-.6"></path></svg>`:
+ `<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
 }
-
 function updateBalance(){
- const el=$("balanceText");
- const eye=$("toggleBalance");
-
- el.textContent=balanceVisible?money(walletBalance):"₦••••••";
- el.classList.toggle("masked",!balanceVisible);
-
+ const el=$("balanceText"),eye=$("toggleBalance");
+ el.textContent=balanceVisible?money(walletBalance):"₦••••••";el.classList.toggle("masked",!balanceVisible);
  eye.innerHTML=eyeIcon(balanceVisible);
  eye.setAttribute("aria-label",balanceVisible?"Hide wallet balance":"Reveal wallet balance");
- eye.title=balanceVisible?"Hide balance":"Reveal balance";
 }
-
-function hideBalance(){
- balanceVisible=false;
- updateBalance();
-}
-
-$("toggleBalance").onclick=()=>{
- balanceVisible=!balanceVisible;
- updateBalance();
-};
-
-document.addEventListener("visibilitychange",()=>{
- if(document.hidden)hideBalance();
-});
-
+function hideBalance(){balanceVisible=false;updateBalance()}
+$("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance()};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)hideBalance()});
 window.addEventListener("pagehide",hideBalance);
-
 async function loadWallet(){
  try{
   const d=unwrap(await api("/v1/wallet"));
-
-  let v=
-   d.balanceNaira??
-   d.balance??
-   d.availableBalanceNaira??
-   d.availableBalance??
-   d.wallet?.balanceNaira??
-   d.wallet?.balance;
-
-  if(v==null&&d.balanceKobo!=null){
-   v=Number(d.balanceKobo)/100;
-  }
-
-  if(v==null&&d.wallet?.balanceKobo!=null){
-   v=Number(d.wallet.balanceKobo)/100;
-  }
-
+  let v=d.balanceNaira??d.balance??d.availableBalanceNaira??d.availableBalance??d.wallet?.balanceNaira??d.wallet?.balance;
+  if(v==null&&d.balanceKobo!=null)v=Number(d.balanceKobo)/100;
+  if(v==null&&d.wallet?.balanceKobo!=null)v=Number(d.wallet.balanceKobo)/100;
   if(v==null)throw Error("Balance unavailable");
-
-  walletBalance=Number(v);
-  updateBalance();
-
- }catch(e){
-  $("balanceText").textContent="Unavailable";
-  $("balanceText").classList.remove("masked");
-  console.error(e);
- }
+  walletBalance=Number(v);updateBalance();
+ }catch(e){$("balanceText").textContent="Unavailable";$("balanceText").classList.remove("masked");console.error(e)}
 }
-
 onAuthStateChanged(auth,async user=>{
  currentUser=user;
-
- if(!user){
-  token=null;
-  hideBalance();
-  $("mainApp").classList.add("hidden");
-  $("authScreen").classList.remove("hidden");
-  showAuth("login");
-  return;
- }
-
+ if(!user){token=null;hideBalance();$("mainApp").classList.add("hidden");$("authScreen").classList.remove("hidden");showAuth("login");return}
  try{
   token=await user.getIdToken();
-
-  $("authScreen").classList.add("hidden");
-  $("mainApp").classList.remove("hidden");
-
-  hideBalance();
-
-  await loadProfile(user);
-  await loadWallet();
-
-  loadSocioServices();
-
- }catch(e){
-  toast(e.message);
- }
+  $("authScreen").classList.add("hidden");$("mainApp").classList.remove("hidden");
+  hideBalance();await loadProfile(user);await loadWallet();await loadSocioServices();
+ }catch(e){toast(e.message)}
 });
-
 $("logoutButton").onclick=()=>signOut(auth);
 
 /* DEPOSIT */
-
 $("depositButton").onclick=async()=>{
  const amount=Number($("depositAmount").value);
-
- if(!Number.isFinite(amount)||amount<100){
-  return toast("Enter at least ₦100.");
- }
-
- const b=$("depositButton");
- setLoading(b,true,"Connecting...");
-
+ if(!Number.isFinite(amount)||amount<100)return toast("Enter at least ₦100.");
+ const b=$("depositButton");setLoading(b,true,"Connecting...");
  try{
-  const d=unwrap(await api("/v1/payments/initialize",{
-   method:"POST",
-   body:JSON.stringify({amount})
-  }));
-
-  const url=
-   d.authorization_url||
-   d.authorizationUrl||
-   d.payment_url||
-   d.url;
-
+  const d=unwrap(await api("/v1/payments/initialize",{method:"POST",body:JSON.stringify({amount})}));
+  const url=d.authorization_url||d.authorizationUrl||d.payment_url||d.url;
   if(!url)throw Error("Payment link not returned.");
-
   location.href=url;
-
- }catch(e){
-  toast(e.message);
- }finally{
-  setLoading(b,false,"Continue to payment");
- }
+ }catch(e){toast(e.message)}finally{setLoading(b,false,"Continue to payment")}
 };
 
 /* SERVICE BRANDING */
-
-function serviceId(s){
- return String(s.service??s.code??s.slug??s.id??s.name??"").trim();
-}
-
-function serviceName(s){
- return String(s.name??s.service_name??s.title??s.service??s.code??s.id??"Service");
-}
-
+function serviceId(s){return String(s.service??s.code??s.slug??s.id??s.name??"").trim()}
+function serviceName(s){return String(s.name??s.service_name??s.title??s.service??s.code??s.id??"Service")}
 function brand(name){
  const v=String(name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-
  const brands=[
   {keys:["instagram"],mark:"◎",bg:"linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)"},
-  {keys:["whatsapp"],mark:"◉",bg:"#168d55"},
-  {keys:["telegram"],mark:"➤",bg:"#1689c7"},
-  {keys:["facebook","fb"],mark:"f",bg:"#1877f2"},
-  {keys:["tiktok"],mark:"♪",bg:"#111111"},
-  {keys:["googleplay","google"],mark:"G",bg:"#4285f4"},
-  {keys:["youtube"],mark:"▶",bg:"#ff0033"},
-  {keys:["twitter","x"],mark:"𝕏",bg:"#111111"},
-  {keys:["discord"],mark:"◈",bg:"#5865f2"},
-  {keys:["snapchat"],mark:"S",bg:"#ffdf00",color:"#111111"},
-  {keys:["microsoft","outlook","hotmail"],mark:"▦",bg:"#0078d4"},
-  {keys:["amazon"],mark:"a",bg:"#232f3e"},
-  {keys:["reddit"],mark:"●",bg:"#ff4500"},
-  {keys:["linkedin"],mark:"in",bg:"#0a66c2"},
-  {keys:["pinterest"],mark:"P",bg:"#bd081c"},
-  {keys:["skype"],mark:"S",bg:"#00aff0"},
-  {keys:["viber"],mark:"V",bg:"#7360f2"},
-  {keys:["signal"],mark:"◉",bg:"#3a76f0"},
-  {keys:["twitch"],mark:"▣",bg:"#9146ff"},
-  {keys:["spotify"],mark:"●",bg:"#1db954"},
-  {keys:["netflix"],mark:"N",bg:"#e50914"},
-  {keys:["ubereats"],mark:"U",bg:"#06c167"},
-  {keys:["uber"],mark:"U",bg:"#111111"},
-  {keys:["airbnb"],mark:"A",bg:"#ff5a5f"},
-  {keys:["yahoo"],mark:"Y",bg:"#6001d2"},
-  {keys:["yandex"],mark:"Я",bg:"#fc3f1d"},
-  {keys:["apple","icloud"],mark:"●",bg:"#333333"},
-  {keys:["steam"],mark:"S",bg:"#171a21"},
-  {keys:["bereal"],mark:"B",bg:"#222222"},
-  {keys:["imo"],mark:"i",bg:"#00a6e8"},
-  {keys:["line"],mark:"L",bg:"#06c755"},
-  {keys:["kakao"],mark:"K",bg:"#fee500",color:"#222222"},
-  {keys:["alipay"],mark:"A",bg:"#1677ff"},
-  {keys:["wechat"],mark:"W",bg:"#07c160"},
-  {keys:["shopee"],mark:"S",bg:"#ee4d2d"},
-  {keys:["olx"],mark:"O",bg:"#6e00ff"},
-  {keys:["yelp"],mark:"Y",bg:"#d32323"},
-  {keys:["tinder"],mark:"T",bg:"#fe3c72"},
-  {keys:["bumble"],mark:"B",bg:"#ffc629",color:"#222222"},
-  {keys:["okcupid"],mark:"OK",bg:"#e84b80"},
-  {keys:["grindr"],mark:"G",bg:"#ffb900",color:"#222222"},
-  {keys:["paypal"],mark:"P",bg:"#003087"},
-  {keys:["binance"],mark:"B",bg:"#f3ba2f",color:"#222222"},
-  {keys:["coinbase"],mark:"C",bg:"#1652f0"},
-  {keys:["bybit"],mark:"B",bg:"#f7a600",color:"#222222"},
-  {keys:["opensea"],mark:"O",bg:"#2081e2"},
-  {keys:["zalo"],mark:"Z",bg:"#0068ff"},
-  {keys:["vk"],mark:"VK",bg:"#0077ff"},
-  {keys:["weibo"],mark:"W",bg:"#e6162d"},
-  {keys:["quora"],mark:"Q",bg:"#b92b27"},
-  {keys:["medium"],mark:"M",bg:"#111111"},
-  {keys:["wordpress"],mark:"W",bg:"#21759b"},
-  {keys:["dropbox"],mark:"D",bg:"#0061ff"},
-  {keys:["notion"],mark:"N",bg:"#222222"},
-  {keys:["zoom"],mark:"Z",bg:"#2d8cff"},
-  {keys:["teams"],mark:"T",bg:"#6264a7"},
-  {keys:["ebay"],mark:"e",bg:"#3665f3"},
-  {keys:["aliexpress"],mark:"A",bg:"#e43225"},
-  {keys:["flipkart"],mark:"F",bg:"#2874f0"},
-  {keys:["grab"],mark:"G",bg:"#00b14f"},
-  {keys:["foodpanda"],mark:"F",bg:"#d70f64"},
-  {keys:["deliveroo"],mark:"D",bg:"#00ccbc"},
-  {keys:["bolt"],mark:"B",bg:"#34d186",color:"#10231a"},
-  {keys:["indrive"],mark:"in",bg:"#a8d600",color:"#182000"},
-  {keys:["paytm"],mark:"P",bg:"#00baf2"},
-  {keys:["phonepe"],mark:"P",bg:"#5f259f"},
-  {keys:["payoneer"],mark:"P",bg:"#ff4800"},
-  {keys:["wise"],mark:"W",bg:"#9fe870",color:"#183a20"},
-  {keys:["revolut"],mark:"R",bg:"#111111"},
-  {keys:["skrill"],mark:"S",bg:"#862165"},
-  {keys:["neteller"],mark:"N",bg:"#78b82a"},
-  {keys:["perfectmoney"],mark:"P",bg:"#e6a400",color:"#222222"},
-  {keys:["fiverr"],mark:"F",bg:"#1dbf73"},
-  {keys:["upwork"],mark:"U",bg:"#14a800"},
-  {keys:["freelancer"],mark:"F",bg:"#29b2fe"},
+  {keys:["whatsapp"],mark:"◉",bg:"#168d55"},{keys:["telegram"],mark:"➤",bg:"#1689c7"},
+  {keys:["facebook","fb"],mark:"f",bg:"#1877f2"},{keys:["tiktok"],mark:"♪",bg:"#111"},
+  {keys:["googleplay","google"],mark:"G",bg:"#4285f4"},{keys:["youtube"],mark:"▶",bg:"#ff0033"},
+  {keys:["twitter","x"],mark:"𝕏",bg:"#111"},{keys:["discord"],mark:"◈",bg:"#5865f2"},
+  {keys:["snapchat"],mark:"S",bg:"#ffdf00",color:"#111"},{keys:["microsoft","outlook","hotmail"],mark:"▦",bg:"#0078d4"},
+  {keys:["amazon"],mark:"a",bg:"#232f3e"},{keys:["reddit"],mark:"●",bg:"#ff4500"},
+  {keys:["linkedin"],mark:"in",bg:"#0a66c2"},{keys:["pinterest"],mark:"P",bg:"#bd081c"},
+  {keys:["skype"],mark:"S",bg:"#00aff0"},{keys:["viber"],mark:"V",bg:"#7360f2"},
+  {keys:["signal"],mark:"◉",bg:"#3a76f0"},{keys:["twitch"],mark:"▣",bg:"#9146ff"},
+  {keys:["spotify"],mark:"●",bg:"#1db954"},{keys:["netflix"],mark:"N",bg:"#e50914"},
+  {keys:["ubereats"],mark:"U",bg:"#06c167"},{keys:["uber"],mark:"U",bg:"#111"},
+  {keys:["airbnb"],mark:"A",bg:"#ff5a5f"},{keys:["yahoo"],mark:"Y",bg:"#6001d2"},
+  {keys:["yandex"],mark:"Я",bg:"#fc3f1d"},{keys:["apple","icloud"],mark:"●",bg:"#333"},
+  {keys:["steam"],mark:"S",bg:"#171a21"},{keys:["bereal"],mark:"B",bg:"#222"},
+  {keys:["imo"],mark:"i",bg:"#00a6e8"},{keys:["line"],mark:"L",bg:"#06c755"},
+  {keys:["kakao"],mark:"K",bg:"#fee500",color:"#222"},{keys:["alipay"],mark:"A",bg:"#1677ff"},
+  {keys:["wechat"],mark:"W",bg:"#07c160"},{keys:["shopee"],mark:"S",bg:"#ee4d2d"},
+  {keys:["olx"],mark:"O",bg:"#6e00ff"},{keys:["yelp"],mark:"Y",bg:"#d32323"},
+  {keys:["tinder"],mark:"T",bg:"#fe3c72"},{keys:["bumble"],mark:"B",bg:"#ffc629",color:"#222"},
+  {keys:["okcupid"],mark:"OK",bg:"#e84b80"},{keys:["grindr"],mark:"G",bg:"#ffb900",color:"#222"},
+  {keys:["paypal"],mark:"P",bg:"#003087"},{keys:["binance"],mark:"B",bg:"#f3ba2f",color:"#222"},
+  {keys:["coinbase"],mark:"C",bg:"#1652f0"},{keys:["bybit"],mark:"B",bg:"#f7a600",color:"#222"},
+  {keys:["opensea"],mark:"O",bg:"#2081e2"},{keys:["zalo"],mark:"Z",bg:"#0068ff"},
+  {keys:["vk"],mark:"VK",bg:"#0077ff"},{keys:["weibo"],mark:"W",bg:"#e6162d"},
+  {keys:["quora"],mark:"Q",bg:"#b92b27"},{keys:["medium"],mark:"M",bg:"#111"},
+  {keys:["wordpress"],mark:"W",bg:"#21759b"},{keys:["dropbox"],mark:"D",bg:"#0061ff"},
+  {keys:["notion"],mark:"N",bg:"#222"},{keys:["zoom"],mark:"Z",bg:"#2d8cff"},
+  {keys:["teams"],mark:"T",bg:"#6264a7"},{keys:["ebay"],mark:"e",bg:"#3665f3"},
+  {keys:["aliexpress"],mark:"A",bg:"#e43225"},{keys:["flipkart"],mark:"F",bg:"#2874f0"},
+  {keys:["grab"],mark:"G",bg:"#00b14f"},{keys:["foodpanda"],mark:"F",bg:"#d70f64"},
+  {keys:["deliveroo"],mark:"D",bg:"#00ccbc"},{keys:["bolt"],mark:"B",bg:"#34d186",color:"#10231a"},
+  {keys:["indrive"],mark:"in",bg:"#a8d600",color:"#182000"},{keys:["paytm"],mark:"P",bg:"#00baf2"},
+  {keys:["phonepe"],mark:"P",bg:"#5f259f"},{keys:["payoneer"],mark:"P",bg:"#ff4800"},
+  {keys:["wise"],mark:"W",bg:"#9fe870",color:"#183a20"},{keys:["revolut"],mark:"R",bg:"#111"},
+  {keys:["skrill"],mark:"S",bg:"#862165"},{keys:["neteller"],mark:"N",bg:"#78b82a"},
+  {keys:["perfectmoney"],mark:"P",bg:"#e6a400",color:"#222"},{keys:["fiverr"],mark:"F",bg:"#1dbf73"},
+  {keys:["upwork"],mark:"U",bg:"#14a800"},{keys:["freelancer"],mark:"F",bg:"#29b2fe"},
   {keys:["canva"],mark:"C",bg:"linear-gradient(135deg,#00c4cc,#7d2ae8)"},
-  {keys:["chatgpt","openai"],mark:"✳",bg:"#10a37f"},
-  {keys:["capcut"],mark:"C",bg:"#111111"},
-  {keys:["shein"],mark:"S",bg:"#111111"},
-  {keys:["temu"],mark:"T",bg:"#fb7701"},
-  {keys:["etsy"],mark:"E",bg:"#f1641e"},
-  {keys:["patreon"],mark:"P",bg:"#ff424d"},
+  {keys:["chatgpt","openai"],mark:"✳",bg:"#10a37f"},{keys:["capcut"],mark:"C",bg:"#111"},
+  {keys:["shein"],mark:"S",bg:"#111"},{keys:["temu"],mark:"T",bg:"#fb7701"},
+  {keys:["etsy"],mark:"E",bg:"#f1641e"},{keys:["patreon"],mark:"P",bg:"#ff424d"},
   {keys:["onlyfans"],mark:"OF",bg:"#00aff0"}
  ];
-
- const found=brands.find(b=>
-  b.keys.some(k=>v.includes(k.toLowerCase().replace(/[^a-z0-9]/g,"")))
- );
-
- return found||{
-  mark:(String(name||"C").trim().charAt(0)||"C").toUpperCase(),
-  bg:"linear-gradient(135deg,#4388ff,#865bff)",
-  color:"#ffffff"
- };
+ const found=brands.find(b=>b.keys.some(k=>v.includes(k.toLowerCase().replace(/[^a-z0-9]/g,""))));
+ return found||{mark:(String(name||"C").trim().charAt(0)||"C").toUpperCase(),bg:"linear-gradient(135deg,#4388ff,#865bff)",color:"#fff"};
 }
-
 function logoHtml(name){
  const b=brand(name);
-
- return `
-  <span class="service-logo"
-   style="background:${b.bg};color:${b.color||"#ffffff"};-webkit-text-fill-color:${b.color||"#ffffff"}"
-   aria-hidden="true">
-   ${esc(b.mark)}
-  </span>
- `;
+ return `<span class="service-logo" style="background:${b.bg};color:${b.color||"#fff"};-webkit-text-fill-color:${b.color||"#fff"}" aria-hidden="true">${esc(b.mark)}</span>`;
 }
-
-/* SERVICES ARE DISPLAYED ONLY ON SERVICES PAGE */
-
 function renderServices(){
- const html=marketServices.map(s=>{
-  const id=serviceId(s);
-  const name=serviceName(s);
-
-  return `
-   <button class="card service-card" type="button" data-service="${esc(id)}">
-    ${logoHtml(name)}
-    <span class="service-info">
-     <strong>${esc(name)}</strong>
-     <small>Get a verification number</small>
-    </span>
-    <span>›</span>
-   </button>
-  `;
+ $("servicesPlatforms").innerHTML=marketServices.map(s=>{
+  const id=serviceId(s),name=serviceName(s);
+  return `<button class="card service-card" type="button" data-service="${esc(id)}">${logoHtml(name)}<span class="service-info"><strong>${esc(name)}</strong><small>Get a verification number</small></span><span>›</span></button>`;
  }).join("")||'<div class="empty">No live services returned.</div>';
-
- $("servicesPlatforms").innerHTML=html;
-
- document.querySelectorAll("#servicesPlatforms [data-service]").forEach(b=>{
-  b.onclick=()=>openMarketplace(b.dataset.service);
- });
+ document.querySelectorAll("#servicesPlatforms [data-service]").forEach(b=>b.onclick=()=>openMarketplace(b.dataset.service));
 }
-
 async function loadSocioServices(){
  try{
-  const d=await api("/v1/rentals/sociosms/services");
-
-  marketServices=getList(d,"services");
-
+  marketServices=getList(await api("/v1/rentals/sociosms/services"),"services");
   renderServices();
-
-  const select=$("marketService");
-  const old=select.value;
-
-  select.innerHTML=
-   '<option value="">Select a service</option>'+
-   marketServices.map(s=>
-    `<option value="${esc(serviceId(s))}">${esc(serviceName(s))}</option>`
-   ).join("");
-
-  if(old&&marketServices.some(s=>serviceId(s)===old)){
-   select.value=old;
-  }
-
+  const select=$("marketService"),old=select.value;
+  select.innerHTML='<option value="">Select a service</option>'+marketServices.map(s=>`<option value="${esc(serviceId(s))}">${esc(serviceName(s))}</option>`).join("");
+  if(old&&marketServices.some(s=>serviceId(s)===old))select.value=old;
  }catch(e){
-  $("servicesPlatforms").innerHTML=
-   '<div class="empty">Could not load live services. Please refresh or try again.</div>';
-
+  $("servicesPlatforms").innerHTML='<div class="empty">Could not load live services. Please refresh or try again.</div>';
   console.error("Service loading error:",e);
  }
 }
-
 async function openMarketplace(id){
  go("sociosms");
-
- if(!marketServices.length){
-  await loadSocioServices();
- }
-
+ if(!marketServices.length)await loadSocioServices();
  if(id){
   $("marketService").value=id;
-
   const s=marketServices.find(x=>serviceId(x)===id);
-
   $("marketHeading").textContent=s?serviceName(s):"Get Number";
-
   const b=brand(serviceName(s||{name:"CLINZY"}));
-
-  $("marketLogo").textContent=b.mark;
-  $("marketLogo").style.background=b.bg;
-  $("marketLogo").style.color=b.color||"#ffffff";
-
+  $("marketLogo").textContent=b.mark;$("marketLogo").style.background=b.bg;$("marketLogo").style.color=b.color||"#fff";
   await loadCountries();
  }
 }
-
 window.openSocioMarketplace=openMarketplace;
-
-function countryId(c){
- return String(c.country_code??c.country??c.code??c.id??c.key??c.name??"");
-}
-
-function countryName(c){
- return String(c.country_name??c.name??c.countryName??c.country??c.label??countryId(c));
-}
-
+function countryId(c){return String(c.country_code??c.country??c.code??c.id??c.key??c.name??"")}
+function countryName(c){return String(c.country_name??c.name??c.countryName??c.country??c.label??countryId(c))}
 function flag(c){
  if(c.flag)return c.flag;
-
  const id=countryId(c).toUpperCase();
-
- if(/^[A-Z]{2}$/.test(id)){
-  return String.fromCodePoint(...[...id].map(x=>127397+x.charCodeAt(0)));
- }
-
+ if(/^[A-Z]{2}$/.test(id))return String.fromCodePoint(...[...id].map(x=>127397+x.charCodeAt(0)));
  const name=countryName(c).toLowerCase();
-
- const known={
-  "syria":"🇸🇾",
-  "nigeria":"🇳🇬",
-  "united states":"🇺🇸",
-  "united kingdom":"🇬🇧",
-  "ghana":"🇬🇭",
-  "canada":"🇨🇦",
-  "india":"🇮🇳",
-  "turkey":"🇹🇷",
-  "russia":"🇷🇺"
- };
-
+ const known={"syria":"🇸🇾","nigeria":"🇳🇬","united states":"🇺🇸","united kingdom":"🇬🇧","ghana":"🇬🇭","canada":"🇨🇦","india":"🇮🇳","turkey":"🇹🇷","russia":"🇷🇺"};
  return known[name]||"🌐";
 }
-
 async function loadCountries(){
- const service=$("marketService").value;
- const select=$("marketCountry");
-
- select.disabled=true;
- select.innerHTML='<option>Loading countries...</option>';
-
+ const service=$("marketService").value,select=$("marketCountry");
+ select.disabled=true;select.innerHTML='<option>Loading countries...</option>';
  $("marketOffers").innerHTML='<div class="empty">Loading countries...</div>';
-
- marketCountries=[];
- marketOffers=[];
-
+ marketCountries=[];marketOffers=[];
  if(!service)return;
-
  try{
-  marketCountries=getList(
-   await api("/v1/rentals/sociosms/countries?service="+encodeURIComponent(service)),
-   "countries"
-  );
-
-  select.innerHTML=
-   '<option value="">Select a country</option>'+
-   marketCountries.map(c=>
-    `<option value="${esc(countryId(c))}">${flag(c)} ${esc(countryName(c))}</option>`
-   ).join("");
-
-  select.disabled=false;
-
-  $("marketStatus").textContent=marketCountries.length+" countries available.";
-
- }catch(e){
-  select.innerHTML='<option value="">Could not load countries</option>';
-  $("marketStatus").textContent=e.message;
- }
+  marketCountries=getList(await api("/v1/rentals/sociosms/countries?service="+encodeURIComponent(service)),"countries");
+  select.innerHTML='<option value="">Select a country</option>'+marketCountries.map(c=>`<option value="${esc(countryId(c))}">${flag(c)} ${esc(countryName(c))}</option>`).join("");
+  select.disabled=false;$("marketStatus").textContent=marketCountries.length+" countries available.";
+ }catch(e){select.innerHTML='<option value="">Could not load countries</option>';$("marketStatus").textContent=e.message}
 }
-
 $("marketService").onchange=()=>{
  const s=marketServices.find(x=>serviceId(x)===$("marketService").value);
-
  $("marketHeading").textContent=s?serviceName(s):"Get Number";
-
  const b=brand(serviceName(s||{name:"CLINZY"}));
- $("marketLogo").textContent=b.mark;
- $("marketLogo").style.background=b.bg;
- $("marketLogo").style.color=b.color||"#ffffff";
-
+ $("marketLogo").textContent=b.mark;$("marketLogo").style.background=b.bg;$("marketLogo").style.color=b.color||"#fff";
  loadCountries();
 };
-
 $("marketCountry").onchange=loadPrices;
-
-function serverId(s){
- return String(s.server??s.id??s.key??"");
-}
-
-function serverName(s){
- return String(s.name??s.server_name??s.title??(serverId(s)?"Server "+serverId(s):"Available server"));
-}
-
-function supplierPrice(s){
- return Number(s.price_ngn??s.price??0);
-}
-
-function customerPrice(s){
- return Number(s.customer_price_ngn??s.price_ngn??s.price??0);
-}
-
-function stock(s){
- const n=Number(s.stock??s.count??s.available??s.quantity);
- return Number.isFinite(n)?n:null;
-}
-
+function serverId(s){return String(s.server??s.id??s.key??"")}
+function serverName(s){return String(s.name??s.server_name??s.title??(serverId(s)?"Server "+serverId(s):"Available server"))}
+function supplierPrice(s){return Number(s.price_ngn??s.price??0)}
+function customerPrice(s){return Number(s.customer_price_ngn??s.price_ngn??s.price??0)}
+function stock(s){const n=Number(s.stock??s.count??s.available??s.quantity);return Number.isFinite(n)?n:null}
 async function loadPrices(){
- const service=$("marketService").value;
- const country=$("marketCountry").value;
-
+ const service=$("marketService").value,country=$("marketCountry").value;
  if(!service||!country)return;
-
  const req=++marketRequest;
-
  $("marketOffers").innerHTML='<div class="empty">Checking live prices...</div>';
-
  try{
-  const d=await api(
-   "/v1/rentals/sociosms/prices?service="+encodeURIComponent(service)+
-   "&country="+encodeURIComponent(country)
-  );
-
+  const d=await api("/v1/rentals/sociosms/prices?service="+encodeURIComponent(service)+"&country="+encodeURIComponent(country));
   if(req!==marketRequest)return;
-
   marketOffers=getList(d,"servers").filter(x=>customerPrice(x)>0);
-
   $("marketOfferCount").textContent=marketOffers.length+" offers";
-
-  $("marketStatus").textContent=
-   "Live supplier prices. CLINZY markup included in displayed price.";
-
-  if(!marketOffers.length){
-   $("marketOffers").innerHTML=
-    '<div class="empty">No priced servers currently available.</div>';
-   return;
-  }
-
+  $("marketStatus").textContent="Live supplier prices. CLINZY markup included in displayed price.";
+  if(!marketOffers.length){$("marketOffers").innerHTML='<div class="empty">No priced servers currently available.</div>';return}
   const c=marketCountries.find(x=>countryId(x)===country);
-
   $("marketOffers").innerHTML=marketOffers.map((s,i)=>`
    <div class="market-offer">
     <div class="market-offer-top">
-     <div>
-      <div class="market-offer-title">${esc(serverName(s))}</div>
-      <div class="market-offer-meta">
-       ${flag(c||{name:country})} ${esc(countryName(c||{name:country}))}
-       <br>Server: ${esc(serverId(s)||"Default")}
-      </div>
-     </div>
+     <div><div class="market-offer-title">${esc(serverName(s))}</div><div class="market-offer-meta">${flag(c||{name:country})} ${esc(countryName(c||{name:country}))}<br>Server: ${esc(serverId(s)||"Default")}</div></div>
      <div class="market-offer-price">${money(customerPrice(s))}</div>
     </div>
-
-    <div class="market-offer-bottom">
-     <span class="market-stock">
-      ${stock(s)===null?"Live price":stock(s)+" available"}
-     </span>
-     <button class="btn btn-primary btn-small" data-buy="${i}">Buy number</button>
-    </div>
-   </div>
-  `).join("");
-
-  document.querySelectorAll("[data-buy]").forEach(b=>{
-   b.onclick=()=>purchase(Number(b.dataset.buy),b);
-  });
-
+    <div class="market-offer-bottom"><span class="market-stock">${stock(s)===null?"Live price":stock(s)+" available"}</span><button class="btn btn-primary btn-small" data-buy="${i}">Buy number</button></div>
+   </div>`).join("");
+  document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>purchase(Number(b.dataset.buy),b));
  }catch(e){
   if(req!==marketRequest)return;
-
-  $("marketOffers").innerHTML=
-   '<div class="empty">'+esc(e.message)+'</div>';
-
-  $("marketOfferCount").textContent="0 offers";
+  $("marketOffers").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("marketOfferCount").textContent="0 offers";
  }
 }
-
 $("refreshMarket").onclick=()=>{
  if(!$("marketService").value)return loadSocioServices();
  if(!$("marketCountry").value)return loadCountries();
  loadPrices();
 };
 
+/* PURCHASE */
 async function purchase(i,button){
- const offer=marketOffers[i];
- const service=$("marketService").value;
- const country=$("marketCountry").value;
-
+ const offer=marketOffers[i],service=$("marketService").value,country=$("marketCountry").value;
  if(!offer||buying)return;
-
  if(!confirm("Purchase this number for "+money(customerPrice(offer))+"?"))return;
-
  const price=supplierPrice(offer);
-
- if(!Number.isFinite(price)||price<=0){
-  return toast("Invalid supplier price.");
- }
-
- buying=true;
- setLoading(button,true,"Purchasing...");
-
+ if(!Number.isFinite(price)||price<=0)return toast("Invalid supplier price.");
+ buying=true;setLoading(button,true,"Purchasing...");
  let gotResponse=false;
-
  try{
   const d=unwrap(await api("/v1/rentals/sociosms/purchase",{
    method:"POST",
    body:JSON.stringify({
-    service,
-    country,
-    server:serverId(offer),
-    maxPriceNgn:price,
+    service,country,server:serverId(offer),maxPriceNgn:price,
     idempotencyKey:"socio_"+Date.now().toString(36)+"_"+crypto.randomUUID().replace(/-/g,"")
    })
   }));
-
   gotResponse=true;
-
   const phone=d.phoneNumber||d.phone_number||d.number||d.phone||"";
   const id=d.rentalId||d.rental_id||d.id||"";
   const status=String(d.status||"").toLowerCase();
-
   if(status==="pending_review"||d.pendingReview){
-
-   $("marketPurchaseResult").innerHTML=`
-    <div class="card">
-     <strong>Order pending review</strong>
-     <p class="muted">${esc(d.message||"Please check your numbers before trying again.")}</p>
-    </div>
-   `;
-
+   $("marketPurchaseResult").innerHTML=`<div class="card"><strong>Order pending review</strong><p class="muted">${esc(d.message||"Please check your Inbox before trying again.")}</p></div>`;
   }else if(phone&&id){
-
-   $("marketPurchaseResult").innerHTML=`
-    <div class="card">
-     <strong>Purchase confirmed</strong>
-     <div class="heading">${esc(phone)}</div>
-     <div class="small muted">Rental ID: ${esc(id)}</div>
-     <button class="btn btn-dark btn-small" id="copyNew">Copy number</button>
-     <button class="btn btn-primary btn-small" id="checkNew">Check OTP</button>
-    </div>
-   `;
-
-   $("copyNew").onclick=()=>copyText(phone);
-   $("checkNew").onclick=()=>getMessages(id);
-
+   $("marketPurchaseResult").innerHTML=`<div class="card"><strong>Purchase confirmed</strong><p class="muted">Your number has been added to Inbox.</p></div>`;
    toast("Number purchased successfully.");
-
   }else{
-
-   $("marketPurchaseResult").innerHTML=`
-    <div class="card">
-     <strong>Purchase response needs checking.</strong>
-     <p>Do not purchase again. Check My Numbers.</p>
-    </div>
-   `;
-
+   $("marketPurchaseResult").innerHTML=`<div class="card"><strong>Purchase response needs checking.</strong><p>Check Inbox before trying again.</p></div>`;
   }
-
   await loadWallet();
   await loadNumbers();
-
+  if(phone&&id&&status!=="pending_review"){
+   go("inbox");
+   toast("Number purchased! Your number is now in Inbox.");
+  }
   if(status!=="pending_review")await loadPrices();
-
  }catch(e){
-
-  $("marketPurchaseResult").innerHTML=`
-   <div class="card">
-    <strong>Purchase status uncertain.</strong>
-    <p>${esc(e.message)}</p>
-    <b>Do not retry until you check My Numbers.</b>
-   </div>
-  `;
-
-  toast("Check My Numbers before retrying.");
-
+  $("marketPurchaseResult").innerHTML=`<div class="card"><strong>Purchase status uncertain.</strong><p>${esc(e.message)}</p><b>Do not retry until you check Inbox.</b></div>`;
+  toast("Check Inbox before retrying.");
  }finally{
   buying=false;
-
-  if(gotResponse){
-   setLoading(button,false,"Buy number");
-  }
+  if(gotResponse)setLoading(button,false,"Buy number");
  }
 }
 
 async function copyText(value){
  try{
-  await navigator.clipboard.writeText(value);
+  await navigator.clipboard.writeText(String(value));
   toast("Copied.");
  }catch(e){
-  toast("Copy unavailable. Copy the number manually.");
+  toast("Copy unavailable. Please copy manually.");
  }
 }
 
 /* RENTALS AND INBOX */
-
-function rentalId(r){
- return r.id||r.rentalId||r.rental_id||"";
-}
-
-function rentalPhone(r){
- return r.phoneNumber||r.phone_number||r.number||r.phone||"Number unavailable";
-}
-
-function rentalService(r){
- return r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"Service";
-}
-
+function rentalId(r){return r.id||r.rentalId||r.rental_id||""}
+function rentalPhone(r){return r.phoneNumber||r.phone_number||r.number||r.phone||"Number unavailable"}
+function rentalService(r){return r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"Service"}
 function statusLabel(s){
  const v=String(s||"waiting").toLowerCase();
-
  if(v.includes("expire"))return"EXPIRED";
  if(v.includes("complete")||v.includes("deliver"))return"DELIVERED";
  if(v.includes("cancel"))return"CANCELLED";
  if(v.includes("fail"))return"FAILED";
-
  return"WAITING";
 }
-
 function dateValue(v){
  if(!v)return"";
  if(v._seconds)return new Date(v._seconds*1000).toLocaleString();
-
- const d=new Date(v);
-
- return isNaN(d.getTime())?"":d.toLocaleString();
+ const d=new Date(v);return isNaN(d.getTime())?"":d.toLocaleString();
 }
-
 function rentalCard(r,message){
- const service=
-  r.serviceName||
-  r.service_name||
-  r.serviceSlug||
-  r.service||
-  r.product||
-  "Service";
-
+ const service=r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"Service";
  const status=statusLabel(message?.status||r.status);
-
- const country=
-  r.countryName||
-  r.country_name||
-  r.countryId||
-  r.country_id||
-  "";
-
+ const country=r.countryName||r.country_name||r.countryId||r.country_id||"";
  const phone=rentalPhone(r);
- const code=message?.code||"";
- const sms=message?.sms||message?.message||"";
-
- const time=dateValue(
-  message?.createdAt||
-  message?.created_at||
-  message?.receivedAt||
-  message?.timestamp||
-  message?.smsTime
- );
-
- const amount=
-  r.amountKobo!=null?
-  Number(r.amountKobo)/100:
-  r.amountNaira!=null?
-  Number(r.amountNaira):
-  null;
-
+ const code=message?.code||message?.otp||message?.verificationCode||"";
+ const sms=message?.sms||message?.message||message?.text||"";
+ const time=dateValue(message?.createdAt||message?.created_at||message?.receivedAt||message?.timestamp||message?.smsTime);
+ const amount=r.amountKobo!=null?Number(r.amountKobo)/100:r.amountNaira!=null?Number(r.amountNaira):null;
+ const id=rentalId(r);
  return `
   <div class="rental-card">
    <div class="rental-top">
-    <div class="rental-platform">
-     ${logoHtml(service)}
-     <div>
-      <strong>${esc(service)}</strong>
-      <div class="rental-country">${esc(country)}</div>
-     </div>
-    </div>
-
+    <div class="rental-platform">${logoHtml(service)}<div><strong>${esc(service)}</strong><div class="rental-country">${esc(country)}</div></div></div>
     <span class="rental-status ${status.toLowerCase()}">${status}</span>
    </div>
-
    <div class="number-box">
     <div class="number-label">YOUR NUMBER</div>
     <div class="number-value">${esc(phone)}</div>
-    <button class="btn btn-dark btn-small" style="margin-top:9px" data-copy="${esc(phone)}">Copy number</button>
+    <button class="btn btn-dark btn-small" style="margin-top:9px" data-copy="${esc(phone)}">Copy Number</button>
    </div>
-
-   <div class="small muted" style="margin-top:10px">
-    SMS · ${esc(time||"Time unavailable")}
-   </div>
-
-   ${amount!==null?`
-    <div class="small muted" style="margin-top:7px">
-     Rental price · ${money(amount)}
-    </div>
-   `:""}
-
+   <div class="small muted" style="margin-top:10px">SMS · ${esc(time||"Waiting for message")}</div>
+   ${amount!==null?`<div class="small muted" style="margin-top:7px">Rental price · ${money(amount)}</div>`:""}
    <div class="sms-box">
     ${code?`
      <div class="number-label">VERIFICATION CODE</div>
      <div class="otp-code">${esc(code)}</div>
+     <button class="btn btn-primary btn-small" style="margin-top:9px" data-copy="${esc(code)}">Copy Code</button>
     `:""}
-
-    ${sms?`
-     <div class="sms-message">${esc(sms)}</div>
-    `:status==="EXPIRED"?`
-     <div class="sms-message muted">No code was received for this number.</div>
-    `:`
-     <div class="sms-message muted">No SMS received yet. Refresh to check again.</div>
-    `}
+    ${sms?`<div class="sms-message">${esc(sms)}</div>`:status==="EXPIRED"?`<div class="sms-message muted">No code was received for this number.</div>`:`<div class="sms-message muted">No SMS received yet. Refresh to check again.</div>`}
    </div>
-
-   <button class="btn btn-dark btn-small" style="margin-top:10px" data-check="${esc(rentalId(r))}">
-    Refresh SMS
-   </button>
-  </div>
- `;
+   <button class="btn btn-dark btn-small" style="margin-top:10px" data-check="${esc(id)}">Refresh SMS</button>
+  </div>`;
 }
-
 async function loadNumbers(){
- const numbers=$("numbersList");
  const inbox=$("inboxList");
-
- numbers.innerHTML='<div class="empty">Loading numbers...</div>';
- inbox.innerHTML='<div class="empty">Loading inbox...</div>';
-
+ inbox.innerHTML='<div class="empty">Loading your purchased numbers...</div>';
  try{
   const d=unwrap(await api("/v1/rentals/mine"));
-
   myRentals=Array.isArray(d)?d:(d.rentals||d.items||[]);
-
-  if(!myRentals.length){
-   numbers.innerHTML='<div class="empty">No rentals found.</div>';
-   inbox.innerHTML='<div class="empty">Your OTP inbox is empty.</div>';
-   return;
-  }
-
+  if(!myRentals.length){inbox.innerHTML='<div class="empty">Your Inbox is empty. Purchase a number from Services to see it here.</div>';return}
   const results=await Promise.all(myRentals.map(async r=>{
-   try{
-    return unwrap(await api(
-     "/v1/rentals/"+encodeURIComponent(rentalId(r))+"/messages"
-    ));
-   }catch(e){
-    return{status:r.status,error:e.message};
-   }
+   try{return unwrap(await api("/v1/rentals/"+encodeURIComponent(rentalId(r))+"/messages"))}
+   catch(e){return{status:r.status,error:e.message}}
   }));
-
-  numbers.innerHTML=myRentals.map((r,i)=>rentalCard(r,results[i])).join("");
   inbox.innerHTML=myRentals.map((r,i)=>rentalCard(r,results[i])).join("");
-
-  [numbers,inbox].forEach(box=>{
-   box.querySelectorAll("[data-copy]").forEach(b=>{
-    b.onclick=()=>copyText(b.dataset.copy);
-   });
-
-   box.querySelectorAll("[data-check]").forEach(b=>{
-    b.onclick=()=>refreshOne(b.dataset.check);
-   });
-  });
-
- }catch(e){
-  numbers.innerHTML='<div class="empty">'+esc(e.message)+'</div>';
-  inbox.innerHTML='<div class="empty">'+esc(e.message)+'</div>';
- }
+  inbox.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
+  inbox.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>refreshOne(b.dataset.check));
+ }catch(e){inbox.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
-
 window.loadNumbers=loadNumbers;
-
 async function refreshOne(id){
+ if(!id)return toast("Rental ID unavailable.");
  try{
   await api("/v1/rentals/"+encodeURIComponent(id)+"/messages");
-  await loadNumbers();
-  toast("Inbox refreshed.");
- }catch(e){
-  toast(e.message);
- }
+  await loadNumbers();toast("Inbox refreshed.");
+ }catch(e){toast(e.message)}
 }
 
-window.getMessages=async id=>{
- await refreshOne(id);
-};
-
 /* TRANSACTIONS */
-
 function dateText(v){
  if(!v)return"Date unavailable";
  if(v._seconds)return new Date(v._seconds*1000).toLocaleString();
-
- const d=new Date(v);
-
- return isNaN(d.getTime())?"Date unavailable":d.toLocaleString();
+ const d=new Date(v);return isNaN(d.getTime())?"Date unavailable":d.toLocaleString();
 }
-
 async function loadTransactions(){
- const box=$("transactionsList");
-
- box.innerHTML='<div class="empty">Loading...</div>';
-
+ const box=$("transactionsList");box.innerHTML='<div class="empty">Loading...</div>';
  try{
   const d=unwrap(await api("/v1/wallet/transactions"));
-
   const rows=Array.isArray(d)?d:(d.transactions||d.items||[]);
-
   box.innerHTML=rows.length?rows.map(x=>`
    <div class="list-item">
-    <div>
-     <strong>${esc(x.description||x.type||"Wallet transaction")}</strong>
-     <div class="small muted">${esc(dateText(x.createdAt||x.created_at))}</div>
-    </div>
+    <div><strong>${esc(x.description||x.type||"Wallet transaction")}</strong><div class="small muted">${esc(dateText(x.createdAt||x.created_at))}</div></div>
     <strong class="price">${money(x.amount??Number(x.amountKobo||0)/100)}</strong>
-   </div>
-  `).join(""):'<div class="empty">No transactions yet.</div>';
-
- }catch(e){
-  box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';
- }
+   </div>`).join(""):'<div class="empty">No transactions yet.</div>';
+ }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
-
 window.loadTransactions=loadTransactions;
 
 /* SUPPORT */
-
 $("supportSend").onclick=()=>{
- const email=$("supportEmail").value.trim();
- const subject=$("supportSubject").value.trim();
- const message=$("supportMessage").value.trim();
-
- if(!email||!subject||!message){
-  return toast("Complete all support fields.");
- }
-
- location.href=
-  "mailto:support@clinzy.com?subject="+
-  encodeURIComponent(subject)+
-  "&body="+
-  encodeURIComponent("Account email: "+email+"\n\n"+message);
+ const email=$("supportEmail").value.trim(),subject=$("supportSubject").value.trim(),message=$("supportMessage").value.trim();
+ if(!email||!subject||!message)return toast("Complete all support fields.");
+ location.href="mailto:support@clinzy.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent("Account email: "+email+"\n\n"+message);
 };
-
 </script>
 </body>
 </html>
