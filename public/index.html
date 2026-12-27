@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -396,8 +395,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{
  getAuth,onAuthStateChanged,signInWithEmailAndPassword,
- sendPasswordResetEmail,signOut,GoogleAuthProvider,
- signInWithRedirect,getRedirectResult
+ sendPasswordResetEmail,signOut,GoogleAuthProvider,signInWithPopup
 }from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -420,7 +418,7 @@ const googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
 const $=id=>document.getElementById(id);
 
-let currentUser=null,token=null,walletBalance=0,balanceVisible=true;
+let currentUser=null,token=null,walletBalance=0,balanceVisible=false;
 let marketServices=[],marketCountries=[],marketOffers=[],myRentals=[];
 let marketTimer=null,marketRequest=0,buying=false;
 let pendingEmail="",resendTimer=null,resendSeconds=0;
@@ -455,26 +453,21 @@ async function publicApi(path,options={}){
  }
  return d;
 }
-
 function setLoading(b,v,label){b.disabled=v;b.textContent=v?"Please wait...":label}
-
 function getList(data,key){
  const d=unwrap(data);
  if(Array.isArray(d))return d;
  for(const k of [key,"items","offers","servers","countries","services"])if(Array.isArray(d?.[k]))return d[k];
  return[];
 }
-
 function showError(id,message){
  $(id).textContent=message;
  $(id).classList.add("show");
 }
-
 function clearMessage(id){
  $(id).textContent="";
  $(id).classList.remove("show");
 }
-
 function friendlyAuthError(error){
  const code=error?.code||"";
  if(code==="auth/wrong-password")return"Wrong password. Please try again.";
@@ -486,12 +479,10 @@ function friendlyAuthError(error){
  if(code==="auth/network-request-failed")return"Network error. Check your internet connection.";
  if(code==="auth/popup-closed-by-user")return"Google sign-in was cancelled.";
  if(code==="auth/popup-blocked")return"Your browser blocked the Google sign-in window. Allow pop-ups and try again.";
- if(code==="auth/unauthorized-domain")return"This website domain is not authorized for Google sign-in. Add your website domain in Firebase Authentication settings.";
  return error?.message||"Something went wrong. Please try again.";
 }
 
 /* AUTH */
-
 window.showAuth=mode=>{
  clearInterval(resendTimer);
  $("authTabs").classList.remove("hidden");
@@ -504,7 +495,6 @@ window.showAuth=mode=>{
  clearMessage("registerError");clearMessage("verifyError");clearMessage("verifySuccess");
  $("termsRequired").classList.remove("show");
 };
-
 function showVerify(email){
  pendingEmail=email;
  $("authTabs").classList.add("hidden");
@@ -517,7 +507,6 @@ function showVerify(email){
  startResendCountdown(60);
  setTimeout(()=>$("verificationCode").focus(),200);
 }
-
 function startResendCountdown(seconds){
  clearInterval(resendTimer);
  resendSeconds=seconds;
@@ -535,12 +524,10 @@ function startResendCountdown(seconds){
   if(resendSeconds<=0)clearInterval(resendTimer);
  },1000);
 }
-
 $("agreeTerms").addEventListener("change",()=>{
  $("registerSubmit").disabled=!$("agreeTerms").checked;
  $("termsRequired").classList.remove("show");
 });
-
 window.openPolicy=page=>{
  const content=page==="terms"?$("termsPage"):$("privacyPage");
  const title=page==="terms"?"Terms and Conditions":"Privacy Policy";
@@ -552,7 +539,6 @@ window.openPolicy=page=>{
 };
 
 /* EMAIL AND PASSWORD LOGIN */
-
 $("loginForm").onsubmit=async e=>{
  e.preventDefault();
  clearMessage("loginError");clearMessage("loginSuccess");
@@ -567,7 +553,6 @@ $("loginForm").onsubmit=async e=>{
 };
 
 /* START EMAIL REGISTRATION AND SEND OTP */
-
 $("registerForm").onsubmit=async e=>{
  e.preventDefault();
  clearMessage("registerError");
@@ -580,15 +565,12 @@ $("registerForm").onsubmit=async e=>{
  if(!$("agreeTerms").checked){
   $("termsRequired").classList.add("show");return;
  }
-
  if(password.length<10||!/[A-Z]/.test(password)||!/[a-z]/.test(password)||!/\d/.test(password)||!/[^\w]/.test(password)){
   showError("registerError","Use at least 10 characters with uppercase, lowercase, number and symbol.");return;
  }
-
  if(password!==$("confirmPassword").value){
   showError("registerError","Passwords do not match.");return;
  }
-
  setLoading(b,true,"Sending verification code...");
  try{
   await publicApi("/v1/auth/register/start",{
@@ -610,17 +592,14 @@ $("registerForm").onsubmit=async e=>{
 };
 
 /* VERIFY EMAIL */
-
 $("verifyForm").onsubmit=async e=>{
  e.preventDefault();
  clearMessage("verifyError");clearMessage("verifySuccess");
  const code=$("verificationCode").value.trim();
  const b=$("verifySubmit");
-
  if(!/^\d{6}$/.test(code)){
   showError("verifyError","Enter the complete 6-digit code.");return;
  }
-
  setLoading(b,true,"Verifying...");
  try{
   await publicApi("/v1/auth/register/verify",{
@@ -642,7 +621,6 @@ $("verifyForm").onsubmit=async e=>{
 };
 
 /* RESEND OTP */
-
 $("resendCode").onclick=async()=>{
  if(!pendingEmail||resendSeconds>0)return;
  const b=$("resendCode");
@@ -663,105 +641,53 @@ $("resendCode").onclick=async()=>{
   b.disabled=resendSeconds>0;
  }
 };
-
 $("changeRegistrationEmail").onclick=()=>{
  clearInterval(resendTimer);
  showAuth("register");
 };
 
-/* GOOGLE SIGN-IN AND SIGN-UP: REDIRECT FLOW */
-
-async function saveGoogleProfile(user,isRegistration){
- if(!user.emailVerified)throw new Error("Google did not confirm this email address.");
-
- const displayName=user.displayName||"";
- const parts=displayName.trim().split(/\s+/);
- const firstName=parts.shift()||"Customer";
- const lastName=parts.join(" ");
-
- const profile={
-  uid:user.uid,
-  firstName,
-  lastName,
-  displayName,
-  email:user.email||"",
-  updatedAt:serverTimestamp()
- };
-
- if(isRegistration){
-  profile.termsAccepted=true;
-  profile.privacyPolicyAccepted=true;
-  profile.termsVersion=TERMS_VERSION;
-  profile.termsAcceptedAt=serverTimestamp();
- }
-
- await setDoc(doc(db,"users",user.uid),profile,{merge:true});
-}
-
+/* GOOGLE SIGN-IN AND SIGN-UP */
 async function googleLogin(isRegistration){
- clearMessage("loginError");
- clearMessage("registerError");
-
+ clearMessage("loginError");clearMessage("registerError");
  if(isRegistration&&!$("agreeTerms").checked){
   $("termsRequired").classList.add("show");
   return;
  }
-
  const button=$(isRegistration?"googleRegister":"googleLogin");
  setLoading(button,true,"Connecting to Google...");
-
  try{
-  sessionStorage.setItem("clinzyGoogleRegistration",isRegistration?"true":"false");
-  await signInWithRedirect(auth,googleProvider);
+  const result=await signInWithPopup(auth,googleProvider);
+  const user=result.user;
+  if(!user.emailVerified)throw new Error("Google did not confirm this email address.");
+  const displayName=user.displayName||"";
+  const parts=displayName.trim().split(/\s+/);
+  const firstName=parts.shift()||"Customer";
+  const lastName=parts.join(" ");
+  const profile={
+   uid:user.uid,
+   firstName,
+   lastName,
+   displayName,
+   email:user.email||"",
+   updatedAt:serverTimestamp()
+  };
+  if(isRegistration){
+   profile.termsAccepted=true;
+   profile.privacyPolicyAccepted=true;
+   profile.termsVersion=TERMS_VERSION;
+   profile.termsAcceptedAt=serverTimestamp();
+  }
+  await setDoc(doc(db,"users",user.uid),profile,{merge:true});
  }catch(x){
-  sessionStorage.removeItem("clinzyGoogleRegistration");
-
   if(isRegistration)showError("registerError",friendlyAuthError(x));
   else showError("loginError",friendlyAuthError(x));
-
+ }finally{
   button.disabled=false;
   button.innerHTML='<span class="google-mark">G</span> '+(isRegistration?"Sign up with Google":"Continue with Google");
  }
 }
-
 $("googleLogin").onclick=()=>googleLogin(false);
 $("googleRegister").onclick=()=>googleLogin(true);
-
-/*
- Process Google's redirect result before the authentication listener
- finishes loading the user's account.
-*/
-const googleRedirectPromise=getRedirectResult(auth).then(async result=>{
- const savedMode=sessionStorage.getItem("clinzyGoogleRegistration");
-
- if(!result){
-  if(savedMode!==null){
-   sessionStorage.removeItem("clinzyGoogleRegistration");
-   const isRegistration=savedMode==="true";
-   showAuth(isRegistration?"register":"login");
-   showError(
-    isRegistration?"registerError":"loginError",
-    "Google sign-in was not completed. Please try again."
-   );
-  }
-  return;
- }
-
- const isRegistration=savedMode==="true";
- sessionStorage.removeItem("clinzyGoogleRegistration");
-
- await saveGoogleProfile(result.user,isRegistration);
-
-}).catch(error=>{
- const isRegistration=sessionStorage.getItem("clinzyGoogleRegistration")==="true";
- sessionStorage.removeItem("clinzyGoogleRegistration");
-
- showAuth(isRegistration?"register":"login");
- showError(
-  isRegistration?"registerError":"loginError",
-  friendlyAuthError(error)
- );
-});
 
 window.resetPassword=async()=>{
  const email=$("loginEmail").value.trim();
@@ -774,7 +700,6 @@ window.resetPassword=async()=>{
 };
 
 /* NAVIGATION */
-
 window.go=page=>{
  const target=$(page+"Page");if(!target){console.warn("Page not found:",page);return}
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
@@ -785,18 +710,15 @@ window.go=page=>{
  if(page==="sociosms"){loadSocioServices();startRefresh()}else stopRefresh();
  window.scrollTo({top:0,behavior:"smooth"});
 };
-
 function startRefresh(){
  stopRefresh();
  marketTimer=setInterval(()=>{
   if($("sociosmsPage").classList.contains("active")&&$("marketService").value&&$("marketCountry").value&&!buying)loadPrices();
  },60000);
 }
-
 function stopRefresh(){if(marketTimer){clearInterval(marketTimer);marketTimer=null}}
 
 /* PROFILE AND WALLET */
-
 async function loadProfile(user){
  let p={};
  try{const s=await getDoc(doc(db,"users",user.uid));if(s.exists())p=s.data()}catch(e){console.warn(e)}
@@ -806,12 +728,10 @@ async function loadProfile(user){
  $("profileFirstName").textContent=first||"Not provided";$("profileLastName").textContent=last||"Not provided";
  $("profileAvatar").textContent=full[0]||"C";$("supportEmail").value=user.email||"";
 }
-
 function eyeIcon(show){
  return show?`<svg viewBox="0 0 24 24"><path d="M3 3l18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a15 15 0 0 1-3.1 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.2 0 2.3-.2 3.3-.6"></path></svg>`:
  `<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
 }
-
 function updateBalance(){
  const el=$("balanceText"),eye=$("toggleBalance");
  el.textContent=balanceVisible?money(walletBalance):"₦••••••";
@@ -819,29 +739,20 @@ function updateBalance(){
  eye.innerHTML=eyeIcon(balanceVisible);
  eye.setAttribute("aria-label",balanceVisible?"Hide wallet balance":"Reveal wallet balance");
 }
-
 function hideBalance(){balanceVisible=false;updateBalance()}
-
 $("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance()};
-
-/* KEEP BALANCE VISIBLE BY DEFAULT */
+document.addEventListener("visibilitychange",()=>{if(document.hidden)hideBalance()});
+window.addEventListener("pagehide",hideBalance);
 
 onAuthStateChanged(auth,async user=>{
- await googleRedirectPromise;
-
- if(auth.currentUser!==user)return;
-
  currentUser=user;
-
  if(!user){
-  token=null;
-  hideBalance();
+  token=null;hideBalance();
   $("mainApp").classList.add("hidden");
   $("authScreen").classList.remove("hidden");
   showAuth("login");
   return;
  }
-
  try{
   if(!user.emailVerified){
    await signOut(auth);
@@ -849,22 +760,18 @@ onAuthStateChanged(auth,async user=>{
    showError("loginError","Please verify your email before signing in.");
    return;
   }
-
   token=await user.getIdToken();
   $("authScreen").classList.add("hidden");
   $("mainApp").classList.remove("hidden");
-
+  hideBalance();
   await loadProfile(user);
   await loadWallet();
   await loadSocioServices();
-
  }catch(e){toast(e.message)}
 });
-
 $("logoutButton").onclick=()=>signOut(auth);
 
 /* DEPOSIT */
-
 $("depositButton").onclick=async()=>{
  const amount=Number($("depositAmount").value);
  if(!Number.isFinite(amount)||amount<100)return toast("Enter at least ₦100.");
@@ -876,7 +783,6 @@ $("depositButton").onclick=async()=>{
   location.href=url;
  }catch(e){toast(e.message)}finally{setLoading(b,false,"Continue to payment")}
 };
-
 async function loadWallet(){
  try{
   const d=unwrap(await api("/v1/wallet"));
@@ -884,8 +790,7 @@ async function loadWallet(){
   if(v==null&&d.balanceKobo!=null)v=Number(d.balanceKobo)/100;
   if(v==null&&d.wallet?.balanceKobo!=null)v=Number(d.wallet.balanceKobo)/100;
   if(v==null)throw Error("Balance unavailable");
-  walletBalance=Number(v);
-  updateBalance();
+  walletBalance=Number(v);updateBalance();
  }catch(e){
   $("balanceText").textContent="Unavailable";
   $("balanceText").classList.remove("masked");
@@ -894,10 +799,8 @@ async function loadWallet(){
 }
 
 /* SERVICE BRANDING */
-
 function serviceId(s){return String(s.service??s.code??s.slug??s.id??s.name??"").trim()}
 function serviceName(s){return String(s.name??s.service_name??s.title??s.service??s.code??s.id??"Service")}
-
 function brand(name){
  const v=String(name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
  const brands=[
@@ -948,21 +851,17 @@ function brand(name){
  const found=brands.find(b=>b.keys.some(k=>v.includes(k.toLowerCase().replace(/[^a-z0-9]/g,""))));
  return found||{mark:(String(name||"C").trim().charAt(0)||"C").toUpperCase(),bg:"linear-gradient(135deg,#4388ff,#865bff)",color:"#fff"};
 }
-
 function logoHtml(name){
  const b=brand(name);
  return `<span class="service-logo" style="background:${b.bg};color:${b.color||"#fff"};-webkit-text-fill-color:${b.color||"#fff"}" aria-hidden="true">${esc(b.mark)}</span>`;
 }
-
 function renderServices(){
  $("servicesPlatforms").innerHTML=marketServices.map(s=>{
   const id=serviceId(s),name=serviceName(s);
   return `<button class="card service-card" type="button" data-service="${esc(id)}">${logoHtml(name)}<span class="service-info"><strong>${esc(name)}</strong><small>Get a verification number</small></span><span>›</span></button>`;
  }).join("")||'<div class="empty">No live services returned.</div>';
-
  document.querySelectorAll("#servicesPlatforms [data-service]").forEach(b=>b.onclick=()=>openMarketplace(b.dataset.service));
 }
-
 async function loadSocioServices(){
  try{
   marketServices=getList(await api("/v1/rentals/sociosms/services"),"services");
@@ -975,7 +874,6 @@ async function loadSocioServices(){
   console.error("Service loading error:",e);
  }
 }
-
 async function openMarketplace(id){
  go("sociosms");
  if(!marketServices.length)await loadSocioServices();
@@ -988,12 +886,9 @@ async function openMarketplace(id){
   await loadCountries();
  }
 }
-
 window.openSocioMarketplace=openMarketplace;
-
 function countryId(c){return String(c.country_code??c.country??c.code??c.id??c.key??c.name??"")}
 function countryName(c){return String(c.country_name??c.name??c.countryName??c.country??c.label??countryId(c))}
-
 function flag(c){
  if(c.flag)return c.flag;
  const id=countryId(c).toUpperCase();
@@ -1002,7 +897,6 @@ function flag(c){
  const known={"syria":"🇸🇾","nigeria":"🇳🇬","united states":"🇺🇸","united kingdom":"🇬🇧","ghana":"🇬🇭","canada":"🇨🇦","india":"🇮🇳","turkey":"🇹🇷","russia":"🇷🇺"};
  return known[name]||"🌐";
 }
-
 async function loadCountries(){
  const service=$("marketService").value,select=$("marketCountry");
  select.disabled=true;select.innerHTML='<option>Loading countries...</option>';
@@ -1015,7 +909,6 @@ async function loadCountries(){
   select.disabled=false;$("marketStatus").textContent=marketCountries.length+" countries available.";
  }catch(e){select.innerHTML='<option value="">Could not load countries</option>';$("marketStatus").textContent=e.message}
 }
-
 $("marketService").onchange=()=>{
  const s=marketServices.find(x=>serviceId(x)===$("marketService").value);
  $("marketHeading").textContent=s?serviceName(s):"Get Number";
@@ -1023,15 +916,12 @@ $("marketService").onchange=()=>{
  $("marketLogo").textContent=b.mark;$("marketLogo").style.background=b.bg;$("marketLogo").style.color=b.color||"#fff";
  loadCountries();
 };
-
 $("marketCountry").onchange=loadPrices;
-
 function serverId(s){return String(s.server??s.id??s.key??"")}
 function serverName(s){return String(s.name??s.server_name??s.title??(serverId(s)?"Server "+serverId(s):"Available server"))}
 function supplierPrice(s){return Number(s.price_ngn??s.price??0)}
 function customerPrice(s){return Number(s.customer_price_ngn??s.price_ngn??s.price??0)}
 function stock(s){const n=Number(s.stock??s.count??s.available??s.quantity);return Number.isFinite(n)?n:null}
-
 async function loadPrices(){
  const service=$("marketService").value,country=$("marketCountry").value;
  if(!service||!country)return;
@@ -1059,7 +949,6 @@ async function loadPrices(){
   $("marketOffers").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("marketOfferCount").textContent="0 offers";
  }
 }
-
 $("refreshMarket").onclick=()=>{
  if(!$("marketService").value)return loadSocioServices();
  if(!$("marketCountry").value)return loadCountries();
@@ -1067,7 +956,6 @@ $("refreshMarket").onclick=()=>{
 };
 
 /* PURCHASE */
-
 async function purchase(i,button){
  const offer=marketOffers[i],service=$("marketService").value,country=$("marketCountry").value;
  if(!offer||buying)return;
@@ -1111,17 +999,14 @@ async function purchase(i,button){
   if(gotResponse)setLoading(button,false,"Buy number");
  }
 }
-
 async function copyText(value){
  try{await navigator.clipboard.writeText(String(value));toast("Copied.")}
  catch(e){toast("Copy unavailable. Please copy manually.")}
 }
 
 /* RENTALS AND INBOX */
-
 function rentalId(r){return r.id||r.rentalId||r.rental_id||""}
 function rentalPhone(r){return r.phoneNumber||r.phone_number||r.number||r.phone||"Number unavailable"}
-
 function statusLabel(s){
  const v=String(s||"waiting").toLowerCase();
  if(v.includes("expire"))return"EXPIRED";
@@ -1130,13 +1015,11 @@ function statusLabel(s){
  if(v.includes("fail"))return"FAILED";
  return"WAITING";
 }
-
 function dateValue(v){
  if(!v)return"";
  if(v._seconds)return new Date(v._seconds*1000).toLocaleString();
  const d=new Date(v);return isNaN(d.getTime())?"":d.toLocaleString();
 }
-
 function rentalCard(r,message){
  const service=r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"Service";
  const status=statusLabel(message?.status||r.status);
@@ -1171,7 +1054,6 @@ function rentalCard(r,message){
    <button class="btn btn-dark btn-small" style="margin-top:10px" data-check="${esc(id)}">Refresh SMS</button>
   </div>`;
 }
-
 async function loadNumbers(){
  const inbox=$("inboxList");
  inbox.innerHTML='<div class="empty">Loading your purchased numbers...</div>';
@@ -1188,9 +1070,7 @@ async function loadNumbers(){
   inbox.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>refreshOne(b.dataset.check));
  }catch(e){inbox.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
-
 window.loadNumbers=loadNumbers;
-
 async function refreshOne(id){
  if(!id)return toast("Rental ID unavailable.");
  try{await api("/v1/rentals/"+encodeURIComponent(id)+"/messages");await loadNumbers();toast("Inbox refreshed.")}
@@ -1198,13 +1078,11 @@ async function refreshOne(id){
 }
 
 /* TRANSACTIONS */
-
 function dateText(v){
  if(!v)return"Date unavailable";
  if(v._seconds)return new Date(v._seconds*1000).toLocaleString();
  const d=new Date(v);return isNaN(d.getTime())?"Date unavailable":d.toLocaleString();
 }
-
 async function loadTransactions(){
  const box=$("transactionsList");box.innerHTML='<div class="empty">Loading...</div>';
  try{
@@ -1217,18 +1095,14 @@ async function loadTransactions(){
    </div>`).join(""):'<div class="empty">No transactions yet.</div>';
  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
-
 window.loadTransactions=loadTransactions;
 
 /* SUPPORT */
-
 $("supportSend").onclick=()=>{
  const email=$("supportEmail").value.trim(),subject=$("supportSubject").value.trim(),message=$("supportMessage").value.trim();
  if(!email||!subject||!message)return toast("Complete all support fields.");
  location.href="mailto:support@clinzy.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent("Account email: "+email+"\n\n"+message);
 };
-
 </script>
-
 </body>
 </html>
