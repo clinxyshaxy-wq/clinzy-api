@@ -10,7 +10,7 @@ const clean = (value: unknown, max = 160) => String(value ?? '').trim().slice(0,
 const platforms = new Set(['Instagram','TikTok','Facebook','YouTube','Telegram','X','Snapchat','LinkedIn','Reddit','Other']);
 const serviceTypes = new Set(['Likes','Comments','Followers','Views']);
 const validPrice = (value: unknown) => Number.isFinite(Number(value)) && Number(value) > 0;
-const asService = (doc: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFirestore.DocumentSnapshot) => ({ id: doc.id, ...doc.data() });
+const asService = (doc: any) => ({ id: doc.id, ...doc.data() });
 
 boostRouter.get('/catalog', requireAuth, async (_req, res, next) => {
   try {
