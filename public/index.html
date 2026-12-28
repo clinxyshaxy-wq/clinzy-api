@@ -1991,6 +1991,10 @@ async function purchase(i,button){
    $("marketPurchaseResult").innerHTML='<div class="card"><strong>No numbers available at this price</strong><p class="muted">This specific server/price option is out of stock. Please choose another available option. Your wallet was not charged.</p></div>';
    toast("This price option is out of stock.");
    await loadPrices();
+  }else if(/no numbers|no_number|provider_no_number/i.test(detail)){
+   $("marketPurchaseResult").innerHTML='<div class="card"><strong>Supplier has no numbers available</strong><p class="muted">This server just ran out of numbers. Your wallet was not charged. Live stock is being refreshed; please choose another available server.</p></div>';
+   toast("No numbers available on this server. Wallet not charged.");
+   await loadPrices();
   }else{
    $("marketPurchaseResult").innerHTML=`<div class="card"><strong>Purchase status uncertain.</strong><p>${esc(e.message)}</p><b>Do not retry until you check Inbox.</b></div>`;
    toast("Check Inbox before retrying.");
