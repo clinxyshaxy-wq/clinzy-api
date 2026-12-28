@@ -19,6 +19,7 @@ import { paymentsRouter } from './routes/payments';
 import { registrationRouter } from './routes/registration';
 import { adminRecoveryRouter } from './routes/admin-recovery';
 import { supportRouter } from './routes/support';
+import { accountListingsRouter } from './routes/account-listings';
 
 import { registerProvider } from './providers';
 import { smsPoolProvider } from './providers/smspool';
@@ -86,6 +87,7 @@ app.use('/v1/cron', refundCheckerRouter);
 app.use('/v1/wallet', walletRouter);
 app.use('/v1/payments', paymentsRouter);
 app.use('/v1/support', supportRouter);
+app.use('/v1/admin/account-listings', accountListingsRouter);
 
 app.use((req, res) => {
   res.status(404).json({
