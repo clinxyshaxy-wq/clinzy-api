@@ -1190,8 +1190,10 @@ $("saveAccountListing").onclick=async()=>{
 
 /* AUTH STATE - ADMIN UID DIAGNOSTIC */
 onAuthStateChanged(auth,async user=>{
- /* Do not block Firebase sign-in state changes on Google redirect-result processing. */
- if(auth.currentUser!==user)return;
+ /* Firebase may provide a refreshed User object for the same account.
+    Compare stable UIDs rather than JavaScript object identity, or Safari can
+    skip the signed-in event and leave the login screen open. */
+ if((auth.currentUser?.uid||null)!==(user?.uid||null))return;
 
  currentUser=user;
 
