@@ -1887,7 +1887,13 @@ $("marketCountry").onchange=function(){
  $("marketPurchaseResult").innerHTML="";
  marketOffers=[];
  $("marketOfferCount").textContent="0 offers";
- $("marketStatus").textContent=selectedCountry?"Please wait, checking live stock for the selected country...":"Choose a country to check live prices and stock.";
+ const selectedCountryData=marketCountries.find(c=>countryId(c)===selectedCountry);
+ const selectedCountryLabel=selectedCountryData
+  ?flag(selectedCountryData)+" "+countryName(selectedCountryData)
+  :selectedCountry;
+ $("marketStatus").textContent=selectedCountry
+  ?selectedCountryLabel+" — checking live stock..."
+  :"Choose a country to check live prices and stock.";
  // Remove the previous country's server cards before starting the new request.
  $("marketOffers").innerHTML=selectedCountry
   ?'<div class="empty">Please wait, checking live stock...</div>'
@@ -1906,7 +1912,11 @@ async function loadPrices(selectedCountry){
  const service=$("marketService").value,country=selectedCountry??$("marketCountry").value;
  if(!service||!country)return;
  const req=++marketRequest;
- $("marketStatus").textContent="Please wait, checking live stock...";
+ const selectedCountryData=marketCountries.find(c=>countryId(c)===country);
+ const selectedCountryLabel=selectedCountryData
+  ?flag(selectedCountryData)+" "+countryName(selectedCountryData)
+  :country;
+ $("marketStatus").textContent=selectedCountryLabel+" — checking live stock...";
  $("marketOffers").innerHTML='<div class="empty">Please wait, checking live stock...</div>';
  try{
   const d=await api("/v1/rentals/sociosms/marketplace/offers?service="+encodeURIComponent(service)+"&country="+encodeURIComponent(country));
