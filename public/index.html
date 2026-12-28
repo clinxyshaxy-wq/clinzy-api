@@ -1354,7 +1354,7 @@ function startRefresh(){
  stopRefresh();
  marketTimer=setInterval(()=>{
   if($("sociosmsPage").classList.contains("active")&&$("marketService").value&&$("marketCountry").value&&!buying)loadPrices();
- },60000);
+ },15000);
 }
 
 function stopRefresh(){if(marketTimer){clearInterval(marketTimer);marketTimer=null}}
@@ -1896,7 +1896,7 @@ async function loadPrices(selectedCountry){
   if(req!==marketRequest||service!==$("marketService").value||country!==$("marketCountry").value)return;
   marketOffers=getList(d,"offers").filter(x=>customerPrice(x)>0&&stock(x)!==null&&stock(x)>0);
   $("marketOfferCount").textContent=marketOffers.length+" offers";
-  $("marketStatus").textContent="Live supplier prices. CLINZY markup included in displayed price.";
+  const checkedAt=d.checkedAt?new Date(d.checkedAt):new Date();$("marketStatus").textContent="Live stock · checked "+checkedAt.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"})+". CLINZY markup included.";
   if(!marketOffers.length){$("marketOffers").innerHTML='<div class="empty">No priced servers currently available.</div>';return}
   const c=marketCountries.find(x=>countryId(x)===country);
   $("marketOffers").innerHTML=marketOffers.map((s,i)=>{
