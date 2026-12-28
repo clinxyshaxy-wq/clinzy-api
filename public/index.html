@@ -783,6 +783,7 @@ const db=getFirestore(app);
 const googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
 const $=id=>document.getElementById(id);
+const clinzyPageWasReloaded=performance.getEntriesByType("navigation")[0]?.type==="reload";
 
 let currentUser=null,token=null,walletBalance=0,balanceVisible=true;
 let clinzySessionUid=null,clinzySessionPromise=null;
@@ -1355,6 +1356,13 @@ authPersistenceReady.then(()=>{
   currentUser=user;
 
  if(!user){
+  console.info("CLINZY AUTH RESTORE CHECK: Firebase returned no saved user session.");
+  if(clinzyPageWasReloaded){
+   showError("loginError","Refresh check: Firebase did not restore a saved sign-in session in Safari. This confirms the problem is happening before CLINZY opens your dashboard.");
+   $("loginError").style.display="block";
+   $("loginError").style.visibility="visible";
+   $("loginError").style.opacity="1";
+  }
   token=null;
   hideBalance();
   $("mainApp").classList.add("hidden");
