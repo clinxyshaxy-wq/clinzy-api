@@ -674,6 +674,7 @@ googleProvider.setCustomParameters({prompt:"select_account"});
 const $=id=>document.getElementById(id);
 
 let currentUser=null,token=null,walletBalance=0,balanceVisible=true;
+let clinzySessionUid=null,clinzySessionPromise=null;
 let marketServices=[],marketCountries=[],marketOffers=[],myRentals=[];
 let marketTimer=null,marketRequest=0,buying=false;
 let pendingEmail="",resendTimer=null,resendSeconds=0;
@@ -1190,8 +1191,6 @@ $("saveAccountListing").onclick=async()=>{
 /* Open the account directly after Firebase confirms sign-in.
    The auth observer also calls this function; the shared promise prevents
    Safari timing from causing duplicate session initialization. */
-let clinzySessionUid=null;
-let clinzySessionPromise=null;
 async function openClinzySession(user){
  if(!user)throw new Error("Firebase did not provide a signed-in user.");
  if(clinzySessionUid===user.uid&&clinzySessionPromise)return clinzySessionPromise;
