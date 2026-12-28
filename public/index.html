@@ -744,6 +744,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{
  getAuth,onAuthStateChanged,signInWithEmailAndPassword,
+ setPersistence,browserLocalPersistence,
  sendPasswordResetEmail,signOut,GoogleAuthProvider,
  signInWithPopup,signInWithRedirect,getRedirectResult
 }from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -767,7 +768,8 @@ const ADMIN_UID="CyspkWYbedgAhR3af3oHVMYQmR52";
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
-/* Use Firebase Auth default persistence. Do not await browser storage setup here: Safari storage can stall module startup and leave the sign-in form without a submit handler. */
+/* Keep customer sessions across page reloads, including Safari pull-to-refresh. */
+const authPersistenceReady=setPersistence(auth,browserLocalPersistence);
 const db=getFirestore(app);
 const googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
@@ -925,6 +927,7 @@ $("loginForm").onsubmit=async e=>{
  setLoading(b,true,"Connecting to Firebase...");
  let timeoutId=null;
  try{
+  await authPersistenceReady;
   const signInRequest=signInWithEmailAndPassword(auth,email,password);
   const credential=await Promise.race([
    signInRequest,
@@ -1078,6 +1081,7 @@ async function saveGoogleProfile(user,isRegistration){
 }
 
 async function googleLogin(isRegistration){
+ await authPersistenceReady;
  clearMessage("loginError");clearMessage("registerError");
 
  if(isRegistration&&!$("agreeTerms").checked){
@@ -1129,6 +1133,7 @@ $("googleRegister").onclick=()=>googleLogin(true);
 
 /* PROCESS GOOGLE REDIRECT RESULT ONCE */
 const googleRedirectPromise=(async()=>{
+ await authPersistenceReady;
  const redirectStarted=sessionStorage.getItem("clinzyGoogleRedirectStarted")==="1";
  const isRegistration=sessionStorage.getItem("clinzyGoogleRegistration")==="1";
 
@@ -1334,9 +1339,10 @@ async function openClinzySession(user){
 
 /* AUTH STATE - ADMIN UID DIAGNOSTIC */
 onAuthStateChanged(auth,async user=>{
- /* Firebase's auth-state observer is the source of truth. Do not discard
-    its callback by comparing it with auth.currentUser: during Safari
-    persistence restoration those values can briefly differ. */
+ /* Wait until Safari's local persistence has been restored before treating
+    the initial auth callback as a signed-out state. */
+ try{await authPersistenceReady}catch(e){console.error("CLINZY auth persistence setup failed:",e)}
+ user=auth.currentUser;
  currentUser=user;
 
  if(!user){
