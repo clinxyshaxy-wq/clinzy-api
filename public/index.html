@@ -54,6 +54,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .boost-shortcut{background:linear-gradient(145deg,#211a3b,#15152b);border-color:#4b3a76}
 .vpn-shortcut{background:linear-gradient(110deg,#211a3b,#15172c);border-color:#59468a}
 .vpn-shortcut .shortcut-icon{background:#38285c;color:#d2baff}
+.accounts-shortcut{background:linear-gradient(110deg,#172b3c,#111b2c);border-color:#36566e}
+.accounts-shortcut .shortcut-icon{background:#203d52;color:#a9ddff}
+.accounts-platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.accounts-platform-grid .service-card{margin:0;cursor:default}
+.accounts-platform-grid .service-card>span:last-child{color:#8292a8}
+
 .vpn-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .vpn-plan{margin:0;min-width:0}
 .vpn-plan-duration{font-size:11px;font-weight:850;letter-spacing:.8px;color:#c4adff}
@@ -391,6 +397,9 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
    <button class="dashboard-shortcut vpn-shortcut" type="button" onclick="go('vpn')" style="width:100%;margin-top:10px;flex-direction:row;height:58px;min-height:58px;justify-content:flex-start;padding:10px 15px;border-radius:18px">
     <span class="shortcut-icon">⌁</span><span style="flex:1;text-align:left">VPN Subscriptions</span><span class="small" style="color:#b9a4ff">Coming soon</span><span>›</span>
    </button>
+   <button class="dashboard-shortcut accounts-shortcut" type="button" onclick="go('accounts')" style="width:100%;margin-top:9px;flex-direction:row;height:58px;min-height:58px;justify-content:flex-start;padding:10px 15px;border-radius:18px">
+    <span class="shortcut-icon">◎</span><span style="flex:1;text-align:left">Buy Social Media Accounts</span><span class="small" style="color:#b9a4ff">Coming soon</span><span>›</span>
+   </button>
    <div class="card hidden" id="adminSupplierShortcut">
     <div class="section-head" style="margin-top:0"><strong>SOCIOSMS SUPPLIER FUNDING</strong><span>ADMIN ONLY</span></div>
     <div class="small muted" style="line-height:1.7;margin:7px 0 11px">View the supplier bank account and transfer instructions.</div>
@@ -435,6 +444,29 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
     <div class="list-item"><span>1. Pay securely from your CLINZY wallet</span><span>₦</span></div>
     <div class="list-item"><span>2. Supplier creates your VPN access</span><span>✓</span></div>
     <div class="list-item"><span>3. Receive login details in your account</span><span>✓</span></div>
+   </div>
+  </section>
+
+  <section id="accountsPage" class="page">
+   <button class="btn btn-dark btn-small" onclick="go('home')">← Back to Home</button>
+   <div class="heading" style="margin-top:16px">CLINZY ACCOUNT MARKET</div>
+   <div class="subheading">Browse social media account listings when verified, permitted transfers are available.</div>
+   <div class="notice">Account sales are not enabled yet. We will only list accounts with verified ownership and transfer authorization, and where the platform permits the transfer. No payment will be taken until a real listing is available.</div>
+   <div class="section-head"><strong>SHOP BY PLATFORM</strong><span>₦ NGN</span></div>
+   <div class="platform-grid accounts-platform-grid">
+    <div class="card service-card"><span class="service-logo" style="background:#e1306c">IG</span><span class="service-info"><strong>Instagram</strong><small>Listings coming soon</small></span><span>›</span></div>
+    <div class="card service-card"><span class="service-logo" style="background:#111">♪</span><span class="service-info"><strong>TikTok</strong><small>Listings coming soon</small></span><span>›</span></div>
+    <div class="card service-card"><span class="service-logo" style="background:#1877f2">f</span><span class="service-info"><strong>Facebook</strong><small>Listings coming soon</small></span><span>›</span></div>
+    <div class="card service-card"><span class="service-logo" style="background:#229ed9">TG</span><span class="service-info"><strong>Telegram</strong><small>Listings coming soon</small></span><span>›</span></div>
+    <div class="card service-card"><span class="service-logo" style="background:#111">X</span><span class="service-info"><strong>X</strong><small>Listings coming soon</small></span><span>›</span></div>
+    <div class="card service-card"><span class="service-logo" style="background:#f00">YT</span><span class="service-info"><strong>YouTube</strong><small>Listings coming soon</small></span><span>›</span></div>
+   </div>
+   <div class="card">
+    <strong>HOW BUYING WILL WORK</strong>
+    <div class="list-item"><span>1. Choose a verified listing</span><span>✓</span></div>
+    <div class="list-item"><span>2. Review the details and naira price</span><span>₦</span></div>
+    <div class="list-item"><span>3. Pay after the listing is available</span><span>✓</span></div>
+    <div class="list-item"><span>4. Receive the authorized transfer details</span><span>✓</span></div>
    </div>
   </section>
 
