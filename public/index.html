@@ -52,6 +52,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .dashboard-shortcut .shortcut-icon{width:24px;height:24px;flex:0 0 24px;border-radius:15px;display:grid;place-items:center;background:#253b5d;color:#8dbbff;font-size:19px;line-height:1}
 .dashboard-shortcut .shortcut-arrow{display:none}
 .boost-shortcut{background:linear-gradient(145deg,#211a3b,#15152b);border-color:#4b3a76}
+.vpn-shortcut{background:linear-gradient(110deg,#211a3b,#15172c);border-color:#59468a}
+.vpn-shortcut .shortcut-icon{background:#38285c;color:#d2baff}
+.vpn-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vpn-plan{margin:0;min-width:0}
+.vpn-plan-duration{font-size:11px;font-weight:850;letter-spacing:.8px;color:#c4adff}
+.vpn-plan-price{font-size:15px;font-weight:850;margin:12px 0 4px;color:#f1f5ff}
+.vpn-plan .btn{margin-top:14px;font-size:10px;opacity:.65}
+@media(max-width:350px){.vpn-plan-grid{grid-template-columns:1fr}}
 .boost-shortcut .shortcut-icon{background:#38285c;color:#c3a4ff}.dashboard-shortcut:active{transform:scale(.97)}
 @media(max-width:360px){.dashboard-shortcut{font-size:11px;padding:8px;gap:5px}}
 .btn{border:0;border-radius:11px;padding:10px 13px;font-weight:750;transition:transform .2s}
@@ -380,6 +388,9 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
     <button class="dashboard-shortcut get-number-shortcut" type="button" onclick="go('services')"><span class="shortcut-icon">＋</span><span>Get number</span><span class="shortcut-arrow">›</span></button>
     <button class="dashboard-shortcut boost-shortcut" type="button" onclick="go('boost')"><span class="shortcut-icon">↗</span><span>Boost Social Account</span><span class="shortcut-arrow">›</span></button>
    </div>
+   <button class="dashboard-shortcut vpn-shortcut" type="button" onclick="go('vpn')" style="width:100%;margin-top:10px;flex-direction:row;height:58px;min-height:58px;justify-content:flex-start;padding:10px 15px;border-radius:18px">
+    <span class="shortcut-icon">⌁</span><span style="flex:1;text-align:left">VPN Subscriptions</span><span class="small" style="color:#b9a4ff">Coming soon</span><span>›</span>
+   </button>
    <div class="card hidden" id="adminSupplierShortcut">
     <div class="section-head" style="margin-top:0"><strong>SOCIOSMS SUPPLIER FUNDING</strong><span>ADMIN ONLY</span></div>
     <div class="small muted" style="line-height:1.7;margin:7px 0 11px">View the supplier bank account and transfer instructions.</div>
@@ -404,6 +415,26 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
    <div class="card">
     <strong>ADVERTISING</strong>
     <p class="muted small" style="line-height:1.7">Plan legitimate campaigns for Meta, TikTok and Google Ads. Campaign setup will be added separately.</p>
+   </div>
+  </section>
+
+  <section id="vpnPage" class="page">
+   <button class="btn btn-dark btn-small" onclick="go('home')">← Back to Home</button>
+   <div class="heading" style="margin-top:16px">CLINZY VPN</div>
+   <div class="subheading">Choose a secure VPN subscription. Login details will be delivered to your CLINZY account after a supplier is connected.</div>
+   <div class="notice">VPN marketplace is being prepared. We are confirming a supplier that supports reliable account delivery and Nigerian-naira pricing. No payment will be taken while setup is pending.</div>
+   <div class="section-head"><strong>SUBSCRIPTION PLANS</strong><span>NGN pricing coming soon</span></div>
+   <div class="vpn-plan-grid">
+    <div class="card vpn-plan"><div class="vpn-plan-duration">1 MONTH</div><div class="vpn-plan-price">Price coming soon</div><div class="small muted">Monthly VPN access</div><button class="btn btn-dark full" type="button" disabled>Not available yet</button></div>
+    <div class="card vpn-plan"><div class="vpn-plan-duration">3 MONTHS</div><div class="vpn-plan-price">Price coming soon</div><div class="small muted">Quarterly VPN access</div><button class="btn btn-dark full" type="button" disabled>Not available yet</button></div>
+    <div class="card vpn-plan"><div class="vpn-plan-duration">6 MONTHS</div><div class="vpn-plan-price">Price coming soon</div><div class="small muted">Six-month VPN access</div><button class="btn btn-dark full" type="button" disabled>Not available yet</button></div>
+    <div class="card vpn-plan"><div class="vpn-plan-duration">12 MONTHS</div><div class="vpn-plan-price">Price coming soon</div><div class="small muted">Annual VPN access</div><button class="btn btn-dark full" type="button" disabled>Not available yet</button></div>
+   </div>
+   <div class="card">
+    <strong>HOW DELIVERY WILL WORK</strong>
+    <div class="list-item"><span>1. Pay securely from your CLINZY wallet</span><span>₦</span></div>
+    <div class="list-item"><span>2. Supplier creates your VPN access</span><span>✓</span></div>
+    <div class="list-item"><span>3. Receive login details in your account</span><span>✓</span></div>
    </div>
   </section>
 
