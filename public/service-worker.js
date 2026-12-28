@@ -1,4 +1,4 @@
-const CACHE_NAME = 'clinzy-shell-v1';
+const CACHE_NAME = 'clinzy-shell-v2';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/clinzy-icon.svg'];
 
 self.addEventListener('install', event => {
