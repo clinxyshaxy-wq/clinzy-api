@@ -14,19 +14,54 @@ function getApiKey(): string {
 async function request(
   endpoint: string,
   method = 'GET',
-  body?: unknown
+  body?: unknown,
+  timeoutMs?: number
 ): Promise<any> {
-  const response = await fetch(`${BASE_URL}${endpoint}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${getApiKey()}`,
-      Accept: 'application/json',
-      'Content-Type': 'application/json'
-    },
-    ...(body !== undefined
-      ? { body: JSON.stringify(body) }
-      : {})
-  });
+  const startedAt = Date.now();
+  const controller = timeoutMs ? new AbortController() : undefined;
+  const timeout = timeoutMs
+    ? setTimeout(() => controller?.abort(), timeoutMs)
+    : undefined;
+
+  if (timeoutMs) {
+    console.info(`SOCIOSMS REQUEST START: ${method} ${endpoint}`);
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetch(`${BASE_URL}${endpoint}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${getApiKey()}`,
+        Accept: 'application/json',
+        'Content-Type': 'application/json'
+      },
+      ...(body !== undefined
+        ? { body: JSON.stringify(body) }
+        : {}),
+      ...(controller ? { signal: controller.signal } : {})
+    });
+  } catch (error) {
+    const elapsedMs = Date.now() - startedAt;
+    if (timeout) clearTimeout(timeout);
+
+    if (controller?.signal.aborted) {
+      console.error(`SOCIOSMS REQUEST TIMEOUT: ${endpoint} after ${elapsedMs}ms`);
+      throw new Error(`SocioSMS request timed out after ${Math.round((timeoutMs || 0) / 1000)} seconds.`);
+    }
+
+    if (timeoutMs) {
+      console.error(`SOCIOSMS REQUEST FAILED: ${endpoint} after ${elapsedMs}ms`, error);
+    }
+    throw error;
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
+
+  if (timeoutMs) {
+    console.info(`SOCIOSMS RESPONSE RECEIVED: ${endpoint} in ${Date.now() - startedAt}ms (HTTP ${response.status})`);
+  }
 
   const raw = await response.text();
 
@@ -87,7 +122,10 @@ export async function getSocioPrices(
   country: string
 ) {
   return request(
-    `/prices?service=${encodeURIComponent(service)}&country=${encodeURIComponent(country)}`
+    `/prices?service=${encodeURIComponent(service)}&country=${encodeURIComponent(country)}`,
+    'GET',
+    undefined,
+    25_000
   );
 }
 
