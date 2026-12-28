@@ -1336,6 +1336,7 @@ async function openClinzySession(user){
  clinzySessionPromise=(async()=>{
   currentUser=user;
   token=await user.getIdToken();
+  try{sessionStorage.setItem("clinzyHadSession","1")}catch(storageError){console.warn("CLINZY session diagnostic storage unavailable.",storageError)}
   $("authScreen").classList.add("hidden");
   $("mainApp").classList.remove("hidden");
   await loadProfile(user);
@@ -1357,8 +1358,10 @@ authPersistenceReady.then(()=>{
 
  if(!user){
   console.info("CLINZY AUTH RESTORE CHECK: Firebase returned no saved user session.");
-  if(clinzyPageWasReloaded){
-   showError("loginError","Refresh check: Firebase did not restore a saved sign-in session in Safari. This confirms the problem is happening before CLINZY opens your dashboard.");
+  let hadPreviousSession=false;
+  try{hadPreviousSession=sessionStorage.getItem("clinzyHadSession")==="1"}catch(storageError){}
+  if(hadPreviousSession){
+   showError("loginError","CLINZY REFRESH DIAGNOSTIC: Safari opened this page but Firebase returned no signed-in user. The saved login is not being restored. Please tell me this exact message appeared; your wallet and rentals were not changed.");
    $("loginError").style.display="block";
    $("loginError").style.visibility="visible";
    $("loginError").style.opacity="1";
@@ -1406,7 +1409,7 @@ authPersistenceReady.then(()=>{
  showError("loginError","Could not restore your saved sign-in session. Please check Safari website data settings and try again.");
 });
 
-$("logoutButton").onclick=()=>signOut(auth);
+$("logoutButton").onclick=()=>{try{sessionStorage.removeItem("clinzyHadSession")}catch(storageError){}return signOut(auth)};
 
 /* DEPOSIT */
 $("depositButton").onclick=async()=>{
