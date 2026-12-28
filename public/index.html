@@ -874,6 +874,7 @@ var inboxResponses={};
   <section id="servicesPage" class="page">
    <div class="heading">Services</div>
    <div class="subheading">Choose a platform to find available numbers and live prices.</div>
+   <div class="field"><label>Search social app</label><input id="servicesSearch" type="search" placeholder="Search WhatsApp, TikTok, Telegram..." oninput="renderServices()"></div>
    <div class="platform-grid" id="servicesPlatforms"><div class="empty">Loading services...</div></div>
   </section>
 
@@ -2063,10 +2064,12 @@ function logoHtml(name){
 }
 
 function renderServices(){
- $("servicesPlatforms").innerHTML=marketServices.map(s=>{
+ const query=String($("servicesSearch")?.value||"").trim().toLowerCase();
+ const filtered=marketServices.filter(s=>serviceName(s).toLowerCase().includes(query)||serviceId(s).toLowerCase().includes(query));
+ $("servicesPlatforms").innerHTML=filtered.map(s=>{
   const id=serviceId(s),name=serviceName(s);
   return `<button class="card service-card" type="button" data-service="${esc(id)}">${logoHtml(name)}<span class="service-info"><strong>${esc(name)}</strong><small>Get a verification number</small></span><span>›</span></button>`;
- }).join("")||'<div class="empty">No live services returned.</div>';
+ }).join("")||(query?'<div class="empty">No social apps match your search. Try another name.</div>':'<div class="empty">No live services returned.</div>');
  document.querySelectorAll("#servicesPlatforms [data-service]").forEach(b=>b.onclick=()=>openMarketplace(b.dataset.service));
 }
 
