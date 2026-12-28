@@ -711,7 +711,7 @@ async function publicApi(path,options={}){
  return d;
 }
 
-function setLoading(b,v,label){b.disabled=v;b.textContent=v?"Please wait...":label}
+function setLoading(b,v,label){b.disabled=!!v;b.textContent=v?(label||"Please wait..."):(label||"Continue");}
 
 function getList(data,key){
  const d=unwrap(data);
@@ -820,7 +820,7 @@ $("loginForm").onsubmit=async e=>{
    signInRequest,
    new Promise((_,reject)=>{
     timeoutId=setTimeout(()=>{
-     const timeoutError=new Error("Firebase did not respond within 20 seconds. Check Firebase Auth configuration and network connection.");
+     const timeoutError=new Error("Firebase sign-in did not finish within 20 seconds. Your password has not been changed. Check the internet connection and Firebase Authentication settings. Technical code: CLINZY_SIGN_IN_TIMEOUT");
      timeoutError.code="CLINZY_SIGN_IN_TIMEOUT";
      reject(timeoutError);
     },20000);
@@ -830,7 +830,7 @@ $("loginForm").onsubmit=async e=>{
   console.error("CLINZY sign-in failed:",x);
   const code=x?.code||"unknown";
   const message=friendlyAuthError(x);
-  showError("loginError",message+"\\n\\nTechnical code: "+code);
+  showError("loginError",message+"\n\nTechnical code: "+code+"\n\nIf this keeps happening, tell support this code.");
  }finally{
   if(timeoutId!==null)clearTimeout(timeoutId);
   setLoading(b,false,"Sign in securely");
