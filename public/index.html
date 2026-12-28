@@ -47,6 +47,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .bank-eye:active{color:#fff;transform:scale(.94)}
 .bank-eye svg{width:17px;height:17px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .wallet-actions{display:flex;gap:8px;flex-wrap:wrap}
+.dashboard-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.dashboard-shortcut{min-width:0;min-height:48px;display:flex;align-items:center;gap:7px;padding:10px;border:1px solid #34445e;border-radius:12px;background:#111d30;color:#f5f7ff;font-size:12px;font-weight:750;text-align:left}
+.dashboard-shortcut .shortcut-icon{width:25px;height:25px;flex:0 0 25px;border-radius:8px;display:grid;place-items:center;background:#253b5d;color:#8dbbff;font-size:17px}
+.dashboard-shortcut .shortcut-arrow{margin-left:auto;color:#9db4d6;font-size:20px}
+.boost-shortcut{background:#17152b;border-color:#4b3a76}
+.boost-shortcut .shortcut-icon{background:#38285c;color:#c3a4ff}
+@media(max-width:360px){.dashboard-shortcut{font-size:11px;padding:8px;gap:5px}}
 .btn{border:0;border-radius:11px;padding:10px 13px;font-weight:750;transition:transform .2s}
 .btn:active{transform:scale(.97)}
 .btn-primary{background:linear-gradient(110deg,#287fff,#8655ff);color:white}
@@ -362,11 +369,10 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
      <button class="btn btn-light" onclick="go('deposit')">＋ Add funds</button>
      <button class="btn btn-light" onclick="go('transactions')">Transactions ↗</button>
     </div>
-   </div>
-   <div class="card">
-    <div class="section-head" style="margin-top:2px"><strong>GET A VIRTUAL NUMBER</strong><span>Live services</span></div>
-    <p class="muted small" style="line-height:1.7">Choose from available social media platforms and get a verification number.</p>
-    <button class="btn btn-primary full" onclick="go('services')">Get Number&nbsp; →</button>
+    <div class="dashboard-shortcuts">
+     <button class="dashboard-shortcut get-number-shortcut" type="button" onclick="go('services')"><span class="shortcut-icon">＋</span><span>Get number</span><span class="shortcut-arrow">›</span></button>
+     <button class="dashboard-shortcut boost-shortcut" type="button" onclick="go('boost')"><span class="shortcut-icon">↗</span><span>Boost Social Account</span><span class="shortcut-arrow">›</span></button>
+    </div>
    </div>
    <div class="card hidden" id="adminSupplierShortcut">
     <div class="section-head" style="margin-top:0"><strong>SOCIOSMS SUPPLIER FUNDING</strong><span>ADMIN ONLY</span></div>
@@ -377,6 +383,21 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
    <div class="card">
     <div class="list-item" onclick="go('inbox')"><span>My purchased numbers &amp; OTP messages</span><span>›</span></div>
     <div class="list-item" onclick="go('transactions')"><span>Transaction history</span><span>›</span></div>
+   </div>
+  </section>
+
+  <section id="boostPage" class="page">
+   <button class="btn btn-dark btn-small" onclick="go('home')">← Back to Home</button>
+   <div class="heading" style="margin-top:16px">CLINZY BOOST</div>
+   <div class="subheading">Grow your social presence and manage advertising from CLINZY.</div>
+   <div class="card">
+    <div class="section-head"><strong>BOOST SOCIAL ACCOUNT</strong><span>Coming soon</span></div>
+    <p class="muted small" style="line-height:1.7">Instagram, TikTok, Facebook, YouTube, Telegram and more. Real orders will be enabled when a verified booster supplier is connected.</p>
+    <p class="small muted">Your wallet will not be charged until a real service and live price are available.</p>
+   </div>
+   <div class="card">
+    <strong>ADVERTISING</strong>
+    <p class="muted small" style="line-height:1.7">Plan legitimate campaigns for Meta, TikTok and Google Ads. Campaign setup will be added separately.</p>
    </div>
   </section>
 
