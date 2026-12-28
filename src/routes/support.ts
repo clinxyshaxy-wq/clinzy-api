@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth';
 import { db } from '../firebase';
 
@@ -13,21 +13,23 @@ const allowedCategories = new Set([
   'other'
 ]);
 
-supportRouter.post('/issues', requireAuth, async (req, res) => {
+async function submitSupportIssue(req: Request, res: Response): Promise<void> {
   try {
     const category = String(req.body?.category ?? '').trim().toLowerCase();
     const rentalId = String(req.body?.rentalId ?? '').trim().slice(0, 160);
     const message = String(req.body?.message ?? '').trim();
 
     if (!allowedCategories.has(category)) {
-      return res.status(400).json({ error: 'INVALID_SUPPORT_CATEGORY' });
+      res.status(400).json({ error: 'INVALID_SUPPORT_CATEGORY' });
+      return;
     }
 
     if (message.length < 10 || message.length > 3000) {
-      return res.status(400).json({
+      res.status(400).json({
         error: 'INVALID_SUPPORT_MESSAGE',
         message: 'Describe the issue using 10 to 3000 characters.'
       });
+      return;
     }
 
     const ticket = await db.collection('support_tickets').add({
@@ -41,13 +43,17 @@ supportRouter.post('/issues', requireAuth, async (req, res) => {
       updatedAt: new Date()
     });
 
-    return res.status(201).json({
+    res.status(201).json({
       success: true,
       ticketId: ticket.id,
       status: 'open'
     });
   } catch (error) {
     console.error('Support issue submission failed:', error);
-    return res.status(500).json({ error: 'SUPPORT_SUBMISSION_FAILED' });
+    res.status(500).json({ error: 'SUPPORT_SUBMISSION_FAILED' });
   }
+}
+
+supportRouter.post('/issues', requireAuth, (req, res) => {
+  void submitSupportIssue(req, res);
 });
