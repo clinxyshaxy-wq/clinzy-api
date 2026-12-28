@@ -814,29 +814,46 @@ window.openPolicy=page=>{
 $("loginForm").onsubmit=async e=>{
  e.preventDefault();
  clearMessage("loginError");clearMessage("loginSuccess");
- const b=$("loginSubmit");setLoading(b,true,"Connecting to Firebase...");
+ const b=$("loginSubmit");
+ const email=$("loginEmail").value.trim().toLowerCase();
+ const password=$("loginPassword").value;
+ if(!email||!password){
+  showError("loginError","Enter your email address and password.");
+  return;
+ }
+ setLoading(b,true,"Connecting to Firebase...");
  let timeoutId=null;
  try{
-  const signInRequest=signInWithEmailAndPassword(
-   auth,
-   $("loginEmail").value.trim().toLowerCase(),
-   $("loginPassword").value
-  );
-  await Promise.race([
+  const signInRequest=signInWithEmailAndPassword(auth,email,password);
+  const credential=await Promise.race([
    signInRequest,
    new Promise((_,reject)=>{
     timeoutId=setTimeout(()=>{
-     const timeoutError=new Error("Firebase sign-in did not finish within 20 seconds. Your password has not been changed. Check the internet connection and Firebase Authentication settings. Technical code: CLINZY_SIGN_IN_TIMEOUT");
+     const timeoutError=new Error("Firebase did not answer the sign-in request within 20 seconds. Your password has not been changed.");
      timeoutError.code="CLINZY_SIGN_IN_TIMEOUT";
      reject(timeoutError);
     },20000);
    })
   ]);
+  if(!credential||!credential.user){
+   const emptyError=new Error("Firebase completed sign-in but returned no user session.");
+   emptyError.code="CLINZY_EMPTY_AUTH_RESULT";
+   throw emptyError;
+  }
+  $("loginSuccess").textContent="Sign-in accepted. Opening your CLINZY account...";
+  $("loginSuccess").classList.add("show");
+  $("loginSuccess").style.display="block";
+  $("loginSuccess").setAttribute("role","status");
+  console.info("CLINZY Firebase sign-in accepted:",credential.user.uid);
  }catch(x){
   console.error("CLINZY sign-in failed:",x);
-  const code=x?.code||"unknown";
+  const code=x?.code||"CLINZY_UNKNOWN_SIGN_IN_ERROR";
   const message=friendlyAuthError(x);
-  showError("loginError",message+"\n\nTechnical code: "+code+"\n\nIf this keeps happening, tell support this code.");
+  showError("loginError",message+"\n\nTechnical code: "+code);
+  $("loginError").style.display="block";
+  $("loginError").style.visibility="visible";
+  $("loginError").style.opacity="1";
+  $("loginError").style.color="#ff8d9d";
  }finally{
   if(timeoutId!==null)clearTimeout(timeoutId);
   setLoading(b,false,"Sign in securely");
@@ -1207,7 +1224,21 @@ onAuthStateChanged(auth,async user=>{
   await loadSocioServices();
 
  }catch(e){
-  toast(e.message);
+  console.error("CLINZY account session loading failed:",e);
+  const code=e?.code||"CLINZY_SESSION_LOAD_FAILED";
+  const detail=String(e?.message||"Unknown session loading error");
+  $("mainApp").classList.add("hidden");
+  $("authScreen").classList.remove("hidden");
+  $("authTabs").classList.remove("hidden");
+  $("loginForm").classList.remove("hidden");
+  $("registerForm").classList.add("hidden");
+  $("verifyEmailPanel").classList.add("hidden");
+  $("loginTab").classList.add("active");
+  $("registerTab").classList.remove("active");
+  showError("loginError","Firebase signed you in, but CLINZY could not finish opening your account. Your wallet and rentals have not been changed.\n\nDetails: "+detail+"\n\nTechnical code: "+code);
+  $("loginError").style.display="block";
+  $("loginError").style.visibility="visible";
+  $("loginError").style.opacity="1";
  }
 });
 
