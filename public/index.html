@@ -1183,14 +1183,18 @@ async function loadPrices(){
   $("marketStatus").textContent="Live supplier prices. CLINZY markup included in displayed price.";
   if(!marketOffers.length){$("marketOffers").innerHTML='<div class="empty">No priced servers currently available.</div>';return}
   const c=marketCountries.find(x=>countryId(x)===country);
-  $("marketOffers").innerHTML=marketOffers.map((s,i)=>`
+  $("marketOffers").innerHTML=marketOffers.map((s,i)=>{
+   const available=stock(s);
+   const outOfStock=available!==null&&available<=0;
+   return `
    <div class="market-offer">
     <div class="market-offer-top">
      <div><div class="market-offer-title">${esc(serverName(s))}</div><div class="market-offer-meta">${flag(c||{name:country})} ${esc(countryName(c||{name:country}))}<br>Server: ${esc(serverId(s)||"Default")}</div></div>
      <div class="market-offer-price">${money(customerPrice(s))}</div>
     </div>
-    <div class="market-offer-bottom"><span class="market-stock">${stock(s)===null?"Live price":stock(s)+" available"}</span><button class="btn btn-primary btn-small" data-buy="${i}">Buy number</button></div>
-   </div>`).join("");
+    <div class="market-offer-bottom"><span class="market-stock" style="${outOfStock?"color:#ff647d":""}">${outOfStock?"No numbers available":available===null?"Live price":available+" available"}</span><button class="btn ${outOfStock?"btn-dark":"btn-primary"} btn-small" data-buy="${i}" ${outOfStock?"disabled":""}>${outOfStock?"Out of stock":"Buy number"}</button></div>
+   </div>`;
+  }).join("");
   document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>purchase(Number(b.dataset.buy),b));
  }catch(e){
   if(req!==marketRequest)return;
@@ -1208,6 +1212,11 @@ $("refreshMarket").onclick=()=>{
 async function purchase(i,button){
  const offer=marketOffers[i],service=$("marketService").value,country=$("marketCountry").value;
  if(!offer||buying)return;
+ const liveStock=stock(offer);
+ if(liveStock!==null&&liveStock<=0){
+  toast("No numbers available at this price. Please choose another server or price.");
+  return;
+ }
  if(!confirm("Purchase this number for "+money(customerPrice(offer))+"?"))return;
  const price=supplierPrice(offer);
  if(!Number.isFinite(price)||price<=0)return toast("Invalid supplier price.");
@@ -1241,8 +1250,18 @@ async function purchase(i,button){
   }
   if(status!=="pending_review")await loadPrices();
  }catch(e){
-  $("marketPurchaseResult").innerHTML=`<div class="card"><strong>Purchase status uncertain.</strong><p>${esc(e.message)}</p><b>Do not retry until you check Inbox.</b></div>`;
-  toast("Check Inbox before retrying.");
+  const detail=String(e.message||"");
+  let parsed={};
+  try{parsed=JSON.parse(detail)}catch(_){}
+  const code=String(parsed.error||parsed.code||"");
+  if(code==="SOCIOSMS_OFFER_OUT_OF_STOCK"||code==="SOCIOSMS_OFFER_UNAVAILABLE"){
+   $("marketPurchaseResult").innerHTML='<div class="card"><strong>No numbers available at this price</strong><p class="muted">This specific server/price option is out of stock. Please choose another available option. Your wallet was not charged.</p></div>';
+   toast("This price option is out of stock.");
+   await loadPrices();
+  }else{
+   $("marketPurchaseResult").innerHTML=`<div class="card"><strong>Purchase status uncertain.</strong><p>${esc(e.message)}</p><b>Do not retry until you check Inbox.</b></div>`;
+   toast("Check Inbox before retrying.");
+  }
  }finally{
   buying=false;
   if(gotResponse)setLoading(button,false,"Buy number");
