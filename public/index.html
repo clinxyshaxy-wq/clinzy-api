@@ -303,7 +303,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
   const ctx=canvas.getContext("2d",{alpha:true});
   if(!ctx)return;
   let w=0,h=0,dpr=1,raf=0,running=false;
-  const flakes=Array.from({length:105},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1.7+Math.random()*1.5,vy:.55+Math.random()*1.1,vx:-.35+Math.random()*.7,p:Math.random()*6.28,a:.7+Math.random()*.3}));
+  const flakes=Array.from({length:65},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1.7+Math.random()*1.5,vy:.55+Math.random()*1.1,vx:-.35+Math.random()*.7,p:Math.random()*6.28,a:.7+Math.random()*.3}));
   function resize(){
    dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;
    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
