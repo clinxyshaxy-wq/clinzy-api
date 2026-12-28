@@ -808,15 +808,31 @@ window.openPolicy=page=>{
 $("loginForm").onsubmit=async e=>{
  e.preventDefault();
  clearMessage("loginError");clearMessage("loginSuccess");
- const b=$("loginSubmit");setLoading(b,true,"Signing in...");
+ const b=$("loginSubmit");setLoading(b,true,"Connecting to Firebase...");
+ let timeoutId=null;
  try{
-  await signInWithEmailAndPassword(auth,$("loginEmail").value.trim().toLowerCase(),$("loginPassword").value);
+  const signInRequest=signInWithEmailAndPassword(
+   auth,
+   $("loginEmail").value.trim().toLowerCase(),
+   $("loginPassword").value
+  );
+  await Promise.race([
+   signInRequest,
+   new Promise((_,reject)=>{
+    timeoutId=setTimeout(()=>{
+     const timeoutError=new Error("Firebase did not respond within 20 seconds. Check Firebase Auth configuration and network connection.");
+     timeoutError.code="CLINZY_SIGN_IN_TIMEOUT";
+     reject(timeoutError);
+    },20000);
+   })
+  ]);
  }catch(x){
   console.error("CLINZY sign-in failed:",x);
   const code=x?.code||"unknown";
   const message=friendlyAuthError(x);
   showError("loginError",message+"\\n\\nTechnical code: "+code);
  }finally{
+  if(timeoutId!==null)clearTimeout(timeoutId);
   setLoading(b,false,"Sign in securely");
  }
 };
