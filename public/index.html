@@ -487,6 +487,50 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
  .card{padding:17px!important}
 }
 
+
+/* Professional purchase confirmation */
+.purchase-modal-backdrop{
+ position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;
+ padding:22px;background:rgba(0,0,0,.76);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ animation:purchaseFade .18s ease-out;
+}
+.purchase-modal{
+ width:100%;max-width:410px;background:linear-gradient(155deg,#171a22,#0b0d12);
+ border:1px solid #303744;border-radius:25px;padding:23px;
+ box-shadow:0 28px 90px rgba(0,0,0,.7);color:#f7f8fb;
+}
+.purchase-modal-icon{
+ width:48px;height:48px;border-radius:16px;display:grid;place-items:center;
+ background:rgba(61,139,255,.14);border:1px solid rgba(90,155,255,.25);
+ color:#76adff;font-size:23px;margin-bottom:17px;
+}
+.purchase-modal h3{font-size:21px;letter-spacing:-.45px;margin:0 0 7px;font-weight:800}
+.purchase-modal-subtitle{font-size:13px;line-height:1.5;color:#9ba5b5;margin:0 0 20px}
+.purchase-summary{
+ background:#0b1019;border:1px solid #252f3d;border-radius:17px;padding:15px;margin-bottom:17px;
+}
+.purchase-summary-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;font-size:13px}
+.purchase-summary-row span:first-child{color:#929eaf}
+.purchase-summary-row strong{text-align:right;color:#eef3fb;font-weight:650}
+.purchase-summary-total{border-top:1px solid #283241;margin-top:8px;padding-top:13px}
+.purchase-summary-total strong{font-size:20px;color:#fff;font-weight:800}
+.purchase-stock-pill{
+ display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:30px;
+ background:rgba(49,185,132,.11);border:1px solid rgba(49,185,132,.24);
+ color:#78ddb6;font-size:12px;font-weight:700;margin-bottom:14px;
+}
+.purchase-stock-dot{width:7px;height:7px;border-radius:50%;background:#52d6a2;box-shadow:0 0 9px #52d6a277}
+.purchase-modal-note{font-size:11px;line-height:1.5;color:#7f8998;margin:0 0 19px}
+.purchase-modal-actions{display:flex;gap:10px}
+.purchase-modal-actions button{
+ min-height:49px;border-radius:15px;font-size:14px;font-weight:750;cursor:pointer;flex:1;
+}
+.purchase-cancel{background:#171d27;color:#d5dce7;border:1px solid #303a49}
+.purchase-confirm{background:linear-gradient(135deg,#398bff,#286ce0);color:#fff;border:1px solid #4b96ff;box-shadow:0 8px 22px rgba(43,116,232,.24)}
+.purchase-modal-actions button:disabled{opacity:.55;cursor:wait}
+@keyframes purchaseFade{from{opacity:0}to{opacity:1}}
+@media(max-width:420px){.purchase-modal{padding:20px;border-radius:22px}.purchase-modal-actions button{min-height:47px}}
+
 </style>
 </head>
 
@@ -1958,6 +2002,40 @@ async function loadPrices(selectedCountry){
 
 
 
+
+async function showPurchaseConfirmation({offer,liveStock,service,country}){
+ const price=money(customerPrice(offer));
+ const serviceName=$("marketService").selectedOptions?.[0]?.textContent?.trim()||service;
+ const countryNameText=$("marketCountry").selectedOptions?.[0]?.textContent?.trim()||country;
+ const serverName=String(offer.serverName||offer.server_name||offer.server||serverId(offer)||"Selected server");
+ return await new Promise(resolve=>{
+  const backdrop=document.createElement("div");
+  backdrop.className="purchase-modal-backdrop";
+  backdrop.innerHTML='<section class="purchase-modal" role="dialog" aria-modal="true" aria-labelledby="purchaseModalTitle">'+
+   '<div class="purchase-modal-icon" aria-hidden="true">✓</div>'+
+   '<h3 id="purchaseModalTitle">Confirm your purchase</h3>'+
+   '<p class="purchase-modal-subtitle">Live stock has been checked for your selected option. Review the details before continuing.</p>'+
+   '<div class="purchase-stock-pill"><span class="purchase-stock-dot"></span>Live stock confirmed · '+esc(liveStock.toLocaleString())+' available</div>'+
+   '<div class="purchase-summary">'+
+    '<div class="purchase-summary-row"><span>Service</span><strong>'+esc(serviceName)+'</strong></div>'+
+    '<div class="purchase-summary-row"><span>Country</span><strong>'+esc(countryNameText)+'</strong></div>'+
+    '<div class="purchase-summary-row"><span>Server</span><strong>'+esc(serverName)+'</strong></div>'+
+    '<div class="purchase-summary-row purchase-summary-total"><span>Total to pay</span><strong>'+esc(price)+'</strong></div>'+
+   '</div>'+
+   '<p class="purchase-modal-note">Your CLINZY wallet will only be charged if the supplier successfully provides the number.</p>'+
+   '<div class="purchase-modal-actions"><button type="button" class="purchase-cancel" data-purchase-cancel>Cancel</button><button type="button" class="purchase-confirm" data-purchase-confirm>Confirm purchase</button></div>'+
+  '</section>';
+  document.body.appendChild(backdrop);
+  const finish=value=>{backdrop.remove();document.removeEventListener("keydown",onKey);resolve(value)};
+  const onKey=e=>{if(e.key==="Escape")finish(false)};
+  document.addEventListener("keydown",onKey);
+  backdrop.addEventListener("click",e=>{if(e.target===backdrop)finish(false)});
+  backdrop.querySelector("[data-purchase-cancel]").onclick=()=>finish(false);
+  backdrop.querySelector("[data-purchase-confirm]").onclick=()=>finish(true);
+  backdrop.querySelector("[data-purchase-confirm]").focus();
+ });
+}
+
 /* PURCHASE */
 async function purchase(i,button){
  let offer=marketOffers[i];
@@ -1995,7 +2073,7 @@ async function purchase(i,button){
   toast("No numbers available at this price. Please choose another server or price.");
   return;
  }
- if(!confirm("Live stock confirmed: "+liveStock+" available. Purchase this number for "+money(customerPrice(offer))+"?"))return;
+ if(!await showPurchaseConfirmation({offer,liveStock,service,country}))return;
  const price=supplierPrice(offer);
  if(!Number.isFinite(price)||price<=0)return toast("Invalid supplier price.");
  buying=true;setLoading(button,true,"Purchasing...");
