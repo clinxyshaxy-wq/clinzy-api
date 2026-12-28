@@ -23,6 +23,8 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Never cache authenticated API responses or health checks.
+  if (url.pathname.startsWith('/v1/') || url.pathname === '/health') return;
 
   event.respondWith(
     fetch(request)
