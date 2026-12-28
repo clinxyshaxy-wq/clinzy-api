@@ -1892,7 +1892,8 @@ async function loadPrices(selectedCountry){
  const service=$("marketService").value,country=selectedCountry??$("marketCountry").value;
  if(!service||!country)return;
  const req=++marketRequest;
- $("marketOffers").innerHTML='<div class="empty">Checking live prices...</div>';
+ $("marketStatus").textContent="Please wait, checking live stock...";
+ $("marketOffers").innerHTML='<div class="empty">Please wait, checking live stock...</div>';
  try{
   const d=await api("/v1/rentals/sociosms/marketplace/offers?service="+encodeURIComponent(service)+"&country="+encodeURIComponent(country));
   if(req!==marketRequest||service!==$("marketService").value||country!==$("marketCountry").value)return;
