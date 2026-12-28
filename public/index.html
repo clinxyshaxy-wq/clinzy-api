@@ -924,7 +924,7 @@ $("loginForm").onsubmit=async e=>{
   showError("loginError","Enter your email address and password.");
   return;
  }
- setLoading(b,true,"Connecting to Firebase...");
+ setLoading(b,true,"Signing in...");
  let timeoutId=null;
  try{
   await authPersistenceReady;
