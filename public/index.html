@@ -1339,10 +1339,10 @@ async function openClinzySession(user){
 
 /* AUTH STATE - ADMIN UID DIAGNOSTIC */
 onAuthStateChanged(auth,async user=>{
- /* Wait until Safari's local persistence has been restored before treating
-    the initial auth callback as a signed-out state. */
+ /* Wait for local persistence setup, but keep the user value supplied by
+    Firebase's observer. auth.currentUser can briefly lag behind this callback
+    while Safari restores the saved session after a page reload. */
  try{await authPersistenceReady}catch(e){console.error("CLINZY auth persistence setup failed:",e)}
- user=auth.currentUser;
  currentUser=user;
 
  if(!user){
