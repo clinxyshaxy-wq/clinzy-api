@@ -840,11 +840,10 @@ $("loginForm").onsubmit=async e=>{
    emptyError.code="CLINZY_EMPTY_AUTH_RESULT";
    throw emptyError;
   }
-  $("loginSuccess").textContent="Sign-in accepted. Opening your CLINZY account...";
-  $("loginSuccess").classList.add("show");
-  $("loginSuccess").style.display="block";
-  $("loginSuccess").setAttribute("role","status");
   console.info("CLINZY Firebase sign-in accepted:",credential.user.uid);
+  await openClinzySession(credential.user);
+  clearMessage("loginSuccess");
+  toast("Welcome to CLINZY NUMBERS.");
  }catch(x){
   console.error("CLINZY sign-in failed:",x);
   const code=x?.code||"CLINZY_UNKNOWN_SIGN_IN_ERROR";
@@ -1188,6 +1187,30 @@ $("saveAccountListing").onclick=async()=>{
  catch(e){toast(e.message)}finally{button.disabled=false;button.textContent='Save listing as draft'}
 };
 
+/* Open the account directly after Firebase confirms sign-in.
+   The auth observer also calls this function; the shared promise prevents
+   Safari timing from causing duplicate session initialization. */
+let clinzySessionUid=null;
+let clinzySessionPromise=null;
+async function openClinzySession(user){
+ if(!user)throw new Error("Firebase did not provide a signed-in user.");
+ if(clinzySessionUid===user.uid&&clinzySessionPromise)return clinzySessionPromise;
+ if(clinzySessionUid===user.uid&&$("mainApp").classList.contains("hidden")===false)return;
+ clinzySessionUid=user.uid;
+ clinzySessionPromise=(async()=>{
+  currentUser=user;
+  token=await user.getIdToken();
+  $("authScreen").classList.add("hidden");
+  $("mainApp").classList.remove("hidden");
+  await loadProfile(user);
+  await loadWallet();
+  await loadSocioServices();
+ })();
+ try{await clinzySessionPromise}
+ catch(e){clinzySessionUid=null;throw e}
+ finally{clinzySessionPromise=null}
+}
+
 /* AUTH STATE - ADMIN UID DIAGNOSTIC */
 onAuthStateChanged(auth,async user=>{
  /* Firebase's auth-state observer is the source of truth. Do not discard
@@ -1214,14 +1237,7 @@ onAuthStateChanged(auth,async user=>{
  try{
   /* Email verification is not required for CLINZY customer sign-in. */
 
-  token=await user.getIdToken();
-
-  $("authScreen").classList.add("hidden");
-  $("mainApp").classList.remove("hidden");
-
-  await loadProfile(user);
-  await loadWallet();
-  await loadSocioServices();
+  await openClinzySession(user);
 
  }catch(e){
   console.error("CLINZY account session loading failed:",e);
