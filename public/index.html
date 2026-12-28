@@ -424,6 +424,68 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
 #deleteAccountCard{border-color:#55303a}
 #deleteAccountCard .btn-danger{background:#35151d;border:1px solid #743444;color:#ff9aaa}
 
+
+/* CLINZY site-wide clean black visual system */
+:root{--bg:#000;--panel:#0b0b0b;--line:#292929;--muted:#858585;--blue:#fff}
+html,body,#mainApp{background:#000!important;color:#f7f7f7}
+body{background:
+ radial-gradient(ellipse at 90% 0%,rgba(130,130,130,.13),transparent 35%),
+ radial-gradient(ellipse at 0% 42%,rgba(30,47,62,.16),transparent 40%),
+ #000!important}
+.app{max-width:900px;padding:18px 15px calc(108px + env(safe-area-inset-bottom))}
+.topbar{padding:9px 2px 17px;margin-bottom:20px;border-bottom:1px solid #1d1d1d}
+.brand{color:#fff;letter-spacing:.25px}
+.brand-mark{background:linear-gradient(145deg,#b8e8d7,#319879)!important;color:#fff;border-radius:15px;box-shadow:0 8px 24px #3198792b}
+.icon-btn{background:#111!important;border:1px solid #292929!important;border-radius:17px;color:#eee}
+.heading{font-size:clamp(21px,5vw,26px);font-weight:800;letter-spacing:-.45px;color:#fff}
+.subheading,.small,.muted{color:#888}
+.card,.market-offer,.rental-card,.platform-grid .service-card,.notice,.terms-agreement{
+ background:linear-gradient(145deg,#101010,#080808)!important;
+ border:1px solid #292929!important;border-radius:21px!important;
+ box-shadow:0 12px 30px rgba(0,0,0,.25)!important;
+}
+.wallet{background:
+ radial-gradient(ellipse at 95% 0%,rgba(135,135,135,.20),transparent 52%),
+ linear-gradient(145deg,#151515,#080808)!important;
+ border:1px solid #383838!important;border-radius:25px!important;
+}
+.wallet-label{color:#aaa}
+.balance{color:#fff}
+.bank-eye{background:#1a1a1a!important;border:1px solid #333!important;color:#ddd}
+.btn{border-radius:19px!important;min-height:46px;font-weight:700;transition:transform .16s ease,opacity .16s ease}
+.btn:active,.service-card:active,.nav-btn:active{transform:scale(.985)}
+.btn-primary{background:#fff!important;color:#050505!important;border:1px solid #fff!important;box-shadow:0 9px 25px #ffffff12}
+.btn-light,.btn-dark{background:#171717!important;color:#eee!important;border:1px solid #333!important}
+.btn-danger{background:#35151d!important;color:#ff9aaa!important;border:1px solid #743444!important}
+.field input,.field select,.field textarea,
+input:not([type=checkbox]):not([type=radio]),select,textarea{
+ background:#111!important;color:#fff!important;border:1px solid #303030!important;
+ border-radius:18px!important;min-height:48px
+}
+.field input:focus,.field select:focus,.field textarea:focus,
+input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0 0 0 2px #ffffff0d!important;outline:none}
+.field input::placeholder,.field textarea::placeholder{color:#777}
+.list-item{border-color:#242424!important}
+.section-head{color:#eee}
+.platform-grid .service-card{min-height:76px;padding:12px!important}
+.platform-grid .service-card:active{border-color:#777!important}
+.market-offer-price{color:#fff!important}
+.market-stock{color:#9de3c7!important}
+.bottom-nav{
+ background:rgba(5,5,5,.94)!important;border-top:1px solid #292929!important;
+ -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);
+ padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom))
+}
+.nav-btn{color:#888!important;border-radius:17px!important;font-size:11px}
+.nav-btn.active{background:#fff!important;color:#050505!important;border:1px solid #fff!important}
+.nav-btn.active b{color:#050505}
+.toast{background:#f4f4f4!important;color:#080808!important;border-radius:16px}
+.policy-copy h3{color:#eee}
+@media(min-width:650px){
+ .app{padding-left:22px;padding-right:22px}
+ .card{padding:17px!important}
+}
+
 </style>
 </head>
 
