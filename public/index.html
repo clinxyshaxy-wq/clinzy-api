@@ -547,6 +547,7 @@ import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{
  getAuth,onAuthStateChanged,signInWithEmailAndPassword,
  sendPasswordResetEmail,signOut,GoogleAuthProvider,
+ browserLocalPersistence,setPersistence,
  signInWithRedirect,getRedirectResult
 }from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -569,6 +570,8 @@ const ADMIN_UID="CyspkWYbedgAhR3af3oHVMYQmR52";
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
+/* Keep customers signed in across page refreshes in this browser. */
+await setPersistence(auth,browserLocalPersistence);
 const db=getFirestore(app);
 const googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
@@ -982,20 +985,7 @@ onAuthStateChanged(auth,async user=>{
  }
 
  try{
-  const isAdminAccount=user.uid===ADMIN_UID;
-
-  if(!user.emailVerified&&!isAdminAccount){
-   const diagnostic=
-    "This account is not recognised as the admin account.\n\n"+
-    "Signed-in UID: "+user.uid+"\n"+
-    "Expected admin UID: "+ADMIN_UID+"\n"+
-    "Email verified: "+user.emailVerified;
-
-   await signOut(auth);
-   showAuth("login");
-   showError("loginError",diagnostic);
-   return;
-  }
+  /* Email verification is not required for CLINZY customer sign-in. */
 
   token=await user.getIdToken();
 
