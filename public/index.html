@@ -1151,8 +1151,7 @@ $("saveAccountListing").onclick=async()=>{
 
 /* AUTH STATE - ADMIN UID DIAGNOSTIC */
 onAuthStateChanged(auth,async user=>{
- await googleRedirectPromise;
-
+ /* Do not block Firebase sign-in state changes on Google redirect-result processing. */
  if(auth.currentUser!==user)return;
 
  currentUser=user;
