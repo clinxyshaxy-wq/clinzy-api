@@ -368,6 +368,11 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
     <p class="muted small" style="line-height:1.7">Choose from available social media platforms and get a verification number.</p>
     <button class="btn btn-primary full" onclick="go('services')">Get Number&nbsp; →</button>
    </div>
+   <div class="card hidden" id="adminSupplierShortcut">
+    <div class="section-head" style="margin-top:0"><strong>SOCIOSMS SUPPLIER FUNDING</strong><span>ADMIN ONLY</span></div>
+    <div class="small muted" style="line-height:1.7;margin:7px 0 11px">View the supplier bank account and transfer instructions.</div>
+    <button class="btn btn-dark full" type="button" onclick="go('profile');setTimeout(()=>document.getElementById('adminSupplierFunding').scrollIntoView({behavior:'smooth',block:'center'}),100)">View SocioSMS account details →</button>
+   </div>
    <div class="section-head"><strong>YOUR ACCOUNT</strong></div>
    <div class="card">
     <div class="list-item" onclick="go('inbox')"><span>My purchased numbers &amp; OTP messages</span><span>›</span></div>
@@ -908,6 +913,7 @@ async function loadProfile(user){
  $("profileAvatar").textContent=full[0]||"C";$("supportEmail").value=user.email||"";
  const admin=user.uid===ADMIN_UID;
  $("adminSupplierFunding").classList.toggle("hidden",!admin);
+ $("adminSupplierShortcut").classList.toggle("hidden",!admin);
  const ua=navigator.userAgent||"";
  $("openOpayButton").href=/Android/i.test(ua)
   ?"https://play.google.com/store/apps/details?id=team.opay.pay"
