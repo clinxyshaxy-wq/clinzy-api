@@ -290,6 +290,25 @@ rentalsRouter.post(
         });
       }
 
+      // A selected server with an explicit zero stock count must never
+      // proceed to wallet reservation or supplier purchase.
+      const rawStock =
+        selectedOffer.stock ??
+        selectedOffer.count ??
+        selectedOffer.available ??
+        selectedOffer.quantity;
+      const selectedStock =
+        rawStock === undefined || rawStock === null || rawStock === ''
+          ? null
+          : Number(rawStock);
+
+      if (selectedStock !== null && Number.isFinite(selectedStock) && selectedStock <= 0) {
+        return res.status(409).json({
+          error: 'SOCIOSMS_OFFER_OUT_OF_STOCK',
+          message: 'No numbers are available for this specific server and price. Your wallet was not charged.'
+        });
+      }
+
       const supplierPriceNgn = Number(selectedOffer.price_ngn);
 
       if (!Number.isFinite(supplierPriceNgn) || supplierPriceNgn <= 0) {
