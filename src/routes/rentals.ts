@@ -90,19 +90,35 @@ function getMessage(result: any): string | null {
   return value ? String(value) : null;
 }
 
-function isConfirmedRejection(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
+function getSocioErrorDetails(error: unknown): any | null {
+  if (!(error instanceof Error)) return null;
 
   try {
-    const details = JSON.parse(error.message);
-
-    return (
-      details.provider === 'SocioSMS' &&
-      [400, 401, 402, 403, 404, 422].includes(Number(details.status))
-    );
+    return JSON.parse(error.message);
   } catch {
-    return false;
+    return null;
   }
+}
+
+function isNoNumbersRejection(error: unknown): boolean {
+  const details = getSocioErrorDetails(error);
+  const providerError = details?.response?.error;
+  const code = String(providerError?.code || '').toLowerCase();
+  const message = String(providerError?.message || '').toLowerCase();
+
+  return details?.provider === 'SocioSMS' &&
+    Number(details?.status) === 503 &&
+    (code === 'no_numbers' || message === 'provider_no_number');
+}
+
+function isConfirmedRejection(error: unknown): boolean {
+  const details = getSocioErrorDetails(error);
+  if (!details || details.provider !== 'SocioSMS') return false;
+
+  return (
+    [400, 401, 402, 403, 404, 422].includes(Number(details.status)) ||
+    isNoNumbersRejection(error)
+  );
 }
 
 // ======================================================
@@ -407,6 +423,17 @@ rentalsRouter.post(
             failureReason: message.slice(0, 1000),
             updatedAt: FieldValue.serverTimestamp()
           });
+
+          if (isNoNumbersRejection(providerError)) {
+            return res.status(409).json({
+              success: false,
+              error: 'SOCIOSMS_NO_NUMBERS',
+              orderId,
+              status: 'failed',
+              charged: false,
+              message: 'No numbers are currently available on this server. Your CLINZY wallet was not charged. Please choose another server or refresh live stock.'
+            });
+          }
 
           return res.status(502).json({
             success: false,
