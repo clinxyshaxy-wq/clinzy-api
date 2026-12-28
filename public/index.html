@@ -284,8 +284,8 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
 
 
 
-/* Subtle white snowfall overlay */
-#clinzySnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998;opacity:.72}
+/* Visible continuous snowfall across sign-in and the customer app */
+#clinzySnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998;opacity:.92}
 /* Snow remains visible even when the device requests reduced motion. */
 </style>
 </head>
@@ -645,7 +645,7 @@ import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{
  getAuth,onAuthStateChanged,signInWithEmailAndPassword,
  sendPasswordResetEmail,signOut,GoogleAuthProvider,
- signInWithRedirect,getRedirectResult
+ signInWithPopup,signInWithRedirect,getRedirectResult
 }from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -987,18 +987,40 @@ async function googleLogin(isRegistration){
 
  const button=$(isRegistration?"googleRegister":"googleLogin");
  setLoading(button,true,"Connecting to Google...");
+ let redirecting=false;
 
  try{
-  sessionStorage.setItem("clinzyGoogleRegistration",isRegistration?"1":"0");
-  sessionStorage.setItem("clinzyGoogleRedirectStarted","1");
-  await signInWithRedirect(auth,googleProvider); }catch(x){
-  sessionStorage.removeItem("clinzyGoogleRegistration");
-  sessionStorage.removeItem("clinzyGoogleRedirectStarted");
+  /* Use a popup first for Safari; fall back to redirect only if popups are blocked. */
+  const credential=await signInWithPopup(auth,googleProvider);
+  if(!credential?.user)throw new Error("Google did not return an account.");
+  try{
+   await saveGoogleProfile(credential.user,isRegistration);
+  }catch(profileError){
+   console.error("CLINZY Google profile save failed:",profileError);
+   throw new Error("Google signed you in, but CLINZY could not save your profile. Please try again or contact support.");
+  }
+  toast(isRegistration?"Google account created successfully.":"Signed in with Google.");
+ }catch(x){
+  if(x?.code==="auth/popup-blocked"||x?.code==="auth/operation-not-supported-in-this-environment"){
+   try{
+    sessionStorage.setItem("clinzyGoogleRegistration",isRegistration?"1":"0");
+    sessionStorage.setItem("clinzyGoogleRedirectStarted","1");
+    redirecting=true;
+    await signInWithRedirect(auth,googleProvider);
+    return;
+   }catch(redirectError){
+    sessionStorage.removeItem("clinzyGoogleRegistration");
+    sessionStorage.removeItem("clinzyGoogleRedirectStarted");
+    x=redirectError;
+   }
+  }
   if(isRegistration)showError("registerError",friendlyAuthError(x));
   else showError("loginError",friendlyAuthError(x));
-
-  button.disabled=false;
-  button.innerHTML='<span class="google-mark">G</span> '+(isRegistration?"Sign up with Google":"Continue with Google");
+ }finally{
+  if(!redirecting){
+   button.disabled=false;
+   button.innerHTML='<span class="google-mark">G</span> '+(isRegistration?"Sign up with Google":"Continue with Google");
+  }
  }
 }
 
@@ -1780,7 +1802,7 @@ $("supportSend").onclick=async()=>{
  const ctx=canvas.getContext("2d",{alpha:true});
  if(!ctx)return;
  let width=0,height=0,dpr=1,flakes=[],frame=0,running=false;
- const count=78;
+ const count=190;
  function resize(){
   dpr=Math.min(window.devicePixelRatio||1,1.5);
   width=window.innerWidth;height=window.innerHeight;
@@ -1790,9 +1812,9 @@ $("supportSend").onclick=async()=>{
   if(!flakes.length){
    flakes=Array.from({length:count},()=>({
     x:Math.random()*width,y:Math.random()*height,
-    r:.7+Math.random()*2,vy:.45+Math.random()*1.05,
-    vx:-.24+Math.random()*.48,phase:Math.random()*Math.PI*2,
-    twinkle:.012+Math.random()*.025,alpha:.4+Math.random()*.5
+    r:.85+Math.random()*2.25,vy:.55+Math.random()*1.25,
+    vx:-.3+Math.random()*.6,phase:Math.random()*Math.PI*2,
+    twinkle:.012+Math.random()*.025,alpha:.55+Math.random()*.45
    }));
   }else{
    flakes.forEach(f=>{f.x=Math.min(f.x,width);f.y=Math.min(f.y,height)});
