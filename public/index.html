@@ -1311,9 +1311,9 @@ const clinzyTranslations={
 function applyClinzyLanguage(code){
  const t=clinzyTranslations[code]||clinzyTranslations.en;
  const put=(selector,value)=>{const el=$(selector);if(el)el.textContent=value};
- put("languageSettingsCard",t.language);
+ const languageTitle=$("languageSettingsCard").querySelector("strong");if(languageTitle)languageTitle.textContent=t.language;
  $("languageSettingsCard").querySelector(".small.muted").textContent=t.languageHint;
- put("deleteAccountCard",t.delete);
+ const deleteTitle=$("deleteAccountCard").querySelector("strong");if(deleteTitle)deleteTitle.textContent=t.delete;
  $("deleteAccountCard").querySelector("p").textContent=t.deleteHint;
  $("requestAccountDeletion").textContent=t.deleteButton;
  const profile=$("profilePage");
