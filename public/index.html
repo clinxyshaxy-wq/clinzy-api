@@ -1943,14 +1943,42 @@ async function loadPrices(selectedCountry){
 
 /* PURCHASE */
 async function purchase(i,button){
- const offer=marketOffers[i],service=$("marketService").value,country=$("marketCountry").value;
+ let offer=marketOffers[i];
+ const service=$("marketService").value,country=$("marketCountry").value;
  if(!offer||buying)return;
+
+ // Always ask SocioSMS for a fresh stock snapshot for this exact server
+ // immediately before asking the customer to confirm the purchase.
+ const originalButtonText=button?.textContent||"Buy number";
+ if(button){button.disabled=true;button.textContent="Checking live stock...";}
+ try{
+  const check=unwrap(await api("/v1/rentals/sociosms/marketplace/offers?service="+encodeURIComponent(service)+"&country="+encodeURIComponent(country)+"&fresh=1"));
+  const freshOffers=getList(check,"offers");
+  const selectedServer=serverId(offer);
+  const verified=freshOffers.find(x=>serverId(x)===selectedServer);
+  if(!verified||stock(verified)===null||stock(verified)<=0){
+   $("marketPurchaseResult").innerHTML='<div class="card"><strong>This server is no longer available</strong><p class="muted">CLINZY checked SocioSMS again and could not confirm live stock for this server. Your wallet was not charged. Choose another server with available stock.</p></div>';
+   toast("Live check: no numbers available on this server.");
+   await loadPrices();
+   return;
+  }
+  offer=verified;
+  marketOffers[i]=verified;
+ }catch(error){
+  $("marketPurchaseResult").innerHTML='<div class="card"><strong>Could not verify live stock</strong><p class="muted">CLINZY could not complete a fresh SocioSMS stock check, so the purchase was not submitted. Please try again.</p></div>';
+  toast("Live stock check failed. No purchase was made.");
+  await loadPrices();
+  return;
+ }finally{
+  if(button){button.disabled=false;button.textContent=originalButtonText;}
+ }
+
  const liveStock=stock(offer);
  if(liveStock===null||liveStock<=0){
   toast("No numbers available at this price. Please choose another server or price.");
   return;
  }
- if(!confirm("Purchase this number for "+money(customerPrice(offer))+"?"))return;
+ if(!confirm("Live stock confirmed: "+liveStock+" available. Purchase this number for "+money(customerPrice(offer))+"?"))return;
  const price=supplierPrice(offer);
  if(!Number.isFinite(price)||price<=0)return toast("Invalid supplier price.");
  buying=true;setLoading(button,true,"Purchasing...");
