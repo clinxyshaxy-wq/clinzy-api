@@ -721,13 +721,19 @@ function getList(data,key){
 }
 
 function showError(id,message){
- $(id).textContent=message;
- $(id).classList.add("show");
+ const el=$(id);
+ el.textContent=message;
+ el.classList.add("show");
+ el.style.display="block";
+ el.setAttribute("role","alert");
 }
 
 function clearMessage(id){
- $(id).textContent="";
- $(id).classList.remove("show");
+ const el=$(id);
+ el.textContent="";
+ el.classList.remove("show");
+ el.style.display="none";
+ el.removeAttribute("role");
 }
 
 function friendlyAuthError(error){
@@ -1177,7 +1183,14 @@ onAuthStateChanged(auth,async user=>{
   hideBalance();
   $("mainApp").classList.add("hidden");
   $("authScreen").classList.remove("hidden");
-  showAuth("login");
+  /* Restore the login view without clearing an error from a sign-in attempt
+     that may have completed just before Firebase's initial auth-state event. */
+  $("authTabs").classList.remove("hidden");
+  $("loginForm").classList.remove("hidden");
+  $("registerForm").classList.add("hidden");
+  $("verifyEmailPanel").classList.add("hidden");
+  $("loginTab").classList.add("active");
+  $("registerTab").classList.remove("active");
   return;
  }
 
