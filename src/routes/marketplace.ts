@@ -252,7 +252,11 @@ sociosmsMarketplaceRouter.get(
 
       const offers = servers.map(item => {
         const supplierPrice = positiveNumber(item?.price_ngn);
-        const rawStock = item?.stock;
+        const rawStock =
+          item?.stock ??
+          item?.count ??
+          item?.available ??
+          item?.quantity;
         const stockValue = rawStock === null || rawStock === undefined || rawStock === ''
           ? NaN
           : Number(rawStock);
@@ -277,6 +281,7 @@ sociosmsMarketplaceRouter.get(
           stock: Number.isFinite(stockValue) && stockValue >= 0
             ? stockValue
             : null,
+          stockSource: rawStock === undefined ? null : 'supplier',
           markupPercent: MARKUP_PERCENT
         };
       }).filter(item =>
