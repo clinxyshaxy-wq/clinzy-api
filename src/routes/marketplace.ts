@@ -28,17 +28,26 @@ function cached<T>(
     return existing.promise;
   }
 
-  const promise = loader().catch(error => {
-    cache.delete(key);
-    throw error;
-  });
+  // Keep an in-flight request cached until it settles. Starting the TTL
+  // only after success prevents slow SocioSMS responses from spawning
+  // duplicate upstream requests every time the original 10-second TTL passes.
+  const entry: { expiresAt: number; promise: Promise<any> } = {
+    expiresAt: Number.POSITIVE_INFINITY,
+    promise: Promise.resolve(undefined)
+  };
 
-  cache.set(key, {
-    expiresAt: Date.now() + ttlMs,
-    promise
-  });
+  entry.promise = loader()
+    .then(result => {
+      entry.expiresAt = Date.now() + ttlMs;
+      return result;
+    })
+    .catch(error => {
+      cache.delete(key);
+      throw error;
+    });
 
-  return promise;
+  cache.set(key, entry);
+  return entry.promise;
 }
 
 function getArray(result: any, key: string): any[] {
