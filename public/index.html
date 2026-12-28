@@ -2064,14 +2064,22 @@ function logoHtml(name){
 }
 
 function renderServices(){
- const query=String($("servicesSearch")?.value||"").trim().toLowerCase();
- const filtered=marketServices.filter(s=>serviceName(s).toLowerCase().includes(query)||serviceId(s).toLowerCase().includes(query));
- $("servicesPlatforms").innerHTML=filtered.map(s=>{
+ const input=$("servicesSearch");
+ const query=String(input?.value||"").trim().toLowerCase();
+ const filtered=marketServices.filter(s=>{
+  const searchable=[serviceName(s),serviceId(s),...Object.values(s||{}).filter(v=>typeof v==="string"||typeof v==="number")].join(" ").toLowerCase();
+  return !query||searchable.includes(query);
+ });
+ const container=$("servicesPlatforms");
+ if(!container)return;
+ container.innerHTML=filtered.map(s=>{
   const id=serviceId(s),name=serviceName(s);
   return `<button class="card service-card" type="button" data-service="${esc(id)}">${logoHtml(name)}<span class="service-info"><strong>${esc(name)}</strong><small>Get a verification number</small></span><span>›</span></button>`;
  }).join("")||(query?'<div class="empty">No social apps match your search. Try another name.</div>':'<div class="empty">No live services returned.</div>');
- document.querySelectorAll("#servicesPlatforms [data-service]").forEach(b=>b.onclick=()=>openMarketplace(b.dataset.service));
+ container.querySelectorAll("[data-service]").forEach(b=>b.onclick=()=>openMarketplace(b.dataset.service));
 }
+$("servicesSearch")?.addEventListener("input",renderServices);
+$("servicesSearch")?.addEventListener("search",renderServices);
 
 async function loadSocioServices(){
  try{
