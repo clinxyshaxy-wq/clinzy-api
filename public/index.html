@@ -74,7 +74,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .boost-status{flex:0 0 auto;border:1px solid #55477d;background:#28213f;color:#c8b5ff;border-radius:20px;padding:5px 8px;font-size:9px;font-weight:850;letter-spacing:.4px}
 .boost-platform-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0 18px}
 .boost-platform{min-width:0;min-height:78px;border:1px solid #293750;border-radius:15px;background:#101a2b;color:#f4f6ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:11px;font-weight:750}
-.boost-platform.selected{border-color:#8064c8;background:linear-gradient(145deg,#292044,#151a30);box-shadow:inset 0 0 0 1px #594584}
+.boost-platform.selected,.boost-platform.is-selected{border-color:#a78bfa;background:linear-gradient(145deg,#342653,#18223a);box-shadow:0 0 0 2px rgba(167,139,250,.24),inset 0 0 0 1px #8064c8}
+.boost-service.is-selected{border-color:#a78bfa;background:linear-gradient(145deg,#302348,#172238);box-shadow:0 0 0 2px rgba(167,139,250,.22),inset 0 0 0 1px #8064c8}
+.boost-platform,.boost-service{cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease;-webkit-tap-highlight-color:transparent}
+.boost-platform:active,.boost-service:active{transform:scale(.975);filter:brightness(1.18)}
+.boost-platform:focus-visible,.boost-service:focus-visible,.btn:focus-visible{outline:2px solid #a78bfa;outline-offset:3px}
+button:not(:disabled){-webkit-tap-highlight-color:transparent}
+button:not(:disabled):active{filter:brightness(1.12)}
 .boost-platform-mark{width:29px;height:29px;border-radius:10px;display:grid;place-items:center;background:#26344b;color:#fff;font-size:19px;font-weight:900}
 .instagram-mark{background:linear-gradient(135deg,#6c42c5,#e34b83,#f39b45)}
 .tiktok-mark{background:#111;color:#fff;text-shadow:2px 1px #e54b76,-2px -1px #39d6df}
@@ -764,10 +770,10 @@ var inboxResponses={};
     <button class="btn btn-dark btn-small" type="button" onclick="boostBackToPlatforms()">← All platforms</button>
     <div class="section-head"><strong id="boostServiceHeading">SELECT SERVICE</strong><span>Choose one</span></div>
     <div class="boost-service-list">
-     <button class="boost-service" type="button" onclick="selectBoostService('Likes')"><span class="boost-service-icon">♥</span><span><strong>Likes</strong><small>Likes for posts and videos</small></span><span class="boost-service-arrow">›</span></button>
-     <button class="boost-service" type="button" onclick="selectBoostService('Comments')"><span class="boost-service-icon">▤</span><span><strong>Comments</strong><small>Relevant comments on content</small></span><span class="boost-service-arrow">›</span></button>
-     <button class="boost-service" type="button" onclick="selectBoostService('Followers')"><span class="boost-service-icon">♙</span><span><strong>Followers</strong><small>Reach people interested in your profile</small></span><span class="boost-service-arrow">›</span></button>
-     <button class="boost-service" type="button" onclick="selectBoostService('Views')"><span class="boost-service-icon">▶</span><span><strong>Views</strong><small>Views for supported videos</small></span><span class="boost-service-arrow">›</span></button>
+     <button class="boost-service" type="button" data-service="Likes" onclick="selectBoostService('Likes')"><span class="boost-service-icon">♥</span><span><strong>Likes</strong><small>Likes for posts and videos</small></span><span class="boost-service-arrow">›</span></button>
+     <button class="boost-service" type="button" data-service="Comments" onclick="selectBoostService('Comments')"><span class="boost-service-icon">▤</span><span><strong>Comments</strong><small>Relevant comments on content</small></span><span class="boost-service-arrow">›</span></button>
+     <button class="boost-service" type="button" data-service="Followers" onclick="selectBoostService('Followers')"><span class="boost-service-icon">♙</span><span><strong>Followers</strong><small>Reach people interested in your profile</small></span><span class="boost-service-arrow">›</span></button>
+     <button class="boost-service" type="button" data-service="Views" onclick="selectBoostService('Views')"><span class="boost-service-icon">▶</span><span><strong>Views</strong><small>Views for supported videos</small></span><span class="boost-service-arrow">›</span></button>
     </div>
    </div>
    <div id="boostPackageStep" class="hidden">
@@ -1527,6 +1533,7 @@ window.go=page=>{
 let boostPlatform="",boostService="";
 window.selectBoostPlatform=platform=>{
  boostPlatform=platform;
+ document.querySelectorAll(".boost-platform").forEach(button=>button.classList.toggle("is-selected",button.dataset.platform===platform));
  const heading=$("boostServiceHeading");if(heading)heading.textContent=platform.toUpperCase()+" — SELECT SERVICE";
  $("boostPlatformStep")?.classList.add("hidden");
  $("boostServiceStep")?.classList.remove("hidden");
@@ -1535,6 +1542,7 @@ window.selectBoostPlatform=platform=>{
 };
 window.selectBoostService=service=>{
  boostService=service;
+ document.querySelectorAll(".boost-service").forEach(button=>button.classList.toggle("is-selected",button.dataset.service===service));
  const heading=$("boostPackageHeading");if(heading)heading.textContent=boostPlatform.toUpperCase()+" "+service.toUpperCase();
  $("boostServiceStep")?.classList.add("hidden");
  $("boostPackageStep")?.classList.remove("hidden");
