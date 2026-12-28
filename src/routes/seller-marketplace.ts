@@ -62,13 +62,13 @@ sellerMarketplaceRouter.get('/me', requireAuth, async (req, res, next) => {
   try {
     const uid = req.user!.uid;
     const [applicationSnap, sellerSnap, listingSnap] = await Promise.all([
-      applications.where('userId', '==', uid).orderBy('createdAt', 'desc').limit(1).get(),
+      applications.where('userId', '==', uid).limit(20).get(),
       sellers.doc(uid).get(),
-      listings.where('sellerId', '==', uid).orderBy('updatedAt', 'desc').limit(100).get()
+      listings.where('sellerId', '==', uid).limit(100).get()
     ]);
     return res.json({
       success: true,
-      application: applicationSnap.empty ? null : { id: applicationSnap.docs[0].id, ...applicationSnap.docs[0].data() },
+      application: applicationSnap.empty ? null : (() => { const doc = applicationSnap.docs.sort((a, b) => Number(b.data().createdAt?.toMillis?.() ?? 0) - Number(a.data().createdAt?.toMillis?.() ?? 0))[0]; return { id: doc.id, ...doc.data() }; })(),
       seller: sellerSnap.exists ? sellerSnap.data() : null,
       listings: listingSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }))
     });
@@ -124,8 +124,8 @@ sellerMarketplaceRouter.post('/listings', requireAuth, async (req, res, next) =>
 // a compliant wallet escrow, seller settlement and dispute flow is implemented.
 sellerMarketplaceRouter.get('/catalog', async (_req, res, next) => {
   try {
-    const snap = await listings.where('status', '==', 'approved').where('checkoutEnabled', '==', true).limit(100).get();
-    return res.json({ success: true, checkoutEnabled: false, listings: snap.docs.map(doc => {
+    const snap = await listings.where('status', '==', 'approved').limit(200).get();
+    return res.json({ success: true, checkoutEnabled: false, listings: snap.docs.filter(doc => doc.data().checkoutEnabled === true).slice(0, 100).map(doc => {
       const data = doc.data();
       return { id: doc.id, platform: data.platform, title: data.title, description: data.description, assetType: data.assetType, quantity: data.quantity, priceNaira: data.priceNaira };
     }) });
