@@ -1576,6 +1576,7 @@ window.selectBoostPlatform=platform=>{
  boostPlatform=platform;
  document.querySelectorAll(".boost-platform").forEach(button=>button.classList.toggle("is-selected",button.dataset.platform===platform));
  const heading=$("boostServiceHeading");if(heading)heading.textContent=platform.toUpperCase()+" — SELECT SERVICE";
+ renderBoostCustomerServices();
  $("boostPlatformStep")?.classList.add("hidden");
  $("boostServiceStep")?.classList.remove("hidden");
  $("boostPackageStep")?.classList.add("hidden");
