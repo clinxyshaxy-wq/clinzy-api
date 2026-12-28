@@ -54,11 +54,10 @@ type LiveCacheEntry<T> = {
   value?: T;
   checkedAt?: string;
   expiresAt: number;
-  refreshing?: Promise<T>;
 };
 
-// Serve the last successful stock immediately while a fresh provider check
-// runs in the background. A cold cache still waits for the first real result.
+// Keep provider refreshes inside the active HTTP request. Do not launch
+// background work that can outlive the request that triggered it.
 const liveOffersCache = new Map<string, LiveCacheEntry<any>>();
 
 async function cachedLive<T>(
@@ -77,53 +76,23 @@ async function cachedLive<T>(
     return { value: entry.value, checkedAt: entry.checkedAt, stale: false };
   }
 
-  if (entry.value !== undefined && entry.checkedAt) {
-    if (!entry.refreshing) {
-      entry.refreshing = loader()
-        .then(value => {
-          entry!.value = value;
-          entry!.checkedAt = new Date().toISOString();
-          entry!.expiresAt = Date.now() + ttlMs;
-          return value;
-        })
-        .catch(error => {
-          console.error('SOCIOSMS BACKGROUND STOCK REFRESH ERROR:', error);
-          // Keep the last successful result, but retry soon on the next visit.
-          entry!.expiresAt = Date.now() + 1_000;
-          throw error;
-        })
-        .finally(() => {
-          entry!.refreshing = undefined;
-        });
-      // Avoid an unhandled rejection: the foreground request receives the
-      // last known data; this catch only handles the background refresh.
-      entry.refreshing.catch(() => undefined);
+  try {
+    const value = await loader();
+    const checkedAt = new Date().toISOString();
+    entry.value = value;
+    entry.checkedAt = checkedAt;
+    entry.expiresAt = Date.now() + ttlMs;
+    return { value, checkedAt, stale: false };
+  } catch (error) {
+    // A provider outage must not erase the last successful stock snapshot.
+    if (entry.value !== undefined && entry.checkedAt) {
+      console.error('SOCIOSMS LIVE REFRESH FAILED; USING LAST SUCCESSFUL STOCK:', error);
+      entry.expiresAt = Date.now() + 1_000;
+      return { value: entry.value, checkedAt: entry.checkedAt, stale: true };
     }
-
-    return { value: entry.value, checkedAt: entry.checkedAt, stale: true };
+    throw error;
   }
-
-  if (!entry.refreshing) {
-    entry.refreshing = loader()
-      .then(value => {
-        entry!.value = value;
-        entry!.checkedAt = new Date().toISOString();
-        entry!.expiresAt = Date.now() + ttlMs;
-        return value;
-      })
-      .finally(() => {
-        entry!.refreshing = undefined;
-      });
-  }
-
-  const value = await entry.refreshing;
-  return {
-    value,
-    checkedAt: entry.checkedAt || new Date().toISOString(),
-    stale: false
-  };
 }
-
 function getArray(result: any, key: string): any[] {
   if (Array.isArray(result)) return result;
   if (Array.isArray(result?.[key])) return result[key];
