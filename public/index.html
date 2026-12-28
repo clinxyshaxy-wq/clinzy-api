@@ -412,6 +412,29 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
    </div>
   </section>
 
+
+  <section id="accountadminPage" class="page">
+   <button class="btn btn-dark btn-small" onclick="go('profile')">← Back to Account</button>
+   <div class="heading" style="margin-top:16px">CLINZY ACCOUNT INVENTORY</div>
+   <div class="subheading">Admin-only listing and stock management. These listings are drafts; customer checkout and supplier delivery are disabled until a compliant supplier is connected.</div>
+   <div class="notice">Only add products you own or are explicitly authorized to transfer, and only where the platform permits transfer. Do not enter passwords, recovery codes or other account secrets here.</div>
+   <div class="card">
+    <strong>ADD NEW LISTING</strong>
+    <div class="field"><label>Platform</label><select id="accountPlatform"><option>Instagram</option><option>TikTok</option><option>Facebook</option><option>Telegram</option><option>YouTube</option><option>Snapchat</option><option>WhatsApp</option><option>Discord</option><option>Reddit</option><option>X</option><option>Other permitted asset</option></select></div>
+    <div class="field"><label>Listing title</label><input id="accountTitle" maxlength="100" placeholder="e.g. Verified business page transfer"/></div>
+    <div class="field"><label>Listing description</label><textarea id="accountDescription" maxlength="500" rows="3" placeholder="Describe the asset and approved transfer method. Do not include login credentials."></textarea></div>
+    <div class="field"><label>Available quantity</label><input id="accountStock" type="number" min="0" step="1" value="1"/></div>
+    <div class="field"><label>Supplier / acquisition cost (₦)</label><input id="accountCost" type="number" min="0" step="0.01" placeholder="0.00"/></div>
+    <div class="field"><label>Customer selling price (₦)</label><input id="accountPrice" type="number" min="0.01" step="0.01" placeholder="0.00"/></div>
+    <label style="display:flex;align-items:flex-start;gap:9px;margin:12px 0"><input id="accountAuthorized" type="checkbox" style="width:auto;margin-top:2px"/> I confirm I own this asset or have written authorization to transfer it, and the platform permits this transfer.</label>
+    <button class="btn btn-primary full" id="saveAccountListing" type="button">Save listing as draft</button>
+    <div class="small muted" style="margin-top:8px">No customer wallet will be charged. Draft listings are not visible for purchase.</div>
+   </div>
+   <div class="card">
+    <div class="section-head"><strong>MANAGE LISTINGS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadAccountListings()">↻ Refresh</button></div>
+    <div id="accountListings"><div class="empty">Loading listings...</div></div>
+   </div>
+  </section>
   <section id="boostPage" class="page">
    <button class="btn btn-dark btn-small" onclick="go('home')">← Back to Home</button>
    <div class="heading" style="margin-top:16px">CLINZY BOOST</div>
@@ -555,6 +578,12 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
     <button class="btn btn-dark full" id="copySocioAccount" style="margin-top:12px">Copy account number</button>
     <a class="btn btn-primary full" id="openOpayButton" href="https://apps.apple.com/ng/app/opay-beyond-banking/id1463776084" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:9px">Open OPay</a>
     <div class="small muted" style="line-height:1.7;margin-top:10px">In OPay, choose Transfer → Bank account, select Moniepoint Microfinance Bank, enter the account number and confirm the recipient name before sending. Keep your transfer receipt.</div>
+   </div>
+
+   <div class="card hidden" id="adminAccountPanelShortcut">
+    <div class="section-head" style="margin-top:0"><strong>CLINZY ACCOUNT INVENTORY</strong><span>ADMIN ONLY</span></div>
+    <div class="small muted" style="line-height:1.7;margin:7px 0 11px">Add authorized listings, set supplier cost and selling price, and manage stock. Checkout stays disabled until supplier fulfilment is connected.</div>
+    <button class="btn btn-primary full" type="button" onclick="go('accountadmin')">Open account supplier panel →</button>
    </div>
    <div class="card">
     <div class="list-item" onclick="go('privacy')">Privacy Policy <span>›</span></div>
@@ -1002,6 +1031,7 @@ window.go=page=>{
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
  if(page==="inbox")loadNumbers();
  if(page==="transactions")loadTransactions();
+ if(page==="accountadmin")loadAccountListings();
  if(page==="sociosms"){loadSocioServices();startRefresh()}else stopRefresh();
  window.scrollTo({top:0,behavior:"smooth"});
 };
@@ -1035,6 +1065,7 @@ async function loadProfile(user){
  const admin=user.uid===ADMIN_UID;
  $("adminSupplierFunding").classList.toggle("hidden",!admin);
  $("adminSupplierShortcut").classList.toggle("hidden",!admin);
+ $("adminAccountPanelShortcut").classList.toggle("hidden",!admin);
  const ua=navigator.userAgent||"";
  $("openOpayButton").href=/Android/i.test(ua)
   ?"https://play.google.com/store/apps/details?id=team.opay.pay"
@@ -1056,6 +1087,34 @@ function updateBalance(){
 
 function hideBalance(){balanceVisible=false;updateBalance()}
 $("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance()};
+
+
+/* ADMIN SOCIAL ACCOUNT INVENTORY — DRAFTS ONLY */
+async function loadAccountListings(){
+ const host=$("accountListings"); if(!host)return;
+ host.innerHTML='<div class="empty">Loading listings...</div>';
+ try{
+  const data=await api("/v1/admin/account-listings");
+  const rows=Array.isArray(data.listings)?data.listings:[];
+  if(!rows.length){host.innerHTML='<div class="empty">No account listings yet.</div>';return}
+  host.innerHTML=rows.map(item=>{
+   const id=esc(item.id),profit=Number(item.sellingPriceNaira||0)-Number(item.supplierCostNaira||0);
+   return '<div class="list-item" style="display:block;padding:12px 0;border-bottom:1px solid #252525"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+esc(item.title)+'</strong><small>'+esc(item.status||'draft')+'</small></div><div class="small muted">'+esc(item.platform)+' · Stock: '+Number(item.stock||0)+'</div><div class="small" style="margin-top:5px">Cost '+money(item.supplierCostNaira)+' · Price '+money(item.sellingPriceNaira)+' · Margin '+money(profit)+'</div><div class="small muted" style="margin:5px 0">'+esc(item.description)+'</div><button class="btn btn-dark btn-small" type="button" data-archive="'+id+'">Archive listing</button></div>';
+  }).join('');
+  host.querySelectorAll('[data-archive]').forEach(button=>button.onclick=async()=>{
+   if(!confirm('Archive this listing? It will remain unavailable for customer purchase.'))return;
+   try{await api('/v1/admin/account-listings/'+encodeURIComponent(button.dataset.archive),{method:'DELETE'});toast('Listing archived.');loadAccountListings()}catch(e){toast(e.message)}
+  });
+ }catch(e){host.innerHTML='<div class="empty">Could not load listings: '+esc(e.message)+'</div>'}
+}
+$("saveAccountListing").onclick=async()=>{
+ const button=$("saveAccountListing");
+ const payload={platform:$("accountPlatform").value,title:$("accountTitle").value.trim(),description:$("accountDescription").value.trim(),stock:Number($("accountStock").value),supplierCostNaira:Number($("accountCost").value),sellingPriceNaira:Number($("accountPrice").value),authorizedTransfer:$("accountAuthorized").checked};
+ if(!payload.title||!payload.description||!Number.isInteger(payload.stock)||payload.stock<0||!Number.isFinite(payload.supplierCostNaira)||!Number.isFinite(payload.sellingPriceNaira)||payload.sellingPriceNaira<=0||!payload.authorizedTransfer)return toast('Complete all fields and confirm transfer authorization.');
+ button.disabled=true;button.textContent='Saving...';
+ try{await api('/v1/admin/account-listings',{method:'POST',body:JSON.stringify(payload)});$("accountTitle").value='';$("accountDescription").value='';$("accountStock").value='1';$("accountCost").value='';$("accountPrice").value='';$("accountAuthorized").checked=false;toast('Listing saved as draft. Customer checkout remains disabled.');await loadAccountListings()}
+ catch(e){toast(e.message)}finally{button.disabled=false;button.textContent='Save listing as draft'}
+};
 
 /* AUTH STATE - ADMIN UID DIAGNOSTIC */
 onAuthStateChanged(auth,async user=>{
