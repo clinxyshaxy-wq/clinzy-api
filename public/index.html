@@ -287,6 +287,66 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
 /* Visible continuous snowfall across sign-in and the customer app */
 #clinzySnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998;opacity:.92}
 /* Snow remains visible even when the device requests reduced motion. */
+
+/* Refined, mobile-first authentication screen */
+#authScreen{
+ background:
+  radial-gradient(ellipse at 50% 8%,rgba(54,105,190,.22),transparent 42%),
+  radial-gradient(ellipse at 100% 90%,rgba(111,75,190,.13),transparent 38%),
+  linear-gradient(160deg,#070d1b 0%,#080f20 52%,#060a15 100%);
+ padding:34px 18px 42px;
+ align-items:center;
+}
+.auth-wrap-inner{max-width:420px}
+.auth-logo{margin-bottom:25px}
+.auth-logo .brand{gap:11px;font-size:clamp(19px,5vw,23px);letter-spacing:.35px;color:#f6f8ff}
+.auth-logo .brand-mark{
+ width:42px;height:42px;border-radius:13px;
+ box-shadow:0 8px 24px rgba(65,119,255,.24);
+}
+.auth-logo p{margin:10px 0 0;color:#9aa9c2;font-size:12px;letter-spacing:.12px}
+.auth-card{
+ background:linear-gradient(155deg,rgba(19,31,52,.97),rgba(12,21,38,.98));
+ border:1px solid rgba(119,151,203,.25);
+ border-radius:23px;
+ padding:clamp(19px,5vw,25px);
+ box-shadow:0 24px 70px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.035);
+}
+.auth-tabs{background:rgba(4,10,22,.72);border:1px solid rgba(255,255,255,.045);padding:5px;border-radius:14px;margin-bottom:22px}
+.auth-tabs button{min-height:44px;border-radius:10px;font-size:14px;transition:background .18s ease,color .18s ease}
+.auth-tabs button.active{background:linear-gradient(110deg,#347ff0,#7658e8);box-shadow:0 5px 16px rgba(58,113,235,.22)}
+.auth-title{font-size:22px;line-height:1.25;letter-spacing:-.35px;font-weight:800}
+.auth-description{font-size:13px;line-height:1.55;color:#a5b2c8;margin:7px 0 20px}
+.auth-card .field{margin:14px 0}
+.auth-card .field label{font-size:12px;color:#b7c4d9;margin-bottom:8px;font-weight:600}
+.auth-card .field input{
+ min-height:52px;padding:14px 15px;
+ background:rgba(5,12,25,.76);
+ border:1px solid rgba(124,153,197,.27);
+ border-radius:13px;color:#f5f7ff;font-size:16px;
+ transition:border-color .18s ease,box-shadow .18s ease;
+}
+.auth-card .field input::placeholder{color:#75849b}
+.auth-card .field input:focus{border-color:#5795ff;box-shadow:0 0 0 3px rgba(67,136,255,.13)}
+.auth-card .btn{min-height:54px;padding:14px 16px;border-radius:13px;margin-top:9px;font-size:15px;font-weight:800;box-shadow:0 8px 20px rgba(48,105,231,.2)}
+.auth-divider{margin:20px 0;color:#8290a7;font-size:11px;letter-spacing:1px}
+.google-btn{min-height:53px;padding:13px 16px;border-radius:13px;background:rgba(5,11,22,.7);border-color:rgba(139,160,194,.28);font-size:14px;transition:border-color .18s ease,background .18s ease}
+.google-btn:active{background:#17243a;border-color:#6599ee}
+.google-mark{width:21px;height:21px;font-size:15px}
+.auth-card a{color:#a9b9ff;text-decoration:none;font-weight:650}
+.auth-card a:active{color:#d2dcff}
+.auth-footer{color:#77859d;font-size:11px;margin-top:22px}
+@media(max-height:760px){
+ #authScreen{align-items:flex-start;padding-top:22px}
+ .auth-logo{margin-bottom:16px}
+ .auth-logo .brand-mark{width:36px;height:36px}
+ .auth-card{padding:17px}
+ .auth-tabs{margin-bottom:15px}
+ .auth-card .field{margin:10px 0}
+ .auth-card .field input{min-height:48px}
+ .auth-card .btn{min-height:49px}
+}
+
 </style>
 </head>
 
