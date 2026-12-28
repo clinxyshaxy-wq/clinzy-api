@@ -242,11 +242,28 @@ sociosmsMarketplaceRouter.get(
         });
       }
 
-      const live = await cachedLive(
-        `sociosms:prices:${service}:${country}`,
-        3_000,
-        () => getSocioPrices(service, country)
-      );
+      const cacheKey = `sociosms:prices:${service}:${country}`;
+      // A purchase preflight must bypass the short marketplace cache so the
+      // customer gets a fresh supplier stock check immediately before buying.
+      const freshRequested = req.query.fresh === '1';
+      const live = freshRequested
+        ? {
+            value: await getSocioPrices(service, country),
+            checkedAt: new Date().toISOString(),
+            stale: false
+          }
+        : await cachedLive(
+            cacheKey,
+            3_000,
+            () => getSocioPrices(service, country)
+          );
+      if (freshRequested) {
+        liveOffersCache.set(cacheKey, {
+          value: live.value,
+          checkedAt: live.checkedAt,
+          expiresAt: Date.now() + 3_000
+        });
+      }
       const result = live.value;
       const servers = getArray(result, 'servers');
 
