@@ -1338,12 +1338,12 @@ async function openClinzySession(user){
 }
 
 /* AUTH STATE - ADMIN UID DIAGNOSTIC */
-onAuthStateChanged(auth,async user=>{
- /* Wait for local persistence setup, but keep the user value supplied by
-    Firebase's observer. auth.currentUser can briefly lag behind this callback
-    while Safari restores the saved session after a page reload. */
- try{await authPersistenceReady}catch(e){console.error("CLINZY auth persistence setup failed:",e)}
- currentUser=user;
+/* Register the auth observer only AFTER Firebase has restored local
+   persistence. Otherwise its first callback can be a stale null and show
+   the sign-in screen immediately after a Safari refresh. */
+authPersistenceReady.then(()=>{
+ onAuthStateChanged(auth,async user=>{
+  currentUser=user;
 
  if(!user){
   token=null;
@@ -1382,7 +1382,11 @@ onAuthStateChanged(auth,async user=>{
   $("loginError").style.display="block";
   $("loginError").style.visibility="visible";
   $("loginError").style.opacity="1";
- }
+  }
+ });
+}).catch(e=>{
+ console.error("CLINZY could not initialize saved login persistence:",e);
+ showError("loginError","Could not restore your saved sign-in session. Please check Safari website data settings and try again.");
 });
 
 $("logoutButton").onclick=()=>signOut(auth);
