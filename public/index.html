@@ -744,7 +744,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{
  getAuth,onAuthStateChanged,signInWithEmailAndPassword,
- setPersistence,browserLocalPersistence,
+ setPersistence,indexedDBLocalPersistence,browserLocalPersistence,
  sendPasswordResetEmail,signOut,GoogleAuthProvider,
  signInWithPopup,signInWithRedirect,getRedirectResult
 }from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -768,8 +768,17 @@ const ADMIN_UID="CyspkWYbedgAhR3af3oHVMYQmR52";
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
-/* Keep customer sessions across page reloads, including Safari pull-to-refresh. */
-const authPersistenceReady=setPersistence(auth,browserLocalPersistence);
+/* Prefer Firebase IndexedDB persistence for durable Safari sessions; fall back to localStorage if IndexedDB is unavailable. */
+const authPersistenceReady=(async()=>{
+ try{
+  await setPersistence(auth,indexedDBLocalPersistence);
+  console.info("CLINZY auth persistence: IndexedDB local");
+ }catch(indexedDbError){
+  console.warn("CLINZY IndexedDB persistence unavailable; using browser local persistence.",indexedDbError);
+  await setPersistence(auth,browserLocalPersistence);
+  console.info("CLINZY auth persistence: browser local fallback");
+ }
+})();
 const db=getFirestore(app);
 const googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
