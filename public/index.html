@@ -97,6 +97,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .boost-selection-card>div:nth-child(2){flex:1;min-width:0}
 .boost-selection-card p{margin:4px 0 0;line-height:1.45}
 .boost-selection-icon{width:37px;height:37px;flex:0 0 37px;border-radius:12px;background:#282044;color:#c8b5ff;display:grid;place-items:center;font-size:20px}
+.boost-platform{position:relative;flex-direction:row;justify-content:flex-start;padding:11px;min-height:67px;text-align:left}
+.boost-platform-mark{width:34px;height:34px;flex:0 0 34px}
+.boost-platform-arrow{margin-left:auto;color:#8e9db4;font-size:20px}
+.boost-service-list{display:flex;flex-direction:column;gap:9px;margin:12px 0}
+.boost-service{width:100%;min-height:70px}
+.boost-package-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;padding:18px 8px}
+.boost-package-empty p{max-width:290px;line-height:1.6;margin:0}
+#boostServiceStep>.btn,#boostPackageStep>.btn{margin:4px 0 8px}
+@media(max-width:350px){.boost-platform{padding:9px;min-height:62px}}
 @media(max-width:350px){.boost-platform-grid{gap:6px}.boost-platform{min-height:72px}.boost-service{padding:9px;gap:7px}.boost-selection-card .boost-status{font-size:8px;padding:4px 6px}}
 @media(max-width:360px){.dashboard-shortcut{font-size:11px;padding:8px;gap:5px}}
 .btn{border:0;border-radius:11px;padding:10px 13px;font-weight:750;transition:transform .2s}
@@ -731,37 +740,45 @@ var inboxResponses={};
   <section id="boostPage" class="page">
    <button class="btn btn-dark btn-small" onclick="go('home')">← Back to Home</button>
    <div class="heading" style="margin-top:16px">CLINZY BOOST</div>
-   <div class="subheading">Likes, comments, followers and views across your favourite platforms.</div>
+   <div class="subheading">Choose a social media platform, then select the service you need.</div>
    <div class="card boost-intro">
-    <div class="boost-intro-top"><div><div class="boost-eyebrow">YOUR SOCIAL GROWTH MARKETPLACE</div><strong>Choose a platform to get started</strong></div><span class="boost-status">BUILDING</span></div>
-    <p class="small muted" style="line-height:1.65;margin:9px 0 0">We're building CLINZY's own promotion and delivery system. No supplier connection is required to build this marketplace. Orders and wallet payments will stay disabled until genuine delivery is ready.</p>
+    <div class="boost-intro-top"><div><div class="boost-eyebrow">YOUR SOCIAL GROWTH MARKETPLACE</div><strong>Grow your social presence with CLINZY</strong></div><span class="boost-status">BUILDING</span></div>
+    <p class="small muted" style="line-height:1.65;margin:9px 0 0">Choose your app and service below. Packages and paid orders will appear when genuine delivery options are ready.</p>
    </div>
-   <div class="section-head"><strong>SELECT PLATFORM</strong><span>More coming</span></div>
-   <div class="boost-platform-grid" id="boostPlatformGrid">
-    <button class="boost-platform selected" type="button" data-platform="Instagram" onclick="selectBoostPlatform('Instagram')"><span class="boost-platform-mark instagram-mark">◎</span><span>Instagram</span></button>
-    <button class="boost-platform" type="button" data-platform="TikTok" onclick="selectBoostPlatform('TikTok')"><span class="boost-platform-mark tiktok-mark">♪</span><span>TikTok</span></button>
-    <button class="boost-platform" type="button" data-platform="Facebook" onclick="selectBoostPlatform('Facebook')"><span class="boost-platform-mark facebook-mark">f</span><span>Facebook</span></button>
-    <button class="boost-platform" type="button" data-platform="YouTube" onclick="selectBoostPlatform('YouTube')"><span class="boost-platform-mark youtube-mark">▶</span><span>YouTube</span></button>
-    <button class="boost-platform" type="button" data-platform="Telegram" onclick="selectBoostPlatform('Telegram')"><span class="boost-platform-mark telegram-mark">➤</span><span>Telegram</span></button>
-    <button class="boost-platform" type="button" data-platform="X" onclick="selectBoostPlatform('X')"><span class="boost-platform-mark x-mark">𝕏</span><span>X</span></button>
-    <button class="boost-platform" type="button" data-platform="Snapchat" onclick="selectBoostPlatform('Snapchat')"><span class="boost-platform-mark snapchat-mark">👻</span><span>Snapchat</span></button>
-    <button class="boost-platform" type="button" data-platform="LinkedIn" onclick="selectBoostPlatform('LinkedIn')"><span class="boost-platform-mark linkedin-mark">in</span><span>LinkedIn</span></button>
-    <button class="boost-platform" type="button" data-platform="Reddit" onclick="selectBoostPlatform('Reddit')"><span class="boost-platform-mark reddit-mark">●</span><span>Reddit</span></button>
-    <button class="boost-platform" type="button" data-platform="Other" onclick="selectBoostPlatform('Other')"><span class="boost-platform-mark other-mark">＋</span><span>More</span></button>
+   <div id="boostPlatformStep">
+    <div class="section-head"><strong>SELECT SOCIAL MEDIA APP</strong><span>Choose one</span></div>
+    <div class="boost-platform-grid" id="boostPlatformGrid">
+     <button class="boost-platform" type="button" data-platform="Instagram" onclick="selectBoostPlatform('Instagram')"><span class="boost-platform-mark instagram-mark">◎</span><span>Instagram</span><span class="boost-platform-arrow">›</span></button>
+     <button class="boost-platform" type="button" data-platform="TikTok" onclick="selectBoostPlatform('TikTok')"><span class="boost-platform-mark tiktok-mark">♪</span><span>TikTok</span><span class="boost-platform-arrow">›</span></button>
+     <button class="boost-platform" type="button" data-platform="Facebook" onclick="selectBoostPlatform('Facebook')"><span class="boost-platform-mark facebook-mark">f</span><span>Facebook</span><span class="boost-platform-arrow">›</span></button>
+     <button class="boost-platform" type="button" data-platform="YouTube" onclick="selectBoostPlatform('YouTube')"><span class="boost-platform-mark youtube-mark">▶</span><span>YouTube</span><span class="boost-platform-arrow">›</span></button>
+     <button class="boost-platform" type="button" data-platform="Telegram" onclick="selectBoostPlatform('Telegram')"><span class="boost-platform-mark telegram-mark">➤</span><span>Telegram</span><span class="boost-platform-arrow">›</span></button>
+     <button class="boost-platform" type="button" data-platform="X" onclick="selectBoostPlatform('X')"><span class="boost-platform-mark x-mark">𝕏</span><span>X</span><span class="boost-platform-arrow">›</span></button>
+     <button class="boost-platform" type="button" data-platform="Snapchat" onclick="selectBoostPlatform('Snapchat')"><span class="boost-platform-mark snapchat-mark">👻</span><span>Snapchat</span><span class="boost-platform-arrow">›</span></button>
+     <button class="boost-platform" type="button" data-platform="LinkedIn" onclick="selectBoostPlatform('LinkedIn')"><span class="boost-platform-mark linkedin-mark">in</span><span>LinkedIn</span><span class="boost-platform-arrow">›</span></button>
+     <button class="boost-platform" type="button" data-platform="Reddit" onclick="selectBoostPlatform('Reddit')"><span class="boost-platform-mark reddit-mark">●</span><span>Reddit</span><span class="boost-platform-arrow">›</span></button>
+     <button class="boost-platform" type="button" data-platform="Other" onclick="selectBoostPlatform('Other')"><span class="boost-platform-mark other-mark">＋</span><span>More</span><span class="boost-platform-arrow">›</span></button>
+    </div>
    </div>
-   <div class="section-head"><strong>CHOOSE A SERVICE</strong><span id="boostSelectedPlatform">Instagram</span></div>
-   <div class="boost-service-grid">
-    <button class="boost-service" type="button" onclick="selectBoostService('Likes')"><span class="boost-service-icon">♥</span><span><strong>Likes</strong><small>Post and video likes</small></span><span class="boost-service-arrow">›</span></button>
-    <button class="boost-service" type="button" onclick="selectBoostService('Comments')"><span class="boost-service-icon">▤</span><span><strong>Comments</strong><small>Genuine, relevant comments</small></span><span class="boost-service-arrow">›</span></button>
-    <button class="boost-service" type="button" onclick="selectBoostService('Followers')"><span class="boost-service-icon">♙</span><span><strong>Followers</strong><small>Reach people interested in your page</small></span><span class="boost-service-arrow">›</span></button>
-    <button class="boost-service" type="button" onclick="selectBoostService('Views')"><span class="boost-service-icon">▶</span><span><strong>Views</strong><small>Video and content exposure</small></span><span class="boost-service-arrow">›</span></button>
+   <div id="boostServiceStep" class="hidden">
+    <button class="btn btn-dark btn-small" type="button" onclick="boostBackToPlatforms()">← All platforms</button>
+    <div class="section-head"><strong id="boostServiceHeading">SELECT SERVICE</strong><span>Choose one</span></div>
+    <div class="boost-service-list">
+     <button class="boost-service" type="button" onclick="selectBoostService('Likes')"><span class="boost-service-icon">♥</span><span><strong>Likes</strong><small>Likes for posts and videos</small></span><span class="boost-service-arrow">›</span></button>
+     <button class="boost-service" type="button" onclick="selectBoostService('Comments')"><span class="boost-service-icon">▤</span><span><strong>Comments</strong><small>Relevant comments on content</small></span><span class="boost-service-arrow">›</span></button>
+     <button class="boost-service" type="button" onclick="selectBoostService('Followers')"><span class="boost-service-icon">♙</span><span><strong>Followers</strong><small>Reach people interested in your profile</small></span><span class="boost-service-arrow">›</span></button>
+     <button class="boost-service" type="button" onclick="selectBoostService('Views')"><span class="boost-service-icon">▶</span><span><strong>Views</strong><small>Views for supported videos</small></span><span class="boost-service-arrow">›</span></button>
+    </div>
    </div>
-   <div class="card boost-selection-card" id="boostSelectionCard">
-    <div class="boost-selection-icon">↗</div>
-    <div><strong id="boostSelectionTitle">Instagram Likes</strong><p id="boostSelectionDescription" class="small muted">Choose a service above to see its setup status.</p></div>
-    <span class="boost-status">NOT LIVE</span>
+   <div id="boostPackageStep" class="hidden">
+    <button class="btn btn-dark btn-small" type="button" onclick="boostBackToServices()">← Back to services</button>
+    <div class="section-head"><strong id="boostPackageHeading">CHOOSE PACKAGE</strong></div>
+    <div class="card">
+     <div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>Packages are being prepared</strong><p class="small muted">CLINZY is setting up genuine promotion and delivery options for this service. No made-up prices or unavailable packages will be shown.</p></div>
+     <button class="btn btn-dark full" type="button" disabled>Orders not available yet</button>
+    </div>
    </div>
-   <div class="notice" style="margin-top:12px">CLINZY will only accept paid orders when the selected promotion method can deliver genuine, platform-compliant results. No fake stock, invented prices or automatic wallet deductions.</div>
+   <div class="notice" style="margin-top:14px">CLINZY will only accept paid orders when genuine, platform-compliant delivery is available. No fake engagement, invented stock or automatic wallet deductions.</div>
   </section>
 
   <section id="vpnPage" class="page">
@@ -1482,22 +1499,33 @@ window.go=page=>{
  window.scrollTo({top:0,behavior:"smooth"});
 };
 
-let boostPlatform="Instagram",boostService="Likes";
+let boostPlatform="",boostService="";
 window.selectBoostPlatform=platform=>{
  boostPlatform=platform;
- document.querySelectorAll(".boost-platform").forEach(el=>el.classList.toggle("selected",el.dataset.platform===platform));
- const label=$("boostSelectedPlatform");if(label)label.textContent=platform;
- updateBoostSelection();
+ const heading=$("boostServiceHeading");if(heading)heading.textContent=platform.toUpperCase()+" — SELECT SERVICE";
+ $("boostPlatformStep")?.classList.add("hidden");
+ $("boostServiceStep")?.classList.remove("hidden");
+ $("boostPackageStep")?.classList.add("hidden");
+ window.scrollTo({top:0,behavior:"smooth"});
 };
 window.selectBoostService=service=>{
  boostService=service;
- updateBoostSelection();
+ const heading=$("boostPackageHeading");if(heading)heading.textContent=boostPlatform.toUpperCase()+" "+service.toUpperCase();
+ $("boostServiceStep")?.classList.add("hidden");
+ $("boostPackageStep")?.classList.remove("hidden");
+ window.scrollTo({top:0,behavior:"smooth"});
 };
-function updateBoostSelection(){
- const title=$("boostSelectionTitle"),desc=$("boostSelectionDescription");
- if(title)title.textContent=boostPlatform+" "+boostService;
- if(desc)desc.textContent="This service is listed for the CLINZY marketplace. Delivery setup is not live yet, so orders and payments are currently disabled.";
-}
+window.boostBackToPlatforms=()=>{
+ $("boostPackageStep")?.classList.add("hidden");
+ $("boostServiceStep")?.classList.add("hidden");
+ $("boostPlatformStep")?.classList.remove("hidden");
+ window.scrollTo({top:0,behavior:"smooth"});
+};
+window.boostBackToServices=()=>{
+ $("boostPackageStep")?.classList.add("hidden");
+ $("boostServiceStep")?.classList.remove("hidden");
+ window.scrollTo({top:0,behavior:"smooth"});
+};
 
 function startRefresh(){
  stopRefresh();
