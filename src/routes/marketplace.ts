@@ -135,7 +135,7 @@ sociosmsMarketplaceRouter.get(
 
       const result = await cached(
         `sociosms:countries:${service}`,
-        30_000,
+        10_000,
         () => getSocioCountries(service)
       );
 
@@ -155,12 +155,16 @@ sociosmsMarketplaceRouter.get(
             flag: text(item?.flag) || flagFromCode(code),
             flagUrl: text(item?.flag_url),
             supplierPriceNaira: price,
-            stock: Number.isFinite(Number(item?.stock))
-              ? Math.max(0, Number(item.stock))
-              : null
+            stock: item?.stock === null || item?.stock === undefined || item?.stock === ''
+              ? null
+              : Number.isFinite(Number(item.stock))
+                ? Math.max(0, Number(item.stock))
+                : null
           };
         })
-        .filter(item => item.code && item.name)
+        // SocioSMS country stock is a live availability hint. Hide countries
+        // with zero or unknown stock instead of presenting unavailable options.
+        .filter(item => item.code && item.name && item.stock !== null && item.stock > 0)
         .sort((a, b) => a.name.localeCompare(b.name));
 
       return res.json({
