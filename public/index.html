@@ -782,6 +782,14 @@ var inboxResponses={};
     <button class="btn btn-dark btn-small" type="button" onclick="boostBackToServices()">← Back to services</button>
     <div class="section-head"><strong id="boostPackageHeading">CHOOSE PACKAGE</strong></div>
     <div class="boost-package-list" id="boostCustomerPackages"><div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>Loading available packages...</strong></div></div>
+    <div id="boostLinkForm" class="card hidden" style="margin-top:12px">
+     <div class="section-head" style="margin-top:0"><strong id="boostLinkTitle">ADD YOUR LINK</strong></div>
+     <div class="small muted" id="boostLinkHelp" style="margin-bottom:10px">Paste the public link you want to boost.</div>
+     <div class="field"><label id="boostLinkLabel">Post or profile link</label><input id="boostTargetLink" type="url" inputmode="url" autocomplete="url" placeholder="https://..." oninput="boostTargetLinkChanged()"></div>
+     <div id="boostLinkStatus" class="small muted" aria-live="polite">Your link will be checked before it is saved.</div>
+     <button id="boostSaveLink" class="btn btn-primary full" type="button" onclick="saveBoostTargetLink()">Save link</button>
+     <div class="small muted" style="margin-top:8px">This only saves your link as a preview. No order is placed and your wallet will not be charged.</div>
+    </div>
     <div class="notice" style="margin-top:10px">Package selection is a preview only. Checkout and wallet charging remain disabled until real delivery is connected.</div>
    </div>
    <div class="notice" style="margin-top:14px">CLINZY will only accept paid orders when genuine, platform-compliant delivery is available. No fake engagement, invented stock or automatic wallet deductions.</div>
@@ -1532,7 +1540,7 @@ window.go=page=>{
  window.scrollTo({top:0,behavior:"smooth"});
 };
 
-let boostPlatform="",boostService="",boostCatalog=[];
+let boostPlatform="",boostService="",boostCatalog=[],boostSelectedServiceId="",boostSelectedPackageId="",boostSavedTargetLink="";
 async function loadBoostCatalog(){
  const host=$("boostCustomerServices");
  if(host)host.innerHTML='<div class="empty">Checking available services...</div>';
@@ -1557,6 +1565,8 @@ function renderBoostCustomerServices(){
 window.selectBoostServiceById=id=>{
  const item=boostCatalog.find(service=>service.id===id);
  if(!item)return;
+ boostSelectedServiceId=id;boostSelectedPackageId="";boostSavedTargetLink="";
+ $("boostLinkForm")?.classList.add("hidden");
  boostService=item.serviceType||"";
  document.querySelectorAll(".boost-service").forEach(button=>button.classList.toggle("is-selected",button.dataset.serviceId===id));
  const heading=$("boostPackageHeading");if(heading)heading.textContent=(boostPlatform+" "+(item.title||item.serviceType)).toUpperCase();
@@ -1570,8 +1580,37 @@ window.selectBoostServiceById=id=>{
  window.scrollTo({top:0,behavior:"smooth"});
 };
 window.selectBoostPackage=id=>{
+ boostSelectedPackageId=id;boostSavedTargetLink="";
  document.querySelectorAll(".boost-package-option").forEach(button=>button.classList.toggle("is-selected",button.dataset.packageId===id));
- toast("Package selected. Checkout is not enabled yet.");
+ const form=$("boostLinkForm"),input=$("boostTargetLink"),status=$("boostLinkStatus");
+ const item=boostCatalog.find(service=>service.id===boostSelectedServiceId);
+ const isFollowers=String(item?.serviceType||boostService).toLowerCase()==="followers";
+ const platform=boostPlatform||"social media";
+ if($("boostLinkTitle"))$("boostLinkTitle").textContent="ADD YOUR "+(isFollowers?"PROFILE":"POST / VIDEO")+" LINK";
+ if($("boostLinkLabel"))$("boostLinkLabel").textContent=isFollowers?"Public "+platform+" profile link": "Public "+platform+" post or video link";
+ if($("boostLinkHelp"))$("boostLinkHelp").textContent=isFollowers?"Paste the profile URL whose followers you want to grow.":"Paste the public post or video URL you want to receive engagement.";
+ if(input){input.value="";input.placeholder=platform==="TikTok"?"https://www.tiktok.com/@username/video/...":platform==="Instagram"?"https://www.instagram.com/p/...":"https://...";}
+ if(status)status.textContent="Your link will be checked before it is saved.";
+ if(form)form.classList.remove("hidden");
+ toast("Package selected. Add the link you want to boost.");
+};
+window.boostTargetLinkChanged=()=>{
+ boostSavedTargetLink="";
+ const status=$("boostLinkStatus");if(status)status.textContent="Tap Save link to check this URL.";
+};
+window.saveBoostTargetLink=()=>{
+ const input=$("boostTargetLink"),status=$("boostLinkStatus");
+ const raw=String(input?.value||"").trim();
+ let url;
+ try{url=new URL(raw);}catch(_){if(status)status.textContent="Enter a complete link starting with https://";toast("Please enter a valid link.");return;}
+ if(!["https:","http:"].includes(url.protocol)||!url.hostname.includes(".")){if(status)status.textContent="Enter a valid public web link.";toast("Please enter a valid link.");return;}
+ const host=url.hostname.toLowerCase().replace(/^www\./,"");
+ const domains={Instagram:["instagram.com"],TikTok:["tiktok.com"],Facebook:["facebook.com","fb.watch"],YouTube:["youtube.com","youtu.be"],Telegram:["t.me","telegram.me"],X:["x.com","twitter.com"],Snapchat:["snapchat.com"],LinkedIn:["linkedin.com"],Reddit:["reddit.com"]};
+ const allowed=domains[boostPlatform];
+ if(allowed&&!allowed.some(domain=>host===domain||host.endsWith("."+domain))){if(status)status.textContent="That link does not look like a "+boostPlatform+" URL.";toast("Use a "+boostPlatform+" link.");return;}
+ boostSavedTargetLink=url.href;
+ if(status)status.textContent="Link checked and saved for this preview.";
+ toast("Link saved. No order has been placed.");
 };
 window.selectBoostPlatform=platform=>{
  boostPlatform=platform;
