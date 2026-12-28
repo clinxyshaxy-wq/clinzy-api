@@ -413,62 +413,6 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
   </section>
 
 
-  <section id="sellerPage" class="page">
-   <button class="btn btn-dark btn-small" onclick="go('accounts')">← Back to Marketplace</button>
-   <div class="heading" style="margin-top:16px">CLINZY SELLER CENTRE</div>
-   <div class="subheading">Apply to sell eligible digital assets. CLINZY earns 20% on completed sales and sellers receive 80%. Every seller and listing is reviewed before publication.</div>
-   <div id="sellerStatus" class="notice">Loading your seller status...</div>
-   <div class="card" id="sellerApplicationCard">
-    <strong>SELLER APPLICATION</strong>
-    <div class="field"><label>Business / seller name</label><input id="sellerBusinessName" maxlength="100" placeholder="Your business or trading name"/></div>
-    <div class="field"><label>Contact phone</label><input id="sellerPhone" maxlength="30" type="tel" placeholder="+234..."/></div>
-    <div class="field"><label>Asset category</label><select id="sellerAssetType"><option value="authorized_business_page">Authorized business pages</option><option value="brand_channel">Brand channels / official channels</option><option value="website_or_domain">Websites and domains</option><option value="other_permitted_asset">Other permitted digital assets</option></select></div>
-    <div class="field"><label>What assets can you supply?</label><textarea id="sellerSupplyDescription" maxlength="1200" rows="3" placeholder="Describe the assets you own or are authorized to transfer (at least 30 characters)."></textarea></div>
-    <div class="field"><label>Ownership and transfer authorization</label><textarea id="sellerAuthorization" maxlength="1200" rows="3" placeholder="Explain how ownership and permission to transfer can be verified (at least 30 characters)."></textarea></div>
-    <div class="notice">Do not submit passwords, recovery codes, identity documents or private login details here. CLINZY will request appropriate verification separately when needed.</div>
-    <button class="btn btn-primary full" id="submitSellerApplication" type="button">Submit seller application</button>
-   </div>
-   <div class="card hidden" id="sellerListingCard">
-    <strong>SUBMIT A LISTING FOR REVIEW</strong>
-    <div class="field"><label>Platform / asset source</label><input id="sellerListingPlatform" maxlength="50" placeholder="e.g. Official brand channel"/></div>
-    <div class="field"><label>Listing title</label><input id="sellerListingTitle" maxlength="120" placeholder="Describe the asset"/></div>
-    <div class="field"><label>Description</label><textarea id="sellerListingDescription" maxlength="1000" rows="3" placeholder="Describe what the buyer receives and eligibility conditions."></textarea></div>
-    <div class="field"><label>Asset type</label><select id="sellerListingType"><option value="authorized_business_page">Authorized business page</option><option value="brand_channel">Brand channel</option><option value="website_or_domain">Website or domain</option><option value="other_permitted_asset">Other permitted asset</option></select></div>
-    <div class="form-grid">
-     <div class="field"><label>Quantity</label><input id="sellerListingQuantity" type="number" min="1" step="1" value="1"/></div>
-     <div class="field"><label>Price (₦)</label><input id="sellerListingPrice" type="number" min="1" step="0.01" placeholder="0.00"/></div>
-    </div>
-    <div class="field"><label>Authorized handover method</label><textarea id="sellerTransferMethod" maxlength="500" rows="2" placeholder="Explain the approved handover method (at least 20 characters)."></textarea></div>
-    <label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0"><input id="sellerListingAuthorized" type="checkbox" style="width:auto;margin-top:2px"/> I own this asset or have written authority to transfer it, and its platform terms permit this transfer.</label>
-    <button class="btn btn-primary full" id="submitSellerListing" type="button">Submit listing for review</button>
-    <div class="small muted" style="margin-top:8px">Listings remain unavailable for purchase until reviewed. No wallet charge or seller payout occurs in this stage.</div>
-   </div>
-   <div class="card"><div class="section-head"><strong>MY LISTINGS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadSellerDashboard()">↻ Refresh</button></div><div id="sellerMyListings"><div class="empty">No submitted listings.</div></div></div>
-  </section>
-  <section id="accountadminPage" class="page">
-   <button class="btn btn-dark btn-small" onclick="go('profile')">← Back to Account</button>
-   <div class="heading" style="margin-top:16px">CLINZY ACCOUNT INVENTORY</div>
-   <div class="subheading">Admin-only listing and stock management. These listings are drafts; customer checkout and supplier delivery are disabled until a compliant supplier is connected.</div>
-   <div class="notice">Only add products you own or are explicitly authorized to transfer, and only where the platform permits transfer. Do not enter passwords, recovery codes or other account secrets here.</div>
-   <div class="card">
-    <strong>ADD NEW LISTING</strong>
-    <div class="field"><label>Platform</label><select id="accountPlatform"><option>Instagram</option><option>TikTok</option><option>Facebook</option><option>Telegram</option><option>YouTube</option><option>Snapchat</option><option>WhatsApp</option><option>Discord</option><option>Reddit</option><option>X</option><option>Other permitted asset</option></select></div>
-    <div class="field"><label>Listing title</label><input id="accountTitle" maxlength="100" placeholder="e.g. Verified business page transfer"/></div>
-    <div class="field"><label>Listing description</label><textarea id="accountDescription" maxlength="500" rows="3" placeholder="Describe the asset and approved transfer method. Do not include login credentials."></textarea></div>
-    <div class="field"><label>Available quantity</label><input id="accountStock" type="number" min="0" step="1" value="1"/></div>
-    <div class="field"><label>Supplier / acquisition cost (₦)</label><input id="accountCost" type="number" min="0" step="0.01" placeholder="0.00"/></div>
-    <div class="field"><label>Customer selling price (₦)</label><input id="accountPrice" type="number" min="0.01" step="0.01" placeholder="0.00"/></div>
-    <label style="display:flex;align-items:flex-start;gap:9px;margin:12px 0"><input id="accountAuthorized" type="checkbox" style="width:auto;margin-top:2px"/> I confirm I own this asset or have written authorization to transfer it, and the platform permits this transfer.</label>
-    <button class="btn btn-primary full" id="saveAccountListing" type="button">Save listing as draft</button>
-    <div class="small muted" style="margin-top:8px">No customer wallet will be charged. Draft listings are not visible for purchase.</div>
-   </div>
-   <div class="card">
-    <div class="section-head"><strong>MANAGE LISTINGS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadAccountListings()">↻ Refresh</button></div>
-    <div id="accountListings"><div class="empty">Loading listings...</div></div>
-   </div>
-   <div class="card"><div class="section-head"><strong>SELLER APPLICATION REVIEWS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadSellerAdminQueues()">↻ Refresh</button></div><div id="sellerApplicationQueue"><div class="empty">Open this panel to load applications.</div></div></div>
-   <div class="card"><strong>SELLER LISTING REVIEWS</strong><div id="sellerListingQueue"><div class="empty">Open this panel to load listings.</div></div></div>
-  </section>
   <section id="boostPage" class="page">
    <button class="btn btn-dark btn-small" onclick="go('home')">← Back to Home</button>
    <div class="heading" style="margin-top:16px">CLINZY BOOST</div>
@@ -509,8 +453,6 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
    <div class="heading" style="margin-top:16px">BUY SOCIAL MEDIA ACCOUNTS</div>
    <div class="subheading">Explore account categories across all the major social platforms in one marketplace.</div>
    <div class="notice">Account listings and checkout will open when verified sellers are connected. CLINZY will only support accounts the seller owns and is authorized to transfer, where the platform permits transfer. No wallet payment will be taken for unavailable listings.</div>
-   <div class="card"><strong>SELL ON CLINZY</strong><p class="small muted" style="line-height:1.7">Apply to become a verified seller and list eligible business assets or channels that you are authorized to transfer.</p><button class="btn btn-primary full" type="button" onclick="go('seller')">Become a seller →</button></div>
-
    <div class="section-head"><strong>CHOOSE A PLATFORM</strong><span>PRICES IN ₦ NGN</span></div>
    <div class="platform-grid accounts-platform-grid">
     <div class="card service-card"><span class="service-logo" style="background:#e1306c">IG</span><span class="service-info"><strong>Instagram</strong><small>Accounts coming soon</small></span><span>›</span></div>
