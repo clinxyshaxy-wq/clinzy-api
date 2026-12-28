@@ -944,6 +944,7 @@ const clinzyPageWasReloaded=performance.getEntriesByType("navigation")[0]?.type=
 let currentUser=null,token=null,walletBalance=0,balanceVisible=true;
 let clinzySessionUid=null,clinzySessionPromise=null;
 let marketServices=[],marketCountries=[],marketOffers=[],myRentals=[];
+let inboxFilter="services";
 let marketTimer=null,marketRequest=0,buying=false;
 let pendingEmail="",resendTimer=null,resendSeconds=0;
 
@@ -2071,7 +2072,6 @@ function chatRentalCard(r,response){
   </article><div class="im-browser">••• <span>clinzy SMS</span> 🔒</div>`;
 }
 
-let inboxFilter="services";
 function setInboxFilter(value){
  inboxFilter=value;
  $("filterServices").classList.toggle("active",value==="services");
