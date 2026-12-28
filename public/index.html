@@ -1855,6 +1855,7 @@ function flag(c){
 }
 
 async function loadCountries(){
+ $("marketPurchaseResult").innerHTML="";
  const service=$("marketService").value,select=$("marketCountry");
  select.disabled=true;select.innerHTML='<option>Loading countries...</option>';
  $("marketOffers").innerHTML='<div class="empty">Loading countries...</div>';
@@ -1868,6 +1869,7 @@ async function loadCountries(){
 }
 
 $("marketService").onchange=()=>{
+ $("marketPurchaseResult").innerHTML="";
  marketStaleRetries=0;clearTimeout(marketRetryTimer);
  const s=marketServices.find(x=>serviceId(x)===$("marketService").value);
  $("marketHeading").textContent=s?serviceName(s):"Get Number";
@@ -1877,6 +1879,7 @@ $("marketService").onchange=()=>{
 };
 
 $("marketCountry").onchange=function(){
+ $("marketPurchaseResult").innerHTML="";
  marketStaleRetries=0;clearTimeout(marketRetryTimer);
  const selectedCountry=this.value;
  marketOffers=[];
