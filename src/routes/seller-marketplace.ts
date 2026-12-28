@@ -9,6 +9,9 @@ const applications = db.collection('sellerApplications');
 const sellers = db.collection('sellerProfiles');
 const listings = db.collection('sellerListings');
 
+// CLINZY's agreed marketplace commission: 20% of each completed sale.
+const SELLER_COMMISSION_BPS = 2000;
+
 const clean = (value: unknown, max = 180) =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
 
@@ -111,6 +114,7 @@ sellerMarketplaceRouter.post('/listings', requireAuth, async (req, res, next) =>
       priceNaira,
       transferMethod,
       authorizedTransfer: true,
+      commissionBps: SELLER_COMMISSION_BPS,
       status: 'pending_review',
       checkoutEnabled: false,
       createdAt: FieldValue.serverTimestamp(),
@@ -155,7 +159,7 @@ sellerMarketplaceRouter.patch('/admin/applications/:id', requireAuth, requireAdm
         userId: data.userId,
         businessName: data.businessName,
         status: 'approved',
-        commissionBps: null,
+        commissionBps: SELLER_COMMISSION_BPS,
         approvedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp()
       }, { merge: true });
