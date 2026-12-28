@@ -27,30 +27,55 @@ async function request(
     console.info(`SOCIOSMS REQUEST START: ${method} ${endpoint}`);
   }
 
-  let response: Response;
-
   try {
-    response = await fetch(`${BASE_URL}${endpoint}`, {
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
       method,
       headers: {
         Authorization: `Bearer ${getApiKey()}`,
         Accept: 'application/json',
         'Content-Type': 'application/json'
       },
-      ...(body !== undefined
-        ? { body: JSON.stringify(body) }
-        : {}),
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       ...(controller ? { signal: controller.signal } : {})
     });
+
+    // Keep the abort timer active until the complete response body is read.
+    const raw = await response.text();
+    const elapsedMs = Date.now() - startedAt;
+
+    if (timeoutMs) {
+      console.info(`SOCIOSMS RESPONSE RECEIVED: ${endpoint} in ${elapsedMs}ms (HTTP ${response.status})`);
+    }
+
+    let data: any;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      if (!response.ok) {
+        throw new Error(JSON.stringify({
+          provider: 'SocioSMS',
+          status: response.status,
+          response: raw.slice(0, 500)
+        }));
+      }
+      throw new Error(`SocioSMS returned an invalid JSON response (HTTP ${response.status}).`);
+    }
+
+    if (!response.ok) {
+      throw new Error(JSON.stringify({
+        provider: 'SocioSMS',
+        status: response.status,
+        response: data
+      }));
+    }
+
+    return data;
   } catch (error) {
     const elapsedMs = Date.now() - startedAt;
-    if (timeout) clearTimeout(timeout);
-
     if (controller?.signal.aborted) {
       console.error(`SOCIOSMS REQUEST TIMEOUT: ${endpoint} after ${elapsedMs}ms`);
       throw new Error(`SocioSMS request timed out after ${Math.round((timeoutMs || 0) / 1000)} seconds.`);
     }
-
     if (timeoutMs) {
       console.error(`SOCIOSMS REQUEST FAILED: ${endpoint} after ${elapsedMs}ms`, error);
     }
@@ -58,40 +83,6 @@ async function request(
   } finally {
     if (timeout) clearTimeout(timeout);
   }
-
-  if (timeoutMs) {
-    console.info(`SOCIOSMS RESPONSE RECEIVED: ${endpoint} in ${Date.now() - startedAt}ms (HTTP ${response.status})`);
-  }
-
-  const raw = await response.text();
-
-  let data: any;
-
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    if (!response.ok) {
-      throw new Error(JSON.stringify({
-        provider: 'SocioSMS',
-        status: response.status,
-        response: raw.slice(0, 500)
-      }));
-    }
-
-    throw new Error(
-      `SocioSMS returned an invalid JSON response (HTTP ${response.status}).`
-    );
-  }
-
-  if (!response.ok) {
-    throw new Error(JSON.stringify({
-      provider: 'SocioSMS',
-      status: response.status,
-      response: data
-    }));
-  }
-
-  return data;
 }
 
 // Check SocioSMS supplier wallet balance
@@ -106,13 +97,16 @@ export async function getSocioTransactions(limit = 20) {
 
 // Get available services
 export async function getSocioServices() {
-  return request('/services');
+  return request('/services', 'GET', undefined, 20_000);
 }
 
 // Get available countries
 export async function getSocioCountries(service: string) {
   return request(
-    `/countries?service=${encodeURIComponent(service)}`
+    `/countries?service=${encodeURIComponent(service)}`,
+    'GET',
+    undefined,
+    20_000
   );
 }
 
