@@ -430,6 +430,16 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
     <div class="list-item"><span class="muted">Last name</span><strong id="profileLastName">—</strong></div>
     <div class="list-item"><span class="muted">Account status</span><strong style="color:#23d69a">Active</strong></div>
    </div>
+   <div class="card hidden" id="adminSupplierFunding">
+    <div class="section-head" style="margin-top:0"><strong>CLINZY SMS SUPPLIER BALANCE</strong><span>ADMIN ONLY</span></div>
+    <div class="notice">Transfer directly from OPay to the SocioSMS supplier account below. After transferring, check the supplier wallet in SocioSMS to confirm the funds arrived. CLINZY will not mark a transfer as received just because this button was tapped.</div>
+    <div class="list-item"><span class="muted">Bank</span><strong>Moniepoint Microfinance Bank</strong></div>
+    <div class="list-item"><span class="muted">Account number</span><strong style="font-size:16px;letter-spacing:1px">1086268787</strong></div>
+    <div class="list-item"><span class="muted">Account name</span><strong>Validify SMS Socio SMS</strong></div>
+    <button class="btn btn-dark full" id="copySocioAccount" style="margin-top:12px">Copy account number</button>
+    <a class="btn btn-primary full" id="openOpayButton" href="https://apps.apple.com/ng/app/opay-beyond-banking/id1463776084" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:9px">Open OPay</a>
+    <div class="small muted" style="line-height:1.7;margin-top:10px">In OPay, choose Transfer → Bank account, select Moniepoint Microfinance Bank, enter the account number and confirm the recipient name before sending. Keep your transfer receipt.</div>
+   </div>
    <div class="card">
     <div class="list-item" onclick="go('privacy')">Privacy Policy <span>›</span></div>
     <div class="list-item" onclick="go('terms')">Terms and Conditions <span>›</span></div>
@@ -887,6 +897,7 @@ function startRefresh(){
 function stopRefresh(){if(marketTimer){clearInterval(marketTimer);marketTimer=null}}
 
 /* PROFILE AND WALLET */
+$("copySocioAccount").onclick=()=>copyText("1086268787");
 async function loadProfile(user){
  let p={};
  try{const s=await getDoc(doc(db,"users",user.uid));if(s.exists())p=s.data()}catch(e){console.warn(e)}
@@ -895,6 +906,12 @@ async function loadProfile(user){
  $("profileName").textContent=full;$("profileEmail").textContent=user.email||"";
  $("profileFirstName").textContent=first||"Not provided";$("profileLastName").textContent=last||"Not provided";
  $("profileAvatar").textContent=full[0]||"C";$("supportEmail").value=user.email||"";
+ const admin=user.uid===ADMIN_UID;
+ $("adminSupplierFunding").classList.toggle("hidden",!admin);
+ const ua=navigator.userAgent||"";
+ $("openOpayButton").href=/Android/i.test(ua)
+  ?"https://play.google.com/store/apps/details?id=team.opay.pay"
+  :"https://apps.apple.com/ng/app/opay-beyond-banking/id1463776084";
 }
 
 function eyeIcon(show){
