@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "CLINZY NUMBERS",
+  "short_name": "CLINZY",
+  "description": "Manage your virtual numbers and incoming SMS with CLINZY NUMBERS.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080d18",
+  "theme_color": "#080d18",
+  "icons": [
+    {
+      "src": "/clinzy-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
