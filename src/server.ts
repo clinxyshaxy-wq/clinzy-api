@@ -22,6 +22,7 @@ import { supportRouter } from './routes/support';
 import { accountListingsRouter } from './routes/account-listings';
 import { sellerMarketplaceRouter } from './routes/seller-marketplace';
 import { accountRouter } from './routes/account';
+import { boostRouter } from './routes/boost';
 
 import { registerProvider } from './providers';
 import { smsPoolProvider } from './providers/smspool';
@@ -92,6 +93,7 @@ app.use('/v1/support', supportRouter);
 app.use('/v1/admin/account-listings', accountListingsRouter);
 app.use('/v1/seller-marketplace', sellerMarketplaceRouter);
 app.use('/v1/account', accountRouter);
+app.use('/v1/boost', boostRouter);
 
 app.use((req, res) => {
   res.status(404).json({
