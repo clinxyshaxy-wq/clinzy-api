@@ -413,6 +413,38 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
   </section>
 
 
+  <section id="sellerPage" class="page">
+   <button class="btn btn-dark btn-small" onclick="go('accounts')">← Back to Marketplace</button>
+   <div class="heading" style="margin-top:16px">CLINZY SELLER CENTRE</div>
+   <div class="subheading">Apply to sell eligible digital assets. Every seller and listing is reviewed before publication.</div>
+   <div id="sellerStatus" class="notice">Loading your seller status...</div>
+   <div class="card" id="sellerApplicationCard">
+    <strong>SELLER APPLICATION</strong>
+    <div class="field"><label>Business / seller name</label><input id="sellerBusinessName" maxlength="100" placeholder="Your business or trading name"/></div>
+    <div class="field"><label>Contact phone</label><input id="sellerPhone" maxlength="30" type="tel" placeholder="+234..."/></div>
+    <div class="field"><label>Asset category</label><select id="sellerAssetType"><option value="authorized_business_page">Authorized business pages</option><option value="brand_channel">Brand channels / official channels</option><option value="website_or_domain">Websites and domains</option><option value="other_permitted_asset">Other permitted digital assets</option></select></div>
+    <div class="field"><label>What assets can you supply?</label><textarea id="sellerSupplyDescription" maxlength="1200" rows="3" placeholder="Describe the assets you own or are authorized to transfer (at least 30 characters)."></textarea></div>
+    <div class="field"><label>Ownership and transfer authorization</label><textarea id="sellerAuthorization" maxlength="1200" rows="3" placeholder="Explain how ownership and permission to transfer can be verified (at least 30 characters)."></textarea></div>
+    <div class="notice">Do not submit passwords, recovery codes, identity documents or private login details here. CLINZY will request appropriate verification separately when needed.</div>
+    <button class="btn btn-primary full" id="submitSellerApplication" type="button">Submit seller application</button>
+   </div>
+   <div class="card hidden" id="sellerListingCard">
+    <strong>SUBMIT A LISTING FOR REVIEW</strong>
+    <div class="field"><label>Platform / asset source</label><input id="sellerListingPlatform" maxlength="50" placeholder="e.g. Official brand channel"/></div>
+    <div class="field"><label>Listing title</label><input id="sellerListingTitle" maxlength="120" placeholder="Describe the asset"/></div>
+    <div class="field"><label>Description</label><textarea id="sellerListingDescription" maxlength="1000" rows="3" placeholder="Describe what the buyer receives and eligibility conditions."></textarea></div>
+    <div class="field"><label>Asset type</label><select id="sellerListingType"><option value="authorized_business_page">Authorized business page</option><option value="brand_channel">Brand channel</option><option value="website_or_domain">Website or domain</option><option value="other_permitted_asset">Other permitted asset</option></select></div>
+    <div class="form-grid">
+     <div class="field"><label>Quantity</label><input id="sellerListingQuantity" type="number" min="1" step="1" value="1"/></div>
+     <div class="field"><label>Price (₦)</label><input id="sellerListingPrice" type="number" min="1" step="0.01" placeholder="0.00"/></div>
+    </div>
+    <div class="field"><label>Authorized handover method</label><textarea id="sellerTransferMethod" maxlength="500" rows="2" placeholder="Explain the approved handover method (at least 20 characters)."></textarea></div>
+    <label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0"><input id="sellerListingAuthorized" type="checkbox" style="width:auto;margin-top:2px"/> I own this asset or have written authority to transfer it, and its platform terms permit this transfer.</label>
+    <button class="btn btn-primary full" id="submitSellerListing" type="button">Submit listing for review</button>
+    <div class="small muted" style="margin-top:8px">Listings remain unavailable for purchase until reviewed. No wallet charge or seller payout occurs in this stage.</div>
+   </div>
+   <div class="card"><div class="section-head"><strong>MY LISTINGS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadSellerDashboard()">↻ Refresh</button></div><div id="sellerMyListings"><div class="empty">No submitted listings.</div></div></div>
+  </section>
   <section id="accountadminPage" class="page">
    <button class="btn btn-dark btn-small" onclick="go('profile')">← Back to Account</button>
    <div class="heading" style="margin-top:16px">CLINZY ACCOUNT INVENTORY</div>
@@ -434,6 +466,8 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
     <div class="section-head"><strong>MANAGE LISTINGS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadAccountListings()">↻ Refresh</button></div>
     <div id="accountListings"><div class="empty">Loading listings...</div></div>
    </div>
+   <div class="card"><div class="section-head"><strong>SELLER APPLICATION REVIEWS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadSellerAdminQueues()">↻ Refresh</button></div><div id="sellerApplicationQueue"><div class="empty">Open this panel to load applications.</div></div></div>
+   <div class="card"><strong>SELLER LISTING REVIEWS</strong><div id="sellerListingQueue"><div class="empty">Open this panel to load listings.</div></div></div>
   </section>
   <section id="boostPage" class="page">
    <button class="btn btn-dark btn-small" onclick="go('home')">← Back to Home</button>
@@ -475,6 +509,8 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
    <div class="heading" style="margin-top:16px">BUY SOCIAL MEDIA ACCOUNTS</div>
    <div class="subheading">Explore account categories across all the major social platforms in one marketplace.</div>
    <div class="notice">Account listings and checkout will open when verified sellers are connected. CLINZY will only support accounts the seller owns and is authorized to transfer, where the platform permits transfer. No wallet payment will be taken for unavailable listings.</div>
+   <div class="card"><strong>SELL ON CLINZY</strong><p class="small muted" style="line-height:1.7">Apply to become a verified seller and list eligible business assets or channels that you are authorized to transfer.</p><button class="btn btn-primary full" type="button" onclick="go('seller')">Become a seller →</button></div>
+
    <div class="section-head"><strong>CHOOSE A PLATFORM</strong><span>PRICES IN ₦ NGN</span></div>
    <div class="platform-grid accounts-platform-grid">
     <div class="card service-card"><span class="service-logo" style="background:#e1306c">IG</span><span class="service-info"><strong>Instagram</strong><small>Accounts coming soon</small></span><span>›</span></div>
@@ -1032,7 +1068,8 @@ window.go=page=>{
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
  if(page==="inbox")loadNumbers();
  if(page==="transactions")loadTransactions();
- if(page==="accountadmin")loadAccountListings();
+ if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
+ if(page==="seller")loadSellerDashboard();
  if(page==="sociosms"){loadSocioServices();startRefresh()}else stopRefresh();
  window.scrollTo({top:0,behavior:"smooth"});
 };
@@ -1089,6 +1126,58 @@ function updateBalance(){
 function hideBalance(){balanceVisible=false;updateBalance()}
 $("toggleBalance").onclick=()=>{balanceVisible=!balanceVisible;updateBalance()};
 
+
+/* VERIFIED SELLER MARKETPLACE — APPLICATIONS AND REVIEW ONLY */
+async function loadSellerDashboard(){
+ const status=$("sellerStatus"),appCard=$("sellerApplicationCard"),listingCard=$("sellerListingCard"),host=$("sellerMyListings");
+ try{
+  const d=await api("/v1/seller-marketplace/me");
+  const app=d.application,seller=d.seller;
+  if(seller?.status==="approved"){
+   status.textContent="Your seller account is approved. You may submit eligible listings for review.";
+   appCard.classList.add("hidden");listingCard.classList.remove("hidden");
+  }else if(app?.status==="pending"){
+   status.textContent="Your seller application is under review. You cannot submit listings until approved.";
+   appCard.classList.add("hidden");listingCard.classList.add("hidden");
+  }else if(app?.status==="rejected"){
+   status.textContent="Your previous application was not approved. Contact CLINZY support if you need clarification.";
+   appCard.classList.remove("hidden");listingCard.classList.add("hidden");
+  }else{
+   status.textContent="You have not applied to become a seller yet.";
+   appCard.classList.remove("hidden");listingCard.classList.add("hidden");
+  }
+  const rows=Array.isArray(d.listings)?d.listings:[];
+  host.innerHTML=rows.length?rows.map(x=>'<div class="list-item" style="display:block"><strong>'+esc(x.title)+'</strong><div class="small muted">'+esc(x.platform)+' · '+esc(x.status)+' · Qty '+Number(x.quantity||0)+'</div><div class="small price">'+money(x.priceNaira)+'</div></div>').join(''):'<div class="empty">No submitted listings yet.</div>';
+ }catch(e){status.textContent="Could not load seller status: "+e.message}
+}
+$("submitSellerApplication")?.addEventListener("click",async()=>{
+ const b=$("submitSellerApplication");
+ const payload={businessName:$("sellerBusinessName").value.trim(),contactPhone:$("sellerPhone").value.trim(),assetTypes:[$("sellerAssetType").value],supplyDescription:$("sellerSupplyDescription").value.trim(),authorizationStatement:$("sellerAuthorization").value.trim()};
+ if(!payload.businessName||!payload.contactPhone||payload.supplyDescription.length<30||payload.authorizationStatement.length<30)return toast("Complete every field with sufficient detail.");
+ b.disabled=true;b.textContent="Submitting...";
+ try{await api("/v1/seller-marketplace/apply",{method:"POST",body:JSON.stringify(payload)});toast("Seller application submitted for review.");await loadSellerDashboard()}
+ catch(e){toast(e.message)}finally{b.disabled=false;b.textContent="Submit seller application"}
+});
+$("submitSellerListing")?.addEventListener("click",async()=>{
+ const b=$("submitSellerListing");
+ const payload={platform:$("sellerListingPlatform").value.trim(),title:$("sellerListingTitle").value.trim(),description:$("sellerListingDescription").value.trim(),assetType:$("sellerListingType").value,quantity:Number($("sellerListingQuantity").value),priceNaira:Number($("sellerListingPrice").value),transferMethod:$("sellerTransferMethod").value.trim(),authorizedTransfer:$("sellerListingAuthorized").checked};
+ if(!payload.platform||!payload.title||payload.description.length<20||!Number.isInteger(payload.quantity)||payload.quantity<1||!Number.isFinite(payload.priceNaira)||payload.priceNaira<=0||payload.transferMethod.length<20||!payload.authorizedTransfer)return toast("Complete the listing details and authorization confirmation.");
+ b.disabled=true;b.textContent="Submitting...";
+ try{await api("/v1/seller-marketplace/listings",{method:"POST",body:JSON.stringify(payload)});toast("Listing submitted for admin review.");$("sellerListingTitle").value="";$("sellerListingDescription").value="";$("sellerListingPrice").value="";$("sellerTransferMethod").value="";$("sellerListingAuthorized").checked=false;await loadSellerDashboard()}
+ catch(e){toast(e.message)}finally{b.disabled=false;b.textContent="Submit listing for review"}
+});
+async function loadSellerAdminQueues(){
+ const apps=$("sellerApplicationQueue"),items=$("sellerListingQueue");if(!apps||!items)return;
+ apps.innerHTML='<div class="empty">Loading...</div>';items.innerHTML='<div class="empty">Loading...</div>';
+ try{
+  const [a,l]=await Promise.all([api("/v1/seller-marketplace/admin/applications"),api("/v1/seller-marketplace/admin/listings")]);
+  const pending=(a.applications||[]).filter(x=>x.status==="pending");
+  apps.innerHTML=pending.length?pending.map(x=>'<div class="list-item" style="display:block"><strong>'+esc(x.businessName)+'</strong><div class="small muted">'+esc(x.email||"")+' · '+esc(x.contactPhone)+'</div><div class="small muted">'+esc(x.supplyDescription)+'</div><div class="small muted">'+esc(x.authorizationStatement)+'</div><button class="btn btn-primary btn-small" data-seller-approve="'+esc(x.id)+'">Approve</button> <button class="btn btn-danger btn-small" data-seller-reject="'+esc(x.id)+'">Reject</button></div>').join(''):'<div class="empty">No pending seller applications.</div>';
+  items.innerHTML=(l.listings||[]).filter(x=>x.status==="pending_review").map(x=>'<div class="list-item" style="display:block"><strong>'+esc(x.title)+'</strong><div class="small muted">'+esc(x.platform)+' · '+esc(x.sellerEmail||"")+' · Qty '+Number(x.quantity||0)+' · '+money(x.priceNaira)+'</div><div class="small muted">'+esc(x.description)+'</div><div class="small muted">Handover: '+esc(x.transferMethod)+'</div><button class="btn btn-primary btn-small" data-listing-approve="'+esc(x.id)+'">Approve (checkout still off)</button> <button class="btn btn-danger btn-small" data-listing-reject="'+esc(x.id)+'">Reject</button></div>').join('')||'<div class="empty">No pending seller listings.</div>';
+  apps.querySelectorAll("[data-seller-approve],[data-seller-reject]").forEach(b=>b.onclick=async()=>{const status=b.hasAttribute("data-seller-approve")?"approved":"rejected";try{await api("/v1/seller-marketplace/admin/applications/"+encodeURIComponent(b.dataset.sellerApprove||b.dataset.sellerReject),{method:"PATCH",body:JSON.stringify({status})});toast("Seller application "+status+".");await loadSellerAdminQueues()}catch(e){toast(e.message)}});
+  items.querySelectorAll("[data-listing-approve],[data-listing-reject]").forEach(b=>b.onclick=async()=>{const status=b.hasAttribute("data-listing-approve")?"approved":"rejected";try{await api("/v1/seller-marketplace/admin/listings/"+encodeURIComponent(b.dataset.listingApprove||b.dataset.listingReject),{method:"PATCH",body:JSON.stringify({status})});toast("Listing "+status+". Customer checkout remains disabled.");await loadSellerAdminQueues()}catch(e){toast(e.message)}});
+ }catch(e){apps.innerHTML='<div class="empty">Could not load reviews: '+esc(e.message)+'</div>'}
+}
 
 /* ADMIN SOCIAL ACCOUNT INVENTORY — DRAFTS ONLY */
 async function loadAccountListings(){
