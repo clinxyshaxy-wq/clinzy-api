@@ -1190,11 +1190,9 @@ $("saveAccountListing").onclick=async()=>{
 
 /* AUTH STATE - ADMIN UID DIAGNOSTIC */
 onAuthStateChanged(auth,async user=>{
- /* Firebase may provide a refreshed User object for the same account.
-    Compare stable UIDs rather than JavaScript object identity, or Safari can
-    skip the signed-in event and leave the login screen open. */
- if((auth.currentUser?.uid||null)!==(user?.uid||null))return;
-
+ /* Firebase's auth-state observer is the source of truth. Do not discard
+    its callback by comparing it with auth.currentUser: during Safari
+    persistence restoration those values can briefly differ. */
  currentUser=user;
 
  if(!user){
