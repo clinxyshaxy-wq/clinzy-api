@@ -135,7 +135,7 @@ sociosmsMarketplaceRouter.get(
 
       const result = await cached(
         `sociosms:countries:${service}`,
-        15_000,
+        30_000,
         () => getSocioCountries(service)
       );
 
@@ -197,7 +197,7 @@ sociosmsMarketplaceRouter.get(
 
       const result = await cached(
         `sociosms:prices:${service}:${country}`,
-        10_000,
+        3_000,
         () => getSocioPrices(service, country)
       );
 
@@ -205,7 +205,10 @@ sociosmsMarketplaceRouter.get(
 
       const offers = servers.map(item => {
         const supplierPrice = positiveNumber(item?.price_ngn);
-        const stockValue = Number(item?.stock);
+        const rawStock = item?.stock;
+        const stockValue = rawStock === null || rawStock === undefined || rawStock === ''
+          ? NaN
+          : Number(rawStock);
         const customerPrice = supplierPrice === null
           ? null
           : Math.ceil(
@@ -224,15 +227,17 @@ sociosmsMarketplaceRouter.get(
           ),
           supplierPriceNaira: supplierPrice,
           customerPriceNaira: customerPrice,
-          stock: Number.isFinite(stockValue)
-            ? Math.max(0, stockValue)
+          stock: Number.isFinite(stockValue) && stockValue >= 0
+            ? stockValue
             : null,
           markupPercent: MARKUP_PERCENT
         };
       }).filter(item =>
         item.server &&
         item.supplierPriceNaira !== null &&
-        item.customerPriceNaira !== null
+        item.customerPriceNaira !== null &&
+        item.stock !== null &&
+        item.stock > 0
       ).sort((a, b) =>
         a.customerPriceNaira! - b.customerPriceNaira!
       );
