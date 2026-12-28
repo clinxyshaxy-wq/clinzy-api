@@ -21,6 +21,7 @@
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth}
+html,body,button,a,input,select,textarea{touch-action:manipulation}
 body{margin:0;background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:13px;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
@@ -491,6 +492,7 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
 
 <body>
 <script>
+var inboxResponses={};
 /* Independent snowfall: start before the main app script, so unrelated app errors cannot disable it. */
 (function(){
  try{
@@ -810,19 +812,19 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
      <option value="en">English</option><option value="ha">Hausa</option><option value="yo">Yorùbá</option><option value="ig">Igbo</option><option value="fr">Français</option><option value="ar">العربية</option><option value="es">Español</option><option value="pt">Português</option><option value="hi">हिन्दी</option><option value="zh">中文</option>
     </select></div>
    </div>
-   <div class="card" id="deleteAccountCard">
-    <strong style="color:#ff9aaa">Delete account</strong>
-    <p class="small muted" style="line-height:1.7">Request permanent account deletion. We first review active rentals, pending refunds and wallet balances. Essential financial records are retained where required. Your account stays available until the review is complete.</p>
-    <button class="btn btn-danger full" id="requestAccountDeletion" type="button">Request account deletion</button>
-    <div class="small muted" id="accountDeletionStatus" role="status" style="margin-top:9px"></div>
-   </div>
    <div class="card">
     <div class="list-item" onclick="go('privacy')">Privacy Policy <span>›</span></div>
     <div class="list-item" onclick="go('terms')">Terms and Conditions <span>›</span></div>
     <div class="list-item" onclick="go('support')">Help and Support <span>›</span></div>
     <div class="list-item" onclick="go('notifications')">Notifications <span>›</span></div>
    </div>
-   <div class="card"><button class="btn btn-danger full" id="logoutButton">Sign out</button></div>
+   <div class="card"><button class="btn btn-danger full" id="logoutButton" type="button">Sign out</button></div>
+   <div class="card" id="deleteAccountCard">
+    <strong style="color:#ff9aaa">Delete account</strong>
+    <p class="small muted" style="line-height:1.7">Request permanent account deletion. We first review active rentals, pending refunds and wallet balances. Essential financial records are retained where required. Your account stays available until the review is complete.</p>
+    <button class="btn btn-danger full" id="requestAccountDeletion" type="button">Request account deletion</button>
+    <div class="small muted" id="accountDeletionStatus" role="status" style="margin-top:9px"></div>
+   </div>
   </section>
 
   <section id="privacyPage" class="page">
@@ -920,15 +922,17 @@ const ADMIN_UID="CyspkWYbedgAhR3af3oHVMYQmR52";
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
-/* Prefer Firebase IndexedDB persistence for durable Safari sessions; fall back to localStorage if IndexedDB is unavailable. */
+/* Prefer browser localStorage persistence on Safari. Firebase's browserLocalPersistence
+   survives page refreshes and avoids depending on Safari's IndexedDB lifecycle.
+   Keep IndexedDB as a fallback for browsers where localStorage is unavailable. */
 const authPersistenceReady=(async()=>{
  try{
-  await setPersistence(auth,indexedDBLocalPersistence);
-  console.info("CLINZY auth persistence: IndexedDB local");
- }catch(indexedDbError){
-  console.warn("CLINZY IndexedDB persistence unavailable; using browser local persistence.",indexedDbError);
   await setPersistence(auth,browserLocalPersistence);
-  console.info("CLINZY auth persistence: browser local fallback");
+  console.info("CLINZY auth persistence: browser localStorage");
+ }catch(localStorageError){
+  console.warn("CLINZY browser local persistence unavailable; trying IndexedDB.",localStorageError);
+  await setPersistence(auth,indexedDBLocalPersistence);
+  console.info("CLINZY auth persistence: IndexedDB fallback");
  }
 })();
 const db=getFirestore(app);
@@ -1556,7 +1560,7 @@ async function openClinzySession(user){
  clinzySessionPromise=(async()=>{
   currentUser=user;
   token=await user.getIdToken();
-  try{sessionStorage.setItem("clinzyHadSession","1")}catch(storageError){console.warn("CLINZY session diagnostic storage unavailable.",storageError)}
+  try{localStorage.setItem("clinzyHadSession","1")}catch(storageError){console.warn("CLINZY session diagnostic storage unavailable.",storageError)}
   $("authScreen").classList.add("hidden");
   $("mainApp").classList.remove("hidden");
   await loadProfile(user);
@@ -1579,7 +1583,7 @@ authPersistenceReady.then(()=>{
  if(!user){
   console.info("CLINZY AUTH RESTORE CHECK: Firebase returned no saved user session.");
   let hadPreviousSession=false;
-  try{hadPreviousSession=sessionStorage.getItem("clinzyHadSession")==="1"}catch(storageError){}
+  try{hadPreviousSession=localStorage.getItem("clinzyHadSession")==="1"}catch(storageError){}
   if(hadPreviousSession){
    showError("loginError","CLINZY REFRESH DIAGNOSTIC: Safari opened this page but Firebase returned no signed-in user. The saved login is not being restored. Please tell me this exact message appeared; your wallet and rentals were not changed.");
    $("loginError").style.display="block";
@@ -1629,7 +1633,37 @@ authPersistenceReady.then(()=>{
  showError("loginError","Could not restore your saved sign-in session. Please check Safari website data settings and try again.");
 });
 
-$("logoutButton").onclick=()=>{try{sessionStorage.removeItem("clinzyHadSession")}catch(storageError){}return signOut(auth)};
+/* Delegated capture handler: remains active even if the profile DOM is rebuilt. */
+document.addEventListener("click",async event=>{
+ const target=event.target;
+ const button=target instanceof Element?target.closest("#logoutButton"):null;
+ if(!button)return;
+ event.preventDefault();
+ event.stopPropagation();
+ if(button.dataset.signingOut==="1")return;
+ const original=button.textContent;
+ button.dataset.signingOut="1";
+ button.disabled=true;
+ button.textContent="Signing out...";
+ let hadSessionMarker=false;
+ try{
+  await authPersistenceReady;
+  try{hadSessionMarker=localStorage.getItem("clinzyHadSession")==="1";localStorage.removeItem("clinzyHadSession")}catch(storageError){}
+  await signOut(auth);
+  currentUser=null;token=null;clinzySessionUid=null;clinzySessionPromise=null;
+  $("mainApp").classList.add("hidden");
+  $("authScreen").classList.remove("hidden");
+  showAuth("login");
+  toast("You have been signed out.");
+ }catch(error){
+  if(hadSessionMarker){try{localStorage.setItem("clinzyHadSession","1")}catch(storageError){}}
+  console.error("CLINZY sign out failed:",error);
+  toast(error?.message||"Could not sign out. Please try again.");
+  button.dataset.signingOut="0";
+  button.disabled=false;
+  button.textContent=original;
+ }
+},true);
 
 /* DEPOSIT */
 $("depositButton").onclick=async()=>{
@@ -1659,64 +1693,109 @@ async function loadWallet(){
  }
 }
 
-/* SERVICE BRANDING */
+/* SERVICE BRANDING — logo-only update */
 function serviceId(s){return String(s.service??s.code??s.slug??s.id??s.name??"").trim()}
 function serviceName(s){return String(s.name??s.service_name??s.title??s.service??s.code??s.id??"")}
 
 function brand(name){
  const v=String(name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
  const brands=[
-  {keys:["instagram"],mark:"◎",bg:"linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)"},
-  {keys:["whatsapp"],mark:"◉",bg:"#168d55"},{keys:["telegram"],mark:"➤",bg:"#1689c7"},
-  {keys:["facebook","fb"],mark:"f",bg:"#1877f2"},{keys:["tiktok"],mark:"♪",bg:"#111"},
-  {keys:["googleplay","google"],mark:"G",bg:"#4285f4"},{keys:["youtube"],mark:"▶",bg:"#ff0033"},
-  {keys:["twitter","x"],mark:"𝕏",bg:"#111"},{keys:["discord"],mark:"◈",bg:"#5865f2"},
-  {keys:["snapchat"],mark:"S",bg:"#ffdf00",color:"#111"},{keys:["microsoft","outlook","hotmail"],mark:"▦",bg:"#0078d4"},
-  {keys:["amazon"],mark:"a",bg:"#232f3e"},{keys:["reddit"],mark:"●",bg:"#ff4500"},
-  {keys:["linkedin"],mark:"in",bg:"#0a66c2"},{keys:["pinterest"],mark:"P",bg:"#bd081c"},
-  {keys:["skype"],mark:"S",bg:"#00aff0"},{keys:["viber"],mark:"V",bg:"#7360f2"},
-  {keys:["signal"],mark:"◉",bg:"#3a76f0"},{keys:["twitch"],mark:"▣",bg:"#9146ff"},
-  {keys:["spotify"],mark:"●",bg:"#1db954"},{keys:["netflix"],mark:"N",bg:"#e50914"},
-  {keys:["ubereats"],mark:"U",bg:"#06c167"},{keys:["uber"],mark:"U",bg:"#111"},
-  {keys:["airbnb"],mark:"A",bg:"#ff5a5f"},{keys:["yahoo"],mark:"Y",bg:"#6001d2"},
-  {keys:["yandex"],mark:"Я",bg:"#fc3f1d"},{keys:["apple","icloud"],mark:"●",bg:"#333"},
-  {keys:["steam"],mark:"S",bg:"#171a21"},{keys:["bereal"],mark:"B",bg:"#222"},
-  {keys:["imo"],mark:"i",bg:"#00a6e8"},{keys:["line"],mark:"L",bg:"#06c755"},
-  {keys:["kakao"],mark:"K",bg:"#fee500",color:"#222"},{keys:["alipay"],mark:"A",bg:"#1677ff"},
-  {keys:["wechat"],mark:"W",bg:"#07c160"},{keys:["shopee"],mark:"S",bg:"#ee4d2d"},
-  {keys:["olx"],mark:"O",bg:"#6e00ff"},{keys:["yelp"],mark:"Y",bg:"#d32323"},
-  {keys:["tinder"],mark:"T",bg:"#fe3c72"},{keys:["bumble"],mark:"B",bg:"#ffc629",color:"#222"},
-  {keys:["okcupid"],mark:"OK",bg:"#e84b80"},{keys:["grindr"],mark:"G",bg:"#ffb900",color:"#222"},
-  {keys:["paypal"],mark:"P",bg:"#003087"},{keys:["binance"],mark:"B",bg:"#f3ba2f",color:"#222"},
-  {keys:["coinbase"],mark:"C",bg:"#1652f0"},{keys:["bybit"],mark:"B",bg:"#f7a600",color:"#222"},
-  {keys:["opensea"],mark:"O",bg:"#2081e2"},{keys:["zalo"],mark:"Z",bg:"#0068ff"},
-  {keys:["vk"],mark:"VK",bg:"#0077ff"},{keys:["weibo"],mark:"W",bg:"#e6162d"},
-  {keys:["quora"],mark:"Q",bg:"#b92b27"},{keys:["medium"],mark:"M",bg:"#111"},
-  {keys:["wordpress"],mark:"W",bg:"#21759b"},{keys:["dropbox"],mark:"D",bg:"#0061ff"},
-  {keys:["notion"],mark:"N",bg:"#222"},{keys:["zoom"],mark:"Z",bg:"#2d8cff"},
-  {keys:["teams"],mark:"T",bg:"#6264a7"},{keys:["ebay"],mark:"e",bg:"#3665f3"},
-  {keys:["aliexpress"],mark:"A",bg:"#e43225"},{keys:["flipkart"],mark:"F",bg:"#2874f0"},
-  {keys:["grab"],mark:"G",bg:"#00b14f"},{keys:["foodpanda"],mark:"F",bg:"#d70f64"},
-  {keys:["deliveroo"],mark:"D",bg:"#00ccbc"},{keys:["bolt"],mark:"B",bg:"#34d186",color:"#10231a"},
-  {keys:["indrive"],mark:"in",bg:"#a8d600",color:"#182000"},{keys:["paytm"],mark:"P",bg:"#00baf2"},
-  {keys:["phonepe"],mark:"P",bg:"#5f259f"},{keys:["payoneer"],mark:"P",bg:"#ff4800"},
-  {keys:["wise"],mark:"W",bg:"#9fe870",color:"#183a20"},{keys:["revolut"],mark:"R",bg:"#111"},
-  {keys:["skrill"],mark:"S",bg:"#862165"},{keys:["neteller"],mark:"N",bg:"#78b82a"},
-  {keys:["perfectmoney"],mark:"P",bg:"#e6a400",color:"#222"},{keys:["fiverr"],mark:"F",bg:"#1dbf73"},
-  {keys:["upwork"],mark:"U",bg:"#14a800"},{keys:["freelancer"],mark:"F",bg:"#29b2fe"},
-  {keys:["canva"],mark:"C",bg:"linear-gradient(135deg,#00c4cc,#7d2ae8)"},
-  {keys:["chatgpt","openai"],mark:"✳",bg:"#10a37f"},{keys:["capcut"],mark:"C",bg:"#111"},
-  {keys:["shein"],mark:"S",bg:"#111"},{keys:["temu"],mark:"T",bg:"#fb7701"},
-  {keys:["etsy"],mark:"E",bg:"#f1641e"},{keys:["patreon"],mark:"P",bg:"#ff424d"},
-  {keys:["onlyfans"],mark:"OF",bg:"#00aff0"}
+  {keys:["instagram"],slug:"instagram",color:"E4405F",mark:"◎"},
+  {keys:["whatsapp"],slug:"whatsapp",color:"25D366",mark:"◉"},
+  {keys:["telegram"],slug:"telegram",color:"26A5E4",mark:"➤"},
+  {keys:["facebook","fb"],slug:"facebook",color:"0866FF",mark:"f"},
+  {keys:["tiktok"],slug:"tiktok",color:"FFFFFF",mark:"♪"},
+  {keys:["googleplay"],slug:"googleplay",color:"414141",mark:"▶"},
+  {keys:["google"],slug:"google",color:"4285F4",mark:"G"},
+  {keys:["youtube"],slug:"youtube",color:"FF0033",mark:"▶"},
+  {keys:["twitter","x"],slug:"x",color:"FFFFFF",mark:"𝕏"},
+  {keys:["discord"],slug:"discord",color:"5865F2",mark:"◈"},
+  {keys:["snapchat"],slug:"snapchat",color:"FFFC00",mark:"S"},
+  {keys:["microsoft"],slug:"microsoft",color:"FFFFFF",mark:"▦"},
+  {keys:["outlook"],slug:"microsoftoutlook",color:"0078D4",mark:"O"},
+  {keys:["hotmail"],slug:"microsoftoutlook",color:"0078D4",mark:"O"},
+  {keys:["amazon"],slug:"amazon",color:"FF9900",mark:"a"},
+  {keys:["reddit"],slug:"reddit",color:"FF4500",mark:"●"},
+  {keys:["linkedin"],slug:"linkedin",color:"0A66C2",mark:"in"},
+  {keys:["pinterest"],slug:"pinterest",color:"E60023",mark:"P"},
+  {keys:["skype"],slug:"skype",color:"00AFF0",mark:"S"},
+  {keys:["viber"],slug:"viber",color:"7360F2",mark:"V"},
+  {keys:["signal"],slug:"signal",color:"3A76F0",mark:"◉"},
+  {keys:["twitch"],slug:"twitch",color:"9146FF",mark:"▣"},
+  {keys:["spotify"],slug:"spotify",color:"1DB954",mark:"●"},
+  {keys:["netflix"],slug:"netflix",color:"E50914",mark:"N"},
+  {keys:["ubereats"],slug:"ubereats",color:"06C167",mark:"U"},
+  {keys:["uber"],slug:"uber",color:"FFFFFF",mark:"U"},
+  {keys:["airbnb"],slug:"airbnb",color:"FF5A5F",mark:"A"},
+  {keys:["yahoo"],slug:"yahoo",color:"6001D2",mark:"Y"},
+  {keys:["yandex"],slug:"yandex",color:"FC3F1D",mark:"Я"},
+  {keys:["apple","icloud"],slug:"apple",color:"FFFFFF",mark:"●"},
+  {keys:["steam"],slug:"steam",color:"FFFFFF",mark:"S"},
+  {keys:["bereal"],slug:"bereal",color:"FFFFFF",mark:"B"},
+  {keys:["imo"],slug:"imo",color:"00A6E8",mark:"i"},
+  {keys:["line"],slug:"line",color:"06C755",mark:"L"},
+  {keys:["kakao"],slug:"kakaotalk",color:"FEE500",mark:"K"},
+  {keys:["alipay"],slug:"alipay",color:"1677FF",mark:"A"},
+  {keys:["wechat"],slug:"wechat",color:"07C160",mark:"W"},
+  {keys:["shopee"],slug:"shopee",color:"EE4D2D",mark:"S"},
+  {keys:["olx"],slug:"olx",color:"6E00FF",mark:"O"},
+  {keys:["yelp"],slug:"yelp",color:"D32323",mark:"Y"},
+  {keys:["tinder"],slug:"tinder",color:"FE3C72",mark:"T"},
+  {keys:["bumble"],slug:"bumble",color:"FFC629",mark:"B"},
+  {keys:["okcupid"],slug:"okcupid",color:"E84B80",mark:"OK"},
+  {keys:["grindr"],slug:"grindr",color:"FFB900",mark:"G"},
+  {keys:["paypal"],slug:"paypal",color:"003087",mark:"P"},
+  {keys:["binance"],slug:"binance",color:"F3BA2F",mark:"B"},
+  {keys:["coinbase"],slug:"coinbase",color:"1652F0",mark:"C"},
+  {keys:["bybit"],slug:"bybit",color:"F7A600",mark:"B"},
+  {keys:["opensea"],slug:"opensea",color:"2081E2",mark:"O"},
+  {keys:["zalo"],slug:"zalo",color:"0068FF",mark:"Z"},
+  {keys:["vk"],slug:"vk",color:"0077FF",mark:"VK"},
+  {keys:["weibo"],slug:"sinaweibo",color:"E6162D",mark:"W"},
+  {keys:["quora"],slug:"quora",color:"B92B27",mark:"Q"},
+  {keys:["medium"],slug:"medium",color:"FFFFFF",mark:"M"},
+  {keys:["wordpress"],slug:"wordpress",color:"21759B",mark:"W"},
+  {keys:["dropbox"],slug:"dropbox",color:"0061FF",mark:"D"},
+  {keys:["notion"],slug:"notion",color:"FFFFFF",mark:"N"},
+  {keys:["zoom"],slug:"zoom",color:"2D8CFF",mark:"Z"},
+  {keys:["teams"],slug:"microsoftteams",color:"6264A7",mark:"T"},
+  {keys:["ebay"],slug:"ebay",color:"E53238",mark:"e"},
+  {keys:["aliexpress"],slug:"aliexpress",color:"E43225",mark:"A"},
+  {keys:["flipkart"],slug:"flipkart",color:"2874F0",mark:"F"},
+  {keys:["grab"],slug:"grab",color:"00B14F",mark:"G"},
+  {keys:["foodpanda"],slug:"foodpanda",color:"D70F64",mark:"F"},
+  {keys:["deliveroo"],slug:"deliveroo",color:"00CCBC",mark:"D"},
+  {keys:["bolt"],slug:"bolt",color:"34D186",mark:"B"},
+  {keys:["indrive"],slug:"indrive",color:"A8D600",mark:"in"},
+  {keys:["paytm"],slug:"paytm",color:"00BAF2",mark:"P"},
+  {keys:["phonepe"],slug:"phonepe",color:"5F259F",mark:"P"},
+  {keys:["payoneer"],slug:"payoneer",color:"FF4800",mark:"P"},
+  {keys:["wise"],slug:"wise",color:"9FE870",mark:"W"},
+  {keys:["revolut"],slug:"revolut",color:"FFFFFF",mark:"R"},
+  {keys:["skrill"],slug:"skrill",color:"862165",mark:"S"},
+  {keys:["neteller"],slug:"neteller",color:"78B82A",mark:"N"},
+  {keys:["perfectmoney"],slug:"perfectmoney",color:"E6A400",mark:"P"},
+  {keys:["fiverr"],slug:"fiverr",color:"1DBF73",mark:"F"},
+  {keys:["upwork"],slug:"upwork",color:"14A800",mark:"U"},
+  {keys:["freelancer"],slug:"freelancer",color:"29B2FE",mark:"F"},
+  {keys:["canva"],slug:"canva",color:"00C4CC",mark:"C"},
+  {keys:["chatgpt","openai"],slug:"openai",color:"10A37F",mark:"✳"},
+  {keys:["capcut"],slug:"capcut",color:"FFFFFF",mark:"C"},
+  {keys:["shein"],slug:"shein",color:"FFFFFF",mark:"S"},
+  {keys:["temu"],slug:"temu",color:"FB7701",mark:"T"},
+  {keys:["etsy"],slug:"etsy",color:"F1641E",mark:"E"},
+  {keys:["patreon"],slug:"patreon",color:"FF424D",mark:"P"},
+  {keys:["onlyfans"],slug:"onlyfans",color:"00AFF0",mark:"OF"}
  ];
- const found=brands.find(b=>b.keys.some(k=>v.includes(k.toLowerCase().replace(/[^a-z0-9]/g,""))));
- return found||{mark:(String(name||"C").trim().charAt(0)||"C").toUpperCase(),bg:"linear-gradient(135deg,#4388ff,#865bff)",color:"#fff"};
+ const found=brands.find(b=>b.keys.some(k=>v.includes(k)));
+ return found||{mark:(String(name||"C").trim().charAt(0)||"C").toUpperCase(),color:"4388FF"};
 }
 
 function logoHtml(name){
  const b=brand(name);
- return `<span class="service-logo" style="background:${b.bg};color:${b.color||"#fff"};-webkit-text-fill-color:${b.color||"#fff"}" aria-hidden="true">${esc(b.mark)}</span>`;
+ const fallback=esc(b.mark);
+ const image=b.slug?'<img src="https://cdn.simpleicons.org/'+b.slug+'/'+b.color+'" alt="" aria-hidden="true" style="position:absolute;inset:6px;margin:auto;width:23px;height:23px;object-fit:contain;display:block;background:#111" onerror="this.style.display=\'none\'">':"";
+ return '<span class="service-logo" style="position:relative;background:#111;color:#fff;-webkit-text-fill-color:#fff" aria-hidden="true">'+fallback+image+'</span>';
 }
 
 function renderServices(){
@@ -1774,7 +1853,7 @@ async function loadCountries(){
  marketCountries=[];marketOffers=[];
  if(!service)return;
  try{
-  marketCountries=getList(await api("/v1/rentals/sociosms/countries?service="+encodeURIComponent(service)),"countries");
+  marketCountries=getList(await api("/v1/rentals/sociosms/marketplace/countries?service="+encodeURIComponent(service)),"countries");
   select.innerHTML='<option value="">Select a country</option>'+marketCountries.map(c=>`<option value="${esc(countryId(c))}">${flag(c)} ${esc(countryName(c))}</option>`).join("");
   select.disabled=false;$("marketStatus").textContent=marketCountries.length+" countries available.";
  }catch(e){select.innerHTML='<option value="">Could not load countries</option>';$("marketStatus").textContent=e.message}
@@ -1788,23 +1867,33 @@ $("marketService").onchange=()=>{
  loadCountries();
 };
 
-$("marketCountry").onchange=loadPrices;
+$("marketCountry").onchange=function(){
+ const selectedCountry=this.value;
+ marketOffers=[];
+ $("marketOfferCount").textContent="0 offers";
+ if(!selectedCountry){
+  marketRequest++;
+  $("marketOffers").innerHTML='<div class="empty">Choose a country to check live prices and stock.</div>';
+  return;
+ }
+ loadPrices(selectedCountry);
+};
 
 function serverId(s){return String(s.server??s.id??s.key??"")}
 function serverName(s){return String(s.name??s.server_name??s.title??(serverId(s)?"Server "+serverId(s):"Available server"))}
 function supplierPrice(s){return Number(s.price_ngn??s.price??0)}
-function customerPrice(s){return Number(s.customer_price_ngn??s.price_ngn??s.price??0)}
+function customerPrice(s){return Number(s.customerPriceNaira??s.customer_price_ngn??s.price_ngn??s.price??0)}
 function stock(s){const n=Number(s.stock??s.count??s.available??s.quantity);return Number.isFinite(n)?n:null}
 
-async function loadPrices(){
- const service=$("marketService").value,country=$("marketCountry").value;
+async function loadPrices(selectedCountry){
+ const service=$("marketService").value,country=selectedCountry??$("marketCountry").value;
  if(!service||!country)return;
  const req=++marketRequest;
  $("marketOffers").innerHTML='<div class="empty">Checking live prices...</div>';
  try{
-  const d=await api("/v1/rentals/sociosms/prices?service="+encodeURIComponent(service)+"&country="+encodeURIComponent(country));
-  if(req!==marketRequest)return;
-  marketOffers=getList(d,"servers").filter(x=>customerPrice(x)>0);
+  const d=await api("/v1/rentals/sociosms/marketplace/offers?service="+encodeURIComponent(service)+"&country="+encodeURIComponent(country));
+  if(req!==marketRequest||service!==$("marketService").value||country!==$("marketCountry").value)return;
+  marketOffers=getList(d,"offers").filter(x=>customerPrice(x)>0);
   $("marketOfferCount").textContent=marketOffers.length+" offers";
   $("marketStatus").textContent="Live supplier prices. CLINZY markup included in displayed price.";
   if(!marketOffers.length){$("marketOffers").innerHTML='<div class="empty">No priced servers currently available.</div>';return}
@@ -1823,7 +1912,7 @@ async function loadPrices(){
   }).join("");
   document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>purchase(Number(b.dataset.buy),b));
  }catch(e){
-  if(req!==marketRequest)return;
+  if(req!==marketRequest||service!==$("marketService").value||country!==$("marketCountry").value)return;
   $("marketOffers").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("marketOfferCount").textContent="0 offers";
  }
 }
@@ -1983,7 +2072,6 @@ function chatRentalCard(r,response){
 }
 
 let inboxFilter="services";
-let inboxResponses={};
 function setInboxFilter(value){
  inboxFilter=value;
  $("filterServices").classList.toggle("active",value==="services");
@@ -2045,17 +2133,21 @@ async function loadNumbers(){
  try{
   const d=unwrap(await api("/v1/rentals/mine"));
   myRentals=Array.isArray(d)?d:(d.rentals||d.items||[]);
+  inboxResponses={};
   if(!myRentals.length){
    inbox.innerHTML='<div class="empty">Your Inbox is empty. Purchase a number from Services to see it here.</div>';
    return;
   }
-  const results=await Promise.all(myRentals.map(async r=>{
+  // Display saved purchases immediately, before supplier SMS checks complete.
+  renderInboxList();
+  const snapshot=myRentals.slice();
+  const results=await Promise.all(snapshot.map(async r=>{
    try{return unwrap(await api("/v1/rentals/"+encodeURIComponent(rentalId(r))+"/messages"));}
    catch(e){return {status:r.status,error:e.message};}
   }));
-  inboxResponses={};
-  myRentals.forEach((r,i)=>{inboxResponses[rentalId(r)]=results[i]||{status:r.status};});
-  renderInboxList();
+  snapshot.forEach((r,i)=>{inboxResponses[rentalId(r)]=results[i]||{status:r.status};});
+  // Update the list only if the customer has not opened an individual number.
+  if(inbox.querySelector("[data-open-rental]"))renderInboxList();
  }catch(e){
   inbox.innerHTML='<div class="empty">'+esc(e.message)+'</div>';
  }
