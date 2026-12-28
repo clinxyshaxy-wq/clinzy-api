@@ -1879,16 +1879,20 @@ $("marketService").onchange=()=>{
 };
 
 $("marketCountry").onchange=function(){
- $("marketPurchaseResult").innerHTML="";
- marketStaleRetries=0;clearTimeout(marketRetryTimer);
  const selectedCountry=this.value;
+ // Immediately invalidate every request for the country we just left.
+ marketRequest++;
+ marketStaleRetries=0;
+ clearTimeout(marketRetryTimer);
+ $("marketPurchaseResult").innerHTML="";
  marketOffers=[];
  $("marketOfferCount").textContent="0 offers";
- if(!selectedCountry){
-  marketRequest++;
-  $("marketOffers").innerHTML='<div class="empty">Choose a country to check live prices and stock.</div>';
-  return;
- }
+ $("marketStatus").textContent=selectedCountry?"Please wait, checking live stock for the selected country...":"Choose a country to check live prices and stock.";
+ // Remove the previous country's server cards before starting the new request.
+ $("marketOffers").innerHTML=selectedCountry
+  ?'<div class="empty">Please wait, checking live stock...</div>'
+  :'<div class="empty">Choose a country to check live prices and stock.</div>';
+ if(!selectedCountry)return;
  loadPrices(selectedCountry);
 };
 
