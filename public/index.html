@@ -75,7 +75,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .boost-platform-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0 18px}
 .boost-platform{min-width:0;min-height:78px;border:1px solid #293750;border-radius:15px;background:#101a2b;color:#f4f6ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:11px;font-weight:750}
 .boost-platform.selected,.boost-platform.is-selected{border-color:#a78bfa;background:linear-gradient(145deg,#342653,#18223a);box-shadow:0 0 0 2px rgba(167,139,250,.24),inset 0 0 0 1px #8064c8}
-.boost-service.is-selected{border-color:#a78bfa;background:linear-gradient(145deg,#302348,#172238);box-shadow:0 0 0 2px rgba(167,139,250,.22),inset 0 0 0 1px #8064c8}
+.boost-service.is-selected,.boost-package-option.is-selected{border-color:#a78bfa;background:linear-gradient(145deg,#302348,#172238);box-shadow:0 0 0 2px rgba(167,139,250,.22),inset 0 0 0 1px #8064c8}
+.boost-package-list{display:flex;flex-direction:column;gap:9px}
+.boost-package-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:14px;border:1px solid #293750;border-radius:14px;background:#101a2b;color:#f4f6ff;cursor:pointer;transition:.16s}
+.boost-package-option strong,.boost-package-option small{display:block}
+.boost-package-option strong{font-size:12px}
+.boost-package-option small{font-size:10px;color:#9aa8bd;margin-top:5px}
+.boost-package-price{font-size:13px;font-weight:850;white-space:nowrap;color:#c8b5ff}
+.boost-package-option:active{transform:scale(.98);filter:brightness(1.15)}
 .boost-platform,.boost-service{cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease;-webkit-tap-highlight-color:transparent}
 .boost-platform:active,.boost-service:active{transform:scale(.975);filter:brightness(1.18)}
 .boost-platform:focus-visible,.boost-service:focus-visible,.btn:focus-visible{outline:2px solid #a78bfa;outline-offset:3px}
@@ -769,20 +776,13 @@ var inboxResponses={};
    <div id="boostServiceStep" class="hidden">
     <button class="btn btn-dark btn-small" type="button" onclick="boostBackToPlatforms()">← All platforms</button>
     <div class="section-head"><strong id="boostServiceHeading">SELECT SERVICE</strong><span>Choose one</span></div>
-    <div class="boost-service-list">
-     <button class="boost-service" type="button" data-service="Likes" onclick="selectBoostService('Likes')"><span class="boost-service-icon">♥</span><span><strong>Likes</strong><small>Likes for posts and videos</small></span><span class="boost-service-arrow">›</span></button>
-     <button class="boost-service" type="button" data-service="Comments" onclick="selectBoostService('Comments')"><span class="boost-service-icon">▤</span><span><strong>Comments</strong><small>Relevant comments on content</small></span><span class="boost-service-arrow">›</span></button>
-     <button class="boost-service" type="button" data-service="Followers" onclick="selectBoostService('Followers')"><span class="boost-service-icon">♙</span><span><strong>Followers</strong><small>Reach people interested in your profile</small></span><span class="boost-service-arrow">›</span></button>
-     <button class="boost-service" type="button" data-service="Views" onclick="selectBoostService('Views')"><span class="boost-service-icon">▶</span><span><strong>Views</strong><small>Views for supported videos</small></span><span class="boost-service-arrow">›</span></button>
-    </div>
+    <div class="boost-service-list" id="boostCustomerServices"><div class="empty">Loading available services...</div></div>
    </div>
    <div id="boostPackageStep" class="hidden">
     <button class="btn btn-dark btn-small" type="button" onclick="boostBackToServices()">← Back to services</button>
     <div class="section-head"><strong id="boostPackageHeading">CHOOSE PACKAGE</strong></div>
-    <div class="card">
-     <div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>Packages are being prepared</strong><p class="small muted">CLINZY is setting up genuine promotion and delivery options for this service. No made-up prices or unavailable packages will be shown.</p></div>
-     <button class="btn btn-dark full" type="button" disabled>Orders not available yet</button>
-    </div>
+    <div class="boost-package-list" id="boostCustomerPackages"><div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>Loading available packages...</strong></div></div>
+    <div class="notice" style="margin-top:10px">Package selection is a preview only. Checkout and wallet charging remain disabled until real delivery is connected.</div>
    </div>
    <div class="notice" style="margin-top:14px">CLINZY will only accept paid orders when genuine, platform-compliant delivery is available. No fake engagement, invented stock or automatic wallet deductions.</div>
   </section>
@@ -1522,6 +1522,7 @@ window.go=page=>{
  target.classList.add("active");
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
  if(page==="inbox")loadNumbers();
+ if(page==="boost")loadBoostCatalog();
  if(page==="transactions")loadTransactions();
  if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
  if(page==="boostadmin")loadBoostAdmin();
@@ -1530,7 +1531,47 @@ window.go=page=>{
  window.scrollTo({top:0,behavior:"smooth"});
 };
 
-let boostPlatform="",boostService="";
+let boostPlatform="",boostService="",boostCatalog=[];
+async function loadBoostCatalog(){
+ const host=$("boostCustomerServices");
+ if(host)host.innerHTML='<div class="empty">Checking available services...</div>';
+ try{
+  const data=await api("/v1/boost/catalog");
+  boostCatalog=Array.isArray(data.services)?data.services:[];
+  if(host)renderBoostCustomerServices();
+ }catch(error){
+  if(host)host.innerHTML='<div class="boost-package-empty"><strong>Could not load Boost services</strong><p class="small muted">'+esc(error.message||"Please try again.")+'</p><button class="btn btn-dark btn-small" type="button" onclick="loadBoostCatalog()">Try again</button></div>';
+ }
+}
+function renderBoostCustomerServices(){
+ const host=$("boostCustomerServices");if(!host)return;
+ const items=boostCatalog.filter(item=>item.platform===boostPlatform);
+ if(!items.length){
+  host.innerHTML='<div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>No services available yet</strong><p class="small muted">There are no active '+esc(boostPlatform)+' services at the moment. Please check back later.</p></div>';
+  return;
+ }
+ const icons={Likes:"♥",Comments:"▤",Followers:"♙",Views:"▶"};
+ host.innerHTML=items.map(item=>'<button class="boost-service" type="button" data-service-id="'+esc(item.id)+'" onclick="selectBoostServiceById(\''+esc(item.id)+'\')"><span class="boost-service-icon">'+(icons[item.serviceType]||"✦")+'</span><span><strong>'+esc(item.title||item.serviceType)+'</strong><small>'+esc(item.description||item.serviceType)+'</small></span><span class="boost-service-arrow">›</span></button>').join("");
+}
+window.selectBoostServiceById=id=>{
+ const item=boostCatalog.find(service=>service.id===id);
+ if(!item)return;
+ boostService=item.serviceType||"";
+ document.querySelectorAll(".boost-service").forEach(button=>button.classList.toggle("is-selected",button.dataset.serviceId===id));
+ const heading=$("boostPackageHeading");if(heading)heading.textContent=(boostPlatform+" "+(item.title||item.serviceType)).toUpperCase();
+ const host=$("boostCustomerPackages");
+ if(host){
+  const packages=Array.isArray(item.packages)?item.packages:[];
+  host.innerHTML=packages.length?packages.map(pkg=>'<button class="boost-package-option" type="button" data-package-id="'+esc(pkg.id)+'" onclick="selectBoostPackage(\''+esc(pkg.id)+'\')"><span><strong>'+esc(pkg.name)+'</strong><small>'+Number(pkg.quantity||0).toLocaleString("en-NG")+' units</small></span><span class="boost-package-price">'+money(pkg.priceNaira)+'</span></button>').join(""):'<div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>No active packages yet</strong><p class="small muted">This service is listed, but no packages have been enabled yet.</p></div>';
+ }
+ $("boostServiceStep")?.classList.add("hidden");
+ $("boostPackageStep")?.classList.remove("hidden");
+ window.scrollTo({top:0,behavior:"smooth"});
+};
+window.selectBoostPackage=id=>{
+ document.querySelectorAll(".boost-package-option").forEach(button=>button.classList.toggle("is-selected",button.dataset.packageId===id));
+ toast("Package selected. Checkout is not enabled yet.");
+};
 window.selectBoostPlatform=platform=>{
  boostPlatform=platform;
  document.querySelectorAll(".boost-platform").forEach(button=>button.classList.toggle("is-selected",button.dataset.platform===platform));
@@ -1541,12 +1582,9 @@ window.selectBoostPlatform=platform=>{
  window.scrollTo({top:0,behavior:"smooth"});
 };
 window.selectBoostService=service=>{
- boostService=service;
- document.querySelectorAll(".boost-service").forEach(button=>button.classList.toggle("is-selected",button.dataset.service===service));
- const heading=$("boostPackageHeading");if(heading)heading.textContent=boostPlatform.toUpperCase()+" "+service.toUpperCase();
- $("boostServiceStep")?.classList.add("hidden");
- $("boostPackageStep")?.classList.remove("hidden");
- window.scrollTo({top:0,behavior:"smooth"});
+ const item=boostCatalog.find(entry=>entry.platform===boostPlatform&&entry.serviceType===service);
+ if(item)return window.selectBoostServiceById(item.id);
+ toast("That service is not available yet.");
 };
 window.boostBackToPlatforms=()=>{
  $("boostPackageStep")?.classList.add("hidden");
