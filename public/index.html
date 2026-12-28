@@ -812,7 +812,10 @@ $("loginForm").onsubmit=async e=>{
  try{
   await signInWithEmailAndPassword(auth,$("loginEmail").value.trim().toLowerCase(),$("loginPassword").value);
  }catch(x){
-  showError("loginError",friendlyAuthError(x));
+  console.error("CLINZY sign-in failed:",x);
+  const code=x?.code||"unknown";
+  const message=friendlyAuthError(x);
+  showError("loginError",message+"\\n\\nTechnical code: "+code);
  }finally{
   setLoading(b,false,"Sign in securely");
  }
