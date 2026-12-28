@@ -952,6 +952,43 @@ const money=n=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:
 const unwrap=x=>x?.data??x?.result??x;
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+/* Bind the two controls before the rest of the page initializes.
+   A later optional UI initializer must not prevent these core actions from working. */
+$("logoutButton")?.addEventListener("click",async event=>{
+ event.preventDefault();
+ const button=$("logoutButton");
+ if(!button||button.dataset.signingOut==="1")return;
+ const original=button.textContent;
+ button.dataset.signingOut="1";
+ button.disabled=true;
+ button.textContent="Signing out...";
+ let hadSessionMarker=false;
+ try{
+  await authPersistenceReady;
+  try{hadSessionMarker=localStorage.getItem("clinzyHadSession")==="1";localStorage.removeItem("clinzyHadSession")}catch(storageError){}
+  await signOut(auth);
+  currentUser=null;token=null;clinzySessionUid=null;clinzySessionPromise=null;
+  $("mainApp").classList.add("hidden");
+  $("authScreen").classList.remove("hidden");
+  showAuth("login");
+  toast("You have been signed out.");
+ }catch(error){
+  if(hadSessionMarker){try{localStorage.setItem("clinzyHadSession","1")}catch(storageError){}}
+  console.error("CLINZY sign out failed:",error);
+  toast(error?.message||"Could not sign out. Please try again.");
+  button.dataset.signingOut="0";
+  button.disabled=false;
+  button.textContent=original;
+ }
+});
+$("refreshMarket")?.addEventListener("click",()=>{
+ const service=$("marketService"),country=$("marketCountry");
+ if(!service||!country)return toast("Live stock controls are not ready. Reload the page.");
+ if(!service.value)return loadSocioServices();
+ if(!country.value)return loadCountries();
+ loadPrices();
+});
+
 function toast(s){
  $("toast").textContent=s;$("toast").classList.remove("hidden");
  clearTimeout(window.toastTimer);
@@ -1634,34 +1671,7 @@ authPersistenceReady.then(()=>{
  showError("loginError","Could not restore your saved sign-in session. Please check Safari website data settings and try again.");
 });
 
-/* Direct sign-out button handler for reliable tap handling on mobile Safari. */
-$("logoutButton").addEventListener("click",async event=>{
- event.preventDefault();
- const button=$("logoutButton");
- if(button.dataset.signingOut==="1")return;
- const original=button.textContent;
- button.dataset.signingOut="1";
- button.disabled=true;
- button.textContent="Signing out...";
- let hadSessionMarker=false;
- try{
-  await authPersistenceReady;
-  try{hadSessionMarker=localStorage.getItem("clinzyHadSession")==="1";localStorage.removeItem("clinzyHadSession")}catch(storageError){}
-  await signOut(auth);
-  currentUser=null;token=null;clinzySessionUid=null;clinzySessionPromise=null;
-  $("mainApp").classList.add("hidden");
-  $("authScreen").classList.remove("hidden");
-  showAuth("login");
-  toast("You have been signed out.");
- }catch(error){
-  if(hadSessionMarker){try{localStorage.setItem("clinzyHadSession","1")}catch(storageError){}}
-  console.error("CLINZY sign out failed:",error);
-  toast(error?.message||"Could not sign out. Please try again.");
-  button.dataset.signingOut="0";
-  button.disabled=false;
-  button.textContent=original;
- }
-});
+
 
 /* DEPOSIT */
 $("depositButton").onclick=async()=>{
@@ -1929,11 +1939,7 @@ async function loadPrices(selectedCountry){
  }
 }
 
-$("refreshMarket").addEventListener("click",()=>{
- if(!$("marketService").value)return loadSocioServices();
- if(!$("marketCountry").value)return loadCountries();
- loadPrices();
-});
+
 
 /* PURCHASE */
 async function purchase(i,button){
