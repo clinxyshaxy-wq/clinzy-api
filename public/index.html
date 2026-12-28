@@ -347,6 +347,77 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
  .auth-card .btn{min-height:49px}
 }
 
+
+ 
+/* CLINZY reference-inspired clean black authentication layout */
+#authScreen{
+ min-height:100vh;min-height:100dvh;
+ align-items:flex-start;justify-content:center;
+ padding:clamp(42px,9vh,92px) 24px 64px;
+ background:
+  radial-gradient(ellipse at 88% 8%,rgba(125,125,125,.25),transparent 38%),
+  radial-gradient(ellipse at 0% 55%,rgba(24,47,75,.30),transparent 43%),
+  #000;
+}
+.auth-wrap-inner{width:100%;max-width:500px}
+.auth-logo{text-align:left;margin:0 0 52px}
+.auth-logo .brand{justify-content:flex-start;gap:13px;font-size:clamp(20px,5.2vw,24px);font-weight:800;letter-spacing:-.3px}
+.auth-logo .brand-mark{
+ width:48px;height:48px;border-radius:50%;
+ background:linear-gradient(145deg,#b8e8d7,#319879);
+ color:#fff;box-shadow:0 10px 28px rgba(83,190,151,.23);
+ display:grid;place-items:center;
+}
+.auth-logo p{margin:7px 0 0 61px;color:#858585;font-size:13px}
+.auth-card{
+ padding:0;background:transparent;border:0;border-radius:0;
+ box-shadow:none;overflow:visible;
+}
+.auth-tabs{
+ display:flex;background:#101010;border:1px solid #292929;
+ padding:5px;border-radius:28px;margin:0 0 26px;
+}
+.auth-tabs button{
+ min-height:48px;border-radius:24px;background:transparent;
+ color:#858585;font-size:14px;font-weight:650;
+}
+.auth-tabs button.active{
+ background:#fff;color:#050505;box-shadow:none;
+}
+.auth-title{font-size:clamp(29px,8vw,36px);line-height:1.16;letter-spacing:-1px;font-weight:800;color:#fff}
+.auth-description{font-size:14px;line-height:1.55;color:#888;margin:10px 0 27px}
+.auth-card .field{margin:13px 0}
+.auth-card .field label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.auth-card .field input{
+ width:100%;min-height:58px;padding:16px 18px;
+ background:rgba(17,17,17,.72);border:1px solid #292929;
+ border-radius:23px;color:#fff;font-size:16px;
+}
+.auth-card .field input::placeholder{color:#777}
+.auth-card .field input:focus{border-color:#777;box-shadow:0 0 0 2px rgba(255,255,255,.06)}
+.auth-card .btn{
+ min-height:58px;margin-top:13px;padding:16px;border-radius:24px;
+ background:#fff!important;color:#050505!important;border:0;
+ box-shadow:0 12px 28px rgba(255,255,255,.10);
+ font-size:16px;font-weight:750;
+}
+.auth-card .btn:disabled{opacity:.65}
+.auth-card a{color:#f1f1f1}
+.auth-card .small.muted{text-align:right!important;margin:14px 0 0!important}
+.auth-divider{margin:20px 0;color:#777}
+.google-btn{
+ min-height:54px;border-radius:20px;background:#101010;
+ border-color:#292929;color:#eee;
+}
+.auth-footer{color:#777;margin-top:25px}
+.terms-agreement{background:#101010;border-color:#292929;border-radius:16px}
+@media(max-height:760px){
+ #authScreen{padding-top:30px}
+ .auth-logo{margin-bottom:32px}
+ .auth-card .field input{min-height:54px}
+ .auth-card .btn{min-height:54px}
+}
+
 </style>
 </head>
 
