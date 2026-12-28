@@ -903,7 +903,14 @@ function stopRefresh(){if(marketTimer){clearInterval(marketTimer);marketTimer=nu
 
 /* PROFILE AND WALLET */
 $("copySocioAccount").onclick=()=>copyText("1086268787");
+function updateGreeting(){
+ const hour=new Date().getHours();
+ const greeting=hour>=5&&hour<12?"Good morning":hour>=12&&hour<17?"Good afternoon":"Good evening";
+ $("greetingText").textContent=greeting;
+}
+
 async function loadProfile(user){
+ updateGreeting();
  let p={};
  try{const s=await getDoc(doc(db,"users",user.uid));if(s.exists())p=s.data()}catch(e){console.warn(e)}
  const first=p.firstName||"",last=p.lastName||"",full=[first,last].filter(Boolean).join(" ")||user.displayName||"Customer";
