@@ -418,6 +418,12 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
  .auth-card .btn{min-height:54px}
 }
 
+
+/* Account language and deletion settings */
+#languageSettingsCard select{min-height:46px}
+#deleteAccountCard{border-color:#55303a}
+#deleteAccountCard .btn-danger{background:#35151d;border:1px solid #743444;color:#ff9aaa}
+
 </style>
 </head>
 
@@ -734,6 +740,19 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
     <div class="section-head" style="margin-top:0"><strong>CLINZY ACCOUNT INVENTORY</strong><span>ADMIN ONLY</span></div>
     <div class="small muted" style="line-height:1.7;margin:7px 0 11px">Add authorized listings, set supplier cost and selling price, and manage stock. Checkout stays disabled until supplier fulfilment is connected.</div>
     <button class="btn btn-primary full" type="button" onclick="go('accountadmin')">Open account supplier panel →</button>
+   </div>
+   <div class="card" id="languageSettingsCard">
+    <strong>Language / Harshe / Èdè</strong>
+    <div class="small muted" style="margin:6px 0 10px">Choose the language used for supported CLINZY screens.</div>
+    <div class="field" style="margin:0"><select id="languageSelect" aria-label="Choose language">
+     <option value="en">English</option><option value="ha">Hausa</option><option value="yo">Yorùbá</option><option value="ig">Igbo</option><option value="fr">Français</option><option value="ar">العربية</option><option value="es">Español</option><option value="pt">Português</option><option value="hi">हिन्दी</option><option value="zh">中文</option>
+    </select></div>
+   </div>
+   <div class="card" id="deleteAccountCard">
+    <strong style="color:#ff9aaa">Delete account</strong>
+    <p class="small muted" style="line-height:1.7">Request permanent account deletion. We first review active rentals, pending refunds and wallet balances. Essential financial records are retained where required. Your account stays available until the review is complete.</p>
+    <button class="btn btn-danger full" id="requestAccountDeletion" type="button">Request account deletion</button>
+    <div class="small muted" id="accountDeletionStatus" role="status" style="margin-top:9px"></div>
    </div>
    <div class="card">
     <div class="list-item" onclick="go('privacy')">Privacy Policy <span>›</span></div>
@@ -1275,6 +1294,74 @@ function stopRefresh(){if(marketTimer){clearInterval(marketTimer);marketTimer=nu
 
 /* PROFILE AND WALLET */
 $("copySocioAccount").onclick=()=>copyText("1086268787");
+
+/* CLINZY language preference: translated core navigation and account controls. */
+const clinzyTranslations={
+ en:{account:"My Account",accountSub:"Your account information and settings.",first:"First name",last:"Last name",status:"Account status",language:"Language",languageHint:"Choose the language used for supported CLINZY screens.",delete:"Delete account",deleteHint:"Request permanent account deletion. We first review active rentals, pending refunds and wallet balances. Essential financial records are retained where required. Your account stays available until the review is complete.",deleteButton:"Request account deletion",home:"Home",services:"Services",inbox:"Inbox",welcome:"Welcome back",signIn:"Sign in securely",privacy:"Privacy Policy",terms:"Terms and Conditions",support:"Help and Support",signOut:"Sign out"},
+ ha:{account:"Asusuna",accountSub:"Bayanan asusunka da saituna.",first:"Suna na farko",last:"Suna na ƙarshe",status:"Matsayin asusu",language:"Harshe",languageHint:"Zaɓi harshen da kake so.",delete:"Share asusu",deleteHint:"Nemi a share asusunka. Za mu fara duba lambobin haya, kuɗin maidowa da ma'aunin walat. Za a adana muhimman bayanan kuɗi idan doka ta buƙata.",deleteButton:"Nemi share asusu",home:"Gida",services:"Ayyuka",inbox:"Saƙonni",welcome:"Barka da dawowa",signIn:"Shiga",privacy:"Manufar Sirri",terms:"Sharuɗɗa",support:"Taimako",signOut:"Fita"},
+ yo:{account:"Àkọọ́lẹ̀ Mi",accountSub:"Àlàyé àkọọ́lẹ̀ rẹ àti ètò rẹ.",first:"Orúkọ àkọ́kọ́",last:"Orúkọ ìkẹyìn",status:"Ipò àkọọ́lẹ̀",language:"Èdè",languageHint:"Yan èdè tí o fẹ́ lò.",delete:"Pa àkọọ́lẹ̀ rẹ rẹ́",deleteHint:"Beere fun piparẹ àkọọ́lẹ̀ rẹ. A ó kọ́kọ́ ṣàyẹ̀wò àwọn nọ́mbà tó ń ṣiṣẹ́, ìsanpadà àti owó inú àpamọ́. A ó pa àwọn àkọsílẹ̀ owó pàtàkì mọ́ bí òfin bá béèrè.",deleteButton:"Beere láti pa àkọọ́lẹ̀ rẹ rẹ́",home:"Ilé",services:"Iṣẹ́",inbox:"Àpótí ìfiranṣẹ́",welcome:"Ẹ káàbọ̀ padà",signIn:"Wọlé",privacy:"Ìlànà Àṣírí",terms:"Òfin àti Àdéhùn",support:"Ìrànlọ́wọ́",signOut:"Jáde"},
+ ig:{account:"Akaụntụ M",accountSub:"Ozi akaụntụ gị na ntọala ya.",first:"Aha mbụ",last:"Aha ikpeazụ",status:"Ọnọdụ akaụntụ",language:"Asụsụ",languageHint:"Họrọ asụsụ ịchọrọ iji.",delete:"Hichapụ akaụntụ",deleteHint:"Rịọ ka ehichapụ akaụntụ gị. Anyị ga-ebu ụzọ nyochaa mgbazinye nọmba, nkwụghachi ego na ego dị na obere akpa. A ga-edobe ndekọ ego dị mkpa dịka iwu siri chọọ.",deleteButton:"Rịọ ihichapụ akaụntụ",home:"Ụlọ",services:"Ọrụ",inbox:"Ozi",welcome:"Nnọọ ọzọ",signIn:"Banye",privacy:"Iwu Nzuzo",terms:"Usoro na Ọnọdụ",support:"Nkwado",signOut:"Pụọ"},
+ fr:{account:"Mon compte",accountSub:"Informations et paramètres de votre compte.",first:"Prénom",last:"Nom",status:"État du compte",language:"Langue",languageHint:"Choisissez la langue à utiliser.",delete:"Supprimer le compte",deleteHint:"Demandez la suppression définitive de votre compte. Nous vérifierons d’abord les locations actives, les remboursements en attente et le solde du portefeuille. Les documents financiers nécessaires seront conservés si la loi l’exige.",deleteButton:"Demander la suppression",home:"Accueil",services:"Services",inbox:"Boîte de réception",welcome:"Bon retour",signIn:"Se connecter",privacy:"Confidentialité",terms:"Conditions générales",support:"Assistance",signOut:"Déconnexion"},
+ ar:{account:"حسابي",accountSub:"معلومات حسابك وإعداداته.",first:"الاسم الأول",last:"اسم العائلة",status:"حالة الحساب",language:"اللغة",languageHint:"اختر اللغة التي تريد استخدامها.",delete:"حذف الحساب",deleteHint:"اطلب حذف حسابك نهائياً. سنراجع أولاً الأرقام النشطة والمبالغ المستردة والأرصدة. سنحتفظ بالسجلات المالية الأساسية إذا كان القانون يتطلب ذلك.",deleteButton:"طلب حذف الحساب",home:"الرئيسية",services:"الخدمات",inbox:"الوارد",welcome:"مرحباً بعودتك",signIn:"تسجيل الدخول",privacy:"سياسة الخصوصية",terms:"الشروط والأحكام",support:"الدعم",signOut:"تسجيل الخروج"},
+ es:{account:"Mi cuenta",accountSub:"Información y configuración de tu cuenta.",first:"Nombre",last:"Apellido",status:"Estado de la cuenta",language:"Idioma",languageHint:"Elige el idioma que deseas usar.",delete:"Eliminar cuenta",deleteHint:"Solicita la eliminación permanente de tu cuenta. Primero revisaremos los alquileres activos, reembolsos pendientes y saldo de la cartera. Conservaremos los registros financieros necesarios cuando la ley lo exija.",deleteButton:"Solicitar eliminación",home:"Inicio",services:"Servicios",inbox:"Bandeja de entrada",welcome:"Bienvenido de nuevo",signIn:"Iniciar sesión",privacy:"Privacidad",terms:"Términos y condiciones",support:"Ayuda y soporte",signOut:"Cerrar sesión"},
+ pt:{account:"Minha conta",accountSub:"Informações e configurações da sua conta.",first:"Nome",last:"Sobrenome",status:"Estado da conta",language:"Idioma",languageHint:"Escolha o idioma que deseja usar.",delete:"Excluir conta",deleteHint:"Solicite a exclusão permanente da conta. Primeiro verificaremos aluguéis ativos, reembolsos pendentes e saldo da carteira. Os registros financeiros necessários serão mantidos quando exigido por lei.",deleteButton:"Solicitar exclusão",home:"Início",services:"Serviços",inbox:"Caixa de entrada",welcome:"Bem-vindo de volta",signIn:"Entrar",privacy:"Privacidade",terms:"Termos e condições",support:"Ajuda e suporte",signOut:"Sair"},
+ hi:{account:"मेरा खाता",accountSub:"आपके खाते की जानकारी और सेटिंग्स।",first:"पहला नाम",last:"अंतिम नाम",status:"खाते की स्थिति",language:"भाषा",languageHint:"अपनी पसंदीदा भाषा चुनें।",delete:"खाता हटाएं",deleteHint:"खाता स्थायी रूप से हटाने का अनुरोध करें। पहले हम सक्रिय नंबर किराये, लंबित रिफंड और वॉलेट बैलेंस की समीक्षा करेंगे। कानून के अनुसार आवश्यक वित्तीय रिकॉर्ड सुरक्षित रखे जाएंगे।",deleteButton:"खाता हटाने का अनुरोध",home:"होम",services:"सेवाएं",inbox:"इनबॉक्स",welcome:"वापसी पर स्वागत है",signIn:"साइन इन",privacy:"गोपनीयता नीति",terms:"नियम और शर्तें",support:"सहायता",signOut:"साइन आउट"},
+ zh:{account:"我的账户",accountSub:"您的账户信息和设置。",first:"名字",last:"姓氏",status:"账户状态",language:"语言",languageHint:"选择您希望使用的语言。",delete:"删除账户",deleteHint:"申请永久删除账户。我们会先检查有效号码租用、待处理退款和钱包余额。法律要求保留的必要财务记录将继续保存。",deleteButton:"申请删除账户",home:"首页",services:"服务",inbox:"收件箱",welcome:"欢迎回来",signIn:"登录",privacy:"隐私政策",terms:"条款和条件",support:"帮助与支持",signOut:"退出登录"}
+};
+function applyClinzyLanguage(code){
+ const t=clinzyTranslations[code]||clinzyTranslations.en;
+ const put=(selector,value)=>{const el=$(selector);if(el)el.textContent=value};
+ put("languageSettingsCard",t.language);
+ $("languageSettingsCard").querySelector(".small.muted").textContent=t.languageHint;
+ put("deleteAccountCard",t.delete);
+ $("deleteAccountCard").querySelector("p").textContent=t.deleteHint;
+ $("requestAccountDeletion").textContent=t.deleteButton;
+ const profile=$("profilePage");
+ if(profile){
+  const headings=profile.querySelectorAll(".heading,.subheading");
+  if(headings[0])headings[0].textContent=t.account;
+  if(headings[1])headings[1].textContent=t.accountSub;
+  const labels=profile.querySelectorAll(".list-item .muted");
+  if(labels[0])labels[0].textContent=t.first;
+  if(labels[1])labels[1].textContent=t.last;
+  if(labels[2])labels[2].textContent=t.status;
+  const rows=profile.querySelectorAll(".list-item");
+  if(rows[1])rows[1].firstChild.textContent=t.first;
+  if(rows[2])rows[2].firstChild.textContent=t.last;
+  if(rows[3])rows[3].firstChild.textContent=t.status;
+ }
+ const nav=document.querySelectorAll(".bottom-nav .nav-btn");
+ [t.home,t.services,t.inbox].forEach((label,i)=>{if(nav[i])nav[i].lastChild.textContent=label});
+ const loginTitle=document.querySelector("#loginForm .auth-title");
+ if(loginTitle)loginTitle.textContent=t.welcome;
+ const loginButton=$("loginSubmit");if(loginButton)loginButton.textContent=t.signIn;
+ const logout=$("logoutButton");if(logout)logout.textContent=t.signOut;
+ document.documentElement.lang=code;
+ document.documentElement.dir=code==="ar"?"rtl":"ltr";
+ try{localStorage.setItem("clinzyLanguage",code)}catch(e){}
+}
+try{$("languageSelect").value=localStorage.getItem("clinzyLanguage")||"en"}catch(e){}
+applyClinzyLanguage($("languageSelect").value);
+$("languageSelect").addEventListener("change",e=>applyClinzyLanguage(e.target.value));
+
+$("requestAccountDeletion").onclick=async()=>{
+ const confirmed=window.confirm("Request permanent deletion of your CLINZY account? We will review active rentals, pending refunds and wallet balances first. Essential financial records may be retained. Your account will remain available until review is complete.");
+ if(!confirmed)return;
+ const button=$("requestAccountDeletion"),status=$("accountDeletionStatus");
+ setLoading(button,true,"Submitting request...");
+ try{
+  const result=await api("/v1/account/deletion-request",{method:"POST",body:JSON.stringify({})});
+  status.textContent=result.message||"Your deletion request is awaiting review.";
+  toast("Account deletion request received.");
+  button.textContent="Deletion request submitted";
+ }catch(error){
+  status.textContent=error.message||"Could not submit your request. Please try again.";
+  toast("Could not submit deletion request.");
+  button.disabled=false;
+  button.textContent="Request account deletion";
+ }
+};
+
 function updateGreeting(){
  const hour=new Date().getHours();
  const greeting=hour>=5&&hour<12?"Good morning":hour>=12&&hour<17?"Good afternoon":"Good evening";
