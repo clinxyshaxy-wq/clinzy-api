@@ -945,7 +945,7 @@ let currentUser=null,token=null,walletBalance=0,balanceVisible=true;
 let clinzySessionUid=null,clinzySessionPromise=null;
 let marketServices=[],marketCountries=[],marketOffers=[],myRentals=[];
 let inboxFilter="services";
-let marketTimer=null,marketRequest=0,buying=false;
+let marketTimer=null,marketRequest=0,buying=false,marketStaleRetries=0,marketRetryTimer=null;
 let pendingEmail="",resendTimer=null,resendSeconds=0;
 
 const money=n=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1861,6 +1861,7 @@ async function loadCountries(){
 }
 
 $("marketService").onchange=()=>{
+ marketStaleRetries=0;clearTimeout(marketRetryTimer);
  const s=marketServices.find(x=>serviceId(x)===$("marketService").value);
  $("marketHeading").textContent=s?serviceName(s):"Get Number";
  const b=brand(serviceName(s||{name:"CLINZY"}));
@@ -1869,6 +1870,7 @@ $("marketService").onchange=()=>{
 };
 
 $("marketCountry").onchange=function(){
+ marketStaleRetries=0;clearTimeout(marketRetryTimer);
  const selectedCountry=this.value;
  marketOffers=[];
  $("marketOfferCount").textContent="0 offers";
@@ -1896,7 +1898,18 @@ async function loadPrices(selectedCountry){
   if(req!==marketRequest||service!==$("marketService").value||country!==$("marketCountry").value)return;
   marketOffers=getList(d,"offers").filter(x=>customerPrice(x)>0&&stock(x)!==null&&stock(x)>0);
   $("marketOfferCount").textContent=marketOffers.length+" offers";
-  const checkedAt=d.checkedAt?new Date(d.checkedAt):new Date();$("marketStatus").textContent="Live stock · checked "+checkedAt.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"})+". CLINZY markup included.";
+  const checkedAt=d.checkedAt?new Date(d.checkedAt):new Date();
+  const checkedText=checkedAt.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  $("marketStatus").textContent=(d.isStale?"Showing last checked stock · refreshing now · checked ":"Live stock · checked ")+checkedText+". CLINZY markup included.";
+  if(d.isStale&&marketStaleRetries<6){
+   marketStaleRetries++;
+   clearTimeout(marketRetryTimer);
+   marketRetryTimer=setTimeout(()=>{
+    if(req===marketRequest&&service===$("marketService").value&&country===$("marketCountry").value)loadPrices(country);
+   },1500);
+  }else if(!d.isStale){
+   marketStaleRetries=0;clearTimeout(marketRetryTimer);
+  }
   if(!marketOffers.length){$("marketOffers").innerHTML='<div class="empty">No priced servers currently available.</div>';return}
   const c=marketCountries.find(x=>countryId(x)===country);
   $("marketOffers").innerHTML=marketOffers.map((s,i)=>{
