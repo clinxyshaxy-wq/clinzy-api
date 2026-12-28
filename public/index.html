@@ -1634,13 +1634,10 @@ authPersistenceReady.then(()=>{
  showError("loginError","Could not restore your saved sign-in session. Please check Safari website data settings and try again.");
 });
 
-/* Delegated capture handler: remains active even if the profile DOM is rebuilt. */
-document.addEventListener("click",async event=>{
- const target=event.target;
- const button=target instanceof Element?target.closest("#logoutButton"):null;
- if(!button)return;
+/* Direct sign-out button handler for reliable tap handling on mobile Safari. */
+$("logoutButton").addEventListener("click",async event=>{
  event.preventDefault();
- event.stopPropagation();
+ const button=$("logoutButton");
  if(button.dataset.signingOut==="1")return;
  const original=button.textContent;
  button.dataset.signingOut="1";
@@ -1664,7 +1661,7 @@ document.addEventListener("click",async event=>{
   button.disabled=false;
   button.textContent=original;
  }
-},true);
+});
 
 /* DEPOSIT */
 $("depositButton").onclick=async()=>{
@@ -1932,11 +1929,11 @@ async function loadPrices(selectedCountry){
  }
 }
 
-$("refreshMarket").onclick=()=>{
+$("refreshMarket").addEventListener("click",()=>{
  if(!$("marketService").value)return loadSocioServices();
  if(!$("marketCountry").value)return loadCountries();
  loadPrices();
-};
+});
 
 /* PURCHASE */
 async function purchase(i,button){
