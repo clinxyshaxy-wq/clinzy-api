@@ -1077,7 +1077,7 @@ function renderServices(){
 
 async function loadSocioServices(){
  try{
-  marketServices=getList(await api("/v1/rentals/sociosms/services"),"services");
+  marketServices=getList(await api("/v1/rentals/sociosms/marketplace/services"),"services");
   renderServices();
   const select=$("marketService"),old=select.value;
   select.innerHTML='<option value="">Select a service</option>'+marketServices.map(s=>`<option value="${esc(serviceId(s))}">${esc(serviceName(s))}</option>`).join("");
