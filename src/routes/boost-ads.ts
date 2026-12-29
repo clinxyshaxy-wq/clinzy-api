@@ -239,10 +239,20 @@ boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, asyn
       return { advertisers, targetedAdvertiser, targetedAdvertiserCheckError, businessCenters, businessCenterCheckError };
     }));
 
-    const accountsFound = checks.flatMap((check) => check.advertisers)
-      .filter((account: any) => account.id || account.platformAdAccountId);
     const businessCentersFound = checks.flatMap((check) => check.businessCenters);
     const targetedAdvertisersFound = checks.flatMap((check) => check.targetedAdvertiser || []);
+    // Merge exact-ID lookup results into the normal advertiser collection. This keeps
+    // an advertiser usable by the app even when Zernio's unfiltered list is stale/empty.
+    const allAdvertiserRows = [
+      ...checks.flatMap((check) => check.advertisers),
+      ...targetedAdvertisersFound
+    ].filter((account: any) => account.id || account.platformAdAccountId);
+    const accountsByAdvertiserId = new Map<string, any>();
+    for (const account of allAdvertiserRows) {
+      const advertiserId = String(account.platformAdAccountId || account.id || '');
+      if (advertiserId) accountsByAdvertiserId.set(advertiserId, account);
+    }
+    const accountsFound = Array.from(accountsByAdvertiserId.values());
     const targetedAdvertiserCheckErrors = checks.map((check) => check.targetedAdvertiserCheckError).filter(Boolean);
     const targetAdvertiserId = '7724694639194243124';
     const targetBusinessCenterId = '7724694538333388801';
@@ -264,6 +274,9 @@ boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, asyn
       zernioAccountIds: socialAccountIds,
       accountCount: accountsFound.length,
       businessCenterCount: businessCentersFound.length,
+      selectedAdvertiserId: accountsFound.some((account: any) => String(account.platformAdAccountId || account.id) === '7724694639194243124')
+        ? '7724694639194243124'
+        : null,
       lastAccountCheckAt: FieldValue.serverTimestamp()
     }, { merge: true });
 
@@ -277,6 +290,9 @@ boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, asyn
       targetedAdvertiserCheckErrors,
       targetedAdvertiserMatches: targetedAdvertisersFound,
       accounts: accountsFound,
+      selectedAdvertiserId: accountsFound.some((account: any) => String(account.platformAdAccountId || account.id) === '7724694639194243124')
+        ? '7724694639194243124'
+        : null,
       diagnostics: {
         expectedBusinessCenterId: targetBusinessCenterId,
         businessCenterVisible: targetBusinessCenterFound,
@@ -286,7 +302,7 @@ boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, asyn
         targetedAdvertiserMatchCount: targetedAdvertisersFound.length
       },
       message: accountsFound.length
-        ? 'TikTok Ads is connected and advertiser accounts were retrieved.'
+        ? 'TikTok Ads advertiser accounts were retrieved. Exact-ID matches are included even if the unfiltered list is stale.'
         : targetBusinessCenterFound && targetedAdvertisersFound.length
           ? 'The targeted advertiser lookup found the expected advertiser, but the unfiltered list did not. The issue is with list filtering or response parsing.'
           : targetBusinessCenterFound
