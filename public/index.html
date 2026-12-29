@@ -1174,6 +1174,27 @@ import{
 }from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+/* CLINZY BOOST controls: bind directly during module startup.
+   These buttons previously depended on inline handlers being exported to window
+   at the very end of this large module, so an earlier startup error could leave
+   them visible but completely unresponsive. */
+document.getElementById("boostAdsConnectTikTok")?.addEventListener("click",event=>{
+ event.preventDefault();
+ connectBoostTikTokAds();
+});
+document.querySelectorAll("#boostadminPage button").forEach(button=>{
+ const label=button.textContent.trim();
+ if(label==="Refresh advertiser accounts"){
+  button.removeAttribute("onclick");
+  button.addEventListener("click",event=>{event.preventDefault();loadBoostTikTokAdAccounts();});
+ }
+ if(label==="Refresh campaign report"){
+  button.removeAttribute("onclick");
+  button.addEventListener("click",event=>{event.preventDefault();loadBoostTikTokCampaignReport();});
+ }
+});
+document.getElementById("boostAdsConnectTikTok")?.removeAttribute("onclick");
+
 const firebaseConfig={
  apiKey:"AIzaSyB3fR6AZNcir7gFW1MotvgUo-_p-wp2feo",
  authDomain:"clinzy-numbers.firebaseapp.com",
