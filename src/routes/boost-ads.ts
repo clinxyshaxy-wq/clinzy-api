@@ -478,3 +478,137 @@ boostAdsRouter.post('/admin/ads/accounts/tiktok/select', requireAuth, requireAdm
     });
   }
 });
+
+
+// Customer-owned TikTok Ads authorization. Each customer's connection is isolated by Firebase UID.
+const customerConnections = db.collection('zernio_boost_customer_connections');
+const customerOrders = db.collection('boost_tiktok_ads_orders');
+
+async function requirePaidCustomerOrder(uid: string, orderId: unknown) {
+  const id = String(orderId || '').trim();
+  if (!id || id.length > 128) throw Object.assign(new Error('TIKTOK_ADS_ORDER_REQUIRED'), { status: 400 });
+  const ref = customerOrders.doc(id);
+  const snap = await ref.get();
+  if (!snap.exists || snap.data()?.userId !== uid) throw Object.assign(new Error('TIKTOK_ADS_ORDER_NOT_FOUND'), { status: 404 });
+  const order = snap.data()!;
+  if (order.paymentStatus !== 'paid') throw Object.assign(new Error('CLINZY_FEE_NOT_PAID'), { status: 402 });
+  return { ref, order };
+}
+
+function cleanAdsText(value: unknown, max: number) {
+  return String(value ?? '').trim().slice(0, max);
+}
+
+boostAdsRouter.post('/tiktok-ads/connect', requireAuth, async (req, res) => {
+  try {
+    await requirePaidCustomerOrder(req.user!.uid, req.body?.orderId);
+    const started = await zernioRequest('/connections', {
+      method: 'POST',
+      body: JSON.stringify({
+        platform: 'tiktokads',
+        profileId: ZERNIO_PROFILE_ID,
+        redirectUrl: ZERNIO_REDIRECT_URL
+      })
+    });
+    const flowId = started?.id || started?.connectionId;
+    if (!flowId || (!started?.authUrl && started?.status !== 'connected')) {
+      throw Object.assign(new Error('ZERNIO_AUTH_URL_MISSING'), { status: 502 });
+    }
+    await customerConnections.doc(req.user!.uid).set({
+      provider: 'zernio',
+      platform: 'tiktokads',
+      profileId: ZERNIO_PROFILE_ID,
+      connectionId: String(flowId),
+      status: started?.status || 'pending',
+      accountIds: Array.isArray(started?.accountIds) ? started.accountIds : [],
+      updatedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+    return res.json({
+      success: true,
+      connectionId: String(flowId),
+      status: started?.status || 'pending',
+      authUrl: started?.authUrl || null,
+      message: 'Authorize your own TikTok Ads account. CLINZY cannot access another customer's advertiser account.'
+    });
+  } catch (error: any) {
+    return res.status(Number(error?.status) || 502).json({
+      error: error?.message || 'TIKTOK_ADS_CONNECTION_FAILED',
+      providerStatus: error?.providerStatus,
+      providerCode: error?.providerCode,
+      providerMessage: error?.providerMessage
+    });
+  }
+});
+
+boostAdsRouter.get('/tiktok-ads/accounts', requireAuth, async (req, res) => {
+  try {
+    const saved = await customerConnections.doc(req.user!.uid).get();
+    if (!saved.exists || !saved.data()?.connectionId) {
+      return res.status(409).json({ error: 'TIKTOK_ADS_NOT_CONNECTED', message: 'Connect your own TikTok Ads account first.' });
+    }
+    const data = saved.data()!;
+    const flow = await zernioRequest('/connections/' + encodeURIComponent(String(data.connectionId)));
+    const socialIds: string[] = Array.isArray(flow?.accountIds)
+      ? flow.accountIds.filter((id: any) => typeof id === 'string')
+      : [];
+    if (!socialIds.length) {
+      await customerConnections.doc(req.user!.uid).set({
+        status: flow?.status || data.status || 'pending',
+        lastCheckedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+      return res.json({ success: true, status: flow?.status || data.status || 'pending', accounts: [] });
+    }
+    const accountLists = await Promise.all(socialIds.map(async (socialId: string) => {
+      const result = await zernioRequest('/ad-accounts?platform=tiktok&connectionId=' + encodeURIComponent(socialId));
+      return rowsFrom(result) || [];
+    }));
+    const accounts = accountLists.flat().map((item: any) => ({
+      id: String(item?.id || ''),
+      platformAdAccountId: String(item?.platformAdAccountId || item?.advertiserId || item?.advertiser_id || ''),
+      name: item?.name || item?.displayName || item?.accountName || 'TikTok advertiser',
+      currency: String(item?.currency || item?.currencyCode || '').toUpperCase(),
+      status: item?.status || 'unknown',
+      zernioAccountId: String(item?.connectionId || item?.accountId || socialIds[0])
+    })).filter((item: any) => item.id && item.platformAdAccountId);
+    await customerConnections.doc(req.user!.uid).set({
+      status: 'connected',
+      accountIds: socialIds,
+      availableAdvertisers: accounts,
+      lastCheckedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+    return res.json({ success: true, status: 'connected', accounts });
+  } catch (error: any) {
+    return res.status(Number(error?.status) || 502).json({
+      error: error?.message || 'TIKTOK_ADS_ACCOUNTS_FAILED',
+      providerStatus: error?.providerStatus,
+      providerCode: error?.providerCode,
+      providerMessage: error?.providerMessage
+    });
+  }
+});
+
+boostAdsRouter.post('/tiktok-ads/select-account', requireAuth, async (req, res) => {
+  try {
+    const { ref, order } = await requirePaidCustomerOrder(req.user!.uid, req.body?.orderId);
+    const advertiserId = cleanAdsText(req.body?.platformAdAccountId, 100);
+    const zernioAccountId = cleanAdsText(req.body?.zernioAccountId, 100);
+    if (!advertiserId || !zernioAccountId) return res.status(400).json({ error: 'TIKTOK_ADVERTISER_REQUIRED' });
+    const saved = await customerConnections.doc(req.user!.uid).get();
+    const available = saved.data()?.availableAdvertisers;
+    const match = Array.isArray(available) ? available.find((a: any) =>
+      String(a.platformAdAccountId) === advertiserId && String(a.zernioAccountId) === zernioAccountId
+    ) : null;
+    if (!match) return res.status(403).json({ error: 'TIKTOK_ADVERTISER_NOT_OWNED', message: 'Choose an advertiser returned by your own TikTok Ads connection.' });
+    if (String(match.currency || '').toUpperCase() !== 'NGN') {
+      return res.status(409).json({ error: 'TIKTOK_ADVERTISER_CURRENCY_UNSUPPORTED', currency: match.currency || 'unknown', message: 'This CLINZY checkout is priced in NGN. Select a TikTok advertiser account that bills in NGN; no currency conversion will be guessed.' });
+    }
+    await customerConnections.doc(req.user!.uid).set({
+      selectedAdvertiser: match,
+      selectedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+    await ref.set({ selectedAdvertiserId: advertiserId, selectedAdvertiserCurrency: 'NGN', updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    return res.json({ success: true, selectedAdvertiser: match, orderId: ref.id, budgetNaira: order.tiktokBudgetNaira });
+  } catch (error: any) {
+    return res.status(Number(error?.status) || 500).json({ error: error?.message || 'TIKTOK_ADVERTISER_SELECTION_FAILED' });
+  }
+});
