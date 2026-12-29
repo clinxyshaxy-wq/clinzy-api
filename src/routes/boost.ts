@@ -200,6 +200,110 @@ boostRouter.post('/orders/request', requireAuth, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+/* ADMIN PAYMENT CONFIRMATION
+   This does not collect money. An admin must independently verify the customer's bank transfer
+   outside CLINZY, then submit the exact amount and transfer reference. Only then is a promoter
+   task created and released. */
+boostRouter.post('/admin/orders/:id/confirm-payment', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const orderId = clean(req.params.id, 128);
+    const paymentReference = clean(req.body?.paymentReference, 120);
+    const verifiedAmountNaira = Number(req.body?.verifiedAmountNaira);
+    if (!paymentReference || !validPrice(verifiedAmountNaira)) {
+      return res.status(400).json({ error: 'PAYMENT_VERIFICATION_DETAILS_REQUIRED' });
+    }
+
+    const orderRef = orders.doc(orderId);
+    const taskRef = db.collection('boost_campaign_tasks').doc();
+    const result = await db.runTransaction(async transaction => {
+      const orderSnap = await transaction.get(orderRef);
+      if (!orderSnap.exists) throw new Error('BOOST_ORDER_NOT_FOUND');
+      const order = orderSnap.data()!;
+      if (order.paymentStatus === 'paid' && order.campaignTaskId) {
+        return { taskId: String(order.campaignTaskId), alreadyConfirmed: true };
+      }
+      if (order.paymentStatus === 'paid') throw new Error('BOOST_PAYMENT_ALREADY_CONFIRMED');
+      if (Math.round(verifiedAmountNaira * 100) !== Math.round(Number(order.priceNaira) * 100)) {
+        throw new Error('BOOST_PAYMENT_AMOUNT_MISMATCH');
+      }
+
+      const serviceRef = services.doc(String(order.serviceId || ''));
+      const serviceSnap = await transaction.get(serviceRef);
+      if (!serviceSnap.exists) throw new Error('BOOST_SERVICE_NOT_FOUND');
+      const service = serviceSnap.data()!;
+      const packageItem = (Array.isArray(service.packages) ? service.packages : [])
+        .find((item: any) => item?.id === order.packageId);
+      const rewardNaira = Number(packageItem?.promoterRewardNaira);
+      if (service.isActive !== true || !packageItem || !validPrice(rewardNaira) ||
+          rewardNaira >= Number(order.priceNaira) || !serviceTypes.has(String(order.serviceType))) {
+        throw new Error('BOOST_CAMPAIGN_NOT_READY');
+      }
+
+      const duplicateQuery = db.collection('boost_campaign_tasks').where('orderId', '==', orderId).limit(1);
+      const duplicateSnap = await transaction.get(duplicateQuery);
+      if (!duplicateSnap.empty) throw new Error('CAMPAIGN_TASK_ALREADY_EXISTS');
+
+      const workType = String(order.serviceType);
+      const workInstructions: Record<string, string> = {
+        content_creation: 'Create original content featuring the customer-approved content or brand. Publish it on the selected platform and submit the exact published post URL as proof. Do not use bots, fake engagement, misleading claims, or guaranteed metrics.',
+        creator_promotion: 'Genuinely promote the customer-approved content on the selected platform using your own authentic account and commentary. Follow platform rules and submit the exact public post or promotion URL as proof. No bots, fake engagement, spam, or guaranteed metrics.',
+        campaign_feedback: 'Review the customer-provided content and submit useful, specific feedback. Do not claim to have published or promoted anything unless you actually did so. Include your feedback in the proof note.',
+        permitted_sharing: 'Share the customer-approved content only where permitted by the platform and appropriate for your audience. Submit the exact public share or post URL as proof. No spam, automation, fake engagement, or misleading claims.'
+      };
+      const taskTitle = clean(order.serviceTitle, 100) || 'Creator campaign';
+      transaction.set(taskRef, {
+        orderId,
+        customerId: clean(order.userId, 128),
+        platform: clean(order.platform, 30),
+        serviceType: workType,
+        workType,
+        title: taskTitle,
+        instructions: workInstructions[workType],
+        targetLink: clean(order.link, 2048),
+        rewardNaira,
+        status: 'open',
+        claimedBy: null,
+        proofUrl: null,
+        proofNote: null,
+        createdBy: req.user!.uid,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      transaction.update(orderRef, {
+        paymentStatus: 'paid',
+        paymentMethod: 'manually_verified_bank_transfer',
+        paymentReference,
+        paymentVerifiedAmountNaira: Math.round(verifiedAmountNaira * 100) / 100,
+        paymentVerifiedBy: req.user!.uid,
+        paymentVerifiedAt: FieldValue.serverTimestamp(),
+        orderType: 'paid_campaign',
+        status: 'approved',
+        deliveryStatus: 'campaign_open',
+        campaignTaskId: taskRef.id,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      return { taskId: taskRef.id, alreadyConfirmed: false };
+    });
+
+    return res.json({
+      success: true,
+      paymentStatus: 'paid',
+      campaignStatus: 'open',
+      taskId: result.taskId,
+      alreadyConfirmed: result.alreadyConfirmed,
+      message: result.alreadyConfirmed
+        ? 'Payment was already confirmed and its campaign task is open.'
+        : 'Payment recorded as manually verified and the campaign task is now open to approved promoters.'
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'BOOST_PAYMENT_CONFIRMATION_FAILED';
+    const status = message === 'BOOST_ORDER_NOT_FOUND' || message === 'BOOST_SERVICE_NOT_FOUND' ? 404
+      : message === 'BOOST_PAYMENT_AMOUNT_MISMATCH' || message === 'BOOST_CAMPAIGN_NOT_READY' ||
+        message === 'CAMPAIGN_TASK_ALREADY_EXISTS' || message === 'BOOST_PAYMENT_ALREADY_CONFIRMED' ? 409 : 500;
+    return res.status(status).json({ error: message });
+  }
+});
+
 boostRouter.get('/orders/mine', requireAuth, async (req, res, next) => {
   try {
     const snap = await orders.where('userId', '==', req.user!.uid).limit(100).get();
