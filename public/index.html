@@ -853,7 +853,7 @@ var inboxResponses={};
     <p class="small muted">Connect the TikTok account you use for CLINZY BOOST through secure authorization. This links your TikTok Ads advertiser account; CLINZY will not create campaigns or spend advertising money.</p>
     <div id="boostAdsConnectionStatus" class="notice">TikTok Ads connection has not been checked yet.</div>
     <button class="btn btn-primary full" id="boostAdsConnectTikTok" type="button" onclick="connectBoostTikTokAds()">Connect TikTok account</button>
-    <button class="btn btn-dark full" style="margin-top:8px" type="button" onclick="loadBoostTikTokAdAccounts()">Refresh connected account</button>
+    <button class="btn btn-dark full" id="boostAdsRefreshAccounts" style="margin-top:8px" type="button" onclick="loadBoostTikTokAdAccounts()">Refresh connected account</button>
     <div id="boostAdsAccounts" class="small muted" style="margin-top:10px">No advertiser account details loaded.</div>
     <div class="section-head" style="margin-top:18px"><strong>CAMPAIGN REPORT</strong><span>READ ONLY</span></div>
     <p class="small muted">View existing TikTok campaigns and performance. CLINZY will not create, edit, pause or fund campaigns here.</p>
@@ -3145,8 +3145,10 @@ async function connectBoostTikTokAds(){
  const status=$("boostAdsConnectionStatus");
  if(button){button.disabled=true;button.textContent="Connecting...";}
  if(status)status.textContent="Starting secure TikTok Ads authorization through Zernio...";
+ let redirecting=false;
  try{
-  const result=await api("/v1/boost/admin/ads/connect/tiktok",{method:"POST",body:JSON.stringify({})});
+  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("TikTok authorization is taking too long. Please try again or refresh the connection status.")),20000));
+  const result=await Promise.race([api("/v1/boost/admin/ads/connect/tiktok",{method:"POST",body:JSON.stringify({})}),timeout]);
   if(result.alreadyConnected){
    if(status)status.textContent=result.message||"TikTok Ads is already connected.";
    toast("TikTok Ads connection is already active.");
@@ -3155,18 +3157,20 @@ async function connectBoostTikTokAds(){
   }
   if(!result.authUrl)throw new Error("Zernio did not provide a secure authorization link.");
   if(status)status.textContent="Opening TikTok authorization. Sign in to TikTok and approve the requested access.";
+  redirecting=true;
   window.location.assign(result.authUrl);
  }catch(error){
   const message=boostAdsErrorMessage(error);
   if(status)status.textContent=message;
   toast(message);
-  if(button){button.disabled=false;button.textContent="Connect TikTok Ads";}
+ }finally{
+  if(button&&!redirecting){button.disabled=false;button.textContent="Connect TikTok account";}
  }
 }
 window.connectBoostTikTokAds=connectBoostTikTokAds;
 
 async function loadBoostTikTokAdAccounts(){
- const button=Array.from(document.querySelectorAll("#boostadminPage button")).find(b=>b.textContent.trim()==="Refresh advertiser accounts");
+ const button=$("boostAdsRefreshAccounts");
  const host=$("boostAdsAccounts"),status=$("boostAdsConnectionStatus");
  if(button){button.disabled=true;button.textContent="Refreshing...";}
  if(host)host.textContent="Checking the saved TikTok Ads connection and loading advertiser accounts...";
@@ -3199,7 +3203,7 @@ async function loadBoostTikTokAdAccounts(){
   if(status)status.textContent="TikTok Ads connection check needs attention: "+message;
   toast(message);
  }finally{
-  if(button){button.disabled=false;button.textContent="Refresh advertiser accounts";}
+  if(button){button.disabled=false;button.textContent="Refresh connected account";}
  }
 }
 window.loadBoostTikTokAdAccounts=loadBoostTikTokAdAccounts;
