@@ -27,7 +27,6 @@ import { boostAdsRouter } from './routes/boost-ads';
 import { boostPricingRouter } from './routes/boost-pricing';
 import { boostTikTokPaymentsRouter } from './routes/boost-tiktok-payments';
 import { boostTikTokOAuthRouter } from './routes/boost-tiktok-oauth';
-import { socialBoosterRouter } from './routes/boost-socialbooster';
 import { promoterRouter } from './routes/promoters';
 
 import { registerProvider } from './providers';
@@ -100,7 +99,6 @@ app.use('/v1/admin/account-listings', accountListingsRouter);
 app.use('/v1/seller-marketplace', sellerMarketplaceRouter);
 app.use('/v1/account', accountRouter);
 app.use('/v1/boost', boostRouter);
-app.use('/v1/boost', socialBoosterRouter);
 app.use('/v1/boost', boostAdsRouter);
 app.use('/v1/boost', boostPricingRouter);
 app.use('/v1/boost', boostTikTokPaymentsRouter);
