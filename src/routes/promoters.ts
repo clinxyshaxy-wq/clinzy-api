@@ -433,7 +433,7 @@ promoterRouter.post('/bank-account', requireAuth, async (req, res, next) => {
       return res.status(403).json({ error: 'APPROVED_PROMOTER_REQUIRED' });
     }
     const bankCode = clean(req.body?.bankCode, 8);
-    const accountNumber = clean(req.body?.accountNumber, 10);
+    const accountNumber = String(req.body?.accountNumber ?? '').trim();
     if (!/^\d{3,5}$/.test(bankCode) || !/^\d{10}$/.test(accountNumber)) {
       return res.status(400).json({ error: 'INVALID_BANK_ACCOUNT_DETAILS' });
     }
@@ -520,7 +520,7 @@ promoterRouter.post('/admin/earnings/:id/pay', requireAuth, requireAdmin, async 
         throw new Error('PROMOTER_BANK_ACCOUNT_MISSING');
       }
       const amount = Number(earning.amountNaira);
-      if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) throw new Error('INVALID_PROMOTER_EARNING_AMOUNT');
+      if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 1000000) throw new Error('INVALID_PROMOTER_EARNING_AMOUNT');
       const reference = 'CLZBOOST-' + earningRef.id + '-' + randomUUID().replace(/-/g, '').slice(0, 12);
       payout = {
         uid: String(earning.promoterUid),
