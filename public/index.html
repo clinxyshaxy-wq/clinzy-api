@@ -337,6 +337,21 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
 
 
 
+/* CLINZY BOOST customer order progress tracker */
+.boost-order-card{padding:13px 0;border-bottom:1px solid #292929}
+.boost-order-card:last-child{border-bottom:0}
+.boost-order-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.boost-order-status{font-size:9px;font-weight:850;letter-spacing:.35px;border:1px solid #444;border-radius:20px;padding:5px 8px;color:#ddd;white-space:nowrap}
+.boost-order-link{font-size:10px;color:#aaa;overflow-wrap:anywhere;line-height:1.5;margin-top:7px}
+.boost-tracker{display:flex;align-items:flex-start;margin:15px 0 8px}
+.boost-tracker-step{position:relative;flex:1;min-width:0;text-align:center;color:#777;font-size:9px;line-height:1.35}
+.boost-tracker-step:not(:last-child):before{content:"";position:absolute;height:3px;background:#343434;left:50%;right:-50%;top:7px;z-index:0;border-radius:3px}
+.boost-tracker-step.done:not(:last-child):before{background:#35c99a}
+.boost-tracker-dot{position:relative;z-index:1;display:block;width:16px;height:16px;border:2px solid #555;background:#111;border-radius:50%;margin:0 auto 6px}
+.boost-tracker-step.done .boost-tracker-dot{background:#35c99a;border-color:#35c99a}
+.boost-tracker-step.current .boost-tracker-dot{border-color:#b99cff;box-shadow:0 0 0 3px #a78bfa25}
+.boost-tracker-step.done{color:#d8f7eb}
+.boost-tracker-rejected{margin:12px 0 5px;padding:9px 11px;border:1px solid #713b46;border-radius:11px;background:#251117;color:#ff9baa;font-size:11px;font-weight:800}
 /* Visible continuous snowfall across sign-in and the customer app */
 #clinzySnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998;opacity:.92}
 /* Snow remains visible even when the device requests reduced motion. */
@@ -758,6 +773,8 @@ var inboxResponses={};
     <div class="boost-intro-top"><div><div class="boost-eyebrow">YOUR SOCIAL GROWTH MARKETPLACE</div><strong>Grow your social presence with CLINZY</strong></div><span class="boost-status">BUILDING</span></div>
     <p class="small muted" style="line-height:1.65;margin:9px 0 0">Choose your app and service below. Packages and paid orders will appear when genuine delivery options are ready.</p>
    </div>
+   <div class="section-head"><strong>YOUR BOOST REQUESTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadBoostCustomerOrders()">Refresh</button></div>
+   <div id="boostCustomerOrders" class="card"><div class="empty">Loading your Boost requests...</div></div>
    <div id="boostPlatformStep">
     <div class="section-head"><strong>SELECT SOCIAL MEDIA APP</strong><span>Choose one</span></div>
     <div class="boost-platform-grid" id="boostPlatformGrid">
@@ -1531,7 +1548,7 @@ window.go=page=>{
  target.classList.add("active");
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
  if(page==="inbox")loadNumbers();
- if(page==="boost")loadBoostCatalog();
+ if(page==="boost"){loadBoostCatalog();loadBoostCustomerOrders();}
  if(page==="transactions")loadTransactions();
  if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
  if(page==="boostadmin")loadBoostAdmin();
@@ -1654,6 +1671,30 @@ window.boostBackToServices=()=>{
  $("boostServiceStep")?.classList.remove("hidden");
  window.scrollTo({top:0,behavior:"smooth"});
 };
+
+async function loadBoostCustomerOrders(){
+ const host=$("boostCustomerOrders");
+ if(!host)return;
+ host.innerHTML='<div class="empty">Loading your Boost requests...</div>';
+ try{
+  const data=await api("/v1/boost/orders/mine");
+  const orders=Array.isArray(data.orders)?data.orders:[];
+  if(!orders.length){host.innerHTML='<div class="empty">You have not submitted any Boost requests yet.</div>';return;}
+  const stages=["Request received","Approved","Processing","Completed"];
+  host.innerHTML=orders.map(order=>{
+   const raw=String(order.status||"awaiting_delivery_setup");
+   const rejected=raw==="rejected";
+   const current=["awaiting_delivery_setup","pending_review","pending",""].includes(raw)?0:raw==="approved"?1:raw==="processing"?2:raw==="completed"?3:0;
+   const tracker=rejected
+    ?'<div class="boost-tracker-rejected">✕ Request rejected</div>'
+    :'<div class="boost-tracker">'+stages.map((label,index)=>'<div class="boost-tracker-step '+(index<=current?'done ':'')+(index===current?'current':'')+'"><span class="boost-tracker-dot"></span>'+label+'</div>').join("")+'</div>';
+   const displayStatus=rejected?"Rejected":stages[current];
+   return '<div class="boost-order-card"><div class="boost-order-top"><div><strong>'+esc(order.platform||"Boost")+' · '+esc(order.serviceTitle||order.serviceType||"")+'</strong><div class="small muted" style="margin-top:5px">'+esc(order.packageName||"")+' · '+Number(order.quantity||0).toLocaleString("en-NG")+' units · '+money(order.priceNaira)+'</div></div><span class="boost-order-status">'+displayStatus.toUpperCase()+'</span></div>'+tracker+'<div class="boost-order-link">'+esc(order.link||"")+'</div><div class="small muted" style="margin-top:7px">Request: '+esc(order.id||"")+' · No payment collected</div></div>';
+  }).join("");
+ }catch(error){
+  host.innerHTML='<div class="empty">Could not load your Boost requests: '+esc(error.message||"Please try again.")+' <button class="btn btn-dark btn-small" type="button" onclick="loadBoostCustomerOrders()">Try again</button></div>';
+ }
+}
 
 async function loadBoostAdmin(){
  const host=$("boostAdminServices"),ordersHost=$("boostAdminOrders");
