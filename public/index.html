@@ -802,6 +802,15 @@ var inboxResponses={};
      <button class="btn btn-primary full" id="promoterApplyButton" type="button" onclick="submitPromoterApplication()">Submit promoter application</button>
     </div>
    </div>
+   <div class="card hidden" id="promoterWorkCard">
+    <div class="section-head" style="margin-top:0"><strong>MY PROMOTER WORK</strong><button class="btn btn-dark btn-small" type="button" onclick="loadPromoterTasks()">Refresh</button></div>
+    <div id="promoterEarningsTotal" class="small muted">Loading earnings...</div>
+    <div class="small muted" style="margin:10px 0 6px">AVAILABLE CAMPAIGNS</div>
+    <div id="promoterAvailableTasks"><div class="empty">Loading campaigns...</div></div>
+    <div class="small muted" style="margin:14px 0 6px">MY ACCEPTED TASKS</div>
+    <div id="promoterMyTasks"><div class="empty">No accepted tasks yet.</div></div>
+    <div class="notice" style="margin-top:10px">Earnings shown here are approved campaign earnings, not wallet funds. Payout setup is not connected yet.</div>
+   </div>
    <div class="card boost-intro">
     <div class="boost-intro-top"><div><div class="boost-eyebrow">YOUR SOCIAL GROWTH MARKETPLACE</div><strong>Grow your social presence with CLINZY</strong></div><span class="boost-status">BUILDING</span></div>
     <p class="small muted" style="line-height:1.65;margin:9px 0 0">Choose your app and service below. Packages and paid orders will appear when genuine delivery options are ready.</p>
@@ -858,6 +867,19 @@ var inboxResponses={};
     <div class="field"><label>Description</label><textarea id="boostAdminDescription" maxlength="500" placeholder="Describe what this service is intended to provide"></textarea></div>
     <button class="btn btn-primary full" id="boostAdminCreateService" type="button">Create service</button>
    </div>
+   <div class="card">
+    <div class="section-head" style="margin-top:0"><strong>CREATE PROMOTER CAMPAIGN TASK</strong><span>ADMIN ONLY</span></div>
+    <p class="small muted">Create a permitted creator-promotion task for an existing Boost request. This does not collect customer payment or promise artificial likes/followers.</p>
+    <div class="field"><label>Boost request ID</label><input id="promoterTaskOrderId" placeholder="Paste the request ID"></div>
+    <div class="field"><label>Platform</label><select id="promoterTaskPlatform"><option>Instagram</option><option>TikTok</option><option>Facebook</option><option>YouTube</option><option>Telegram</option><option>X</option><option>Snapchat</option><option>LinkedIn</option><option>Reddit</option><option>Other</option></select></div>
+    <div class="field"><label>Permitted work type</label><select id="promoterTaskWorkType"><option value="content_creation">Content creation</option><option value="creator_promotion">Creator promotion</option><option value="campaign_feedback">Campaign feedback</option><option value="permitted_sharing">Permitted sharing</option></select></div>
+    <div class="field"><label>Task title</label><input id="promoterTaskTitle" maxlength="120" placeholder="e.g. Create a short promotional video"></div>
+    <div class="field"><label>Instructions</label><textarea id="promoterTaskInstructions" maxlength="2000" placeholder="Explain the work and what proof the promoter must submit"></textarea></div>
+    <div class="field"><label>Promoter reward (NGN)</label><input id="promoterTaskReward" type="number" min="0" max="1000000" step="0.01" placeholder="e.g. 500"></div>
+    <button class="btn btn-primary full" id="promoterCreateTask" type="button" onclick="createPromoterTask()">Create campaign task</button>
+   </div>
+   <div class="section-head"><strong>CAMPAIGN TASKS &amp; PROOF REVIEW</strong><button class="btn btn-dark btn-small" type="button" onclick="loadPromoterTaskAdmin()">Refresh</button></div>
+   <div id="promoterTaskAdminList" class="card"><div class="empty">Loading campaign tasks...</div></div>
    <div class="section-head"><strong>PROMOTER APPLICATIONS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadPromoterAdmin()">Refresh</button></div>
    <div id="promoterAdminList" class="card"><div class="empty">Loading promoter applications...</div></div>
    <div class="section-head"><strong>YOUR BOOST SERVICES</strong><button class="btn btn-dark btn-small" type="button" onclick="loadBoostAdmin()">Refresh</button></div>
@@ -1739,6 +1761,52 @@ async function loadBoostCustomerOrders(){
  }
 }
 
+async function loadPromoterTasks(){
+ const card=$("promoterWorkCard"),available=$("promoterAvailableTasks"),mine=$("promoterMyTasks"),total=$("promoterEarningsTotal");
+ if(!card||!available||!mine||!total)return;
+ card.classList.remove("hidden");
+ available.innerHTML='<div class="empty">Loading campaigns...</div>';
+ mine.innerHTML='<div class="empty">Loading your tasks...</div>';
+ try{
+  const [openData,mineData,earningData]=await Promise.all([
+   api("/v1/boost/promoters/tasks"),
+   api("/v1/boost/promoters/tasks/mine"),
+   api("/v1/boost/promoters/earnings")
+  ]);
+  const open=Array.isArray(openData.tasks)?openData.tasks:[];
+  const accepted=Array.isArray(mineData.tasks)?mineData.tasks:[];
+  total.textContent="Approved campaign earnings: "+money(earningData.totalEarnedNaira||0)+" · Not yet paid";
+  available.innerHTML=open.length?open.map(t=>'<div class="list-item" style="display:block"><strong>'+esc(t.title||"Campaign task")+'</strong><div class="small muted">'+esc(t.platform||"")+' · '+esc(({content_creation:"Content creation",creator_promotion:"Creator promotion",campaign_feedback:"Campaign feedback",permitted_sharing:"Permitted sharing"}[t.workType]||t.workType||""))+' · Reward '+money(t.rewardNaira)+'</div><p class="small">'+esc(t.instructions||"")+'</p><a href="'+esc(t.targetLink||"#")+'" target="_blank" rel="noopener">Open campaign target</a><button class="btn btn-primary btn-small" style="margin-top:9px" data-claim-task="'+esc(t.id)+'">Accept task</button></div>').join(""):'<div class="empty">No campaigns available for your approved platforms yet.</div>';
+  mine.innerHTML=accepted.length?accepted.map(t=>'<div class="list-item" style="display:block"><strong>'+esc(t.title||"Campaign task")+'</strong><div class="small muted">'+esc(t.platform||"")+' · '+esc(t.status||"")+'</div><p class="small">'+esc(t.instructions||"")+'</p>'+(t.status==="claimed"?'<div class="field"><label>Proof link (HTTPS)</label><input type="url" data-proof-url="'+esc(t.id)+'" placeholder="https://..."></div><div class="field"><label>Short note (optional)</label><input data-proof-note="'+esc(t.id)+'" placeholder="What did you complete?"></div><button class="btn btn-dark btn-small" data-submit-proof="'+esc(t.id)+'">Submit proof</button>':t.status==="submitted"?' <div class="small muted">Proof submitted — waiting for review.</div>':t.status==="approved"?' <div class="small muted">Approved · '+money(t.rewardNaira)+' earned (payout not connected).</div>':' <div class="small muted">Status: '+esc(t.status||"")+'</div>')+'</div>').join(""):'<div class="empty">You have not accepted any campaign tasks yet.</div>';
+  available.querySelectorAll("[data-claim-task]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api("/v1/boost/promoters/tasks/"+encodeURIComponent(b.dataset.claimTask)+"/claim",{method:"POST",body:"{}"});toast("Campaign accepted.");await loadPromoterTasks()}catch(e){toast(e.message||"Could not accept campaign.");b.disabled=false}});
+  mine.querySelectorAll("[data-submit-proof]").forEach(b=>b.onclick=async()=>{const id=b.dataset.submitProof,proofUrl=mine.querySelector('[data-proof-url="'+id+'"]').value.trim(),proofNote=mine.querySelector('[data-proof-note="'+id+'"]').value.trim();if(!proofUrl)return toast("Enter the proof link first.");b.disabled=true;try{await api("/v1/boost/promoters/tasks/"+encodeURIComponent(id)+"/proof",{method:"POST",body:JSON.stringify({proofUrl,proofNote})});toast("Proof submitted for review.");await loadPromoterTasks()}catch(e){toast(e.message||"Could not submit proof.");b.disabled=false}});
+ }catch(e){
+  available.innerHTML='<div class="empty">'+esc(e.message||"Could not load campaigns.")+'</div>';
+  mine.innerHTML='<div class="empty">Your tasks could not be loaded.</div>';
+  total.textContent="Earnings unavailable.";
+ }
+}
+window.loadPromoterTasks=loadPromoterTasks;
+
+window.createPromoterTask=async()=>{
+ const button=$("promoterCreateTask");
+ const payload={orderId:$("promoterTaskOrderId").value.trim(),platform:$("promoterTaskPlatform").value,workType:$("promoterTaskWorkType").value,title:$("promoterTaskTitle").value.trim(),instructions:$("promoterTaskInstructions").value.trim(),rewardNaira:Number($("promoterTaskReward").value)};
+ if(!payload.orderId||!payload.title||payload.instructions.length<10||!Number.isFinite(payload.rewardNaira)||payload.rewardNaira<0)return toast("Complete the request ID, title, instructions and reward.");
+ button.disabled=true;button.textContent="Creating...";
+ try{await api("/v1/boost/promoters/tasks/admin",{method:"POST",body:JSON.stringify(payload)});toast("Campaign task created. Approved promoters can now accept it.");$("promoterTaskOrderId").value="";$("promoterTaskTitle").value="";$("promoterTaskInstructions").value="";$("promoterTaskReward").value="";await loadPromoterTaskAdmin()}
+ catch(e){toast(e.message||"Could not create campaign task.")}finally{button.disabled=false;button.textContent="Create campaign task"}
+};
+async function loadPromoterTaskAdmin(){
+ const host=$("promoterTaskAdminList");if(!host)return;
+ host.innerHTML='<div class="empty">Loading campaign tasks...</div>';
+ try{
+  const data=await api("/v1/boost/promoters/admin/tasks"),items=Array.isArray(data.tasks)?data.tasks:[];
+  host.innerHTML=items.length?items.map(t=>'<div class="list-item" style="display:block"><strong>'+esc(t.title||"Campaign task")+'</strong><div class="small muted">'+esc(t.platform||"")+' · '+esc(t.workType||"")+' · '+esc(t.status||"")+' · '+money(t.rewardNaira)+'</div><div class="small muted">Request: '+esc(t.orderId||"")+' · Promoter: '+esc(t.claimedBy||"Not claimed")+'</div><p class="small">'+esc(t.instructions||"")+'</p>'+(t.proofUrl?'<div class="small"><a href="'+esc(t.proofUrl)+'" target="_blank" rel="noopener">Open submitted proof</a></div><div class="small muted">'+esc(t.proofNote||"")+'</div>':'')+(t.status==="submitted"?'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary btn-small" data-task-review="approved" data-task-id="'+esc(t.id)+'">Approve proof</button><button class="btn btn-dark btn-small" data-task-review="rejected" data-task-id="'+esc(t.id)+'">Reject proof</button></div>':"")+'</div>').join(""):'<div class="empty">No campaign tasks created yet.</div>';
+  host.querySelectorAll("[data-task-review]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api("/v1/boost/promoters/admin/tasks/"+encodeURIComponent(b.dataset.taskId)+"/review",{method:"PATCH",body:JSON.stringify({decision:b.dataset.taskReview})});toast("Campaign proof "+b.dataset.taskReview+".");await loadPromoterTaskAdmin()}catch(e){toast(e.message||"Could not review proof.");b.disabled=false}});
+ }catch(e){host.innerHTML='<div class="empty">Could not load campaign tasks: '+esc(e.message||"Please try again.")+'</div>'}
+}
+window.loadPromoterTaskAdmin=loadPromoterTaskAdmin;
+
 async function loadPromoterStatus(){
  const status=$("promoterCurrentStatus"),form=$("promoterApplicationForm");
  if(!status||!form)return;
@@ -1751,6 +1819,8 @@ async function loadPromoterStatus(){
   const labels={pending:"Your application is waiting for review.",approved:"Your promoter application is approved. Campaign tasks will appear when available.",rejected:"Your previous application was not approved. You may submit a new application."};
   status.textContent=labels[p.status]||"Application status: "+(p.status||"unknown");
   if(p.status==="rejected")form.classList.remove("hidden");
+  if(p.status==="approved")await loadPromoterTasks();
+  else $("promoterWorkCard")?.classList.add("hidden");
  }catch(e){status.textContent="Could not check application: "+(e.message||"Please try again.");form.classList.remove("hidden")}
 }
 window.submitPromoterApplication=async()=>{
@@ -1768,6 +1838,7 @@ window.submitPromoterApplication=async()=>{
  finally{button.disabled=false;button.textContent="Submit promoter application"}
 };
 async function loadPromoterAdmin(){
+ loadPromoterTaskAdmin();
  const host=$("promoterAdminList");if(!host)return;
  host.innerHTML='<div class="empty">Loading promoter applications...</div>';
  try{
