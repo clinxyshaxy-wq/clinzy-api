@@ -234,7 +234,7 @@ boostRouter.post('/admin/orders/:id/confirm-payment', requireAuth, requireAdmin,
       const packageItem = (Array.isArray(service.packages) ? service.packages : [])
         .find((item: any) => item?.id === order.packageId);
       const rewardNaira = Number(packageItem?.promoterRewardNaira);
-      if (service.isActive !== true || !packageItem || !validPrice(rewardNaira) ||
+      if (service.isActive !== true || !packageItem || packageItem.isActive !== true || !validPrice(rewardNaira) ||
           rewardNaira >= Number(order.priceNaira) || !serviceTypes.has(String(order.serviceType))) {
         throw new Error('BOOST_CAMPAIGN_NOT_READY');
       }
