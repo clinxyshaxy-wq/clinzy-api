@@ -51,8 +51,10 @@ function rowsFrom(payload: any): any[] | null {
   if (Array.isArray(payload)) return payload;
   const candidates = [
     payload?.accounts,
+    payload?.campaigns,
     payload?.businessCenters,
     payload?.data?.accounts,
+    payload?.data?.campaigns,
     payload?.data?.businessCenters,
     payload?.data,
     payload?.results,
@@ -322,6 +324,85 @@ boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, asyn
   }
 });
 
+
+
+// Read-only TikTok campaign report for the selected advertiser. This route only uses GET.
+boostAdsRouter.get('/admin/ads/campaigns/tiktok', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const saved = await connections.doc('tiktokads').get();
+    const savedData = saved.exists ? saved.data() || {} : {};
+    const advertiserId = String(savedData.selectedAdvertiserId || '');
+    const allowedAdvertiserId = '7724694639194243124';
+    const socialAccountIds = Array.isArray(savedData.accountIds)
+      ? savedData.accountIds.filter((id: any) => typeof id === 'string')
+      : [];
+
+    if (savedData.status !== 'connected' || !socialAccountIds.length) {
+      return res.status(409).json({
+        error: 'TIKTOK_ADS_NOT_CONNECTED',
+        message: 'Connect TikTok Ads before loading campaign reports.'
+      });
+    }
+    if (advertiserId !== allowedAdvertiserId) {
+      return res.status(409).json({
+        error: 'TIKTOK_ADVERTISER_NOT_SELECTED',
+        message: 'Select the verified Clinzy advertiser before loading campaigns.'
+      });
+    }
+
+    const pages = await Promise.all(socialAccountIds.map(async (accountId: string) => {
+      const query = new URLSearchParams({
+        platform: 'tiktok',
+        accountId,
+        adAccountId: advertiserId,
+        page: '1',
+        limit: '100'
+      });
+      return zernioRequest(`/v1/ads/campaigns?${query.toString()}`);
+    }));
+
+    const campaignRows = pages.flatMap((payload: any) => rowsFrom(payload) || []);
+    const campaigns = campaignRows.map((campaign: any) => ({
+      id: campaign?.id || campaign?._id || campaign?.platformCampaignId || campaign?.campaignId || null,
+      platformCampaignId: campaign?.platformCampaignId || campaign?.campaignId || campaign?.id || null,
+      name: campaign?.name || campaign?.campaignName || 'Unnamed campaign',
+      status: campaign?.status || campaign?.effectiveStatus || 'Status not supplied',
+      objective: campaign?.objective || campaign?.goal || campaign?.campaignObjective || null,
+      budget: campaign?.budget || (campaign?.budgetAmount != null ? {
+        amount: campaign.budgetAmount,
+        type: campaign.budgetType || null
+      } : null),
+      currency: campaign?.currency || campaign?.currencyCode || 'NGN',
+      spend: campaign?.spend ?? campaign?.metrics?.spend ?? campaign?.insights?.spend ?? null,
+      impressions: campaign?.impressions ?? campaign?.metrics?.impressions ?? campaign?.insights?.impressions ?? null,
+      clicks: campaign?.clicks ?? campaign?.metrics?.clicks ?? campaign?.insights?.clicks ?? null,
+      ctr: campaign?.ctr ?? campaign?.metrics?.ctr ?? campaign?.insights?.ctr ?? null,
+      cpc: campaign?.cpc ?? campaign?.metrics?.cpc ?? campaign?.insights?.cpc ?? null,
+      cpm: campaign?.cpm ?? campaign?.metrics?.cpm ?? campaign?.insights?.cpm ?? null,
+      adCount: campaign?.adCount ?? null
+    }));
+
+    return res.json({
+      success: true,
+      platform: 'tiktok',
+      advertiserId,
+      campaignCount: campaigns.length,
+      campaigns,
+      readOnly: true,
+      message: campaigns.length
+        ? 'Existing TikTok campaigns retrieved. This report did not create or modify anything.'
+        : 'Zernio returned no campaigns for this advertiser. This read-only check did not create or modify anything.'
+    });
+  } catch (error: any) {
+    const status = Number(error?.status) || 502;
+    return res.status(status).json({
+      error: 'TIKTOK_CAMPAIGN_REPORT_FAILED',
+      providerStatus: error?.providerStatus,
+      providerCode: error?.providerCode,
+      providerMessage: error?.providerMessage || error?.message
+    });
+  }
+});
 
 // Save the administrator's chosen TikTok advertiser. This only selects the account;
 // it does not create, submit, or fund an advertising campaign.
