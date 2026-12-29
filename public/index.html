@@ -809,7 +809,16 @@ var inboxResponses={};
     <div id="promoterAvailableTasks"><div class="empty">Loading campaigns...</div></div>
     <div class="small muted" style="margin:14px 0 6px">MY ACCEPTED TASKS</div>
     <div id="promoterMyTasks"><div class="empty">No accepted tasks yet.</div></div>
-    <div class="notice" style="margin-top:10px">Earnings shown here are approved campaign earnings, not wallet funds. Payout setup is not connected yet.</div>
+
+    <div class="card" style="margin-top:12px">
+     <div class="section-head" style="margin-top:0"><strong>PROMOTER PAYOUT ACCOUNT</strong><span>NGN BANK</span></div>
+     <div id="promoterPayoutBankStatus" class="small muted">Loading bank account details...</div>
+     <div class="field"><label>Select bank</label><select id="promoterPayoutBank"><option value="">Loading Nigerian banks...</option></select></div>
+     <div class="field"><label>10-digit account number</label><input id="promoterPayoutAccountNumber" inputmode="numeric" maxlength="10" placeholder="Enter account number"></div>
+     <button class="btn btn-dark full" id="promoterSavePayoutBank" type="button" onclick="savePromoterPayoutBank()">Verify and save bank account</button>
+     <div class="small muted" style="margin-top:8px">Flutterwave verifies the account name. Your full account number is encrypted and is never shown back on this page.</div>
+    </div>
+    <div class="notice" style="margin-top:10px">Approved promoter earnings are separate from your CLINZY NUMBERS wallet. Payouts are made only after an admin confirms a completed campaign.</div>
    </div>
    <div class="card boost-intro">
     <div class="boost-intro-top"><div><div class="boost-eyebrow">YOUR SOCIAL GROWTH MARKETPLACE</div><strong>Grow your social presence with CLINZY</strong></div><span class="boost-status">BUILDING</span></div>
@@ -880,6 +889,9 @@ var inboxResponses={};
    </div>
    <div class="section-head"><strong>CAMPAIGN TASKS &amp; PROOF REVIEW</strong><button class="btn btn-dark btn-small" type="button" onclick="loadPromoterTaskAdmin()">Refresh</button></div>
    <div id="promoterTaskAdminList" class="card"><div class="empty">Loading campaign tasks...</div></div>
+
+   <div class="section-head"><strong>PROMOTER EARNINGS &amp; PAYOUTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadPromoterPayouts()">Refresh</button></div>
+   <div id="promoterPayoutAdminList" class="card"><div class="empty">Loading promoter earnings...</div></div>
    <div class="section-head"><strong>PROMOTER APPLICATIONS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadPromoterAdmin()">Refresh</button></div>
    <div id="promoterAdminList" class="card"><div class="empty">Loading promoter applications...</div></div>
    <div class="section-head"><strong>YOUR BOOST SERVICES</strong><button class="btn btn-dark btn-small" type="button" onclick="loadBoostAdmin()">Refresh</button></div>
@@ -1807,6 +1819,70 @@ async function loadPromoterTaskAdmin(){
 }
 window.loadPromoterTaskAdmin=loadPromoterTaskAdmin;
 
+
+async function loadPromoterPayoutBank(){
+ const status=$("promoterPayoutBankStatus"),select=$("promoterPayoutBank");
+ if(!status||!select)return;
+ status.textContent="Loading verified bank options...";
+ try{
+  const [banksData,accountData]=await Promise.all([
+   api("/v1/boost/promoters/banks"),
+   api("/v1/boost/promoters/bank-account")
+  ]);
+  const banks=Array.isArray(banksData.banks)?banksData.banks:[];
+  select.innerHTML='<option value="">Choose your bank</option>'+banks.map(b=>'<option value="'+esc(b.code)+'">'+esc(b.name)+'</option>').join("");
+  const account=accountData.bankAccount;
+  if(account){
+   select.value=account.bankCode;
+   status.textContent="Saved account: "+account.accountName+" · "+account.bankName+" · "+account.maskedAccountNumber;
+  }else status.textContent="No payout account saved yet. Add your Nigerian bank account below.";
+ }catch(e){
+  status.textContent="Bank setup unavailable: "+esc(e.message||"Please try again.");
+  select.innerHTML='<option value="">Bank list unavailable</option>';
+ }
+}
+window.savePromoterPayoutBank=async()=>{
+ const button=$("promoterSavePayoutBank");
+ const bankCode=$("promoterPayoutBank").value;
+ const accountNumber=$("promoterPayoutAccountNumber").value.trim();
+ if(!bankCode||!/^\d{10}$/.test(accountNumber))return toast("Choose your bank and enter a valid 10-digit account number.");
+ button.disabled=true;button.textContent="Verifying account...";
+ try{
+  const result=await api("/v1/boost/promoters/bank-account",{method:"POST",body:JSON.stringify({bankCode,accountNumber})});
+  $("promoterPayoutAccountNumber").value="";
+  const a=result.bankAccount||{};
+  $("promoterPayoutBankStatus").textContent="Verified: "+a.accountName+" · "+a.bankName+" · "+a.maskedAccountNumber;
+  toast("Promoter payout account saved.");
+ }catch(e){toast(e.message||"Could not verify bank account.")}
+ finally{button.disabled=false;button.textContent="Verify and save bank account"}
+};
+async function loadPromoterPayouts(){
+ const host=$("promoterPayoutAdminList");if(!host)return;
+ host.innerHTML='<div class="empty">Loading promoter earnings...</div>';
+ try{
+  const data=await api("/v1/boost/promoters/admin/earnings");
+  const items=Array.isArray(data.earnings)?data.earnings:[];
+  host.innerHTML=items.length?items.map(e=>{
+   const status=String(e.status||"earned_not_paid");
+   const canPay=status==="earned_not_paid"||status==="transfer_failed";
+   const canCheck=status==="transfer_pending"||status==="transfer_unknown"||status==="transfer_submitting";
+   return '<div class="list-item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+esc(e.promoterName||e.promoterUid||"Promoter")+'</strong><strong>'+money(e.amountNaira)+'</strong></div><div class="small muted">'+esc(e.promoterEmail||"")+' · '+esc(status.replace(/_/g," "))+'</div><div class="small muted">Provider: '+esc(e.providerStatus||"Not sent")+(e.payoutReference?' · Ref: '+esc(e.payoutReference):"")+'</div>'+(canPay?'<button class="btn btn-primary btn-small" style="margin-top:8px" data-promoter-pay="'+esc(e.id)+'">Pay approved earning</button>':"")+(canCheck?'<button class="btn btn-dark btn-small" style="margin-top:8px" data-promoter-check="'+esc(e.id)+'">Check transfer status</button>':"")+'</div>';
+  }).join(""):'<div class="empty">No approved promoter earnings yet.</div>';
+  host.querySelectorAll("[data-promoter-pay]").forEach(b=>b.onclick=async()=>{
+   if(!confirm("Send "+b.closest(".list-item").querySelector("strong:last-child").textContent+" to this promoter's verified bank account using Flutterwave?"))return;
+   b.disabled=true;b.textContent="Sending...";
+   try{await api("/v1/boost/promoters/admin/earnings/"+encodeURIComponent(b.dataset.promoterPay)+"/pay",{method:"POST",body:"{}"});toast("Payout request sent. Check its confirmed status.");await loadPromoterPayouts()}
+   catch(e){toast(e.message||"Payout could not be confirmed.");await loadPromoterPayouts()}
+  });
+  host.querySelectorAll("[data-promoter-check]").forEach(b=>b.onclick=async()=>{
+   b.disabled=true;b.textContent="Checking...";
+   try{const result=await api("/v1/boost/promoters/admin/earnings/"+encodeURIComponent(b.dataset.promoterCheck)+"/check",{method:"POST",body:"{}"});toast("Flutterwave status: "+(result.providerStatus||result.status));await loadPromoterPayouts()}
+   catch(e){toast(e.message||"Could not check transfer.");b.disabled=false;b.textContent="Check transfer status"}
+  });
+ }catch(e){host.innerHTML='<div class="empty">Could not load promoter payouts: '+esc(e.message||"Please try again.")+'</div>'}
+}
+window.loadPromoterPayouts=loadPromoterPayouts;
+
 async function loadPromoterStatus(){
  const status=$("promoterCurrentStatus"),form=$("promoterApplicationForm");
  if(!status||!form)return;
@@ -1839,6 +1915,7 @@ window.submitPromoterApplication=async()=>{
 };
 async function loadPromoterAdmin(){
  loadPromoterTaskAdmin();
+ loadPromoterPayouts();
  const host=$("promoterAdminList");if(!host)return;
  host.innerHTML='<div class="empty">Loading promoter applications...</div>';
  try{
