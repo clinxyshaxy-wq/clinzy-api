@@ -2476,11 +2476,21 @@ async function openClinzySession(user){
   $("adminBoostShortcut")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
   token=await user.getIdToken();
   try{localStorage.setItem("clinzyHadSession","1")}catch(storageError){console.warn("CLINZY session diagnostic storage unavailable.",storageError)}
+  // Firebase authentication is the gate for entering the app. Optional
+  // profile, wallet and marketplace requests must never send a valid user
+  // back to the sign-in screen when a secondary API/provider is unavailable.
   $("authScreen").classList.add("hidden");
   $("mainApp").classList.remove("hidden");
-  await loadProfile(user);
-  await loadWallet();
-  await loadSocioServices();
+  const results = await Promise.allSettled([
+   loadProfile(user),
+   loadWallet(),
+   loadSocioServices()
+  ]);
+  results.forEach((result,index)=>{
+   if(result.status==="rejected"){
+    console.error("CLINZY non-blocking session data load failed:",["profile","wallet","number marketplace"][index],result.reason);
+   }
+  });
  })();
  try{await clinzySessionPromise}
  catch(e){clinzySessionUid=null;throw e}
