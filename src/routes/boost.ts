@@ -116,6 +116,86 @@ boostRouter.patch('/admin/services/:id/packages/:packageId', requireAuth, requir
   } catch (error) { next(error); }
 });
 
+boostRouter.post('/orders/request', requireAuth, async (req, res, next) => {
+  try {
+    const serviceId = clean(req.body?.serviceId, 128);
+    const packageId = clean(req.body?.packageId, 128);
+    const link = clean(req.body?.link, 2048);
+    if (!serviceId || !packageId || !link) {
+      return res.status(400).json({ error: 'BOOST_REQUEST_FIELDS_REQUIRED' });
+    }
+
+    let target: URL;
+    try { target = new URL(link); } catch {
+      return res.status(400).json({ error: 'INVALID_BOOST_LINK' });
+    }
+    if (target.protocol !== 'https:' || !target.hostname || target.username || target.password) {
+      return res.status(400).json({ error: 'INVALID_BOOST_LINK' });
+    }
+
+    const serviceRef = services.doc(serviceId);
+    const serviceSnap = await serviceRef.get();
+    if (!serviceSnap.exists) return res.status(404).json({ error: 'BOOST_SERVICE_NOT_FOUND' });
+    const service = serviceSnap.data()!;
+    if (service.isActive !== true) return res.status(409).json({ error: 'BOOST_SERVICE_UNAVAILABLE' });
+
+    const packages = Array.isArray(service.packages) ? service.packages : [];
+    const packageItem = packages.find((item: any) => item?.id === packageId && item?.isActive === true);
+    if (!packageItem) return res.status(404).json({ error: 'BOOST_PACKAGE_UNAVAILABLE' });
+
+    const allowedDomains: Record<string, string[]> = {
+      Instagram: ['instagram.com'],
+      TikTok: ['tiktok.com'],
+      Facebook: ['facebook.com', 'fb.watch'],
+      YouTube: ['youtube.com', 'youtu.be'],
+      Telegram: ['t.me', 'telegram.me'],
+      X: ['x.com', 'twitter.com'],
+      Snapchat: ['snapchat.com'],
+      LinkedIn: ['linkedin.com'],
+      Reddit: ['reddit.com']
+    };
+    const host = target.hostname.toLowerCase().replace(/^www\./, '');
+    const domains = allowedDomains[String(service.platform)] || [];
+    if (!domains.some(domain => host === domain || host.endsWith('.' + domain))) {
+      return res.status(400).json({ error: 'BOOST_LINK_PLATFORM_MISMATCH' });
+    }
+
+    const priceNaira = Number(packageItem.priceNaira);
+    const quantity = Number(packageItem.quantity);
+    if (!Number.isFinite(priceNaira) || priceNaira <= 0 || !Number.isInteger(quantity) || quantity < 1) {
+      return res.status(409).json({ error: 'BOOST_PACKAGE_INVALID' });
+    }
+
+    const now = FieldValue.serverTimestamp();
+    const orderRef = await orders.add({
+      userId: req.user!.uid,
+      serviceId,
+      packageId,
+      platform: String(service.platform),
+      serviceType: String(service.serviceType),
+      serviceTitle: clean(service.title, 100),
+      packageName: clean(packageItem.name, 100),
+      quantity,
+      priceNaira,
+      link: target.toString(),
+      status: 'awaiting_delivery_setup',
+      paymentStatus: 'not_charged',
+      deliveryStatus: 'not_connected',
+      orderType: 'unpaid_request',
+      createdAt: now,
+      updatedAt: now
+    });
+
+    return res.status(201).json({
+      success: true,
+      requestId: orderRef.id,
+      status: 'awaiting_delivery_setup',
+      paymentStatus: 'not_charged',
+      message: 'Your Boost request was saved. No payment was taken and delivery has not started.'
+    });
+  } catch (error) { next(error); }
+});
+
 boostRouter.get('/admin/orders', requireAuth, requireAdmin, async (_req, res, next) => {
   try {
     const snap = await orders.orderBy('createdAt', 'desc').limit(200).get();
