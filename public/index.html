@@ -1582,7 +1582,9 @@ window.selectBoostServiceById=id=>{
 window.selectBoostPackage=id=>{
  boostSelectedPackageId=id;boostSavedTargetLink="";
  document.querySelectorAll(".boost-package-option").forEach(button=>button.classList.toggle("is-selected",button.dataset.packageId===id));
- const form=$("boostLinkForm"),input=$("boostTargetLink"),status=$("boostLinkStatus");
+ const form=$("boostLinkForm"),input=$("boostTargetLink"),status=$("boostLinkStatus"),submitButton=$("boostSaveLink");
+ if(input)input.disabled=false;
+ if(submitButton){submitButton.disabled=false;submitButton.textContent="Submit request";}
  const item=boostCatalog.find(service=>service.id===boostSelectedServiceId);
  const isFollowers=String(item?.serviceType||boostService).toLowerCase()==="followers";
  const platform=boostPlatform||"social media";
