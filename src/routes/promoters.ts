@@ -146,6 +146,7 @@ promoterRouter.post('/tasks/admin', requireAuth, requireAdmin, async (req, res, 
       updatedAt: FieldValue.serverTimestamp()
     });
     await orderRef.update({
+      status: 'approved',
       deliveryStatus: 'campaign_open',
       campaignTaskId: ref.id,
       updatedAt: FieldValue.serverTimestamp()
@@ -194,6 +195,13 @@ promoterRouter.post('/tasks/:id/claim', requireAuth, async (req, res, next) => {
         claimedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp()
       });
+      if (task.orderId) {
+        transaction.update(db.collection('boost_orders').doc(String(task.orderId)), {
+          status: 'processing',
+          deliveryStatus: 'campaign_in_progress',
+          updatedAt: FieldValue.serverTimestamp()
+        });
+      }
     });
     return res.json({ success: true, status: 'claimed' });
   } catch (error) {
@@ -321,6 +329,7 @@ promoterRouter.patch('/admin/tasks/:id/review', requireAuth, requireAdmin, async
 
       if (decision === 'approved' && task.orderId) {
         transaction.update(db.collection('boost_orders').doc(String(task.orderId)), {
+          status: 'completed',
           deliveryStatus: 'campaign_completed',
           campaignCompletedAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp()
