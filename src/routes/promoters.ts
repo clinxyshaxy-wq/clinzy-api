@@ -111,10 +111,8 @@ promoterRouter.post('/tasks/admin', requireAuth, requireAdmin, async (req, res, 
     const instructions = clean(req.body?.instructions, 2000);
     const platform = clean(req.body?.platform, 30);
     const workType = clean(req.body?.workType, 40);
-    const rewardNaira = Math.round(Number(req.body?.rewardNaira) * 100) / 100;
-
     if (!orderId || !title || instructions.length < 10 || !allowedPlatforms.has(platform) ||
-        !allowedWork.has(workType) || !validReward(rewardNaira)) {
+        !allowedWork.has(workType)) {
       return res.status(400).json({ error: 'INVALID_CAMPAIGN_TASK' });
     }
 
@@ -123,6 +121,14 @@ promoterRouter.post('/tasks/admin', requireAuth, requireAdmin, async (req, res, 
     if (!orderSnap.exists) return res.status(404).json({ error: 'BOOST_ORDER_NOT_FOUND' });
     const order = orderSnap.data()!;
     if (order.platform !== platform) return res.status(400).json({ error: 'CAMPAIGN_PLATFORM_MISMATCH' });
+    const serviceSnap = await db.collection('boost_services').doc(String(order.serviceId || '')).get();
+    const service = serviceSnap.data() || {};
+    const packageItem = (Array.isArray(service.packages) ? service.packages : [])
+      .find((item: any) => item?.id === order.packageId);
+    const rewardNaira = Number(packageItem?.promoterRewardNaira);
+    if (service.serviceType !== workType || !validReward(rewardNaira) || rewardNaira <= 0 || rewardNaira >= Number(order.priceNaira)) {
+      return res.status(409).json({ error: 'CAMPAIGN_REWARD_NOT_CONFIGURED', message: 'Set a valid promoter reward on the campaign package before creating its task.' });
+    }
 
     const duplicate = await tasks.where('orderId', '==', orderId).limit(1).get();
     if (!duplicate.empty) return res.status(409).json({ error: 'CAMPAIGN_TASK_ALREADY_EXISTS' });
