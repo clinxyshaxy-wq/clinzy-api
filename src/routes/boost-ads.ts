@@ -187,9 +187,10 @@ boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, asyn
     // connected TikTok Ads identity can see the user's Business Center, even when
     // Zernio's advertiser-list cache is empty.
     const checks = await Promise.all(resolvedAccounts.map(async (account) => {
-      const [businessCentersResult, advertisersResult] = await Promise.allSettled([
+      const [businessCentersResult, advertisersResult, targetedAdvertiserResult] = await Promise.allSettled([
         zernioRequest(`/v1/ads/business-centers?accountId=${encodeURIComponent(account.id)}`),
-        zernioRequest(`/ad-accounts?platform=tiktok&connectionId=${encodeURIComponent(account.id)}`)
+        zernioRequest(`/v1/ads/accounts?accountId=${encodeURIComponent(account.id)}&limit=500`),
+        zernioRequest(`/v1/ads/accounts?accountId=${encodeURIComponent(account.id)}&adAccountId=7724694639194243124`)
       ]);
 
       const businessCentersPayload = businessCentersResult.status === 'fulfilled'
@@ -220,18 +221,34 @@ boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, asyn
         status: advertiser?.status,
         zernioAccountId: account.id
       }));
+      const targetedRows = targetedAdvertiserResult.status === 'fulfilled' ? rowsFrom(targetedAdvertiserResult.value) : null;
+      const targetedAdvertiserCheckError = targetedAdvertiserResult.status === 'rejected'
+        ? ((targetedAdvertiserResult.reason as any)?.providerCode || (targetedAdvertiserResult.reason as any)?.providerMessage || 'TARGETED_ADVERTISER_LOOKUP_FAILED')
+        : null;
+      const targetedAdvertiser = (targetedRows || []).map((advertiser: any) => ({
+        id: advertiser?.id || advertiser?.platformAdAccountId || advertiser?.advertiserId || advertiser?.advertiser_id,
+        platformAdAccountId: advertiser?.platformAdAccountId || advertiser?.advertiserId || advertiser?.advertiser_id || advertiser?.id,
+        name: advertiser?.name || advertiser?.displayName || advertiser?.accountName || advertiser?.advertiserName,
+        currency: advertiser?.currency || advertiser?.currencyCode,
+        status: advertiser?.status,
+        zernioAccountId: account.id
+      }));
       const businessCenterCheckError = businessCentersResult.status === 'rejected'
         ? ((businessCentersResult.reason as any)?.providerCode || (businessCentersResult.reason as any)?.providerMessage || 'BUSINESS_CENTERS_READ_FAILED')
         : null;
-      return { advertisers, businessCenters, businessCenterCheckError };
+      return { advertisers, targetedAdvertiser, targetedAdvertiserCheckError, businessCenters, businessCenterCheckError };
     }));
 
     const accountsFound = checks.flatMap((check) => check.advertisers)
       .filter((account: any) => account.id || account.platformAdAccountId);
     const businessCentersFound = checks.flatMap((check) => check.businessCenters);
+    const targetedAdvertisersFound = checks.flatMap((check) => check.targetedAdvertiser || []);
+    const targetedAdvertiserCheckErrors = checks.map((check) => check.targetedAdvertiserCheckError).filter(Boolean);
     const targetAdvertiserId = '7724694639194243124';
     const targetBusinessCenterId = '7724694538333388801';
     const targetAdvertiserFound = accountsFound.some((account: any) =>
+      String(account.platformAdAccountId || account.id) === targetAdvertiserId
+    ) || targetedAdvertisersFound.some((account: any) =>
       String(account.platformAdAccountId || account.id) === targetAdvertiserId
     );
     const targetBusinessCenterFound = businessCentersFound.some((center: any) =>
@@ -257,18 +274,23 @@ boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, asyn
       connectedAccounts: resolvedAccounts,
       businessCenters: businessCentersFound,
       businessCenterCheckErrors,
+      targetedAdvertiserCheckErrors,
+      targetedAdvertiserMatches: targetedAdvertisersFound,
       accounts: accountsFound,
       diagnostics: {
         expectedBusinessCenterId: targetBusinessCenterId,
         businessCenterVisible: targetBusinessCenterFound,
         expectedAdvertiserId: targetAdvertiserId,
         advertiserVisible: targetAdvertiserFound,
-        advertiserCount: accountsFound.length
+        advertiserCount: accountsFound.length,
+        targetedAdvertiserMatchCount: targetedAdvertisersFound.length
       },
       message: accountsFound.length
         ? 'TikTok Ads is connected and advertiser accounts were retrieved.'
-        : targetBusinessCenterFound
-          ? 'Zernio can see the expected Business Center, but its advertiser list does not include the expected advertiser. This points to advertiser-list access or cache synchronization.'
+        : targetBusinessCenterFound && targetedAdvertisersFound.length
+          ? 'The targeted advertiser lookup found the expected advertiser, but the unfiltered list did not. The issue is with list filtering or response parsing.'
+          : targetBusinessCenterFound
+            ? 'Zernio can see the expected Business Center, but neither the full nor targeted advertiser lookup returned the expected advertiser. This points to advertiser-list access or cache synchronization.'
           : businessCenterCheckErrors.length
             ? 'The advertiser list is empty and Zernio could not complete the Business Center check. Review the Business Center check error before changing TikTok permissions.'
             : 'Zernio returned no visible Business Centers and no advertiser accounts for this connected TikTok Ads identity. This points to the TikTok Ads authorization or the wrong connected identity.'
