@@ -880,6 +880,14 @@ var inboxResponses={};
     <button class="btn btn-dark full" type="button" onclick="loadBoostTikTokCampaignReport()">Refresh campaign report</button>
     <div id="boostAdsCampaignReport" class="small muted" style="margin-top:10px">No campaign report loaded yet.</div>
    </div>
+   <div class="card" id="boostTikTokPricingAdmin">
+    <div class="section-head" style="margin-top:0"><strong>CLINZY BOOST PRICING</strong><span>ADMIN ONLY</span></div>
+    <p class="small muted">Preview a customer's TikTok Ads budget quote. The CLINZY service fee is currently fixed at ₦1,200 per order.</p>
+    <div class="field"><label for="boostAdminTikTokBudget">TikTok advertising budget (NGN)</label><input id="boostAdminTikTokBudget" type="number" min="1" max="100000000" step="0.01" inputmode="decimal" placeholder="e.g. 10000"></div>
+    <button class="btn btn-primary full" type="button" onclick="calculateBoostAdminQuote()">Calculate quote</button>
+    <div id="boostAdminTikTokQuote" class="notice" aria-live="polite" style="margin-top:12px">Enter a budget to preview the breakdown.</div>
+    <div class="notice">TikTok budget is paid directly by the customer to TikTok from their own Ads account. The ₦1,200 CLINZY fee is separate. This is estimate-only: no Flutterwave payment is initialized, no wallet is debited, and no TikTok campaign is created.</div>
+   </div>
    <div class="card">
     <div class="section-head" style="margin-top:0"><strong>ADD BOOST SERVICE</strong><span>ADMIN ONLY</span></div>
     <div class="field"><label>Social platform</label><select id="boostAdminPlatform"><option>Instagram</option><option>TikTok</option><option>Facebook</option><option>YouTube</option><option>Telegram</option><option>X</option><option>Snapchat</option><option>LinkedIn</option><option>Reddit</option><option>Other</option></select></div>
@@ -2077,6 +2085,19 @@ async function connectBoostTikTokAds(){
 /* Expose module-scoped handlers used by the inline HTML buttons. */
 window.connectBoostTikTokAds=connectBoostTikTokAds;
 window.loadBoostTikTokAdAccounts=loadBoostTikTokAdAccounts;
+
+async function calculateBoostAdminQuote(){
+ const input=$("boostAdminTikTokBudget"),host=$("boostAdminTikTokQuote");
+ if(!input||!host)return;
+ const budgetNaira=Number(input.value);
+ if(!Number.isFinite(budgetNaira)||budgetNaira<=0){host.textContent="Enter a valid TikTok budget greater than ₦0.";return}
+ host.textContent="Calculating quote...";
+ try{
+  const quote=await api("/v1/boost/pricing/tiktok-ads/quote",{method:"POST",body:JSON.stringify({budgetNaira})});
+  host.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0"><span>TikTok advertising budget</span><strong>'+money(quote.tiktokBudgetNaira)+'</strong></div><div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0"><span>CLINZY service fee</span><strong>'+money(quote.clinzyServiceFeeNaira)+'</strong></div><div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #39445a;font-size:14px"><strong>Total estimate</strong><strong>'+money(quote.totalNaira)+'</strong></div><div class="small muted" style="margin-top:7px">'+esc(quote.message||"Estimate only. No payment or campaign action was taken.")+'</div>';
+ }catch(error){host.textContent=error.message||"Could not calculate the quote."}
+}
+window.calculateBoostAdminQuote=calculateBoostAdminQuote;
 
 async function loadBoostAdmin(){
  const host=$("boostAdminServices"),ordersHost=$("boostAdminOrders");

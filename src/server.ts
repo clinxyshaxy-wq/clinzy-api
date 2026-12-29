@@ -24,6 +24,7 @@ import { sellerMarketplaceRouter } from './routes/seller-marketplace';
 import { accountRouter } from './routes/account';
 import { boostRouter } from './routes/boost';
 import { boostAdsRouter } from './routes/boost-ads';
+import { boostPricingRouter } from './routes/boost-pricing';
 import { promoterRouter } from './routes/promoters';
 
 import { registerProvider } from './providers';
@@ -97,6 +98,7 @@ app.use('/v1/seller-marketplace', sellerMarketplaceRouter);
 app.use('/v1/account', accountRouter);
 app.use('/v1/boost', boostRouter);
 app.use('/v1/boost', boostAdsRouter);
+app.use('/v1/boost', boostPricingRouter);
 app.use('/v1/boost/promoters', promoterRouter);
 
 app.use((req, res) => {
