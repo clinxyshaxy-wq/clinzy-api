@@ -206,13 +206,22 @@ boostRouter.get('/admin/orders', requireAuth, requireAdmin, async (_req, res, ne
 boostRouter.patch('/admin/orders/:id', requireAuth, requireAdmin, async (req, res, next) => {
   try {
     const status = clean(req.body?.status, 30);
-    if (!new Set(['pending_review','processing','delivered','cancelled','refunded']).has(status)) {
+    if (!new Set(['pending','approved','processing','completed','rejected']).has(status)) {
       return res.status(400).json({ error: 'INVALID_ORDER_STATUS' });
     }
     const ref = orders.doc(clean(req.params.id, 128));
     const snap = await ref.get();
     if (!snap.exists) return res.status(404).json({ error: 'BOOST_ORDER_NOT_FOUND' });
-    await ref.update({ status, updatedAt: FieldValue.serverTimestamp(), adminUpdatedBy: req.user!.uid });
-    return res.json({ success: true });
+    const deliveryStatus = status === 'completed' ? 'completed'
+      : status === 'processing' ? 'processing'
+      : status === 'rejected' ? 'rejected'
+      : status === 'approved' ? 'approved' : 'not_connected';
+    await ref.update({
+      status,
+      deliveryStatus,
+      updatedAt: FieldValue.serverTimestamp(),
+      adminUpdatedBy: req.user!.uid
+    });
+    return res.json({ success: true, status, paymentStatus: snap.data()?.paymentStatus || 'not_charged' });
   } catch (error) { next(error); }
 });
