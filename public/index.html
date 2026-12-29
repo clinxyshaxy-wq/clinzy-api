@@ -1163,6 +1163,38 @@ var inboxResponses={};
 
 <div id="toast" class="toast hidden"></div>
 
+<script>
+/* Keep the login/register tabs usable even if Safari blocks the Firebase module.
+   The module replaces this lightweight view switcher when it initializes. */
+window.showAuth=window.showAuth||function(mode){
+ const login=document.getElementById("loginForm");
+ const register=document.getElementById("registerForm");
+ const tabs=document.getElementById("authTabs");
+ const loginTab=document.getElementById("loginTab");
+ const registerTab=document.getElementById("registerTab");
+ const verify=document.getElementById("verifyEmailPanel");
+ if(!login||!register||!tabs)return;
+ tabs.classList.remove("hidden");
+ login.classList.toggle("hidden",mode!=="login");
+ register.classList.toggle("hidden",mode!=="register");
+ if(verify)verify.classList.add("hidden");
+ if(loginTab)loginTab.classList.toggle("active",mode==="login");
+ if(registerTab)registerTab.classList.toggle("active",mode==="register");
+ ["loginError","loginSuccess","registerError","verifyError","verifySuccess"].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el){el.textContent="";el.classList.remove("show");el.style.display="none";}
+ });
+};
+window.setTimeout(()=>{
+ if(!window.__clinzyFirebaseModuleReady){
+  const error=document.getElementById("loginError");
+  if(error){
+   error.textContent="CLINZY sign-in could not finish loading in this browser. Please try opening the site in a new Safari Private tab. Your account and wallet have not been changed.";
+   error.style.display="block";error.style.visibility="visible";error.style.opacity="1";
+  }
+ }
+},9000);
+</script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{
@@ -3243,6 +3275,7 @@ $("supportSend").onclick=async()=>{
 };
 
 
+window.__clinzyFirebaseModuleReady=true;
 /* Snowfall is initialized near the start of the document. */
 
 if("serviceWorker" in navigator){
