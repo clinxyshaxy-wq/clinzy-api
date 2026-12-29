@@ -1911,7 +1911,7 @@ async function loadPromoterStatus(){
   const labels={pending:"Your application is waiting for review.",approved:"Your promoter application is approved. Campaign tasks will appear when available.",rejected:"Your previous application was not approved. You may submit a new application."};
   status.textContent=labels[p.status]||"Application status: "+(p.status||"unknown");
   if(p.status==="rejected")form.classList.remove("hidden");
-  if(p.status==="approved")await loadPromoterTasks();
+  if(p.status==="approved"){await loadPromoterTasks();await loadPromoterPayoutBank();}
   else $("promoterWorkCard")?.classList.add("hidden");
  }catch(e){status.textContent="Could not check application: "+(e.message||"Please try again.");form.classList.remove("hidden")}
 }
