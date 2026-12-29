@@ -2031,6 +2031,10 @@ async function connectBoostTikTokAds(){
  }
 }
 
+/* Expose module-scoped handlers used by the inline HTML buttons. */
+window.connectBoostTikTokAds=connectBoostTikTokAds;
+window.loadBoostTikTokAdAccounts=loadBoostTikTokAdAccounts;
+
 async function loadBoostAdmin(){
  const host=$("boostAdminServices"),ordersHost=$("boostAdminOrders");
  if(!host||!ordersHost)return;
