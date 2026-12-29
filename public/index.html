@@ -1245,7 +1245,11 @@ async function api(path,options={}){
  if(!token)throw Error("Please sign in again.");
  const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(options.headers||{})}});
  const d=await r.json().catch(()=>({}));
- if(!r.ok)throw Error(d.message||d.error||"Request failed ("+r.status+")");
+ if(!r.ok){
+  const e=new Error(d.message||d.error||"Request failed ("+r.status+")");
+  e.details=d;e.status=r.status;
+  throw e;
+ }
  return d;
 }
 
@@ -2024,8 +2028,12 @@ async function connectBoostTikTokAds(){
   if(status)status.textContent="Opening TikTok's secure authorization page. Sign in to the advertiser account and approve the requested access.";
   window.location.assign(data.authUrl);
  }catch(error){
-  if(status)status.textContent="Could not start connection: "+(error.message||"Please try again.");
-  toast(error.message||"Could not connect TikTok Ads.");
+  const detail=error?.details||{};
+  const provider=detail.providerMessage||detail.providerCode||"";
+  const statusCode=detail.providerStatus||error.status||"";
+  const message=[error.message||"Could not connect TikTok Ads.",provider,statusCode?("HTTP "+statusCode):""].filter(Boolean).join(" · ");
+  if(status)status.textContent="Could not start connection: "+message;
+  toast(message);
  }finally{
   button.disabled=false;button.textContent=original;
  }
