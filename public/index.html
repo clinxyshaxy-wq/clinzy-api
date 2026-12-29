@@ -771,6 +771,37 @@ var inboxResponses={};
    <button class="btn btn-dark btn-small" onclick="go('home')">← Back to Home</button>
    <div class="heading" style="margin-top:16px">CLINZY BOOST</div>
    <div class="subheading">Choose a social media platform, then select the service you need.</div>
+   <div class="card" id="promoterApplyCard">
+    <div class="section-head" style="margin-top:0"><strong>JOIN CLINZY PROMOTERS</strong><span>CREATOR COMMUNITY</span></div>
+    <p class="small muted">Apply to earn by completing approved creator campaigns, making content, sharing permitted promotions, or providing campaign feedback. No fake likes, followers or automated engagement.</p>
+    <div id="promoterCurrentStatus" class="small muted" style="margin:10px 0">Checking your application...</div>
+    <div id="promoterApplicationForm">
+     <div class="field"><label>Your display name</label><input id="promoterName" maxlength="80" placeholder="Your name"></div>
+     <div class="field"><label>Short introduction (optional)</label><textarea id="promoterBio" maxlength="500" placeholder="Tell us about your content or audience"></textarea></div>
+     <div class="small muted" style="margin:10px 0 6px">Platforms you work with</div>
+     <div class="form-grid">
+      <label><input type="checkbox" name="promoterPlatform" value="Instagram"> Instagram</label>
+      <label><input type="checkbox" name="promoterPlatform" value="TikTok"> TikTok</label>
+      <label><input type="checkbox" name="promoterPlatform" value="Facebook"> Facebook</label>
+      <label><input type="checkbox" name="promoterPlatform" value="YouTube"> YouTube</label>
+      <label><input type="checkbox" name="promoterPlatform" value="Telegram"> Telegram</label>
+      <label><input type="checkbox" name="promoterPlatform" value="X"> X</label>
+      <label><input type="checkbox" name="promoterPlatform" value="Snapchat"> Snapchat</label>
+      <label><input type="checkbox" name="promoterPlatform" value="LinkedIn"> LinkedIn</label>
+      <label><input type="checkbox" name="promoterPlatform" value="Reddit"> Reddit</label>
+      <label><input type="checkbox" name="promoterPlatform" value="Other"> Other</label>
+     </div>
+     <div class="small muted" style="margin:12px 0 6px">What work can you do?</div>
+     <div class="form-grid">
+      <label><input type="checkbox" name="promoterWork" value="content_creation"> Content creation</label>
+      <label><input type="checkbox" name="promoterWork" value="creator_promotion"> Creator promotion</label>
+      <label><input type="checkbox" name="promoterWork" value="campaign_feedback"> Campaign feedback</label>
+      <label><input type="checkbox" name="promoterWork" value="permitted_sharing"> Permitted sharing</label>
+     </div>
+     <label style="display:flex;gap:9px;align-items:flex-start;margin:14px 0"><input id="promoterPolicy" type="checkbox"><span class="small muted">I agree to follow platform rules and CLINZY campaign instructions. I will not use bots, fake engagement, spam or misleading activity.</span></label>
+     <button class="btn btn-primary full" id="promoterApplyButton" type="button" onclick="submitPromoterApplication()">Submit promoter application</button>
+    </div>
+   </div>
    <div class="card boost-intro">
     <div class="boost-intro-top"><div><div class="boost-eyebrow">YOUR SOCIAL GROWTH MARKETPLACE</div><strong>Grow your social presence with CLINZY</strong></div><span class="boost-status">BUILDING</span></div>
     <p class="small muted" style="line-height:1.65;margin:9px 0 0">Choose your app and service below. Packages and paid orders will appear when genuine delivery options are ready.</p>
@@ -827,6 +858,8 @@ var inboxResponses={};
     <div class="field"><label>Description</label><textarea id="boostAdminDescription" maxlength="500" placeholder="Describe what this service is intended to provide"></textarea></div>
     <button class="btn btn-primary full" id="boostAdminCreateService" type="button">Create service</button>
    </div>
+   <div class="section-head"><strong>PROMOTER APPLICATIONS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadPromoterAdmin()">Refresh</button></div>
+   <div id="promoterAdminList" class="card"><div class="empty">Loading promoter applications...</div></div>
    <div class="section-head"><strong>YOUR BOOST SERVICES</strong><button class="btn btn-dark btn-small" type="button" onclick="loadBoostAdmin()">Refresh</button></div>
    <div id="boostAdminServices" class="card"><div class="empty">Loading services...</div></div>
    <div class="section-head"><strong>CUSTOMER ORDERS</strong><span>Latest 200</span></div>
@@ -1559,7 +1592,8 @@ window.go=page=>{
  }
  if(page==="transactions")loadTransactions();
  if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
- if(page==="boostadmin")loadBoostAdmin();
+ if(page==="boostadmin"){loadBoostAdmin();loadPromoterAdmin()}
+ if(page==="boost")loadPromoterStatus();
  if(page==="seller")loadSellerDashboard();
  if(page==="sociosms"){loadSocioServices();startRefresh()}else stopRefresh();
  window.scrollTo({top:0,behavior:"smooth"});
@@ -1703,6 +1737,54 @@ async function loadBoostCustomerOrders(){
  }catch(error){
   host.innerHTML='<div class="empty">Could not load your Boost requests: '+esc(error.message||"Please try again.")+' <button class="btn btn-dark btn-small" type="button" onclick="loadBoostCustomerOrders()">Try again</button></div>';
  }
+}
+
+async function loadPromoterStatus(){
+ const status=$("promoterCurrentStatus"),form=$("promoterApplicationForm");
+ if(!status||!form)return;
+ status.textContent="Checking your application...";
+ try{
+  const data=await api("/v1/boost/promoters/me");
+  const p=data.promoter;
+  if(!p){status.textContent="No application submitted yet.";form.classList.remove("hidden");return}
+  form.classList.add("hidden");
+  const labels={pending:"Your application is waiting for review.",approved:"Your promoter application is approved. Campaign tasks will appear when available.",rejected:"Your previous application was not approved. You may submit a new application."};
+  status.textContent=labels[p.status]||"Application status: "+(p.status||"unknown");
+  if(p.status==="rejected")form.classList.remove("hidden");
+ }catch(e){status.textContent="Could not check application: "+(e.message||"Please try again.");form.classList.remove("hidden")}
+}
+window.submitPromoterApplication=async()=>{
+ const button=$("promoterApplyButton");
+ const platforms=[...document.querySelectorAll('input[name="promoterPlatform"]:checked')].map(x=>x.value);
+ const workTypes=[...document.querySelectorAll('input[name="promoterWork"]:checked')].map(x=>x.value);
+ const name=$("promoterName").value.trim(),bio=$("promoterBio").value.trim();
+ if(name.length<2||!platforms.length||!workTypes.length||!$("promoterPolicy").checked)return toast("Enter your name, choose platforms and work types, and accept the policy.");
+ button.disabled=true;button.textContent="Submitting...";
+ try{
+  await api("/v1/boost/promoters/apply",{method:"POST",body:JSON.stringify({name,bio,platforms,workTypes,acceptedPolicy:true})});
+  toast("Promoter application submitted.");
+  await loadPromoterStatus();
+ }catch(e){toast(e.message||"Could not submit application.")}
+ finally{button.disabled=false;button.textContent="Submit promoter application"}
+};
+async function loadPromoterAdmin(){
+ const host=$("promoterAdminList");if(!host)return;
+ host.innerHTML='<div class="empty">Loading promoter applications...</div>';
+ try{
+  const data=await api("/v1/boost/promoters/admin");
+  const items=Array.isArray(data.promoters)?data.promoters:[];
+  host.innerHTML=items.length?items.map(p=>{
+   const uid=esc(p.uid||p.id),status=esc(p.status||"pending");
+   const platforms=Array.isArray(p.platforms)?p.platforms.join(", "):"";
+   const work=Array.isArray(p.workTypes)?p.workTypes.map(x=>({content_creation:"Content creation",creator_promotion:"Creator promotion",campaign_feedback:"Campaign feedback",permitted_sharing:"Permitted sharing"}[x]||x)).join(", "):"";
+   return '<div style="padding:12px 0;border-bottom:1px solid #292929"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+esc(p.name||"Promoter")+'</strong><span class="boost-status">'+status.toUpperCase()+'</span></div><div class="small muted">'+esc(p.email||"")+'</div><p class="small">'+esc(p.bio||"")+'</p><div class="small muted">Platforms: '+esc(platforms)+'</div><div class="small muted">Work: '+esc(work)+'</div>'+(status==="pending"?'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary btn-small" data-promoter-review="approved" data-uid="'+uid+'">Approve</button><button class="btn btn-dark btn-small" data-promoter-review="rejected" data-uid="'+uid+'">Reject</button></div>':"")+'</div>';
+  }).join(""):'<div class="empty">No promoter applications yet.</div>';
+  host.querySelectorAll("[data-promoter-review]").forEach(button=>button.onclick=async()=>{
+   button.disabled=true;
+   try{await api("/v1/boost/promoters/admin/"+encodeURIComponent(button.dataset.uid),{method:"PATCH",body:JSON.stringify({status:button.dataset.promoterReview})});toast("Application "+button.dataset.promoterReview+".");await loadPromoterAdmin()}
+   catch(e){toast(e.message||"Could not update application.");button.disabled=false}
+  });
+ }catch(e){host.innerHTML='<div class="empty">Could not load applications: '+esc(e.message||"Please try again.")+'</div>'}
 }
 
 async function loadBoostAdmin(){
@@ -1861,6 +1943,7 @@ async function loadProfile(user){
  $("adminSupplierFunding").classList.toggle("hidden",!admin);
  $("adminSupplierShortcut").classList.toggle("hidden",!admin);
  $("adminAccountPanelShortcut").classList.toggle("hidden",!admin);
+ $("adminBoostShortcut").classList.toggle("hidden",!admin);
  const ua=navigator.userAgent||"";
  $("openOpayButton").href=/Android/i.test(ua)
   ?"https://play.google.com/store/apps/details?id=team.opay.pay"
