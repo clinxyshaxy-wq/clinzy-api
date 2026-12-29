@@ -102,73 +102,44 @@ boostAdsRouter.post('/admin/ads/connect/tiktok', requireAuth, requireAdmin, asyn
   }
 });
 
-// Verify the saved OAuth flow, then list advertisers for each connected tiktokads account.
+// Discover the connected TikTok Ads account from the profile, then list its advertiser accounts.
 boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, async (_req, res) => {
   try {
-    const saved = await connections.doc('tiktokads').get();
-    const savedData = saved.exists ? saved.data() || {} : {};
-    const flowId = typeof savedData.connectionId === 'string' ? savedData.connectionId : '';
+    const connected = await zernioRequest(
+      `/accounts?profileId=${encodeURIComponent(ZERNIO_PROFILE_ID)}&platform=tiktokads&status=connected`
+    );
+    const socialAccounts = Array.isArray(connected?.data) ? connected.data
+      : Array.isArray(connected?.accounts) ? connected.accounts
+        : Array.isArray(connected?.data?.accounts) ? connected.data.accounts
+          : [];
 
-    if (!flowId) {
-      return res.json({
-        success: true,
-        platform: 'tiktokads',
-        connectionStatus: 'not_started',
-        accounts: [],
-        message: 'Start TikTok Ads authorization first.'
-      });
-    }
+    const accountResults = await Promise.all(socialAccounts
+      .filter((account: any) => typeof account?.id === 'string')
+      .map(async (account: any) => {
+        const result = await zernioRequest(
+          `/ad-accounts?accountId=${encodeURIComponent(account.id)}`
+        );
+        const rows = Array.isArray(result?.accounts) ? result.accounts
+          : Array.isArray(result?.data?.accounts) ? result.data.accounts
+            : Array.isArray(result?.data) ? result.data
+              : [];
+        return rows.map((advertiser: any) => ({
+          id: advertiser?.id || advertiser?.advertiserId || advertiser?.advertiser_id,
+          platformAdAccountId: advertiser?.platformAdAccountId || advertiser?.advertiserId || advertiser?.advertiser_id,
+          name: advertiser?.name || advertiser?.displayName || advertiser?.accountName || advertiser?.advertiserName,
+          currency: advertiser?.currency || advertiser?.currencyCode,
+          status: advertiser?.status,
+          zernioAccountId: account.id
+        }));
+      }));
 
-    const flow = await zernioRequest(`/connections/${encodeURIComponent(flowId)}`);
-    const connectionStatus = typeof flow?.status === 'string' ? flow.status : 'unknown';
-    const connectedAccountIds = Array.isArray(flow?.accountIds)
-      ? flow.accountIds.filter((id: unknown) => typeof id === 'string' && id.length > 0)
-      : [];
-
+    const accounts = accountResults.flat().filter((account: any) => account.id || account.platformAdAccountId);
     await connections.doc('tiktokads').set({
-      status: connectionStatus,
-      accountIds: connectedAccountIds,
-      lastAccountCheckAt: FieldValue.serverTimestamp()
-    }, { merge: true });
-
-    if (connectionStatus !== 'connected' || connectedAccountIds.length === 0) {
-      return res.json({
-        success: true,
-        platform: 'tiktokads',
-        connectionStatus,
-        accounts: [],
-        message: connectionStatus === 'awaiting_authorization'
-          ? 'TikTok authorization is still waiting for approval.'
-          : connectionStatus === 'failed'
-            ? 'TikTok authorization failed. Start a fresh connection.'
-            : connectionStatus === 'expired'
-              ? 'TikTok authorization expired. Start a fresh connection.'
-              : 'TikTok has not returned a connected advertiser account yet.'
-      });
-    }
-
-    const accountResults = await Promise.all(connectedAccountIds.map(async (accountId: string) => {
-      const result = await zernioRequest(
-        `/ad-accounts?platform=tiktok&connectionId=${encodeURIComponent(accountId)}`
-      );
-      const rows = Array.isArray(result?.adAccounts) ? result.adAccounts
-        : Array.isArray(result?.accounts) ? result.accounts
-          : Array.isArray(result?.data) ? result.data
-            : [];
-      return rows;
-    }));
-
-    const accounts = accountResults.flat().map((account: any) => ({
-      id: account?.id,
-      platformAdAccountId: account?.platformAdAccountId || account?.advertiserId || account?.advertiser_id,
-      name: account?.name || account?.displayName || account?.accountName || account?.advertiserName,
-      currency: account?.currency || account?.currencyCode,
-      status: account?.status
-    }));
-
-    await connections.doc('tiktokads').set({
-      status: 'connected',
-      accountIds: connectedAccountIds,
+      provider: 'zernio',
+      platform: 'tiktokads',
+      profileId: ZERNIO_PROFILE_ID,
+      status: socialAccounts.length ? 'connected' : 'not_connected',
+      zernioAccountIds: socialAccounts.map((account: any) => account.id),
       accountCount: accounts.length,
       lastAccountCheckAt: FieldValue.serverTimestamp()
     }, { merge: true });
@@ -176,11 +147,20 @@ boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, asyn
     return res.json({
       success: true,
       platform: 'tiktokads',
-      connectionStatus: 'connected',
+      connectionStatus: socialAccounts.length ? 'connected' : 'not_connected',
+      connectedAccounts: socialAccounts.map((account: any) => ({
+        id: account.id,
+        username: account.username,
+        displayName: account.displayName,
+        platform: account.platform,
+        status: account.status
+      })),
       accounts,
       message: accounts.length
-        ? 'TikTok Ads authorization is connected and advertiser accounts were retrieved.'
-        : 'TikTok Ads is connected, but Zernio returned no advertiser accounts for this connection.'
+        ? 'TikTok Ads is connected and advertiser accounts were retrieved.'
+        : socialAccounts.length
+          ? 'TikTok Ads is connected, but Zernio returned no advertiser accounts for this connected account. Check that the TikTok Ads user has advertiser access in Ads Manager or Business Center.'
+          : 'No connected TikTok Ads account exists in this Zernio profile yet. Complete the TikTok Ads authorization and refresh.'
     });
   } catch (error: any) {
     const status = Number(error?.status) || 502;
