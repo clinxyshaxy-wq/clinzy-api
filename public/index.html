@@ -1990,6 +1990,21 @@ async function loadBoostAdmin(){
    const options=boostStatuses.map(status=>'<option value="'+status+'" '+(current===status?'selected':'')+'>'+status.charAt(0).toUpperCase()+status.slice(1)+'</option>').join('');
    return '<div class="list-item" style="display:block"><strong>'+esc(o.platform||'Boost request')+' · '+esc(o.serviceTitle||o.serviceType||'')+'</strong><div class="small muted">'+esc(o.packageName||'')+' · '+Number(o.quantity||0).toLocaleString('en-NG')+' units · '+money(o.priceNaira)+'</div><div class="small muted">Request ID: <strong>'+esc(o.id)+'</strong></div><div class="small muted">'+esc(o.userId||'')+' · '+esc(current)+' · '+esc(o.paymentStatus||'not_charged')+'</div><div class="small muted" style="overflow-wrap:anywhere">'+esc(o.link||'')+'</div><div class="small muted">No payment collected · Delivery not connected</div><div class="small muted">Delivery status is updated from verified campaign work; no manual status switching is needed here.</div></div>';
   }).join(''):'<div class="empty">No Boost requests yet. Customer requests will appear here without charging their wallets.</div>';
+  ordersHost.querySelectorAll('[data-boost-confirm-payment]').forEach(button=>button.onclick=async()=>{
+   const card=button.closest('[data-boost-order-card]');
+   const reference=card?.querySelector('[data-boost-payment-reference]')?.value.trim();
+   const orderId=button.dataset.boostConfirmPayment;
+   const amount=Number(button.dataset.amount);
+   if(!reference)return toast('Enter the bank transfer reference after verifying the payment.');
+   if(!window.confirm('Confirm that you personally checked the receiving bank account and received exactly '+money(amount)+' for this request? Only continue if the money is genuinely received.'))return;
+   button.disabled=true;button.textContent='Verifying...';
+   try{
+    const result=await api('/v1/boost/admin/orders/'+encodeURIComponent(orderId)+'/confirm-payment',{method:'POST',body:JSON.stringify({paymentReference:reference,verifiedAmountNaira:amount})});
+    toast(result.alreadyConfirmed?'Payment was already confirmed.':'Payment verified. Campaign is now open to approved promoters.');
+    await loadBoostAdmin();
+    await loadPromoterTaskAdmin();
+   }catch(e){toast(e.message||'Could not confirm payment.');button.disabled=false;button.textContent='Verify payment & release campaign'}
+  });
 
  }catch(e){host.innerHTML='<div class="empty">Could not load Boost admin data: '+esc(e.message)+'</div>';ordersHost.innerHTML='<div class="empty">Orders could not be loaded.</div>'}
 }
