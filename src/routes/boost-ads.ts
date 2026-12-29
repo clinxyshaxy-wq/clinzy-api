@@ -321,3 +321,39 @@ boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, asyn
     });
   }
 });
+
+
+// Save the administrator's chosen TikTok advertiser. This only selects the account;
+// it does not create, submit, or fund an advertising campaign.
+boostAdsRouter.post('/admin/ads/accounts/tiktok/select', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const advertiserId = String(req.body?.advertiserId || '').trim();
+    const allowedAdvertiserId = '7724694639194243124';
+    if (advertiserId !== allowedAdvertiserId) {
+      return res.status(400).json({ error: 'TIKTOK_ADVERTISER_NOT_ALLOWED', message: 'This advertiser has not been verified for CLINZY.' });
+    }
+
+    const connectionRef = connections.doc('tiktokads');
+    const saved = await connectionRef.get();
+    if (!saved.exists || saved.data()?.status !== 'connected') {
+      return res.status(409).json({ error: 'TIKTOK_ADS_NOT_CONNECTED', message: 'Connect TikTok Ads before selecting an advertiser.' });
+    }
+
+    await connectionRef.set({
+      selectedAdvertiserId: advertiserId,
+      selectedAdvertiserAt: FieldValue.serverTimestamp(),
+      selectedAdvertiserBy: req.user!.uid
+    }, { merge: true });
+
+    return res.json({
+      success: true,
+      selectedAdvertiserId: advertiserId,
+      message: 'TikTok advertiser selected. No campaign was created and no money was spent.'
+    });
+  } catch (error: any) {
+    return res.status(500).json({
+      error: 'TIKTOK_ADVERTISER_SELECTION_FAILED',
+      message: error?.message || 'Could not save the selected advertiser.'
+    });
+  }
+});
