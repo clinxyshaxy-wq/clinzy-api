@@ -826,6 +826,17 @@ var inboxResponses={};
    </div>
    <div class="section-head"><strong>YOUR BOOST REQUESTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadBoostCustomerOrders()">Refresh</button></div>
    <div id="boostCustomerOrders" class="card"><div class="empty">Loading your Boost requests...</div></div>
+   <div class="card" id="boostTikTokAdsCheckout">
+    <div class="section-head" style="margin-top:0"><strong>TIKTOK ADS</strong><span>SEPARATE SERVICE</span></div>
+    <p class="small muted" style="line-height:1.6">Enter your planned TikTok advertising budget. Pay CLINZY's ₦1,200 service fee first. You will pay the advertising budget directly to TikTok from your own Ads account.</p>
+    <div class="field"><label for="boostTikTokCustomerBudget">Your TikTok advertising budget (NGN)</label><input id="boostTikTokCustomerBudget" type="number" min="1" max="100000000" step="0.01" inputmode="decimal" placeholder="e.g. 10000" oninput="resetTikTokAdsQuote()"></div>
+    <button class="btn btn-dark full" type="button" id="boostTikTokQuoteButton" onclick="previewTikTokAdsFee()">Calculate my total</button>
+    <div id="boostTikTokCustomerQuote" class="notice" aria-live="polite" style="margin-top:10px">Your price breakdown will appear here.</div>
+    <button class="btn btn-primary full" type="button" id="boostTikTokPayFeeButton" onclick="payTikTokAdsFee()" disabled style="margin-top:10px">Pay ₦1,200 CLINZY fee</button>
+    <p class="small muted" style="line-height:1.6;margin-bottom:0">Only the ₦1,200 CLINZY fee is charged here through Flutterwave. No money for TikTok advertising is collected by CLINZY. After payment, your own TikTok Ads account must be connected before campaign work can proceed.</p>
+    <div class="section-head" style="margin-top:18px"><strong>YOUR TIKTOK ADS REQUESTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadTikTokAdsOrders()">Refresh</button></div>
+    <div id="boostTikTokAdsOrderList" class="small muted">Your TikTok Ads requests will appear here.</div>
+   </div>
    <div id="boostPlatformStep">
     <div class="section-head"><strong>SELECT SOCIAL MEDIA APP</strong><span>Choose one</span></div>
     <div class="boost-platform-grid" id="boostPlatformGrid">
@@ -1774,7 +1785,93 @@ window.boostBackToServices=()=>{
  window.scrollTo({top:0,behavior:"smooth"});
 };
 
+let boostTikTokQuotedBudget=null;
+function resetTikTokAdsQuote(){
+ boostTikTokQuotedBudget=null;
+ const quote=$("boostTikTokCustomerQuote"),pay=$("boostTikTokPayFeeButton");
+ if(quote)quote.textContent="Calculate your price breakdown to continue.";
+ if(pay)pay.disabled=true;
+}
+window.resetTikTokAdsQuote=resetTikTokAdsQuote;
+
+async function previewTikTokAdsFee(){
+ const input=$("boostTikTokCustomerBudget"),host=$("boostTikTokCustomerQuote"),button=$("boostTikTokQuoteButton"),pay=$("boostTikTokPayFeeButton");
+ const budgetNaira=Number(input?.value);
+ if(!Number.isFinite(budgetNaira)||budgetNaira<=0){toast("Enter a valid TikTok advertising budget.");return;}
+ if(button){button.disabled=true;button.textContent="Calculating...";}
+ if(pay)pay.disabled=true;
+ if(host)host.textContent="Calculating your breakdown...";
+ try{
+  const quote=await api("/v1/boost/pricing/tiktok-ads/quote",{method:"POST",body:JSON.stringify({budgetNaira})});
+  boostTikTokQuotedBudget=Number(quote.tiktokBudgetNaira);
+  if(host)host.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0"><span>TikTok budget (paid directly to TikTok)</span><strong>'+money(quote.tiktokBudgetNaira)+'</strong></div><div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0"><span>CLINZY service fee (paid now)</span><strong>'+money(quote.clinzyServiceFeeNaira)+'</strong></div><div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #444;font-size:14px"><strong>Combined estimate</strong><strong>'+money(quote.totalNaira)+'</strong></div><div class="small muted" style="margin-top:7px">Flutterwave will charge only '+money(quote.clinzyServiceFeeNaira)+' for CLINZY's fee. The TikTok budget is not included in this payment.</div>';
+  if(pay)pay.disabled=false;
+ }catch(error){if(host)host.textContent=error.message||"Could not calculate the quote.";toast(error.message||"Could not calculate quote.");}
+ finally{if(button){button.disabled=false;button.textContent="Calculate my total";}}
+}
+window.previewTikTokAdsFee=previewTikTokAdsFee;
+
+async function payTikTokAdsFee(){
+ const input=$("boostTikTokCustomerBudget"),pay=$("boostTikTokPayFeeButton");
+ const budgetNaira=Number(input?.value);
+ if(!Number.isFinite(budgetNaira)||budgetNaira<=0||boostTikTokQuotedBudget!==budgetNaira){toast("Calculate the quote again before paying.");return;}
+ if(!confirm("Continue to Flutterwave to pay CLINZY's ₦1,200 service fee? TikTok's advertising budget is paid separately to TikTok."))return;
+ if(pay){pay.disabled=true;pay.textContent="Preparing secure checkout...";}
+ try{
+  const result=await api("/v1/boost/tiktok-ads/order",{method:"POST",body:JSON.stringify({budgetNaira})});
+  if(!result.authorizationUrl)throw Error("Flutterwave checkout link was not returned.");
+  window.location.href=result.authorizationUrl;
+ }catch(error){
+  toast(error.message||"Could not start CLINZY fee payment.");
+  if(pay){pay.disabled=false;pay.textContent="Pay ₦1,200 CLINZY fee";}
+ }
+}
+window.payTikTokAdsFee=payTikTokAdsFee;
+
+async function checkTikTokAdsPaymentReturn(){
+ const params=new URLSearchParams(window.location.search);
+ if(params.get("boost_tiktok_payment")!=="1")return;
+ const orderId=params.get("boostOrderId")||"";
+ const transactionId=params.get("transaction_id")||"";
+ const host=$("boostTikTokAdsOrderList");
+ if(!orderId||!transactionId){
+  if(host)host.textContent="Flutterwave returned without a transaction reference. Refresh your request status or contact CLINZY support before paying again.";
+  return;
+ }
+ if(host)host.textContent="Verifying your ₦1,200 CLINZY fee with Flutterwave...";
+ try{
+  const result=await api("/v1/boost/tiktok-ads/verify/"+encodeURIComponent(orderId)+"?transaction_id="+encodeURIComponent(transactionId));
+  if(result.paymentStatus==="paid")toast("CLINZY fee payment verified successfully.");
+  else toast("Payment is not yet confirmed. Please refresh shortly.");
+  const cleanUrl=window.location.pathname+window.location.hash;
+  window.history.replaceState({},document.title,cleanUrl);
+ }catch(error){
+  if(host)host.textContent="Payment verification is not complete: "+(error.message||"Please refresh and try again.");
+  toast("CLINZY fee verification could not be completed yet.");
+ }
+}
+
+async function loadTikTokAdsOrders(){
+ const host=$("boostTikTokAdsOrderList");if(!host)return;
+ host.textContent="Loading your TikTok Ads requests...";
+ try{
+  const data=await api("/v1/boost/tiktok-ads/orders/mine");
+  const orders=Array.isArray(data.orders)?data.orders:[];
+  host.innerHTML=orders.length?orders.map(order=>{
+   const paid=order.paymentStatus==="paid";
+   const status=paid?"CLINZY FEE PAID":"FEE PAYMENT "+String(order.paymentStatus||"PENDING").toUpperCase();
+   const next=paid
+    ?'<div class="notice" style="margin-top:9px">Your CLINZY fee is verified. Next: connect your own TikTok Ads account. Campaign work remains locked until that customer-specific connection is completed. TikTok ad spend is still paid directly to TikTok.</div>'
+    :'<div class="small muted" style="margin-top:8px">Your request will move forward only after Flutterwave confirms the CLINZY fee payment.</div>';
+   return '<div class="list-item" style="display:block;padding:12px 0"><div style="display:flex;justify-content:space-between;gap:10px"><strong>'+money(order.tiktokBudgetNaira)+' TikTok budget</strong><strong>'+status+'</strong></div><div class="small muted" style="margin-top:5px">CLINZY fee: '+money(order.clinzyServiceFeeNaira)+' · Request: '+esc(order.id)+'</div>'+next+'</div>';
+  }).join(""):'<div class="small muted">No TikTok Ads requests yet.</div>';
+ }catch(error){host.textContent=error.message||"Could not load TikTok Ads requests.";}
+}
+window.loadTikTokAdsOrders=loadTikTokAdsOrders;
+
 async function loadBoostCustomerOrders(){
+ try{await checkTikTokAdsPaymentReturn();}catch(_){}
+ await loadTikTokAdsOrders();
  const host=$("boostCustomerOrders");
  if(!host)return;
  host.innerHTML='<div class="empty">Loading your Boost requests...</div>';
