@@ -196,6 +196,17 @@ boostRouter.post('/orders/request', requireAuth, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+boostRouter.get('/orders/mine', requireAuth, async (req, res, next) => {
+  try {
+    const snap = await orders.where('userId', '==', req.user!.uid).limit(100).get();
+    const items = snap.docs.map(asService).sort((a: any, b: any) => {
+      const time = (value: any) => value?.toMillis ? value.toMillis() : (value instanceof Date ? value.getTime() : 0);
+      return time(b.createdAt) - time(a.createdAt);
+    });
+    return res.json({ success: true, orders: items });
+  } catch (error) { next(error); }
+});
+
 boostRouter.get('/admin/orders', requireAuth, requireAdmin, async (_req, res, next) => {
   try {
     const snap = await orders.orderBy('createdAt', 'desc').limit(200).get();
