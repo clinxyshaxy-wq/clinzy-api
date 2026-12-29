@@ -856,7 +856,7 @@ var inboxResponses={};
      <div class="field"><label id="boostLinkLabel">Post or profile link</label><input id="boostTargetLink" type="url" inputmode="url" autocomplete="url" placeholder="https://..." oninput="boostTargetLinkChanged()"></div>
      <div id="boostLinkStatus" class="small muted" aria-live="polite">Your link will be checked before your request is submitted.</div>
      <button id="boostSaveLink" class="btn btn-primary full" type="button" onclick="saveBoostTargetLink()">Submit request</button>
-     <div class="small muted" style="margin-top:8px">This submits an unpaid request for admin review. No delivery starts and your wallet will not be charged.</div>
+     <div class="small muted" style="margin-top:8px">This saves your request for review. No payment is taken and no delivery starts while checkout is locked.</div>
     </div>
     <div class="notice" style="margin-top:10px"><strong>PAYMENT BREAKDOWN</strong><p class="small" style="margin:7px 0 0">TikTok Ads budget: paid directly to TikTok from your own Ads account. CLINZY service fee: paid separately through Flutterwave by card or bank transfer where available. Checkout is currently locked until the selected service has a verified delivery process. No charge is taken at this stage.</p></div>
    </div>
@@ -1728,10 +1728,10 @@ window.saveBoostTargetLink=async()=>{
  try{
   const result=await api("/v1/boost/orders/request",{method:"POST",body:JSON.stringify({serviceId:boostSelectedServiceId,packageId:boostSelectedPackageId,link:url.href})});
   boostSavedTargetLink=url.href;
-  if(status)status.textContent="Request submitted. Reference: "+result.requestId+". Check My Boost requests below for bank details and transfer-reference submission.";
+  if(status)status.textContent="Request submitted. Reference: "+result.requestId+". Check My Boost requests below for the CLINZY service-fee breakdown and payment status.";
   if(input)input.disabled=true;
   if(button){button.textContent="Request submitted";}
-  toast("Boost request saved. Check My Boost requests for payment instructions.");
+  toast("Boost request saved. Check My Boost requests for the CLINZY service-fee breakdown.");
   await loadBoostCustomerOrders();
  }catch(error){
   if(status)status.textContent=error.message||"Could not submit request. Please try again.";
