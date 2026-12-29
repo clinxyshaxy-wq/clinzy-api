@@ -822,7 +822,7 @@ var inboxResponses={};
    </div>
    <div class="card boost-intro">
     <div class="boost-intro-top"><div><div class="boost-eyebrow">YOUR SOCIAL GROWTH MARKETPLACE</div><strong>Grow your social presence with CLINZY</strong></div><span class="boost-status">BUILDING</span></div>
-    <p class="small muted" style="line-height:1.65;margin:9px 0 0">Choose your app and service below. Packages and paid orders will appear when genuine delivery options are ready.</p>
+    <p class="small muted" style="line-height:1.65;margin:9px 0 0">Choose a platform, service and package. For TikTok Ads, you pay TikTok directly for ad spend; CLINZY collects its service fee separately through Flutterwave. Card and bank-transfer options depend on your Flutterwave checkout settings.</p>
    </div>
    <div class="section-head"><strong>YOUR BOOST REQUESTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadBoostCustomerOrders()">Refresh</button></div>
    <div id="boostCustomerOrders" class="card"><div class="empty">Loading your Boost requests...</div></div>
@@ -858,9 +858,9 @@ var inboxResponses={};
      <button id="boostSaveLink" class="btn btn-primary full" type="button" onclick="saveBoostTargetLink()">Submit request</button>
      <div class="small muted" style="margin-top:8px">This submits an unpaid request for admin review. No delivery starts and your wallet will not be charged.</div>
     </div>
-    <div class="notice" style="margin-top:10px">Requests are recorded for admin review only. Payment and delivery remain disabled until a genuine delivery method is connected.</div>
+    <div class="notice" style="margin-top:10px"><strong>PAYMENT BREAKDOWN</strong><p class="small" style="margin:7px 0 0">TikTok Ads budget: paid directly to TikTok from your own Ads account. CLINZY service fee: paid separately through Flutterwave by card or bank transfer where available. Checkout is currently locked until the selected service has a verified delivery process. No charge is taken at this stage.</p></div>
    </div>
-   <div class="notice" style="margin-top:14px">CLINZY will only accept paid orders when genuine, platform-compliant delivery is available. No fake engagement, invented stock or automatic wallet deductions.</div>
+   <div class="notice" style="margin-top:14px">Your BOOST service fee is separate from your CLINZY NUMBERS wallet. We will show the exact CLINZY fee before checkout. TikTok ad spend is never collected by CLINZY. No payment is taken while checkout is locked.</div>
   </section>
 
   <section id="boostadminPage" class="page">
@@ -1771,10 +1771,7 @@ async function loadBoostCustomerOrders(){
  if(!host)return;
  host.innerHTML='<div class="empty">Loading your Boost requests...</div>';
  try{
-  const [data,bankData]=await Promise.all([
-   api("/v1/boost/orders/mine"),
-   api("/v1/boost/payment-details").catch(()=>({configured:false}))
-  ]);
+  const data=await api("/v1/boost/orders/mine");
   const orders=Array.isArray(data.orders)?data.orders:[];
   if(!orders.length){host.innerHTML='<div class="empty">You have not submitted any Boost requests yet.</div>';return;}
   const stages=["Request received","Approved","Processing","Completed"];
@@ -1789,23 +1786,10 @@ async function loadBoostCustomerOrders(){
    const displayStatus=rejected?"Rejected":stages[current];
    const paymentPanel=order.paymentStatus==='paid'
     ?'<div class="notice" style="margin-top:10px">Payment verified. Your campaign has been released.</div>'
-    :bankData.configured
-     ?'<div class="card" style="margin-top:10px"><strong>PAY BY BANK TRANSFER</strong><div class="small muted" style="margin-top:7px">Bank: <strong>'+esc(bankData.bankName)+'</strong></div><div class="small muted">Account name: <strong>'+esc(bankData.accountName)+'</strong></div><div class="small muted">Account number: <strong>'+esc(bankData.accountNumber)+'</strong></div><div class="small muted" style="margin-top:7px">Transfer exactly '+money(order.priceNaira)+'. After transferring, submit your bank transfer reference below. Your campaign will not open until admin confirms receipt.</div>'+(order.customerPaymentReference?'<div class="small muted" style="margin-top:8px">Your submitted reference: <strong>'+esc(order.customerPaymentReference)+'</strong> · Pending verification</div>':'<div class="field" style="margin-top:9px"><label>Bank transfer reference</label><input data-customer-payment-reference="'+esc(order.id)+'" maxlength="120" placeholder="Enter your transfer reference"></div><button class="btn btn-primary btn-small" data-submit-payment-reference="'+esc(order.id)+'">Submit transfer reference</button>')+'</div>'
-     :'<div class="notice" style="margin-top:10px">Bank transfer details are being configured. Please do not transfer yet.</div>';
+    :'<div class="notice" style="margin-top:10px"><strong>CLINZY SERVICE FEE</strong><div class="small muted" style="margin-top:6px">Amount: '+money(order.priceNaira)+'</div><div class="small muted">Payment provider: Flutterwave</div><div class="small muted">Available methods: card or bank transfer, depending on checkout availability.</div><div class="small muted" style="margin-top:7px">Checkout is locked until delivery is verified. You have not been charged. This payment is separate from your CLINZY NUMBERS wallet.</div></div>';
    return '<div class="boost-order-card"><div class="boost-order-top"><div><strong>'+esc(order.platform||"Boost")+' · '+esc(order.serviceTitle||order.serviceType||"")+'</strong><div class="small muted" style="margin-top:5px">'+esc(order.packageName||"")+' · '+Number(order.quantity||0).toLocaleString("en-NG")+' units · '+money(order.priceNaira)+'</div></div><span class="boost-order-status">'+displayStatus.toUpperCase()+'</span></div>'+tracker+'<div class="boost-order-link">'+esc(order.link||"")+'</div><div class="small muted" style="margin-top:7px">Request: '+esc(order.id||"")+' · '+(order.paymentStatus==='paid'?'Payment verified':'Payment pending')+'</div>'+paymentPanel+'</div>';
   }).join("");
-  host.querySelectorAll('[data-submit-payment-reference]').forEach(button=>button.onclick=async()=>{
-   const orderId=button.dataset.submitPaymentReference;
-   const input=host.querySelector('[data-customer-payment-reference="'+orderId+'"]');
-   const paymentReference=String(input?.value||'').trim();
-   if(paymentReference.length<4)return toast('Enter your bank transfer reference.');
-   button.disabled=true;button.textContent='Submitting...';
-   try{
-    await api('/v1/boost/orders/'+encodeURIComponent(orderId)+'/payment-reference',{method:'POST',body:JSON.stringify({paymentReference})});
-    toast('Transfer reference submitted. Payment is pending verification.');
-    await loadBoostCustomerOrders();
-   }catch(error){toast(error.message||'Could not submit reference.');button.disabled=false;button.textContent='Submit transfer reference'}
-  });
+
  }catch(error){
   host.innerHTML='<div class="empty">Could not load your Boost requests: '+esc(error.message||"Please try again.")+' <button class="btn btn-dark btn-small" type="button" onclick="loadBoostCustomerOrders()">Try again</button></div>';
  }
