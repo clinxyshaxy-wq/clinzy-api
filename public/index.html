@@ -1993,8 +1993,12 @@ async function loadBoostTikTokAdAccounts(){
   const data=await api("/v1/boost/admin/ads/accounts/tiktok");
   const accounts=Array.isArray(data.accounts)?data.accounts:[];
   if(!accounts.length){
-   host.textContent="No TikTok advertiser accounts were returned. Complete the TikTok Ads authorization first, then refresh.";
-   if(status)status.textContent="No advertiser accounts found yet.";
+   const connectionStatus=String(data.connectionStatus||"unknown");
+   const message=data.message||"No advertiser accounts were returned.";
+   host.textContent=message;
+   if(status)status.textContent=connectionStatus==="connected"
+    ?"TikTok Ads authorization connected; no advertiser account was returned."
+    :("TikTok Ads authorization: "+connectionStatus.replace(/_/g," ")+".");
    return;
   }
   if(status)status.textContent="TikTok Ads account connection found.";
