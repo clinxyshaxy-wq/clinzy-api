@@ -869,6 +869,14 @@ var inboxResponses={};
    <div class="subheading">Create and manage the services and packages customers can see.</div>
    <div class="notice">Safety lock: customer checkout and wallet deductions are disabled. You can prepare the catalogue now; only enable services when a genuine, platform-compliant delivery method is ready.</div>
    <div class="card">
+    <div class="section-head" style="margin-top:0"><strong>ADVERTISING ACCOUNTS</strong><span>ADMIN ONLY</span></div>
+    <p class="small muted">Connect your TikTok Ads advertiser account through Zernio. This is an account authorization step only; CLINZY will not create campaigns or spend advertising money.</p>
+    <div id="boostAdsConnectionStatus" class="notice">TikTok Ads connection has not been checked yet.</div>
+    <button class="btn btn-primary full" id="boostAdsConnectTikTok" type="button" onclick="connectBoostTikTokAds()">Connect TikTok Ads</button>
+    <button class="btn btn-dark full" style="margin-top:8px" type="button" onclick="loadBoostTikTokAdAccounts()">Refresh advertiser accounts</button>
+    <div id="boostAdsAccounts" class="small muted" style="margin-top:10px">No advertiser account details loaded.</div>
+   </div>
+   <div class="card">
     <div class="section-head" style="margin-top:0"><strong>ADD BOOST SERVICE</strong><span>ADMIN ONLY</span></div>
     <div class="field"><label>Social platform</label><select id="boostAdminPlatform"><option>Instagram</option><option>TikTok</option><option>Facebook</option><option>YouTube</option><option>Telegram</option><option>X</option><option>Snapchat</option><option>LinkedIn</option><option>Reddit</option><option>Other</option></select></div>
     <div class="field"><label>Campaign work type</label><select id="boostAdminType"><option value="content_creation">Content creation</option><option value="creator_promotion">Creator promotion</option><option value="campaign_feedback">Campaign feedback</option><option value="permitted_sharing">Permitted sharing</option></select></div>
@@ -1971,6 +1979,56 @@ async function loadPromoterAdmin(){
    catch(e){toast(e.message||"Could not update application.");button.disabled=false}
   });
  }catch(e){host.innerHTML='<div class="empty">Could not load applications: '+esc(e.message||"Please try again.")+'</div>'}
+}
+
+async function loadBoostTikTokAdAccounts(){
+ const host=$("boostAdsAccounts"),status=$("boostAdsConnectionStatus");
+ if(!host)return;
+ host.textContent="Checking connected TikTok advertiser accounts...";
+ try{
+  const data=await api("/v1/boost/admin/ads/accounts/tiktok");
+  const accounts=Array.isArray(data.accounts)?data.accounts:[];
+  if(!accounts.length){
+   host.textContent="No TikTok advertiser accounts were returned. Complete the TikTok Ads authorization first, then refresh.";
+   if(status)status.textContent="No advertiser accounts found yet.";
+   return;
+  }
+  if(status)status.textContent="TikTok Ads account connection found.";
+  host.innerHTML=accounts.map(account=>{
+   const name=esc(account.name||"TikTok advertiser account");
+   const id=esc(account.platformAdAccountId||account.id||"ID unavailable");
+   const currency=esc(account.currency||"Currency not supplied by provider");
+   const state=esc(account.status||"Status not supplied");
+   return '<div class="list-item"><div><strong>'+name+'</strong><div class="small muted">Advertiser ID: '+id+'</div><div class="small muted">Billing currency: '+currency+' · '+state+'</div></div><span class="boost-status">CONNECTED</span></div>';
+  }).join("");
+ }catch(error){
+  host.textContent="Could not read advertiser accounts: "+(error.message||"Please try again.");
+  if(status)status.textContent="Connection status could not be confirmed.";
+ }
+}
+
+async function connectBoostTikTokAds(){
+ const button=$("boostAdsConnectTikTok"),status=$("boostAdsConnectionStatus");
+ if(!button)return;
+ const original=button.textContent;
+ button.disabled=true;button.textContent="Starting secure connection...";
+ if(status)status.textContent="Contacting Zernio securely...";
+ try{
+  const data=await api("/v1/boost/admin/ads/connect/tiktok",{method:"POST",body:JSON.stringify({})});
+  if(data.alreadyConnected){
+   if(status)status.textContent="TikTok Ads is already connected. Checking advertiser accounts...";
+   await loadBoostTikTokAdAccounts();
+   return;
+  }
+  if(!data.authUrl)throw new Error("Zernio did not return an authorization link.");
+  if(status)status.textContent="Opening TikTok's secure authorization page. Sign in to the advertiser account and approve the requested access.";
+  window.location.assign(data.authUrl);
+ }catch(error){
+  if(status)status.textContent="Could not start connection: "+(error.message||"Please try again.");
+  toast(error.message||"Could not connect TikTok Ads.");
+ }finally{
+  button.disabled=false;button.textContent=original;
+ }
 }
 
 async function loadBoostAdmin(){
