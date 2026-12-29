@@ -1712,10 +1712,10 @@ window.saveBoostTargetLink=async()=>{
  try{
   const result=await api("/v1/boost/orders/request",{method:"POST",body:JSON.stringify({serviceId:boostSelectedServiceId,packageId:boostSelectedPackageId,link:url.href})});
   boostSavedTargetLink=url.href;
-  if(status)status.textContent="Request submitted. Reference: "+result.requestId+". No payment was taken.";
+  if(status)status.textContent="Request submitted. Reference: "+result.requestId+". Check My Boost requests below for bank details and transfer-reference submission.";
   if(input)input.disabled=true;
   if(button){button.textContent="Request submitted";}
-  toast("Boost request saved. No money was deducted.");
+  toast("Boost request saved. Check My Boost requests for payment instructions.");
  }catch(error){
   if(status)status.textContent=error.message||"Could not submit request. Please try again.";
   toast(error.message||"Could not submit request.");
@@ -1754,7 +1754,10 @@ async function loadBoostCustomerOrders(){
  if(!host)return;
  host.innerHTML='<div class="empty">Loading your Boost requests...</div>';
  try{
-  const data=await api("/v1/boost/orders/mine");
+  const [data,bankData]=await Promise.all([
+   api("/v1/boost/orders/mine"),
+   api("/v1/boost/payment-details").catch(()=>({configured:false}))
+  ]);
   const orders=Array.isArray(data.orders)?data.orders:[];
   if(!orders.length){host.innerHTML='<div class="empty">You have not submitted any Boost requests yet.</div>';return;}
   const stages=["Request received","Approved","Processing","Completed"];
@@ -1767,8 +1770,25 @@ async function loadBoostCustomerOrders(){
     ?'<div class="boost-tracker-rejected">✕ Request rejected</div>'
     :'<div class="boost-tracker" role="img" aria-label="Order progress: '+esc(stages[current])+'"><div class="boost-tracker-rail"><div class="boost-tracker-fill" style="--boost-progress:'+progressPercent+'%"></div></div>'+stages.map((label,index)=>'<div class="boost-tracker-step '+(index<=current?'done ':'')+(index===current?'current':'')+'"><span class="boost-tracker-dot"></span>'+label+'</div>').join("")+'</div>';
    const displayStatus=rejected?"Rejected":stages[current];
-   return '<div class="boost-order-card"><div class="boost-order-top"><div><strong>'+esc(order.platform||"Boost")+' · '+esc(order.serviceTitle||order.serviceType||"")+'</strong><div class="small muted" style="margin-top:5px">'+esc(order.packageName||"")+' · '+Number(order.quantity||0).toLocaleString("en-NG")+' units · '+money(order.priceNaira)+'</div></div><span class="boost-order-status">'+displayStatus.toUpperCase()+'</span></div>'+tracker+'<div class="boost-order-link">'+esc(order.link||"")+'</div><div class="small muted" style="margin-top:7px">Request: '+esc(order.id||"")+' · No payment collected</div></div>';
+   const paymentPanel=order.paymentStatus==='paid'
+    ?'<div class="notice" style="margin-top:10px">Payment verified. Your campaign has been released.</div>'
+    :bankData.configured
+     ?'<div class="card" style="margin-top:10px"><strong>PAY BY BANK TRANSFER</strong><div class="small muted" style="margin-top:7px">Bank: <strong>'+esc(bankData.bankName)+'</strong></div><div class="small muted">Account name: <strong>'+esc(bankData.accountName)+'</strong></div><div class="small muted">Account number: <strong>'+esc(bankData.accountNumber)+'</strong></div><div class="small muted" style="margin-top:7px">Transfer exactly '+money(order.priceNaira)+'. After transferring, submit your bank transfer reference below. Your campaign will not open until admin confirms receipt.</div>'+(order.customerPaymentReference?'<div class="small muted" style="margin-top:8px">Your submitted reference: <strong>'+esc(order.customerPaymentReference)+'</strong> · Pending verification</div>':'<div class="field" style="margin-top:9px"><label>Bank transfer reference</label><input data-customer-payment-reference="'+esc(order.id)+'" maxlength="120" placeholder="Enter your transfer reference"></div><button class="btn btn-primary btn-small" data-submit-payment-reference="'+esc(order.id)+'">Submit transfer reference</button>')+'</div>'
+     :'<div class="notice" style="margin-top:10px">Bank transfer details are being configured. Please do not transfer yet.</div>';
+   return '<div class="boost-order-card"><div class="boost-order-top"><div><strong>'+esc(order.platform||"Boost")+' · '+esc(order.serviceTitle||order.serviceType||"")+'</strong><div class="small muted" style="margin-top:5px">'+esc(order.packageName||"")+' · '+Number(order.quantity||0).toLocaleString("en-NG")+' units · '+money(order.priceNaira)+'</div></div><span class="boost-order-status">'+displayStatus.toUpperCase()+'</span></div>'+tracker+'<div class="boost-order-link">'+esc(order.link||"")+'</div><div class="small muted" style="margin-top:7px">Request: '+esc(order.id||"")+' · '+(order.paymentStatus==='paid'?'Payment verified':'Payment pending')+'</div>'+paymentPanel+'</div>';
   }).join("");
+  host.querySelectorAll('[data-submit-payment-reference]').forEach(button=>button.onclick=async()=>{
+   const orderId=button.dataset.submitPaymentReference;
+   const input=host.querySelector('[data-customer-payment-reference="'+orderId+'"]');
+   const paymentReference=String(input?.value||'').trim();
+   if(paymentReference.length<4)return toast('Enter your bank transfer reference.');
+   button.disabled=true;button.textContent='Submitting...';
+   try{
+    await api('/v1/boost/orders/'+encodeURIComponent(orderId)+'/payment-reference',{method:'POST',body:JSON.stringify({paymentReference})});
+    toast('Transfer reference submitted. Payment is pending verification.');
+    await loadBoostCustomerOrders();
+   }catch(error){toast(error.message||'Could not submit reference.');button.disabled=false;button.textContent='Submit transfer reference'}
+  });
  }catch(error){
   host.innerHTML='<div class="empty">Could not load your Boost requests: '+esc(error.message||"Please try again.")+' <button class="btn btn-dark btn-small" type="button" onclick="loadBoostCustomerOrders()">Try again</button></div>';
  }
@@ -1989,7 +2009,7 @@ async function loadBoostAdmin(){
    const current=['awaiting_delivery_setup','pending_review',''].includes(String(o.status||''))?'pending':String(o.status||'pending');
    const options=boostStatuses.map(status=>'<option value="'+status+'" '+(current===status?'selected':'')+'>'+status.charAt(0).toUpperCase()+status.slice(1)+'</option>').join('');
    const unpaid=o.paymentStatus!=='paid';
-   return '<div class="list-item" data-boost-order-card="'+esc(o.id)+'" style="display:block"><strong>'+esc(o.platform||'Boost request')+' · '+esc(o.serviceTitle||o.serviceType||'')+'</strong><div class="small muted">'+esc(o.packageName||'')+' · '+Number(o.quantity||0).toLocaleString('en-NG')+' units · '+money(o.priceNaira)+'</div><div class="small muted">Request ID: <strong>'+esc(o.id)+'</strong></div><div class="small muted">'+esc(o.userId||'')+' · '+esc(current)+' · '+esc(o.paymentStatus||'not_charged')+'</div><div class="small muted" style="overflow-wrap:anywhere">'+esc(o.link||'')+'</div>'+(unpaid?'<div class="notice" style="margin-top:9px">Payment is not yet confirmed. First check your receiving bank account outside CLINZY. Only verify after the full '+money(o.priceNaira)+' has arrived.</div><div class="field"><label>Bank transfer reference</label><input data-boost-payment-reference maxlength="120" placeholder="Enter the verified transfer reference"></div><button class="btn btn-primary btn-small" data-boost-confirm-payment="'+esc(o.id)+'" data-amount="'+Number(o.priceNaira||0)+'">Verify payment &amp; release campaign</button>':'<div class="small muted">Payment verified · Campaign task released to approved promoters.</div>')+'<div class="small muted" style="margin-top:7px">Promoter reward is credited only after you review and approve the submitted work.</div></div>';
+   return '<div class="list-item" data-boost-order-card="'+esc(o.id)+'" style="display:block"><strong>'+esc(o.platform||'Boost request')+' · '+esc(o.serviceTitle||o.serviceType||'')+'</strong><div class="small muted">'+esc(o.packageName||'')+' · '+Number(o.quantity||0).toLocaleString('en-NG')+' units · '+money(o.priceNaira)+'</div><div class="small muted">Request ID: <strong>'+esc(o.id)+'</strong></div><div class="small muted">'+esc(o.userId||'')+' · '+esc(current)+' · '+esc(o.paymentStatus||'not_charged')+'</div><div class="small muted" style="overflow-wrap:anywhere">'+esc(o.link||'')+'</div>'+(unpaid?'<div class="notice" style="margin-top:9px">Payment is not yet confirmed. Check your receiving bank account before verifying.</div><div class="small muted" style="margin-top:8px">Customer-submitted transfer reference: <strong>'+esc(o.customerPaymentReference||'Not submitted yet')+'</strong></div><div class="field"><label>Verified bank transfer reference</label><input data-boost-payment-reference maxlength="120" value="'+esc(o.customerPaymentReference||'')+'" placeholder="Customer reference appears here"></div><button class="btn btn-primary btn-small" data-boost-confirm-payment="'+esc(o.id)+'" data-amount="'+Number(o.priceNaira||0)+'">Verify payment &amp; release campaign</button>':'<div class="small muted">Payment verified · Campaign task released to approved promoters.</div>')+'<div class="small muted" style="margin-top:7px">Promoter reward is credited only after you review and approve the submitted work.</div></div>';
   }).join(''):'<div class="empty">No Boost requests yet. Customer requests will appear here without charging their wallets.</div>';
   ordersHost.querySelectorAll('[data-boost-confirm-payment]').forEach(button=>button.onclick=async()=>{
    const card=button.closest('[data-boost-order-card]');
