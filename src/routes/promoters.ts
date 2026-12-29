@@ -30,10 +30,10 @@ promoterRouter.post('/apply', requireAuth, async (req, res, next) => {
     const uid = req.user!.uid;
     const name = clean(req.body?.name, 80);
     const bio = clean(req.body?.bio, 500);
-    const platforms = Array.isArray(req.body?.platforms)
+    const platforms: string[] = Array.isArray(req.body?.platforms)
       ? [...new Set(req.body.platforms.map((item: unknown) => clean(item, 30)))]
       : [];
-    const workTypes = Array.isArray(req.body?.workTypes)
+    const workTypes: string[] = Array.isArray(req.body?.workTypes)
       ? [...new Set(req.body.workTypes.map((item: unknown) => clean(item, 40)))]
       : [];
     const acceptedPolicy = req.body?.acceptedPolicy === true;
