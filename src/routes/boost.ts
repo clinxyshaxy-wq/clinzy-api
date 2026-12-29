@@ -24,6 +24,21 @@ boostRouter.get('/catalog', requireAuth, async (_req, res, next) => {
   } catch (error) { next(error); }
 });
 
+boostRouter.get('/payment-details', requireAuth, async (_req, res) => {
+  const bankName = clean(process.env.BOOST_BANK_NAME, 80);
+  const accountName = clean(process.env.BOOST_BANK_ACCOUNT_NAME, 120);
+  const accountNumber = clean(process.env.BOOST_BANK_ACCOUNT_NUMBER, 20);
+  const configured = !!(bankName && accountName && /^\\d{10}$/.test(accountNumber));
+  return res.json({
+    success: true,
+    configured,
+    bankName: configured ? bankName : '',
+    accountName: configured ? accountName : '',
+    accountNumber: configured ? accountNumber : '',
+    paymentMethod: 'manual_bank_transfer'
+  });
+});
+
 boostRouter.get('/admin/services', requireAuth, requireAdmin, async (_req, res, next) => {
   try {
     const snap = await services.orderBy('updatedAt', 'desc').limit(200).get();
@@ -197,6 +212,30 @@ boostRouter.post('/orders/request', requireAuth, async (req, res, next) => {
       paymentStatus: 'not_charged',
       message: 'Your Boost request was saved. No payment was taken and delivery has not started.'
     });
+  } catch (error) { next(error); }
+});
+
+boostRouter.post('/orders/:id/payment-reference', requireAuth, async (req, res, next) => {
+  try {
+    const orderId = clean(req.params.id, 128);
+    const paymentReference = clean(req.body?.paymentReference, 120);
+    if (paymentReference.length < 4) {
+      return res.status(400).json({ error: 'INVALID_PAYMENT_REFERENCE', message: 'Enter a valid bank transfer reference.' });
+    }
+    const ref = orders.doc(orderId);
+    const snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ error: 'BOOST_ORDER_NOT_FOUND' });
+    const order = snap.data()!;
+    if (order.userId !== req.user!.uid) return res.status(403).json({ error: 'BOOST_ORDER_FORBIDDEN' });
+    if (order.paymentStatus === 'paid') return res.status(409).json({ error: 'BOOST_PAYMENT_ALREADY_CONFIRMED' });
+    if (order.status === 'rejected') return res.status(409).json({ error: 'BOOST_ORDER_NOT_PAYABLE' });
+    await ref.update({
+      customerPaymentReference: paymentReference,
+      paymentReferenceStatus: 'submitted',
+      paymentReferenceSubmittedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return res.json({ success: true, paymentReferenceStatus: 'submitted', message: 'Transfer reference submitted. Your payment is still pending admin verification.' });
   } catch (error) { next(error); }
 });
 
