@@ -1716,6 +1716,7 @@ window.saveBoostTargetLink=async()=>{
   if(input)input.disabled=true;
   if(button){button.textContent="Request submitted";}
   toast("Boost request saved. Check My Boost requests for payment instructions.");
+  await loadBoostCustomerOrders();
  }catch(error){
   if(status)status.textContent=error.message||"Could not submit request. Please try again.";
   toast(error.message||"Could not submit request.");
