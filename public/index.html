@@ -2010,8 +2010,10 @@ async function loadBoostTikTokAdAccounts(){
    return '<div class="list-item"><div><strong>'+name+'</strong><div class="small muted">Advertiser ID: '+id+'</div><div class="small muted">Billing currency: '+currency+' · '+state+'</div></div><span class="boost-status">CONNECTED</span></div>';
   }).join("");
  }catch(error){
-  host.textContent="Could not read advertiser accounts: "+(error.message||"Please try again.");
-  if(status)status.textContent="Connection status could not be confirmed.";
+  const details=error?.details||{};
+  const providerInfo=[details.providerStatus?"HTTP "+details.providerStatus:"",details.providerCode||"",details.providerMessage||""].filter(Boolean).join(" · ");
+  host.textContent="Could not read advertiser accounts: "+(providerInfo||error.message||"Please try again.");
+  if(status)status.textContent="Connection status could not be confirmed. Check the provider error shown below.";
  }
 }
 
