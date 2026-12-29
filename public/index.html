@@ -1824,22 +1824,37 @@ window.loadPromoterTaskAdmin=loadPromoterTaskAdmin;
 async function loadPromoterPayoutBank(){
  const status=$("promoterPayoutBankStatus"),select=$("promoterPayoutBank");
  if(!status||!select)return;
- status.textContent="Loading verified bank options...";
+ status.textContent="Loading Nigerian bank list...";
+ select.innerHTML='<option value="">Loading banks...</option>';
+ let banksLoaded=false,account=null,accountError="";
  try{
-  const [banksData,accountData]=await Promise.all([
-   api("/v1/boost/promoters/banks"),
-   api("/v1/boost/promoters/bank-account")
-  ]);
+  const banksData=await api("/v1/boost/promoters/banks");
   const banks=Array.isArray(banksData.banks)?banksData.banks:[];
   select.innerHTML='<option value="">Choose your bank</option>'+banks.map(b=>'<option value="'+esc(b.code)+'">'+esc(b.name)+'</option>').join("");
-  const account=accountData.bankAccount;
-  if(account){
-   select.value=account.bankCode;
-   status.textContent="Saved account: "+account.accountName+" · "+account.bankName+" · "+account.maskedAccountNumber;
-  }else status.textContent="No payout account saved yet. Add your Nigerian bank account below.";
+  banksLoaded=true;
+  if(!banks.length){
+   select.innerHTML='<option value="">No banks returned by Flutterwave</option>';
+   status.textContent="Flutterwave returned an empty Nigerian bank list. Please refresh or contact support.";
+   return;
+  }
  }catch(e){
-  status.textContent="Bank setup unavailable: "+esc(e.message||"Please try again.");
   select.innerHTML='<option value="">Bank list unavailable</option>';
+  status.textContent="Could not load banks: "+esc(e.message||"Please try again.");
+  return;
+ }
+ try{
+  const accountData=await api("/v1/boost/promoters/bank-account");
+  account=accountData.bankAccount||null;
+ }catch(e){
+  accountError=e.message||"Saved account details could not be loaded.";
+ }
+ if(account){
+  select.value=account.bankCode;
+  status.textContent="Saved account: "+account.accountName+" · "+account.bankName+" · "+account.maskedAccountNumber;
+ }else if(accountError){
+  status.textContent="Bank list loaded ("+select.options.length-1+" banks). Saved account status unavailable: "+esc(accountError);
+ }else{
+  status.textContent="Bank list loaded ("+select.options.length-1+" banks). No payout account saved yet.";
  }
 }
 window.savePromoterPayoutBank=async()=>{
