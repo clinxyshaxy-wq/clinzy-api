@@ -18,7 +18,8 @@ async function zernioRequest(path: string, init: RequestInit = {}) {
     throw error;
   }
 
-  const response = await fetch(`${ZERNIO_BASE}${path}`, {
+  const baseUrl = path.startsWith('/v1/') ? 'https://api.zernio.com' : ZERNIO_BASE;
+  const response = await fetch(`${baseUrl}${path}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -187,7 +188,7 @@ boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, asyn
     // Zernio's advertiser-list cache is empty.
     const checks = await Promise.all(resolvedAccounts.map(async (account) => {
       const [businessCentersResult, advertisersResult] = await Promise.allSettled([
-        zernioRequest(`/ads/business-centers?connectionId=${encodeURIComponent(account.id)}`),
+        zernioRequest(`/v1/ads/business-centers?accountId=${encodeURIComponent(account.id)}`),
         zernioRequest(`/ad-accounts?platform=tiktok&connectionId=${encodeURIComponent(account.id)}`)
       ]);
 
