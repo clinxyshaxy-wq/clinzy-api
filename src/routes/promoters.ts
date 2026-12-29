@@ -120,6 +120,13 @@ promoterRouter.post('/tasks/admin', requireAuth, requireAdmin, async (req, res, 
     const orderSnap = await orderRef.get();
     if (!orderSnap.exists) return res.status(404).json({ error: 'BOOST_ORDER_NOT_FOUND' });
     const order = orderSnap.data()!;
+    // Never publish promoter work for an unpaid customer request. A verified payment flow must set paymentStatus='paid' first.
+    if (order.paymentStatus !== 'paid') {
+      return res.status(409).json({
+        error: 'BOOST_PAYMENT_NOT_CONFIRMED',
+        message: 'This request has not been paid. Keep the campaign closed until a verified customer payment is recorded.'
+      });
+    }
     if (order.platform !== platform) return res.status(400).json({ error: 'CAMPAIGN_PLATFORM_MISMATCH' });
     const serviceSnap = await db.collection('boost_services').doc(String(order.serviceId || '')).get();
     const service = serviceSnap.data() || {};
