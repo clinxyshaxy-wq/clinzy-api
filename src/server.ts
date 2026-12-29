@@ -25,6 +25,7 @@ import { accountRouter } from './routes/account';
 import { boostRouter } from './routes/boost';
 import { boostAdsRouter } from './routes/boost-ads';
 import { boostPricingRouter } from './routes/boost-pricing';
+import { boostTikTokPaymentsRouter } from './routes/boost-tiktok-payments';
 import { promoterRouter } from './routes/promoters';
 
 import { registerProvider } from './providers';
@@ -99,6 +100,7 @@ app.use('/v1/account', accountRouter);
 app.use('/v1/boost', boostRouter);
 app.use('/v1/boost', boostAdsRouter);
 app.use('/v1/boost', boostPricingRouter);
+app.use('/v1/boost', boostTikTokPaymentsRouter);
 app.use('/v1/boost/promoters', promoterRouter);
 
 app.use((req, res) => {
