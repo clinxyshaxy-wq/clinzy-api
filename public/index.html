@@ -343,14 +343,16 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
 .boost-order-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .boost-order-status{font-size:9px;font-weight:850;letter-spacing:.35px;border:1px solid #444;border-radius:20px;padding:5px 8px;color:#ddd;white-space:nowrap}
 .boost-order-link{font-size:10px;color:#aaa;overflow-wrap:anywhere;line-height:1.5;margin-top:7px}
-.boost-tracker{display:flex;align-items:flex-start;margin:15px 0 8px}
-.boost-tracker-step{position:relative;flex:1;min-width:0;text-align:center;color:#777;font-size:9px;line-height:1.35}
-.boost-tracker-step:not(:last-child):before{content:"";position:absolute;height:3px;background:#343434;left:50%;right:-50%;top:7px;z-index:0;border-radius:3px}
-.boost-tracker-step.done:not(:last-child):before{background:#35c99a}
-.boost-tracker-dot{position:relative;z-index:1;display:block;width:16px;height:16px;border:2px solid #555;background:#111;border-radius:50%;margin:0 auto 6px}
+.boost-tracker{position:relative;display:flex;align-items:flex-start;margin:17px 0 9px;padding:0}
+.boost-tracker-rail{position:absolute;left:12.5%;right:12.5%;top:7px;height:3px;background:#343434;border-radius:4px;z-index:0;overflow:hidden}
+.boost-tracker-fill{height:100%;width:var(--boost-progress,0%);background:linear-gradient(90deg,#35c99a,#55e0b4);border-radius:4px;animation:boostFillIn .85s cubic-bezier(.2,.75,.25,1) both}
+@keyframes boostFillIn{from{width:0}to{width:var(--boost-progress,0%)}}
+.boost-tracker-step{position:relative;z-index:1;flex:1;min-width:0;text-align:center;color:#777;font-size:9px;line-height:1.35}
+.boost-tracker-dot{position:relative;display:block;width:16px;height:16px;border:2px solid #555;background:#111;border-radius:50%;margin:0 auto 6px;box-sizing:border-box}
 .boost-tracker-step.done .boost-tracker-dot{background:#35c99a;border-color:#35c99a}
 .boost-tracker-step.current .boost-tracker-dot{border-color:#b99cff;box-shadow:0 0 0 3px #a78bfa25}
 .boost-tracker-step.done{color:#d8f7eb}
+.boost-tracker-step.current .boost-tracker-dot:after{content:"";position:absolute;inset:3px;border-radius:50%;background:#081b18}
 .boost-tracker-rejected{margin:12px 0 5px;padding:9px 11px;border:1px solid #713b46;border-radius:11px;background:#251117;color:#ff9baa;font-size:11px;font-weight:800}
 /* Visible continuous snowfall across sign-in and the customer app */
 #clinzySnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998;opacity:.92}
@@ -1548,7 +1550,13 @@ window.go=page=>{
  target.classList.add("active");
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
  if(page==="inbox")loadNumbers();
- if(page==="boost"){loadBoostCatalog();loadBoostCustomerOrders();}
+ if(page==="boost"){
+  loadBoostCatalog();loadBoostCustomerOrders();
+  if(window.boostOrderRefreshTimer)clearInterval(window.boostOrderRefreshTimer);
+  window.boostOrderRefreshTimer=setInterval(loadBoostCustomerOrders,15000);
+ }else if(window.boostOrderRefreshTimer){
+  clearInterval(window.boostOrderRefreshTimer);window.boostOrderRefreshTimer=null;
+ }
  if(page==="transactions")loadTransactions();
  if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
  if(page==="boostadmin")loadBoostAdmin();
@@ -1685,9 +1693,10 @@ async function loadBoostCustomerOrders(){
    const raw=String(order.status||"awaiting_delivery_setup");
    const rejected=raw==="rejected";
    const current=["awaiting_delivery_setup","pending_review","pending",""].includes(raw)?0:raw==="approved"?1:raw==="processing"?2:raw==="completed"?3:0;
+   const progressPercent=Math.round((current/3)*100);
    const tracker=rejected
     ?'<div class="boost-tracker-rejected">✕ Request rejected</div>'
-    :'<div class="boost-tracker">'+stages.map((label,index)=>'<div class="boost-tracker-step '+(index<=current?'done ':'')+(index===current?'current':'')+'"><span class="boost-tracker-dot"></span>'+label+'</div>').join("")+'</div>';
+    :'<div class="boost-tracker" role="img" aria-label="Order progress: '+esc(stages[current])+'"><div class="boost-tracker-rail"><div class="boost-tracker-fill" style="--boost-progress:'+progressPercent+'%"></div></div>'+stages.map((label,index)=>'<div class="boost-tracker-step '+(index<=current?'done ':'')+(index===current?'current':'')+'"><span class="boost-tracker-dot"></span>'+label+'</div>').join("")+'</div>';
    const displayStatus=rejected?"Rejected":stages[current];
    return '<div class="boost-order-card"><div class="boost-order-top"><div><strong>'+esc(order.platform||"Boost")+' · '+esc(order.serviceTitle||order.serviceType||"")+'</strong><div class="small muted" style="margin-top:5px">'+esc(order.packageName||"")+' · '+Number(order.quantity||0).toLocaleString("en-NG")+' units · '+money(order.priceNaira)+'</div></div><span class="boost-order-status">'+displayStatus.toUpperCase()+'</span></div>'+tracker+'<div class="boost-order-link">'+esc(order.link||"")+'</div><div class="small muted" style="margin-top:7px">Request: '+esc(order.id||"")+' · No payment collected</div></div>';
   }).join("");
