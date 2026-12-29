@@ -3105,6 +3105,152 @@ $("supportSend").onclick=async()=>{
 };
 
 
+
+/* CLINZY BOOST — TikTok Ads admin controls */
+function boostAdsErrorMessage(error){
+ const details=error?.details||{};
+ const code=details.error||"";
+ if(code==="ZERNIO_NOT_CONFIGURED")return "TikTok Ads connection is not configured yet. Add the ZERNIO_API_KEY to Render Environment.";
+ if(code==="ZERNIO_CONNECTION_FAILED"||code==="ZERNIO_AD_ACCOUNTS_READ_FAILED"||code==="TIKTOK_CAMPAIGN_REPORT_FAILED"){
+  return details.providerMessage||error.message||"The TikTok Ads provider request failed.";
+ }
+ return details.message||error.message||"Something went wrong. Please try again.";
+}
+function boostAdsSetText(id,message){
+ const node=$(id);if(node)node.textContent=message;
+}
+async function connectBoostTikTokAds(){
+ const button=$("boostAdsConnectTikTok");
+ const status=$("boostAdsConnectionStatus");
+ if(button){button.disabled=true;button.textContent="Connecting...";}
+ if(status)status.textContent="Starting secure TikTok Ads authorization through Zernio...";
+ try{
+  const result=await api("/v1/boost/admin/ads/connect/tiktok",{method:"POST",body:JSON.stringify({})});
+  if(result.alreadyConnected){
+   if(status)status.textContent=result.message||"TikTok Ads is already connected.";
+   toast("TikTok Ads connection is already active.");
+   await loadBoostTikTokAdAccounts();
+   return;
+  }
+  if(!result.authUrl)throw new Error("Zernio did not provide a secure authorization link.");
+  if(status)status.textContent="Opening TikTok authorization. Sign in to TikTok and approve the requested access.";
+  window.location.assign(result.authUrl);
+ }catch(error){
+  const message=boostAdsErrorMessage(error);
+  if(status)status.textContent=message;
+  toast(message);
+  if(button){button.disabled=false;button.textContent="Connect TikTok Ads";}
+ }
+}
+window.connectBoostTikTokAds=connectBoostTikTokAds;
+
+async function loadBoostTikTokAdAccounts(){
+ const button=Array.from(document.querySelectorAll("#boostadminPage button")).find(b=>b.textContent.trim()==="Refresh advertiser accounts");
+ const host=$("boostAdsAccounts"),status=$("boostAdsConnectionStatus");
+ if(button){button.disabled=true;button.textContent="Refreshing...";}
+ if(host)host.textContent="Checking the saved TikTok Ads connection and loading advertiser accounts...";
+ try{
+  const result=await api("/v1/boost/admin/ads/accounts/tiktok");
+  const accounts=Array.isArray(result.accounts)?result.accounts:[];
+  if(status)status.textContent=result.message||("Connection status: "+(result.connectionStatus||"unknown"));
+  if(!accounts.length){
+   if(host)host.textContent=result.message||"No advertiser accounts were returned. Complete TikTok authorization, then refresh again.";
+   toast("Advertiser account check completed.");
+   return;
+  }
+  const selected=String(result.selectedAdvertiserId||"");
+  host.innerHTML=accounts.map(account=>{
+   const id=String(account.platformAdAccountId||account.id||"");
+   const name=String(account.name||"TikTok advertiser");
+   const currency=String(account.currency||"Currency not supplied");
+   const state=String(account.status||"Status not supplied");
+   const isSelected=selected===id;
+   const allowed=id==="7724694639194243124";
+   return '<div class="list-item" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0"><div style="min-width:0;flex:1"><strong>'+esc(name)+'</strong><div class="small muted">ID: '+esc(id)+' · '+esc(currency)+' · '+esc(state)+'</div></div><button class="btn '+(isSelected?"btn-dark":"btn-primary")+' btn-small" type="button" data-boost-advertiser="'+esc(id)+'" '+(!allowed||isSelected?"disabled":"")+'>'+(isSelected?"Selected":allowed?"Select advertiser":"Not enabled")+'</button></div>';
+  }).join("");
+  host.querySelectorAll("[data-boost-advertiser]").forEach(button=>{
+   button.addEventListener("click",()=>selectBoostTikTokAdvertiser(button.dataset.boostAdvertiser,button));
+  });
+  toast(accounts.length+" advertiser account(s) loaded.");
+ }catch(error){
+  const message=boostAdsErrorMessage(error);
+  if(host)host.textContent=message;
+  if(status)status.textContent="TikTok Ads connection check needs attention: "+message;
+  toast(message);
+ }finally{
+  if(button){button.disabled=false;button.textContent="Refresh advertiser accounts";}
+ }
+}
+window.loadBoostTikTokAdAccounts=loadBoostTikTokAdAccounts;
+
+async function selectBoostTikTokAdvertiser(advertiserId,button){
+ if(!advertiserId)return;
+ if(button){button.disabled=true;button.textContent="Saving...";}
+ try{
+  const result=await api("/v1/boost/admin/ads/accounts/tiktok/select",{method:"POST",body:JSON.stringify({advertiserId})});
+  boostAdsSetText("boostAdsConnectionStatus",result.message||"TikTok advertiser selected.");
+  toast("TikTok advertiser selected.");
+  await loadBoostTikTokAdAccounts();
+ }catch(error){
+  const message=boostAdsErrorMessage(error);
+  toast(message);
+  if(button){button.disabled=false;button.textContent="Select advertiser";}
+ }
+}
+
+async function loadBoostTikTokCampaignReport(){
+ const button=Array.from(document.querySelectorAll("#boostadminPage button")).find(b=>b.textContent.trim()==="Refresh campaign report");
+ const host=$("boostAdsCampaignReport");
+ if(button){button.disabled=true;button.textContent="Loading report...";}
+ if(host)host.textContent="Loading existing TikTok campaigns (read-only)...";
+ try{
+  const result=await api("/v1/boost/admin/ads/campaigns/tiktok");
+  const campaigns=Array.isArray(result.campaigns)?result.campaigns:[];
+  if(!campaigns.length){
+   if(host)host.textContent=result.message||"No campaigns were returned for the selected advertiser.";
+   toast("Campaign report refreshed. No campaigns returned.");
+   return;
+  }
+  host.innerHTML=campaigns.map(campaign=>{
+   const budget=campaign.budget&&typeof campaign.budget==="object"
+    ?(campaign.budget.amount!=null?money(campaign.budget.amount)+" "+String(campaign.currency||""):"Budget not supplied")
+    :(campaign.budget!=null?esc(campaign.budget):"Budget not supplied");
+   const spend=campaign.spend!=null?money(campaign.spend)+" "+String(campaign.currency||""):"Not supplied";
+   const metrics=[
+    "Spend: "+spend,
+    "Impressions: "+(campaign.impressions??"—"),
+    "Clicks: "+(campaign.clicks??"—"),
+    "CTR: "+(campaign.ctr!=null?campaign.ctr:"—")
+   ].join(" · ");
+   return '<div class="list-item" style="display:block;padding:12px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>'+esc(campaign.name||"Unnamed campaign")+'</strong><span class="small muted">'+esc(campaign.status||"Status unavailable")+'</span></div><div class="small muted" style="margin-top:5px">ID: '+esc(campaign.platformCampaignId||campaign.id||"Not supplied")+' · '+esc(campaign.objective||"Objective not supplied")+'</div><div class="small muted" style="margin-top:5px">Budget: '+budget+'</div><div class="small muted" style="margin-top:5px">'+esc(metrics)+'</div></div>';
+  }).join("");
+  toast("Read-only campaign report loaded.");
+ }catch(error){
+  const message=boostAdsErrorMessage(error);
+  if(host)host.textContent=message;
+  toast(message);
+ }finally{
+  if(button){button.disabled=false;button.textContent="Refresh campaign report";}
+ }
+}
+window.loadBoostTikTokCampaignReport=loadBoostTikTokCampaignReport;
+
+function calculateBoostAdminQuote(){
+ const input=$("boostAdminTikTokBudget"),host=$("boostAdminTikTokQuote");
+ if(!input||!host)return;
+ const budget=Number(input.value);
+ if(!Number.isFinite(budget)||budget<=0||budget>100000000){
+  host.textContent="Enter a TikTok advertising budget greater than ₦0 and no more than ₦100,000,000.";
+  toast("Enter a valid TikTok advertising budget.");
+  input.focus();
+  return;
+ }
+ const fee=1200;
+ const total=budget+fee;
+ host.innerHTML='<strong>Quote preview</strong><div class="list-item"><span>TikTok advertising budget (paid directly to TikTok)</span><strong>'+money(budget)+'</strong></div><div class="list-item"><span>CLINZY service fee</span><strong>'+money(fee)+'</strong></div><div class="list-item"><strong>Total customer estimate</strong><strong class="price">'+money(total)+'</strong></div><p class="small muted" style="margin-bottom:0">Estimate only. This does not charge a customer, fund TikTok, or create a campaign.</p>';
+}
+window.calculateBoostAdminQuote=calculateBoostAdminQuote;
+
 window.__clinzyFirebaseModuleReady=true;
 /* Snowfall is initialized near the start of the document. */
 
