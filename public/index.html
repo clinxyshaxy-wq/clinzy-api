@@ -2506,6 +2506,17 @@ authPersistenceReady.then(()=>{
   currentUser=user;
 
  if(!user){
+  /* Firebase may deliver its initial null observer callback just after a
+     successful sign-in has already populated auth.currentUser. Never let
+     that stale callback hide the authenticated app. */
+  const confirmedUser=auth.currentUser;
+  if(confirmedUser){
+   console.info("CLINZY AUTH OBSERVER: ignoring stale null callback; Firebase has an active user.");
+   currentUser=confirmedUser;
+   try{await openClinzySession(confirmedUser)}
+   catch(sessionError){console.error("CLINZY active-user session opening failed:",sessionError)}
+   return;
+  }
   console.info("CLINZY AUTH RESTORE CHECK: Firebase returned no saved user session.");
   let hadPreviousSession=false;
   try{hadPreviousSession=localStorage.getItem("clinzyHadSession")==="1"}catch(storageError){}
