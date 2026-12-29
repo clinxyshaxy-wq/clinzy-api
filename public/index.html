@@ -875,6 +875,10 @@ var inboxResponses={};
     <button class="btn btn-primary full" id="boostAdsConnectTikTok" type="button" onclick="connectBoostTikTokAds()">Connect TikTok Ads</button>
     <button class="btn btn-dark full" style="margin-top:8px" type="button" onclick="loadBoostTikTokAdAccounts()">Refresh advertiser accounts</button>
     <div id="boostAdsAccounts" class="small muted" style="margin-top:10px">No advertiser account details loaded.</div>
+    <div class="section-head" style="margin-top:18px"><strong>CAMPAIGN REPORT</strong><span>READ ONLY</span></div>
+    <p class="small muted">View existing TikTok campaigns and performance. CLINZY will not create, edit, pause or fund campaigns here.</p>
+    <button class="btn btn-dark full" type="button" onclick="loadBoostTikTokCampaignReport()">Refresh campaign report</button>
+    <div id="boostAdsCampaignReport" class="small muted" style="margin-top:10px">No campaign report loaded yet.</div>
    </div>
    <div class="card">
     <div class="section-head" style="margin-top:0"><strong>ADD BOOST SERVICE</strong><span>ADMIN ONLY</span></div>
@@ -2029,6 +2033,34 @@ async function loadBoostTikTokAdAccounts(){
   if(status)status.textContent="Connection status could not be confirmed. Check the provider error shown below.";
  }
 }
+
+async function loadBoostTikTokCampaignReport(){
+ const host=$("boostAdsCampaignReport");
+ if(!host)return;
+ host.textContent="Loading existing TikTok campaigns (read only)...";
+ try{
+  const data=await api("/v1/boost/admin/ads/campaigns/tiktok");
+  const campaigns=Array.isArray(data.campaigns)?data.campaigns:[];
+  if(!campaigns.length){
+   host.innerHTML='<div class="notice">'+esc(data.message||"No campaigns were returned for this advertiser.")+'</div>';
+   return;
+  }
+  const number=(value)=>value==null||value===""?"—":Number(value).toLocaleString("en-NG",{maximumFractionDigits:2});
+  const moneyValue=(value,currency)=>value==null||value===""?"—":(currency==="NGN"?"₦":(currency+" "))+number(value);
+  host.innerHTML='<div class="notice">Found '+campaigns.length+' existing campaign(s). Report is read-only.</div>'+campaigns.map(c=>{
+   const budget=c.budget&&typeof c.budget==="object"
+    ?moneyValue(c.budget.amount,c.currency||"NGN")+(c.budget.type?" / "+esc(c.budget.type):"")
+    :"—";
+   return '<div class="market-offer"><div class="market-offer-top"><div style="min-width:0"><div class="market-offer-title">'+esc(c.name||"Unnamed campaign")+'</div><div class="market-offer-meta">Status: '+esc(c.status||"Not supplied")+(c.objective?" · Objective: "+esc(c.objective):"")+'</div></div><span class="boost-status">'+esc(String(c.status||"UNKNOWN").toUpperCase())+'</span></div><div class="market-offer-meta">Budget: '+budget+' · Spend: '+moneyValue(c.spend,c.currency||"NGN")+'<br>Impressions: '+number(c.impressions)+' · Clicks: '+number(c.clicks)+' · CTR: '+(c.ctr==null?"—":number(c.ctr)+"%")+'<br>CPC: '+moneyValue(c.cpc,c.currency||"NGN")+' · CPM: '+moneyValue(c.cpm,c.currency||"NGN")+(c.adCount!=null?" · Ads: "+number(c.adCount):"")+'</div></div>';
+  }).join("");
+ }catch(error){
+  const details=error?.details||{};
+  const providerInfo=[details.providerStatus?"HTTP "+details.providerStatus:"",details.providerCode||"",details.providerMessage||""].filter(Boolean).join(" · ");
+  host.innerHTML='<div class="notice">Could not load campaign report: '+esc(providerInfo||error.message||"Please try again.")+'</div>';
+ }
+}
+
+window.loadBoostTikTokCampaignReport=loadBoostTikTokCampaignReport;
 
 async function connectBoostTikTokAds(){
  const button=$("boostAdsConnectTikTok"),status=$("boostAdsConnectionStatus");
