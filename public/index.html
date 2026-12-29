@@ -2007,8 +2007,21 @@ async function loadBoostTikTokAdAccounts(){
    const id=esc(account.platformAdAccountId||account.id||"ID unavailable");
    const currency=esc(account.currency||"Currency not supplied by provider");
    const state=esc(account.status||"Status not supplied");
-   return '<div class="list-item"><div><strong>'+name+'</strong><div class="small muted">Advertiser ID: '+id+'</div><div class="small muted">Billing currency: '+currency+' · '+state+'</div></div><span class="boost-status">CONNECTED</span></div>';
+   const isSelected=String(data.selectedAdvertiserId||"")===String(account.platformAdAccountId||account.id||"");
+   return '<div class="list-item"><div style="min-width:0;flex:1"><strong>'+name+'</strong><div class="small muted">Advertiser ID: '+id+'</div><div class="small muted">Billing currency: '+currency+' · '+state+'</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px"><span class="boost-status">'+(isSelected?'SELECTED':'CONNECTED')+'</span><button class="btn '+(isSelected?'btn-dark':'btn-primary')+' btn-small" type="button" data-select-tiktok-advertiser="'+id+'" '+(isSelected?'disabled':'')+'>'+(isSelected?'Selected':'Select account')+'</button></div></div>';
   }).join("");
+  host.querySelectorAll("[data-select-tiktok-advertiser]").forEach(button=>button.onclick=async()=>{
+   const advertiserId=button.dataset.selectTiktokAdvertiser;
+   button.disabled=true;button.textContent="Saving...";
+   try{
+    await api("/v1/boost/admin/ads/accounts/tiktok/select",{method:"POST",body:JSON.stringify({advertiserId})});
+    toast("TikTok advertiser selected.");
+    await loadBoostTikTokAdAccounts();
+   }catch(error){
+    toast("Could not select advertiser: "+(error.message||"Please try again."));
+    button.disabled=false;button.textContent="Select account";
+   }
+  });
  }catch(error){
   const details=error?.details||{};
   const providerInfo=[details.providerStatus?"HTTP "+details.providerStatus:"",details.providerCode||"",details.providerMessage||""].filter(Boolean).join(" · ");
