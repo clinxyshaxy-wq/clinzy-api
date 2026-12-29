@@ -18,7 +18,7 @@ async function zernioRequest(path: string, init: RequestInit = {}) {
     throw error;
   }
 
-  const baseUrl = path.startsWith('/v1/') ? 'https://api.zernio.com' : ZERNIO_BASE;
+  const baseUrl = path.startsWith('/v1/') ? 'https://zernio.com/api' : ZERNIO_BASE;
   const response = await fetch(`${baseUrl}${path}`, {
     ...init,
     headers: {
@@ -197,7 +197,7 @@ boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, asyn
         : null;
       const businessCenterRows = businessCentersPayload ? rowsFrom(businessCentersPayload) : null;
       const businessCenters = (businessCenterRows || []).map((center: any) => ({
-        id: center?.id || center?.businessCenterId || center?.business_center_id,
+        id: center?.bcId || center?.id || center?.businessCenterId || center?.business_center_id,
         name: center?.name || center?.displayName,
         advertiserCount: center?.advertiserCount ?? center?.advertiser_count
       }));
