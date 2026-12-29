@@ -8,7 +8,9 @@ const services = db.collection('boost_services');
 const orders = db.collection('boost_orders');
 const clean = (value: unknown, max = 160) => String(value ?? '').trim().slice(0, max);
 const platforms = new Set(['Instagram','TikTok','Facebook','YouTube','Telegram','X','Snapchat','LinkedIn','Reddit','Other']);
-const serviceTypes = new Set(['content_creation','creator_promotion','campaign_feedback','permitted_sharing']);
+const engagementGoals = new Set(['Likes','Comments','Followers','Views']);
+const campaignWorkTypes = new Set(['content_creation','creator_promotion','campaign_feedback','permitted_sharing']);
+const serviceTypes = new Set([...engagementGoals, ...campaignWorkTypes]);
 const validPrice = (value: unknown) => Number.isFinite(Number(value)) && Number(value) > 0;
 const asService = (doc: any) => ({ id: doc.id, ...doc.data() });
 
@@ -198,6 +200,9 @@ boostRouter.post('/orders/request', requireAuth, async (req, res, next) => {
       priceNaira,
       link: target.toString(),
       status: 'awaiting_delivery_setup',
+      requestedGoal: engagementGoals.has(String(service.serviceType)) ? String(service.serviceType) : null,
+      deliveryMethod: engagementGoals.has(String(service.serviceType)) ? 'authentic_creator_promotion' : 'creator_campaign',
+      metricsGuaranteed: false,
       paymentStatus: 'not_charged',
       deliveryStatus: 'not_connected',
       orderType: 'unpaid_request',
@@ -282,7 +287,9 @@ boostRouter.post('/admin/orders/:id/confirm-payment', requireAuth, requireAdmin,
       const duplicateSnap = await transaction.get(duplicateQuery);
       if (!duplicateSnap.empty) throw new Error('CAMPAIGN_TASK_ALREADY_EXISTS');
 
-      const workType = String(order.serviceType);
+      const requestedGoal = String(order.serviceType);
+      const isEngagementGoal = engagementGoals.has(requestedGoal);
+      const workType = isEngagementGoal ? 'creator_promotion' : requestedGoal;
       const workInstructions: Record<string, string> = {
         content_creation: 'Create original content featuring the customer-approved content or brand. Publish it on the selected platform and submit the exact published post URL as proof. Do not use bots, fake engagement, misleading claims, or guaranteed metrics.',
         creator_promotion: 'Genuinely promote the customer-approved content on the selected platform using your own authentic account and commentary. Follow platform rules and submit the exact public post or promotion URL as proof. No bots, fake engagement, spam, or guaranteed metrics.',
@@ -290,6 +297,9 @@ boostRouter.post('/admin/orders/:id/confirm-payment', requireAuth, requireAdmin,
         permitted_sharing: 'Share the customer-approved content only where permitted by the platform and appropriate for your audience. Submit the exact public share or post URL as proof. No spam, automation, fake engagement, or misleading claims.'
       };
       const taskTitle = clean(order.serviceTitle, 100) || 'Creator campaign';
+      const taskInstruction = isEngagementGoal
+        ? 'Promote the customer-approved public content or profile through genuine, relevant creator activity on your own authentic account. Use original commentary and audience-appropriate sharing. Submit the exact public post or promotion URL as proof. This campaign seeks '+requestedGoal.toLowerCase()+' growth, but no number of likes, comments, followers or views is guaranteed. Do not use bots, purchased engagement, engagement groups, spam, automation, or misleading claims.'
+        : workInstructions[workType];
       transaction.set(taskRef, {
         orderId,
         customerId: clean(order.userId, 128),
@@ -297,7 +307,10 @@ boostRouter.post('/admin/orders/:id/confirm-payment', requireAuth, requireAdmin,
         serviceType: workType,
         workType,
         title: taskTitle,
-        instructions: workInstructions[workType],
+        instructions: taskInstruction,
+        requestedGoal: isEngagementGoal ? requestedGoal : null,
+        deliveryMethod: 'authentic_creator_promotion',
+        metricsGuaranteed: false,
         targetLink: clean(order.link, 2048),
         rewardNaira,
         status: 'open',
