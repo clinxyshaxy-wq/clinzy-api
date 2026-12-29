@@ -35,6 +35,8 @@ async function zernioRequest(path: string, init: RequestInit = {}) {
     const error = new Error('ZERNIO_REQUEST_FAILED');
     (error as any).status = response.status >= 500 ? 502 : response.status;
     (error as any).providerStatus = response.status;
+    (error as any).providerCode = typeof data?.code === 'string' ? data.code : undefined;
+    (error as any).providerMessage = typeof data?.error === 'string' ? data.error : (typeof data?.message === 'string' ? data.message : undefined);
     throw error;
   }
   return data;
@@ -75,7 +77,9 @@ boostAdsRouter.post('/admin/ads/connect/tiktok', requireAuth, requireAdmin, asyn
     const status = Number(error?.status) || 502;
     return res.status(status).json({
       error: error?.message === 'ZERNIO_NOT_CONFIGURED' ? 'ZERNIO_NOT_CONFIGURED' : 'ZERNIO_CONNECTION_FAILED',
-      providerStatus: error?.providerStatus
+      providerStatus: error?.providerStatus,
+      providerCode: error?.providerCode,
+      providerMessage: error?.providerMessage
     });
   }
 });
@@ -83,7 +87,7 @@ boostAdsRouter.post('/admin/ads/connect/tiktok', requireAuth, requireAdmin, asyn
 // Read-only check for connected TikTok advertiser accounts.
 boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, async (_req, res) => {
   try {
-    const result = await zernioRequest('/ad-accounts?platform=tiktok');
+    const result = await zernioRequest('/ads/accounts?platform=tiktok');
     const accounts = Array.isArray(result?.adAccounts)
       ? result.adAccounts
       : Array.isArray(result?.accounts)
