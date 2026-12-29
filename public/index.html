@@ -771,37 +771,6 @@ var inboxResponses={};
    <button class="btn btn-dark btn-small" onclick="go('home')">← Back to Home</button>
    <div class="heading" style="margin-top:16px">CLINZY BOOST</div>
    <div class="subheading">Choose a social media platform, then select the service you need.</div>
-   <div class="card" id="promoterApplyCard">
-    <div class="section-head" style="margin-top:0"><strong>JOIN CLINZY PROMOTERS</strong><span>CREATOR COMMUNITY</span></div>
-    <p class="small muted">Apply to earn by completing approved creator campaigns, making content, sharing permitted promotions, or providing campaign feedback. No fake likes, followers or automated engagement.</p>
-    <div id="promoterCurrentStatus" class="small muted" style="margin:10px 0">Checking your application...</div>
-    <div id="promoterApplicationForm">
-     <div class="field"><label>Your display name</label><input id="promoterName" maxlength="80" placeholder="Your name"></div>
-     <div class="field"><label>Short introduction (optional)</label><textarea id="promoterBio" maxlength="500" placeholder="Tell us about your content or audience"></textarea></div>
-     <div class="small muted" style="margin:10px 0 6px">Platforms you work with</div>
-     <div class="form-grid">
-      <label><input type="checkbox" name="promoterPlatform" value="Instagram"> Instagram</label>
-      <label><input type="checkbox" name="promoterPlatform" value="TikTok"> TikTok</label>
-      <label><input type="checkbox" name="promoterPlatform" value="Facebook"> Facebook</label>
-      <label><input type="checkbox" name="promoterPlatform" value="YouTube"> YouTube</label>
-      <label><input type="checkbox" name="promoterPlatform" value="Telegram"> Telegram</label>
-      <label><input type="checkbox" name="promoterPlatform" value="X"> X</label>
-      <label><input type="checkbox" name="promoterPlatform" value="Snapchat"> Snapchat</label>
-      <label><input type="checkbox" name="promoterPlatform" value="LinkedIn"> LinkedIn</label>
-      <label><input type="checkbox" name="promoterPlatform" value="Reddit"> Reddit</label>
-      <label><input type="checkbox" name="promoterPlatform" value="Other"> Other</label>
-     </div>
-     <div class="small muted" style="margin:12px 0 6px">What work can you do?</div>
-     <div class="form-grid">
-      <label><input type="checkbox" name="promoterWork" value="content_creation"> Content creation</label>
-      <label><input type="checkbox" name="promoterWork" value="creator_promotion"> Creator promotion</label>
-      <label><input type="checkbox" name="promoterWork" value="campaign_feedback"> Campaign feedback</label>
-      <label><input type="checkbox" name="promoterWork" value="permitted_sharing"> Permitted sharing</label>
-     </div>
-     <label style="display:flex;gap:9px;align-items:flex-start;margin:14px 0"><input id="promoterPolicy" type="checkbox"><span class="small muted">I agree to follow platform rules and CLINZY campaign instructions. I will not use bots, fake engagement, spam or misleading activity.</span></label>
-     <button class="btn btn-primary full" id="promoterApplyButton" type="button" onclick="submitPromoterApplication()">Submit promoter application</button>
-    </div>
-   </div>
    <div class="card hidden" id="promoterWorkCard">
     <div class="section-head" style="margin-top:0"><strong>MY PROMOTER WORK</strong><button class="btn btn-dark btn-small" type="button" onclick="loadPromoterTasks()">Refresh</button></div>
     <div id="promoterEarningsTotal" class="small muted">Loading earnings...</div>
