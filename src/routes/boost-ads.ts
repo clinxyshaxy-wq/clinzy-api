@@ -5,7 +5,7 @@ import { requireAuth, requireAdmin } from '../middleware/auth';
 
 export const boostAdsRouter = Router();
 
-const ZERNIO_BASE = 'https://api.zernio.com/v2';
+const ZERNIO_BASE = 'https://zernio.com/api/v1';
 const ZERNIO_PROFILE_ID = '6b338d691ff6c97cbe90c112';
 const connections = db.collection('zernio_boost_connections');
 
@@ -29,7 +29,7 @@ async function zernioRequest(path: string, init: RequestInit = {}) {
 
   const raw = await response.text();
   let data: any = {};
-  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: 'Invalid response from advertising provider' }; }
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = {}; }
 
   if (!response.ok) {
     const error = new Error('ZERNIO_REQUEST_FAILED');
@@ -40,38 +40,33 @@ async function zernioRequest(path: string, init: RequestInit = {}) {
   return data;
 }
 
-// Start TikTok Ads OAuth. This endpoint does not create campaigns or spend money.
+// Start TikTok Ads OAuth. This only requests an authorization URL.
 boostAdsRouter.post('/admin/ads/connect/tiktok', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const started = await zernioRequest('/connections', {
-      method: 'POST',
-      body: JSON.stringify({
-        platform: 'tiktokads',
-        profileId: ZERNIO_PROFILE_ID
-      })
-    });
+    const started = await zernioRequest(`/connect/tiktok/ads?profileId=${encodeURIComponent(ZERNIO_PROFILE_ID)}`);
 
-    if (!started?.id || !started?.authUrl) {
-      return res.status(502).json({ error: 'ZERNIO_CONNECTION_RESPONSE_INCOMPLETE' });
+    if (!started?.authUrl) {
+      return res.status(502).json({ error: 'ZERNIO_AUTH_URL_MISSING' });
     }
 
-    await connections.doc(String(started.id)).set({
+    await connections.doc('tiktokads').set({
       provider: 'zernio',
       platform: 'tiktokads',
       profileId: ZERNIO_PROFILE_ID,
-      connectionId: String(started.id),
-      status: String(started.status || 'awaiting_authorization'),
+      status: started?.alreadyConnected ? 'connected' : 'awaiting_authorization',
+      state: started?.state || null,
+      accountId: started?.accountId || null,
       startedBy: req.user!.uid,
-      createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp()
     }, { merge: true });
 
     return res.json({
       success: true,
       platform: 'tiktokads',
-      status: String(started.status || 'awaiting_authorization'),
-      authUrl: String(started.authUrl),
-      connectionId: String(started.id),
+      alreadyConnected: Boolean(started?.alreadyConnected),
+      accountId: started?.accountId || null,
+      authUrl: started.authUrl,
+      state: started?.state || null,
       message: 'Approve the TikTok Ads connection in the secure Zernio window. No campaign will be created.'
     });
   } catch (error: any) {
@@ -83,40 +78,38 @@ boostAdsRouter.post('/admin/ads/connect/tiktok', requireAuth, requireAdmin, asyn
   }
 });
 
-// Check the result of the TikTok Ads OAuth flow.
-boostAdsRouter.get('/admin/ads/connections/:connectionId', requireAuth, requireAdmin, async (req, res) => {
+// Read-only check for connected TikTok advertiser accounts.
+boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, async (_req, res) => {
   try {
-    const connectionId = String(req.params.connectionId || '').trim();
-    if (!/^[a-zA-Z0-9_-]{8,128}$/.test(connectionId)) {
-      return res.status(400).json({ error: 'INVALID_CONNECTION_ID' });
-    }
+    const result = await zernioRequest('/ad-accounts?platform=tiktok');
+    const accounts = Array.isArray(result?.adAccounts)
+      ? result.adAccounts
+      : Array.isArray(result?.accounts)
+        ? result.accounts
+        : Array.isArray(result)
+          ? result
+          : [];
 
-    const ref = connections.doc(connectionId);
-    const saved = await ref.get();
-    if (!saved.exists) return res.status(404).json({ error: 'ZERNIO_CONNECTION_NOT_FOUND' });
-
-    const result = await zernioRequest(`/connections/${encodeURIComponent(connectionId)}`);
-    const status = String(result?.status || 'unknown');
-    const accountIds = Array.isArray(result?.accountIds) ? result.accountIds.map(String) : [];
-
-    await ref.set({
-      status,
-      accountIds,
-      providerErrorCode: result?.error?.code || null,
-      updatedAt: FieldValue.serverTimestamp()
+    await connections.doc('tiktokads').set({
+      lastAccountCheckAt: FieldValue.serverTimestamp(),
+      accountCount: accounts.length
     }, { merge: true });
 
     return res.json({
       success: true,
       platform: 'tiktokads',
-      status,
-      accountIds,
-      error: result?.error ? { code: result.error.code, message: result.error.message } : undefined
+      accounts: accounts.map((account: any) => ({
+        id: account?.id,
+        platformAdAccountId: account?.platformAdAccountId,
+        name: account?.name,
+        currency: account?.currency,
+        status: account?.status
+      }))
     });
   } catch (error: any) {
     const status = Number(error?.status) || 502;
     return res.status(status).json({
-      error: 'ZERNIO_CONNECTION_STATUS_FAILED',
+      error: 'ZERNIO_AD_ACCOUNTS_READ_FAILED',
       providerStatus: error?.providerStatus
     });
   }
