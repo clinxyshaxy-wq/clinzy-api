@@ -8,7 +8,7 @@ const services = db.collection('boost_services');
 const orders = db.collection('boost_orders');
 const clean = (value: unknown, max = 160) => String(value ?? '').trim().slice(0, max);
 const platforms = new Set(['Instagram','TikTok','Facebook','YouTube','Telegram','X','Snapchat','LinkedIn','Reddit','Other']);
-const serviceTypes = new Set(['Likes','Comments','Followers','Views']);
+const serviceTypes = new Set(['content_creation','creator_promotion','campaign_feedback','permitted_sharing']);
 const validPrice = (value: unknown) => Number.isFinite(Number(value)) && Number(value) > 0;
 const asService = (doc: any) => ({ id: doc.id, ...doc.data() });
 
@@ -81,12 +81,16 @@ boostRouter.post('/admin/services/:id/packages', requireAuth, requireAdmin, asyn
     const name = clean(req.body?.name, 100);
     const quantity = Number(req.body?.quantity);
     const priceNaira = Number(req.body?.priceNaira);
-    if (!name || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000000 || !validPrice(priceNaira)) {
-      return res.status(400).json({ error: 'INVALID_BOOST_PACKAGE' });
+    const promoterRewardNaira = Number(req.body?.promoterRewardNaira);
+    if (!name || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000000 ||
+        !validPrice(priceNaira) || !validPrice(promoterRewardNaira) ||
+        promoterRewardNaira >= priceNaira) {
+      return res.status(400).json({ error: 'INVALID_BOOST_PACKAGE', message: 'Enter a valid customer price and a promoter reward lower than that price.' });
     }
     const packageItem = {
       id: db.collection('_boost_package_ids').doc().id,
       name, quantity, priceNaira: Math.round(priceNaira * 100) / 100,
+      promoterRewardNaira: Math.round(promoterRewardNaira * 100) / 100,
       isActive: false,
       orderingEnabled: false,
       createdAt: new Date().toISOString()
