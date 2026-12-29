@@ -786,11 +786,11 @@ var inboxResponses={};
      <div class="section-head" style="margin-top:0"><strong id="boostLinkTitle">ADD YOUR LINK</strong></div>
      <div class="small muted" id="boostLinkHelp" style="margin-bottom:10px">Paste the public link you want to boost.</div>
      <div class="field"><label id="boostLinkLabel">Post or profile link</label><input id="boostTargetLink" type="url" inputmode="url" autocomplete="url" placeholder="https://..." oninput="boostTargetLinkChanged()"></div>
-     <div id="boostLinkStatus" class="small muted" aria-live="polite">Your link will be checked before it is saved.</div>
-     <button id="boostSaveLink" class="btn btn-primary full" type="button" onclick="saveBoostTargetLink()">Save link</button>
-     <div class="small muted" style="margin-top:8px">This only saves your link as a preview. No order is placed and your wallet will not be charged.</div>
+     <div id="boostLinkStatus" class="small muted" aria-live="polite">Your link will be checked before your request is submitted.</div>
+     <button id="boostSaveLink" class="btn btn-primary full" type="button" onclick="saveBoostTargetLink()">Submit request</button>
+     <div class="small muted" style="margin-top:8px">This submits an unpaid request for admin review. No delivery starts and your wallet will not be charged.</div>
     </div>
-    <div class="notice" style="margin-top:10px">Package selection is a preview only. Checkout and wallet charging remain disabled until real delivery is connected.</div>
+    <div class="notice" style="margin-top:10px">Requests are recorded for admin review only. Payment and delivery remain disabled until a genuine delivery method is connected.</div>
    </div>
    <div class="notice" style="margin-top:14px">CLINZY will only accept paid orders when genuine, platform-compliant delivery is available. No fake engagement, invented stock or automatic wallet deductions.</div>
   </section>
@@ -1598,19 +1598,33 @@ window.boostTargetLinkChanged=()=>{
  boostSavedTargetLink="";
  const status=$("boostLinkStatus");if(status)status.textContent="Tap Save link to check this URL.";
 };
-window.saveBoostTargetLink=()=>{
- const input=$("boostTargetLink"),status=$("boostLinkStatus");
+window.saveBoostTargetLink=async()=>{
+ const input=$("boostTargetLink"),status=$("boostLinkStatus"),button=$("boostSaveLink");
  const raw=String(input?.value||"").trim();
  let url;
  try{url=new URL(raw);}catch(_){if(status)status.textContent="Enter a complete link starting with https://";toast("Please enter a valid link.");return;}
- if(!["https:","http:"].includes(url.protocol)||!url.hostname.includes(".")){if(status)status.textContent="Enter a valid public web link.";toast("Please enter a valid link.");return;}
+ if(url.protocol!=="https:"||!url.hostname.includes(".")||url.username||url.password){if(status)status.textContent="Enter a valid public HTTPS link.";toast("Please enter a valid link.");return;}
  const host=url.hostname.toLowerCase().replace(/^www\./,"");
  const domains={Instagram:["instagram.com"],TikTok:["tiktok.com"],Facebook:["facebook.com","fb.watch"],YouTube:["youtube.com","youtu.be"],Telegram:["t.me","telegram.me"],X:["x.com","twitter.com"],Snapchat:["snapchat.com"],LinkedIn:["linkedin.com"],Reddit:["reddit.com"]};
  const allowed=domains[boostPlatform];
  if(allowed&&!allowed.some(domain=>host===domain||host.endsWith("."+domain))){if(status)status.textContent="That link does not look like a "+boostPlatform+" URL.";toast("Use a "+boostPlatform+" link.");return;}
- boostSavedTargetLink=url.href;
- if(status)status.textContent="Link checked and saved for this preview.";
- toast("Link saved. No order has been placed.");
+ const service=boostCatalog.find(item=>item.id===boostSelectedServiceId);
+ const pkg=Array.isArray(service?.packages)?service.packages.find(item=>item.id===boostSelectedPackageId):null;
+ if(!service||!pkg){toast("Please select a service and package again.");return;}
+ if(button){button.disabled=true;button.textContent="Submitting...";}
+ if(status)status.textContent="Submitting your request securely...";
+ try{
+  const result=await api("/v1/boost/orders/request",{method:"POST",body:JSON.stringify({serviceId:boostSelectedServiceId,packageId:boostSelectedPackageId,link:url.href})});
+  boostSavedTargetLink=url.href;
+  if(status)status.textContent="Request submitted. Reference: "+result.requestId+". No payment was taken.";
+  if(input)input.disabled=true;
+  if(button){button.textContent="Request submitted";}
+  toast("Boost request saved. No money was deducted.");
+ }catch(error){
+  if(status)status.textContent=error.message||"Could not submit request. Please try again.";
+  toast(error.message||"Could not submit request.");
+  if(button){button.disabled=false;button.textContent="Submit request";}
+ }
 };
 window.selectBoostPlatform=platform=>{
  boostPlatform=platform;
@@ -1670,7 +1684,7 @@ async function loadBoostAdmin(){
    try{await api('/v1/boost/admin/services/'+encodeURIComponent(id)+'/packages',{method:'POST',body:JSON.stringify({name,quantity,priceNaira})});toast('Package saved inactive.');await loadBoostAdmin()}catch(e){toast(e.message)}finally{button.disabled=false}
   });
   const orders=Array.isArray(orderData.orders)?orderData.orders:[];
-  ordersHost.innerHTML=orders.length?orders.map(o=>'<div class="list-item" style="display:block"><strong>'+esc(o.platform||'Boost order')+' · '+esc(o.serviceType||'')+'</strong><div class="small muted">'+esc(o.userId||'')+' · '+esc(o.status||'pending_review')+'</div><div class="small muted">'+esc(o.link||'')+' · '+money(o.priceNaira)+'</div></div>').join(''):'<div class="empty">No Boost orders have been accepted. Customer checkout is currently disabled.</div>';
+  ordersHost.innerHTML=orders.length?orders.map(o=>'<div class="list-item" style="display:block"><strong>'+esc(o.platform||'Boost request')+' · '+esc(o.serviceTitle||o.serviceType||'')+'</strong><div class="small muted">'+esc(o.packageName||'')+' · '+Number(o.quantity||0).toLocaleString('en-NG')+' units · '+money(o.priceNaira)+'</div><div class="small muted">'+esc(o.userId||'')+' · '+esc(o.status||'pending_review')+' · '+esc(o.paymentStatus||'')+'</div><div class="small muted" style="overflow-wrap:anywhere">'+esc(o.link||'')+'</div><div class="small muted">No payment collected · Delivery not connected</div></div>').join(''):'<div class="empty">No Boost requests yet. Customer requests will appear here without charging their wallets.</div>';
  }catch(e){host.innerHTML='<div class="empty">Could not load Boost admin data: '+esc(e.message)+'</div>';ordersHost.innerHTML='<div class="empty">Orders could not be loaded.</div>'}
 }
 $("boostAdminCreateService")?.addEventListener("click",async()=>{
