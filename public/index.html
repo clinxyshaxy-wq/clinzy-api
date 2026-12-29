@@ -1814,7 +1814,7 @@ window.previewTikTokAdsFee=previewTikTokAdsFee;
 async function payTikTokAdsFee(){
  const input=$("boostTikTokCustomerBudget"),pay=$("boostTikTokPayFeeButton");
  const budgetNaira=Number(input?.value);
- if(!Number.isFinite(budgetNaira)||budgetNaira<=0||boostTikTokQuotedBudget!==budgetNaira){toast("Calculate the quote again before paying.");return;}
+ if(!Number.isFinite(budgetNaira)||budgetNaira<=0||boostTikTokQuotedBudget!==Math.round(budgetNaira*100)/100){toast("Calculate the quote again before paying.");return;}
  if(!confirm("Continue to Flutterwave to pay CLINZY's ₦1,200 service fee? TikTok's advertising budget is paid separately to TikTok."))return;
  if(pay){pay.disabled=true;pay.textContent="Preparing secure checkout...";}
  try{
