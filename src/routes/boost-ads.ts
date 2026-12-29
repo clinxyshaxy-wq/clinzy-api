@@ -45,7 +45,7 @@ boostAdsRouter.post('/admin/ads/connect/tiktok', requireAuth, requireAdmin, asyn
   try {
     const started = await zernioRequest(`/connect/tiktok/ads?profileId=${encodeURIComponent(ZERNIO_PROFILE_ID)}`);
 
-    if (!started?.authUrl) {
+    if (!started?.alreadyConnected && !started?.authUrl) {
       return res.status(502).json({ error: 'ZERNIO_AUTH_URL_MISSING' });
     }
 
@@ -65,9 +65,11 @@ boostAdsRouter.post('/admin/ads/connect/tiktok', requireAuth, requireAdmin, asyn
       platform: 'tiktokads',
       alreadyConnected: Boolean(started?.alreadyConnected),
       accountId: started?.accountId || null,
-      authUrl: started.authUrl,
+      ...(started?.authUrl ? { authUrl: started.authUrl } : {}),
       state: started?.state || null,
-      message: 'Approve the TikTok Ads connection in the secure Zernio window. No campaign will be created.'
+      message: started?.alreadyConnected
+        ? 'TikTok Ads is already connected. No campaign will be created.'
+        : 'Approve the TikTok Ads connection in the secure Zernio window. No campaign will be created.'
     });
   } catch (error: any) {
     const status = Number(error?.status) || 502;
