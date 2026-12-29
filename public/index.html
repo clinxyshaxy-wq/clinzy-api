@@ -121,7 +121,7 @@ button:not(:disabled):active{filter:brightness(1.12)}
 @media(max-width:350px){.boost-platform{padding:9px;min-height:62px}}
 @media(max-width:350px){.boost-platform-grid{gap:6px}.boost-platform{min-height:72px}.boost-service{padding:9px;gap:7px}.boost-selection-card .boost-status{font-size:8px;padding:4px 6px}}
 @media(max-width:360px){.dashboard-shortcut{font-size:11px;padding:8px;gap:5px}}
-.btn{border:0;border-radius:11px;padding:10px 13px;font-weight:750;transition:transform .2s}
+.boost-admin-hero{padding:18px;border:1px solid #34305b;background:radial-gradient(circle at 100% 0%,#34265d 0,transparent 42%),linear-gradient(145deg,#151b32,#101827);border-radius:18px;margin:14px 0}.boost-admin-hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.boost-admin-hero h2{font-size:18px;margin:4px 0}.boost-admin-eyebrow,.boost-admin-kicker{font-size:9px;letter-spacing:1px;font-weight:850;color:#bca7ff;text-transform:uppercase}.boost-admin-hero p{font-size:11px;line-height:1.6;color:#aab6ca;margin:8px 0 0}.boost-admin-service{padding:15px;margin:0 0 12px;border:1px solid #2c3b55;border-radius:17px;background:linear-gradient(155deg,#121e32,#0d1626);box-shadow:0 8px 24px #0002}.boost-admin-service-head,.boost-admin-toolbar,.boost-admin-package{display:flex;align-items:center;justify-content:space-between;gap:10px}.boost-admin-service-title{display:flex;align-items:center;gap:10px;min-width:0}.boost-admin-service-title>div{min-width:0}.boost-admin-service-title strong{display:block;font-size:14px;margin-top:3px;overflow-wrap:anywhere}.boost-admin-platform-icon{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:grid;place-items:center;background:#30254d;color:#d6c4ff;font-size:23px;font-weight:900}.boost-admin-state,.boost-admin-package-state{font-size:9px;font-weight:900;letter-spacing:.6px;padding:6px 9px;border-radius:30px;white-space:nowrap;background:#342b20;color:#f0c98b;border:1px solid #66502e}.boost-admin-state.is-active,.boost-admin-package-state.is-active{background:#12372e;color:#83e2bd;border-color:#28654f}.boost-admin-description{font-size:11px;line-height:1.55;color:#98a8be;margin:12px 0}.boost-admin-toolbar{padding:10px 0;border-top:1px solid #26344a;border-bottom:1px solid #26344a}.boost-admin-section-label{font-size:10px;font-weight:850;letter-spacing:.8px;color:#b8c5d8}.boost-admin-section-label b{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:20px;background:#273650;color:#dce7fa;margin-left:5px}.boost-admin-package-list{display:grid;gap:8px;margin:10px 0}.boost-admin-package{padding:11px;border:1px solid #293951;border-radius:12px;background:#0c1728}.boost-admin-package-main{min-width:0}.boost-admin-package-main>strong{font-size:12px}.boost-admin-package-meta{font-size:10px;line-height:1.5;color:#91a1b7;margin-top:5px}.boost-admin-empty{padding:14px;margin:10px 0;border:1px dashed #40506b;border-radius:12px;text-align:center;color:#9baac0;font-size:11px}.boost-admin-package-builder{padding:13px;margin-top:12px;border-radius:14px;background:#172238;border:1px solid #334561}.boost-admin-builder-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.boost-admin-builder-heading strong{font-size:12px}.boost-admin-builder-heading span{font-size:9px;color:#c8b5ff;background:#30264a;padding:5px 8px;border-radius:20px}.boost-admin-helper{font-size:9px;line-height:1.5;color:#8f9fb6;margin:8px 0 0}.boost-admin-create{border:1px solid #34445e;background:linear-gradient(145deg,#121f34,#101827)}.boost-admin-create-note{font-size:10px;color:#9baac0;line-height:1.55;margin:0 0 13px}@media(max-width:360px){.boost-admin-service{padding:12px}.boost-admin-package{align-items:flex-start}.boost-admin-package .btn{padding:8px;font-size:9px}}\n.btn{border:0;border-radius:11px;padding:10px 13px;font-weight:750;transition:transform .2s}
 .btn:active{transform:scale(.97)}
 .btn-primary{background:linear-gradient(110deg,#287fff,#8655ff);color:white}
 .btn-dark{background:#151515;color:white;border:1px solid #333}
@@ -2069,146 +2069,7 @@ async function loadPromoterAdmin(){
    const uid=esc(p.uid||p.id),status=esc(p.status||"pending");
    const platforms=Array.isArray(p.platforms)?p.platforms.join(", "):"";
    const work=Array.isArray(p.workTypes)?p.workTypes.map(x=>({content_creation:"Content creation",creator_promotion:"Creator promotion",campaign_feedback:"Campaign feedback",permitted_sharing:"Permitted sharing"}[x]||x)).join(", "):"";
-   return '<div style="padding:12px 0;border-bottom:1px solid #292929"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+esc(p.name||"Promoter")+'</strong><span class="boost-status">'+status.toUpperCase()+'</span></div><div class="small muted">'+esc(p.email||"")+'</div><p class="small">'+esc(p.bio||"")+'</p><div class="small muted">Platforms: '+esc(platforms)+'</div><div class="small muted">Work: '+esc(work)+'</div>'+(status==="pending"?'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary btn-small" data-promoter-review="approved" data-uid="'+uid+'">Approve</button><button class="btn btn-dark btn-small" data-promoter-review="rejected" data-uid="'+uid+'">Reject</button></div>':"")+'</div>';
-  }).join(""):'<div class="empty">No promoter applications yet.</div>';
-  host.querySelectorAll("[data-promoter-review]").forEach(button=>button.onclick=async()=>{
-   button.disabled=true;
-   try{await api("/v1/boost/promoters/admin/"+encodeURIComponent(button.dataset.uid),{method:"PATCH",body:JSON.stringify({status:button.dataset.promoterReview})});toast("Application "+button.dataset.promoterReview+".");await loadPromoterAdmin()}
-   catch(e){toast(e.message||"Could not update application.");button.disabled=false}
-  });
- }catch(e){host.innerHTML='<div class="empty">Could not load applications: '+esc(e.message||"Please try again.")+'</div>'}
-}
-
-async function loadBoostTikTokAdAccounts(){
- const host=$("boostAdsAccounts"),status=$("boostAdsConnectionStatus");
- if(!host)return;
- host.textContent="Checking connected TikTok advertiser accounts...";
- try{
-  const data=await api("/v1/boost/admin/ads/accounts/tiktok");
-  const accounts=Array.isArray(data.accounts)?data.accounts:[];
-  if(!accounts.length){
-   const connectionStatus=String(data.connectionStatus||"unknown");
-   const message=data.message||"No advertiser accounts were returned.";
-   host.textContent=message;
-   if(status)status.textContent=connectionStatus==="connected"
-    ?"TikTok Ads authorization connected; no advertiser account was returned."
-    :("TikTok Ads authorization: "+connectionStatus.replace(/_/g," ")+".");
-   return;
-  }
-  if(status)status.textContent="TikTok Ads account connection found.";
-  host.innerHTML=accounts.map(account=>{
-   const name=esc(account.name||"TikTok advertiser account");
-   const id=esc(account.platformAdAccountId||account.id||"ID unavailable");
-   const currency=esc(account.currency||"Currency not supplied by provider");
-   const state=esc(account.status||"Status not supplied");
-   const isSelected=String(data.selectedAdvertiserId||"")===String(account.platformAdAccountId||account.id||"");
-   return '<div class="list-item"><div style="min-width:0;flex:1"><strong>'+name+'</strong><div class="small muted">Advertiser ID: '+id+'</div><div class="small muted">Billing currency: '+currency+' · '+state+'</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px"><span class="boost-status">'+(isSelected?'SELECTED':'CONNECTED')+'</span><button class="btn '+(isSelected?'btn-dark':'btn-primary')+' btn-small" type="button" data-select-tiktok-advertiser="'+id+'" '+(isSelected?'disabled':'')+'>'+(isSelected?'Selected':'Select account')+'</button></div></div>';
-  }).join("");
-  host.querySelectorAll("[data-select-tiktok-advertiser]").forEach(button=>button.onclick=async()=>{
-   const advertiserId=button.dataset.selectTiktokAdvertiser;
-   button.disabled=true;button.textContent="Saving...";
-   try{
-    await api("/v1/boost/admin/ads/accounts/tiktok/select",{method:"POST",body:JSON.stringify({advertiserId})});
-    toast("TikTok advertiser selected.");
-    await loadBoostTikTokAdAccounts();
-   }catch(error){
-    toast("Could not select advertiser: "+(error.message||"Please try again."));
-    button.disabled=false;button.textContent="Select account";
-   }
-  });
- }catch(error){
-  const details=error?.details||{};
-  const providerInfo=[details.providerStatus?"HTTP "+details.providerStatus:"",details.providerCode||"",details.providerMessage||""].filter(Boolean).join(" · ");
-  host.textContent="Could not read advertiser accounts: "+(providerInfo||error.message||"Please try again.");
-  if(status)status.textContent="Connection status could not be confirmed. Check the provider error shown below.";
- }
-}
-
-async function loadBoostTikTokCampaignReport(){
- const host=$("boostAdsCampaignReport");
- if(!host)return;
- host.textContent="Loading existing TikTok campaigns (read only)...";
- try{
-  const data=await api("/v1/boost/admin/ads/campaigns/tiktok");
-  const campaigns=Array.isArray(data.campaigns)?data.campaigns:[];
-  if(!campaigns.length){
-   host.innerHTML='<div class="notice">'+esc(data.message||"No campaigns were returned for this advertiser.")+'</div>';
-   return;
-  }
-  const number=(value)=>value==null||value===""?"—":Number(value).toLocaleString("en-NG",{maximumFractionDigits:2});
-  const moneyValue=(value,currency)=>value==null||value===""?"—":(currency==="NGN"?"₦":(currency+" "))+number(value);
-  host.innerHTML='<div class="notice">Found '+campaigns.length+' existing campaign(s). Report is read-only.</div>'+campaigns.map(c=>{
-   const budget=c.budget&&typeof c.budget==="object"
-    ?moneyValue(c.budget.amount,c.currency||"NGN")+(c.budget.type?" / "+esc(c.budget.type):"")
-    :"—";
-   return '<div class="market-offer"><div class="market-offer-top"><div style="min-width:0"><div class="market-offer-title">'+esc(c.name||"Unnamed campaign")+'</div><div class="market-offer-meta">Status: '+esc(c.status||"Not supplied")+(c.objective?" · Objective: "+esc(c.objective):"")+'</div></div><span class="boost-status">'+esc(String(c.status||"UNKNOWN").toUpperCase())+'</span></div><div class="market-offer-meta">Budget: '+budget+' · Spend: '+moneyValue(c.spend,c.currency||"NGN")+'<br>Impressions: '+number(c.impressions)+' · Clicks: '+number(c.clicks)+' · CTR: '+(c.ctr==null?"—":number(c.ctr)+"%")+'<br>CPC: '+moneyValue(c.cpc,c.currency||"NGN")+' · CPM: '+moneyValue(c.cpm,c.currency||"NGN")+(c.adCount!=null?" · Ads: "+number(c.adCount):"")+'</div></div>';
-  }).join("");
- }catch(error){
-  const details=error?.details||{};
-  const providerInfo=[details.providerStatus?"HTTP "+details.providerStatus:"",details.providerCode||"",details.providerMessage||""].filter(Boolean).join(" · ");
-  host.innerHTML='<div class="notice">Could not load campaign report: '+esc(providerInfo||error.message||"Please try again.")+'</div>';
- }
-}
-
-window.loadBoostTikTokCampaignReport=loadBoostTikTokCampaignReport;
-
-async function connectBoostTikTokAds(){
- const button=$("boostAdsConnectTikTok"),status=$("boostAdsConnectionStatus");
- if(!button)return;
- const original=button.textContent;
- button.disabled=true;button.textContent="Starting secure connection...";
- if(status)status.textContent="Contacting Zernio securely...";
- try{
-  const data=await api("/v1/boost/admin/ads/connect/tiktok",{method:"POST",body:JSON.stringify({})});
-  if(data.alreadyConnected){
-   if(status)status.textContent="TikTok Ads is already connected. Checking advertiser accounts...";
-   await loadBoostTikTokAdAccounts();
-   return;
-  }
-  if(!data.authUrl)throw new Error("Zernio did not return an authorization link.");
-  if(status)status.textContent="Opening TikTok's secure authorization page. Sign in to the advertiser account and approve the requested access.";
-  window.location.assign(data.authUrl);
- }catch(error){
-  const detail=error?.details||{};
-  const provider=detail.providerMessage||detail.providerCode||"";
-  const statusCode=detail.providerStatus||error.status||"";
-  const message=[error.message||"Could not connect TikTok Ads.",provider,statusCode?("HTTP "+statusCode):""].filter(Boolean).join(" · ");
-  if(status)status.textContent="Could not start connection: "+message;
-  toast(message);
- }finally{
-  button.disabled=false;button.textContent=original;
- }
-}
-
-/* Expose module-scoped handlers used by the inline HTML buttons. */
-window.connectBoostTikTokAds=connectBoostTikTokAds;
-window.loadBoostTikTokAdAccounts=loadBoostTikTokAdAccounts;
-
-async function calculateBoostAdminQuote(){
- const input=$("boostAdminTikTokBudget"),host=$("boostAdminTikTokQuote");
- if(!input||!host)return;
- const budgetNaira=Number(input.value);
- if(!Number.isFinite(budgetNaira)||budgetNaira<=0){host.textContent="Enter a valid TikTok budget greater than ₦0.";return}
- host.textContent="Calculating quote...";
- try{
-  const quote=await api("/v1/boost/pricing/tiktok-ads/quote",{method:"POST",body:JSON.stringify({budgetNaira})});
-  host.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0"><span>TikTok advertising budget</span><strong>'+money(quote.tiktokBudgetNaira)+'</strong></div><div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0"><span>CLINZY service fee</span><strong>'+money(quote.clinzyServiceFeeNaira)+'</strong></div><div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #39445a;font-size:14px"><strong>Total estimate</strong><strong>'+money(quote.totalNaira)+'</strong></div><div class="small muted" style="margin-top:7px">'+esc(quote.message||"Estimate only. No payment or campaign action was taken.")+'</div>';
- }catch(error){host.textContent=error.message||"Could not calculate the quote."}
-}
-window.calculateBoostAdminQuote=calculateBoostAdminQuote;
-
-async function loadBoostAdmin(){
- const host=$("boostAdminServices"),ordersHost=$("boostAdminOrders");
- if(!host||!ordersHost)return;
- host.innerHTML='<div class="empty">Loading services...</div>';
- ordersHost.innerHTML='<div class="empty">Loading orders...</div>';
- try{
-  const [serviceData,orderData]=await Promise.all([api("/v1/boost/admin/services"),api("/v1/boost/admin/orders")]);
-  const services=Array.isArray(serviceData.services)?serviceData.services:[];
-  host.innerHTML=services.length?services.map(item=>{
-   const id=esc(item.id),active=item.isActive===true;
-   const packages=Array.isArray(item.packages)?item.packages:[];
-   return '<div style="padding:12px 0;border-bottom:1px solid #292929"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><strong>'+esc(item.title)+'</strong><div class="small muted">'+esc(item.platform)+' · '+esc(item.serviceType)+'</div></div><span class="boost-status">'+(active?'ACTIVE':'INACTIVE')+'</span></div><div class="small muted" style="margin:6px 0">'+esc(item.description||'')+'</div><button class="btn '+(active?'btn-danger':'btn-primary')+' btn-small" data-boost-service-toggle="'+id+'" data-active="'+(active?'1':'0')+'">'+(active?'Disable service':'Enable service')+'</button><div class="small muted" style="margin-top:10px">Packages</div>'+(packages.length?packages.map(p=>'<div class="list-item" style="padding:8px 0"><div><strong>'+esc(p.name)+'</strong><div class="small muted">'+Number(p.quantity||0).toLocaleString('en-NG')+' requested goal (not guaranteed) · Customer '+money(p.priceNaira)+' · Creator reward '+money(p.promoterRewardNaira)+'</div></div><button class="btn btn-dark btn-small" data-boost-package-toggle="'+id+'" data-package-id="'+esc(p.id)+'" data-active="'+(p.isActive===true?'1':'0')+'">'+(p.isActive===true?'Disable':'Enable')+'</button></div>').join(''):'<div class="small muted" style="padding:7px 0">No packages added.</div>')+'<div class="notice" style="margin-top:9px">Add a package. It will be saved inactive until you enable it.</div><div class="field"><label>Package name</label><input data-boost-package-name="'+id+'" maxlength="100" placeholder="e.g. Starter"></div><div class="form-grid"><div class="field"><label>Requested growth target (not guaranteed)</label><input data-boost-package-quantity="'+id+'" type="number" min="1" step="1" placeholder="e.g. 500"></div><div class="field"><label>Customer price (NGN)</label><input data-boost-package-price="'+id+'" type="number" min="1" step="0.01" placeholder="1500"></div></div><div class="field"><label>Promoter reward (NGN)</label><input data-boost-package-reward="'+id+'" type="number" min="1" step="0.01" placeholder="800"></div><button class="btn btn-dark btn-small" data-boost-add-package="'+id+'">Add campaign package</button></div>';
+   return '<article class="boost-admin-service"><div class="boost-admin-service-head"><div class="boost-admin-service-title"><span class="boost-admin-platform-icon">'+(String(item.platform).toLowerCase()==='instagram'?'◎':String(item.platform).toLowerCase()==='tiktok'?'♪':String(item.platform).toLowerCase()==='youtube'?'▶':String(item.platform).toLowerCase()==='facebook'?'f':'↗')+'</span><div><div class="boost-admin-kicker">'+esc(item.platform)+' · '+esc(item.serviceType)+'</div><strong>'+esc(item.title)+'</strong></div></div><span class="boost-admin-state '+(active?'is-active':'is-inactive')+'">'+(active?'ACTIVE':'INACTIVE')+'</span></div><p class="boost-admin-description">'+esc(item.description||'No service description added.')+'</p><div class="boost-admin-toolbar"><span class="boost-admin-section-label">PACKAGES <b>'+packages.length+'</b></span><button class="btn '+(active?'btn-danger':'btn-primary')+' btn-small" data-boost-service-toggle="'+id+'" data-active="'+(active?'1':'0')+'">'+(active?'Disable service':'Enable service')+'</button></div>'+(packages.length?'<div class="boost-admin-package-list">'+packages.map(p=>'<div class="boost-admin-package"><div class="boost-admin-package-main"><strong>'+esc(p.name)+'</strong><span class="boost-admin-package-state '+(p.isActive===true?'is-active':'is-inactive')+'">'+(p.isActive===true?'ACTIVE':'INACTIVE')+'</span><div class="boost-admin-package-meta">'+Number(p.quantity||0).toLocaleString('en-NG')+' growth goal · '+money(p.priceNaira)+' customer price · '+money(p.promoterRewardNaira)+' creator reward</div></div><button class="btn btn-dark btn-small" data-boost-package-toggle="'+id+'" data-package-id="'+esc(p.id)+'" data-active="'+(p.isActive===true?'1':'0')+'">'+(p.isActive===true?'Disable':'Enable')+'</button></div>').join('')+'</div>':'<div class="boost-admin-empty">No packages yet. Add your first package below.</div>')+'<div class="boost-admin-package-builder"><div class="boost-admin-builder-heading"><strong>Add a package</strong><span>Saved as draft</span></div><div class="field"><label>Package name</label><input data-boost-package-name="'+id+'" maxlength="100" placeholder="e.g. Starter"></div><div class="form-grid"><div class="field"><label>Growth goal</label><input data-boost-package-quantity="'+id+'" type="number" min="1" step="1" placeholder="e.g. 500"></div><div class="field"><label>Customer price (₦)</label><input data-boost-package-price="'+id+'" type="number" min="1" step="0.01" placeholder="e.g. 1,500"></div></div><div class="field"><label>Creator reward (₦)</label><input data-boost-package-reward="'+id+'" type="number" min="1" step="0.01" placeholder="e.g. 800"></div><button class="btn btn-primary full" data-boost-add-package="'+id+'">＋ Save package</button><p class="boost-admin-helper">Growth is a target, not a guaranteed metric. The creator reward must be lower than the customer price.</p></div></article>';
   }).join(''):'<div class="empty">No Boost services yet. Create your first service above.</div>';
   host.querySelectorAll('[data-boost-service-toggle]').forEach(button=>button.onclick=async()=>{
    const active=button.dataset.active!=="1";
