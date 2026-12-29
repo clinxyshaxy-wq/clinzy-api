@@ -333,14 +333,54 @@ boostAdsRouter.get('/admin/ads/campaigns/tiktok', requireAuth, requireAdmin, asy
     const savedData = saved.exists ? saved.data() || {} : {};
     const advertiserId = String(savedData.selectedAdvertiserId || '');
     const allowedAdvertiserId = '7724694639194243124';
-    const socialAccountIds = Array.isArray(savedData.accountIds)
+    let socialAccountIds: string[] = Array.isArray(savedData.accountIds)
       ? savedData.accountIds.filter((id: any) => typeof id === 'string')
       : [];
 
-    if (savedData.status !== 'connected' || !socialAccountIds.length) {
+    // Reconcile the saved connection before rejecting the report request. The advertiser
+    // picker may have refreshed the provider account list while the locally cached
+    // connection record still has an empty/stale accountIds or status field.
+    if (!socialAccountIds.length && typeof savedData.connectionId === 'string' && savedData.connectionId) {
+      const flow = await zernioRequest(`/connections/${encodeURIComponent(savedData.connectionId)}`);
+      if (Array.isArray(flow?.accountIds)) {
+        socialAccountIds = flow.accountIds.filter((id: any) => typeof id === 'string');
+      }
+      if (socialAccountIds.length) {
+        await connections.doc('tiktokads').set({
+          status: typeof flow?.status === 'string' ? flow.status : 'connected',
+          accountIds: socialAccountIds,
+          zernioAccountIds: socialAccountIds,
+          lastConnectionCheckAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+      }
+    }
+
+    // Fallback to the connected TikTok Ads accounts on the CLINZY Zernio profile.
+    if (!socialAccountIds.length) {
+      const listed = await zernioRequest(
+        `/accounts?profileId=${encodeURIComponent(ZERNIO_PROFILE_ID)}&platform=tiktokads&status=connected`
+      );
+      const listedRows = rowsFrom(listed);
+      if (listedRows) {
+        socialAccountIds = listedRows
+          .filter((account: any) => account && (!account.platform || account.platform === 'tiktokads'))
+          .map((account: any) => account.id)
+          .filter((id: any) => typeof id === 'string');
+      }
+      if (socialAccountIds.length) {
+        await connections.doc('tiktokads').set({
+          status: 'connected',
+          accountIds: socialAccountIds,
+          zernioAccountIds: socialAccountIds,
+          lastConnectionCheckAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+      }
+    }
+
+    if (!socialAccountIds.length) {
       return res.status(409).json({
-        error: 'TIKTOK_ADS_NOT_CONNECTED',
-        message: 'Connect TikTok Ads before loading campaign reports.'
+        error: 'TIKTOK_ADS_ACCOUNT_ID_MISSING',
+        message: 'The TikTok Ads authorization exists, but Zernio has not returned its connected account ID yet. Refresh advertiser accounts to resync the connection.'
       });
     }
     if (advertiserId !== allowedAdvertiserId) {
