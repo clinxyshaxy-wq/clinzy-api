@@ -28,7 +28,7 @@ boostRouter.get('/payment-details', requireAuth, async (_req, res) => {
   const bankName = clean(process.env.BOOST_BANK_NAME, 80);
   const accountName = clean(process.env.BOOST_BANK_ACCOUNT_NAME, 120);
   const accountNumber = clean(process.env.BOOST_BANK_ACCOUNT_NUMBER, 20);
-  const configured = !!(bankName && accountName && /^\\d{10}$/.test(accountNumber));
+  const configured = !!(bankName && accountName && /^\d{10}$/.test(accountNumber));
   return res.json({
     success: true,
     configured,
