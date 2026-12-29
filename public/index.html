@@ -1893,18 +1893,9 @@ async function loadBoostAdmin(){
   ordersHost.innerHTML=orders.length?orders.map(o=>{
    const current=['awaiting_delivery_setup','pending_review',''].includes(String(o.status||''))?'pending':String(o.status||'pending');
    const options=boostStatuses.map(status=>'<option value="'+status+'" '+(current===status?'selected':'')+'>'+status.charAt(0).toUpperCase()+status.slice(1)+'</option>').join('');
-   return '<div class="list-item" style="display:block"><strong>'+esc(o.platform||'Boost request')+' · '+esc(o.serviceTitle||o.serviceType||'')+'</strong><div class="small muted">'+esc(o.packageName||'')+' · '+Number(o.quantity||0).toLocaleString('en-NG')+' units · '+money(o.priceNaira)+'</div><div class="small muted">Request ID: <strong>'+esc(o.id)+'</strong></div><div class="small muted">'+esc(o.userId||'')+' · '+esc(current)+' · '+esc(o.paymentStatus||'not_charged')+'</div><div class="small muted" style="overflow-wrap:anywhere">'+esc(o.link||'')+'</div><div class="small muted">No payment collected · Delivery not connected</div><div class="field" style="margin-top:10px"><label>Update request status</label><select data-boost-order-status="'+esc(o.id)+'">'+options+'</select></div></div>';
+   return '<div class="list-item" style="display:block"><strong>'+esc(o.platform||'Boost request')+' · '+esc(o.serviceTitle||o.serviceType||'')+'</strong><div class="small muted">'+esc(o.packageName||'')+' · '+Number(o.quantity||0).toLocaleString('en-NG')+' units · '+money(o.priceNaira)+'</div><div class="small muted">Request ID: <strong>'+esc(o.id)+'</strong></div><div class="small muted">'+esc(o.userId||'')+' · '+esc(current)+' · '+esc(o.paymentStatus||'not_charged')+'</div><div class="small muted" style="overflow-wrap:anywhere">'+esc(o.link||'')+'</div><div class="small muted">No payment collected · Delivery not connected</div><div class="small muted">Delivery status is updated from verified campaign work; no manual status switching is needed here.</div></div>';
   }).join(''):'<div class="empty">No Boost requests yet. Customer requests will appear here without charging their wallets.</div>';
-  ordersHost.querySelectorAll('[data-boost-order-status]').forEach(select=>select.addEventListener('change',async()=>{
-   const orderId=select.dataset.boostOrderStatus,status=select.value;
-   select.disabled=true;
-   try{
-    const result=await api('/v1/boost/admin/orders/'+encodeURIComponent(orderId),{method:'PATCH',body:JSON.stringify({status})});
-    toast('Boost request status updated to '+status+'. '+(result.paymentStatus==='not_charged'?'No payment was collected.':''));
-    await loadBoostAdmin();
-   }catch(e){toast('Could not update request: '+e.message);await loadBoostAdmin()}
-   finally{select.disabled=false}
-  }));
+
  }catch(e){host.innerHTML='<div class="empty">Could not load Boost admin data: '+esc(e.message)+'</div>';ordersHost.innerHTML='<div class="empty">Orders could not be loaded.</div>'}
 }
 $("boostAdminCreateService")?.addEventListener("click",async()=>{
