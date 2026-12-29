@@ -355,9 +355,11 @@ function flutterwaveSecret() {
   return process.env.FLUTTERWAVE_SECRET_KEY;
 }
 function payoutEncryptionKey() {
-  const secret = flutterwaveSecret();
-  if (!secret) throw new Error('FLUTTERWAVE_NOT_CONFIGURED');
-  return createHash('sha256').update(secret).digest();
+  const configured = String(process.env.PROMOTER_PAYOUT_ENCRYPTION_KEY || '').trim();
+  if (!/^[a-fA-F0-9]{64}$/.test(configured)) {
+    throw new Error('PROMOTER_PAYOUT_ENCRYPTION_KEY_NOT_CONFIGURED');
+  }
+  return Buffer.from(configured, 'hex');
 }
 function encryptAccountNumber(value: string) {
   const iv = Buffer.from(randomUUID().replace(/-/g, '').slice(0, 24), 'hex');
