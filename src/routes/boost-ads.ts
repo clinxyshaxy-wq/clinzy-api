@@ -131,7 +131,7 @@ boostAdsRouter.get('/admin/ads/accounts/tiktok', requireAuth, requireAdmin, asyn
 
     const accountResults = await Promise.all(tiktokAccounts.map(async (account: any) => {
       const result = await zernioRequest(
-        `/ad-accounts?connectionId=${encodeURIComponent(account.id)}`
+        `/ad-accounts?platform=tiktok&connectionId=${encodeURIComponent(account.id)}`
       );
       const rows = Array.isArray(result?.accounts) ? result.accounts
         : Array.isArray(result?.data?.accounts) ? result.data.accounts
