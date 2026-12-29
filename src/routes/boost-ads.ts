@@ -528,7 +528,7 @@ boostAdsRouter.post('/tiktok-ads/connect', requireAuth, async (req, res) => {
       connectionId: String(flowId),
       status: started?.status || 'pending',
       authUrl: started?.authUrl || null,
-      message: 'Authorize your own TikTok Ads account. CLINZY cannot access another customer's advertiser account.'
+      message: "Authorize your own TikTok Ads account. CLINZY cannot access another customer's advertiser account."
     });
   } catch (error: any) {
     return res.status(Number(error?.status) || 502).json({
