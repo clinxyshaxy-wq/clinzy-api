@@ -147,12 +147,18 @@ boostTikTokPaymentsRouter.get('/tiktok-ads/verify/:orderId', requireAuth, async 
         payment.tx_ref !== order.paymentReference ||
         payment.currency !== 'NGN' ||
         amountKobo !== toKobo(SERVICE_FEE_NAIRA) ||
-        payment.status !== 'successful' ||
         (payment.customer?.email && String(payment.customer.email).toLowerCase() !== String(order.email).toLowerCase()) ||
         (payment.meta?.uid && payment.meta.uid !== req.user!.uid) ||
         (payment.meta?.orderId && payment.meta.orderId !== orderId) ||
         (payment.meta?.purpose && payment.meta.purpose !== 'boost_tiktok_ads_service_fee')) {
       return res.status(400).json({ error: 'BOOST_PAYMENT_DETAILS_MISMATCH' });
+    }
+    if (payment.status !== 'successful') {
+      return res.json({
+        success: true,
+        paymentStatus: String(payment.status || 'pending'),
+        message: 'Flutterwave has not confirmed a successful CLINZY fee payment yet.'
+      });
     }
 
     await db.runTransaction(async transaction => {
