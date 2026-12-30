@@ -307,18 +307,18 @@ youngPgPurchaseRouter.post('/orders/:id/refund-request', async (req, res) => {
       return res.status(404).json({ success: false, error: 'ORDER_NOT_FOUND' });
     }
     const order = snap.data()!;
-    if (order.status !== 'delivered' || !Array.isArray(order.delivery) || !order.delivery.length) {
-      return res.status(409).json({
-        success: false, error: 'REFUND_REVIEW_REQUIRED',
-        message: 'This order is not marked as delivered with credentials. Contact CLINZY support to review it.'
-      });
+    if (['refunded', 'supplier_rejected', 'cancelled'].includes(String(order.status)) || order.reservationStatus === 'released') {
+      return res.status(409).json({ success: false, error: 'ORDER_NOT_REFUNDABLE', message: 'This order has already been cancelled, rejected or refunded.' });
+    }
+    if (!['held', 'captured'].includes(String(order.reservationStatus))) {
+      return res.status(409).json({ success: false, error: 'ORDER_NOT_REFUNDABLE', message: 'This order has no active wallet payment to review.' });
     }
     if (order.refundRequestStatus === 'pending_review' || order.refundRequestStatus === 'approved') {
       return res.status(409).json({ success: false, error: 'REFUND_ALREADY_REQUESTED', message: 'A refund request is already being reviewed for this order.' });
     }
     const reason = String(req.body?.reason ?? '').trim().slice(0, 1000);
     if (reason.length < 8) {
-      return res.status(400).json({ success: false, error: 'REFUND_REASON_REQUIRED', message: 'Please describe the delivery problem (at least 8 characters).' });
+      return res.status(400).json({ success: false, error: 'REFUND_REASON_REQUIRED', message: 'Please describe the order problem (at least 8 characters).' });
     }
     await orderRef.update({
       refundRequestStatus: 'pending_review',
@@ -328,11 +328,45 @@ youngPgPurchaseRouter.post('/orders/:id/refund-request', async (req, res) => {
     });
     return res.status(201).json({
       success: true, refundRequestStatus: 'pending_review',
-      message: 'Your refund request has been sent for review. YoungPG may require a replacement check first. No refund has been credited yet.'
+      message: 'Your request has been sent to CLINZY for review. No refund has been credited yet.'
     });
   } catch (error) {
     console.error('YoungPG refund request failed:', error);
     return res.status(500).json({ success: false, error: 'REFUND_REQUEST_FAILED' });
+  }
+});
+
+youngPgPurchaseRouter.post('/orders/:id/cancel-request', async (req, res) => {
+  try {
+    const orderRef = db.collection('youngpg_orders').doc(String(req.params.id));
+    const snap = await orderRef.get();
+    if (!snap.exists || snap.data()?.userId !== req.user!.uid) {
+      return res.status(404).json({ success: false, error: 'ORDER_NOT_FOUND' });
+    }
+    const order = snap.data()!;
+    if (!['supplier_processing', 'pending_review'].includes(String(order.status)) || order.reservationStatus !== 'held') {
+      return res.status(409).json({ success: false, error: 'CANCELLATION_NOT_AVAILABLE', message: 'This order can no longer be cancelled automatically. You can still request a refund review if there is a problem.' });
+    }
+    if (order.cancellationRequestStatus === 'pending_review' || order.cancellationRequestStatus === 'approved') {
+      return res.status(409).json({ success: false, error: 'CANCELLATION_ALREADY_REQUESTED', message: 'A cancellation request is already being reviewed.' });
+    }
+    const reason = String(req.body?.reason ?? '').trim().slice(0, 1000);
+    if (reason.length < 8) {
+      return res.status(400).json({ success: false, error: 'CANCELLATION_REASON_REQUIRED', message: 'Please provide a reason (at least 8 characters).' });
+    }
+    await orderRef.update({
+      cancellationRequestStatus: 'pending_review',
+      cancellationReason: reason,
+      cancellationRequestedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return res.status(201).json({
+      success: true, cancellationRequestStatus: 'pending_review',
+      message: 'Your cancellation request has been sent for review. The wallet amount remains held until the supplier outcome is confirmed.'
+    });
+  } catch (error) {
+    console.error('YoungPG cancellation request failed:', error);
+    return res.status(500).json({ success: false, error: 'CANCELLATION_REQUEST_FAILED' });
   }
 });
 
