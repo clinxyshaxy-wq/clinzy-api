@@ -744,7 +744,7 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
 #clinzyWelcome{position:fixed;inset:0;z-index:999999;background:radial-gradient(ellipse at 50% 42%,#19284b 0%,#080d1c 48%,#02040a 100%);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:24px;text-align:center;isolation:isolate}
 #clinzyWelcome[hidden]{display:none!important}#clinzyWelcome:before,#clinzyWelcome:after{content:"";position:absolute;inset:-30%;pointer-events:none;background:repeating-linear-gradient(115deg,transparent 0 13%,rgba(255,220,150,.035) 13.2%,transparent 13.5% 26%);animation:clinzyCurtain 18s linear infinite;z-index:-1}
 #clinzyWelcome:after{background:radial-gradient(circle,rgba(255,222,160,.26) 0 1px,transparent 2px);background-size:67px 67px;animation:clinzyGlitter 8s linear infinite;opacity:.55}
-.clinzy-welcome-content{width:min(680px,100%);animation:clinzyReveal 1.4s ease both}.clinzy-welcome-kicker{font-size:11px;letter-spacing:.42em;text-transform:uppercase;color:#f2d7a0;margin-bottom:22px}.clinzy-welcome-title{font-family:Georgia,'Times New Roman',serif;font-size:clamp(38px,9vw,76px);line-height:1.03;letter-spacing:.035em;font-weight:700;margin:0 auto 18px;text-shadow:0 0 18px rgba(255,210,130,.3),0 8px 40px #000}.clinzy-welcome-title span{display:block;color:#f5d99f}.clinzy-welcome-message{font-size:clamp(14px,3.5vw,19px);letter-spacing:.12em;color:#e4e9f5;margin:0 0 34px}.clinzy-welcome-rule{height:1px;width:min(220px,55%);margin:0 auto 28px;background:linear-gradient(90deg,transparent,#d9b879,transparent)}#clinzyEnter{border:1px solid rgba(255,224,170,.8);border-radius:999px;padding:15px 32px;background:linear-gradient(135deg,#f3d79d,#b98945);color:#111827;font-size:12px;font-weight:900;letter-spacing:.18em;box-shadow:0 0 35px rgba(223,178,100,.3);min-height:50px}#clinzyEnter:active{transform:scale(.97)}.clinzy-welcome-foot{font-size:10px;letter-spacing:.2em;color:#9ca9c0;margin-top:22px;text-transform:uppercase}.clinzy-welcome-stars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 15% 22%,#fff8d8 50%,transparent 70%),radial-gradient(1px 1px at 72% 16%,#fff 50%,transparent 70%),radial-gradient(2px 2px at 84% 72%,#f4d69b 50%,transparent 70%),radial-gradient(1px 1px at 28% 81%,#fff 50%,transparent 70%);background-size:100% 100%;animation:clinzyTwinkle 3s ease-in-out infinite alternate}
+.clinzy-welcome-content{width:min(680px,100%);animation:clinzyReveal 1.4s ease both}.clinzy-welcome-kicker{font-size:11px;letter-spacing:.42em;text-transform:uppercase;color:#f2d7a0;margin-bottom:22px}.clinzy-welcome-title{font-family:Georgia,'Times New Roman',serif;font-size:clamp(38px,9vw,76px);line-height:1.03;letter-spacing:.035em;font-weight:700;margin:0 auto 18px;text-shadow:0 0 18px rgba(255,210,130,.3),0 8px 40px #000}.clinzy-welcome-title span{display:block;color:#f5d99f}.clinzy-welcome-message{font-size:clamp(14px,3.5vw,19px);letter-spacing:.12em;color:#e4e9f5;margin:0 0 34px}.clinzy-welcome-rule{height:1px;width:min(220px,55%);margin:0 auto 28px;background:linear-gradient(90deg,transparent,#d9b879,transparent)}.clinzy-welcome-progress{height:3px;width:min(230px,62%);margin:0 auto 24px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden;box-shadow:0 0 18px rgba(223,178,100,.16)}.clinzy-welcome-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#b98945,#fff0c8,#d9b879);box-shadow:0 0 14px #f3d79d;animation:clinzyLoading 5.8s linear forwards}@keyframes clinzyLoading{to{width:100%}}.clinzy-welcome-foot{font-size:10px;letter-spacing:.2em;color:#9ca9c0;margin-top:22px;text-transform:uppercase}.clinzy-welcome-stars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 15% 22%,#fff8d8 50%,transparent 70%),radial-gradient(1px 1px at 72% 16%,#fff 50%,transparent 70%),radial-gradient(2px 2px at 84% 72%,#f4d69b 50%,transparent 70%),radial-gradient(1px 1px at 28% 81%,#fff 50%,transparent 70%);background-size:100% 100%;animation:clinzyTwinkle 3s ease-in-out infinite alternate}
 @keyframes clinzyReveal{from{opacity:0;transform:translateY(24px) scale(.97);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}@keyframes clinzyCurtain{to{transform:translateX(12%)}}@keyframes clinzyGlitter{to{transform:translate3d(0,35px,0)}}@keyframes clinzyTwinkle{to{opacity:.35;transform:scale(1.02)}}
 @media(prefers-reduced-motion:reduce){#clinzyWelcome:before,#clinzyWelcome:after,.clinzy-welcome-content,.clinzy-welcome-stars{animation:none!important}html{scroll-behavior:auto}}
 </style>
@@ -758,10 +758,29 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
   <div class="clinzy-welcome-rule"></div>
   <h1 class="clinzy-welcome-title" id="clinzyWelcomeTitle">WELCOME TO <span>CLINZY WORLD</span></h1>
   <p class="clinzy-welcome-message">Merry Christmas &amp; Happy New Year</p>
-  <button id="clinzyEnter" type="button">ENTER CLINZY</button>
-  <div class="clinzy-welcome-foot">Discover more. Experience CLINZY.</div>
+  <div class="clinzy-welcome-progress" aria-hidden="true"><span></span></div>
+  <div class="clinzy-welcome-foot">Your CLINZY experience is opening...</div>
  </div>
 </div>
+<script>
+/* CLINZY cinematic intro automatically reveals the existing sign-in screen. */
+(function(){
+ const intro=document.getElementById("clinzyWelcome");
+ if(!intro)return;
+ document.documentElement.style.overflow="hidden";
+ document.body.style.overflow="hidden";
+ window.setTimeout(function(){
+  intro.style.transition="opacity 1s ease, transform 1s ease";
+  intro.style.opacity="0";
+  intro.style.transform="scale(1.035)";
+  window.setTimeout(function(){
+   intro.hidden=true;
+   document.documentElement.style.overflow="";
+   document.body.style.overflow="";
+  },1050);
+ },5800);
+})();
+</script>
 
 <script>
 var inboxResponses={};
