@@ -1044,6 +1044,9 @@ var inboxResponses={};
    <div class="vpn-plan-grid" id="youngPgVpnPlans">
     <div class="empty" style="grid-column:1/-1">Loading live VPN products from YoungPG...</div>
    </div>
+   <div class="section-head" style="margin-top:22px"><strong>SOFTWARE & CREATIVE SUBSCRIPTIONS</strong><span>YoungPG supplier</span></div>
+   <div class="notice" id="youngPgSoftwareNotice">Checking YoungPG for software subscriptions...</div>
+   <div id="youngPgSoftwareListings"><div class="empty">Loading Adobe Express Premium availability...</div></div>
    <div class="card">
     <strong>HOW DELIVERY WILL WORK</strong>
     <div class="list-item"><span>1. Pay securely from your CLINZY wallet</span><span>₦</span></div>
@@ -1462,6 +1465,7 @@ let youngPgCategories=[];
 let youngPgSelectedCategory=null;
 let youngPgSelectedSubcategory=null;
 let youngPgVpnListings=[];
+let youngPgSoftwareListings=[];
 
 function youngPgList(payload,key){
  const root=payload?.data??payload;
@@ -1645,7 +1649,8 @@ async function buyYoungPgListing(item,button){
  if(!slug||!Number.isFinite(customerPrice)||!Number.isFinite(stock)||stock<1)return toast("This listing has no confirmed live price or stock.");
  const productName=String(item?.title??item?.name??slug);
  const isVpnProduct=youngPgVpnListings.includes(item);
- const categoryName=isVpnProduct?"VPN Subscription":"Social Media Account";
+ const isSoftwareProduct=youngPgSoftwareListings.includes(item);
+ const categoryName=isVpnProduct?"VPN Subscription":isSoftwareProduct?"Software Subscription":"Social Media Account";
  if(!await showPurchaseConfirmation({product:productName,category:categoryName,amount:customerPrice,liveStock:stock}))return;
  const original=button.textContent;button.disabled=true;button.textContent="Processing...";
  try{
@@ -1725,8 +1730,9 @@ async function loadYoungPgCatalog(){
   renderYoungPgApps();showYoungPgApps();
   if(notice)notice.textContent="Choose an app to see its own available account listings and live supplier stock.";
   await loadYoungPgVpnPlans();
+  await loadYoungPgSoftwareSubscriptions();
   await loadYoungPgOrderHistory();
- }catch(error){console.error("YoungPG categories failed:",error);if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server.":"Could not connect to YoungPG. Please refresh.";const target=$("youngPgAppChooser");if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Catalogue unavailable.")+'</div>';await loadYoungPgVpnPlans();await loadYoungPgOrderHistory();}
+ }catch(error){console.error("YoungPG categories failed:",error);if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server.":"Could not connect to YoungPG. Please refresh.";const target=$("youngPgAppChooser");if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Catalogue unavailable.")+'</div>';await loadYoungPgVpnPlans();await loadYoungPgSoftwareSubscriptions();await loadYoungPgOrderHistory();}
 }
 let youngPgVpnLoadPromise=null;
 async function checkYoungPgDiagnostics(){
@@ -1815,6 +1821,39 @@ async function loadYoungPgVpnPlans(){
   }catch(error){console.error("YoungPG VPN listings:",error);target.innerHTML='<div class="empty">Could not load VPN products. Please wait before retrying.</div>';if(notice)notice.textContent=error?.status===429?"YoungPG is temporarily rate-limiting requests. Wait before retrying.":"Could not check VPN availability right now.";}
   finally{youngPgVpnLoadPromise=null;}
  })();return youngPgVpnLoadPromise;
+}
+async function loadYoungPgSoftwareSubscriptions(){
+ const notice=$("youngPgSoftwareNotice"),target=$("youngPgSoftwareListings");
+ if(!target)return;
+ if(notice)notice.textContent="Checking YoungPG's live catalogue for Adobe Express Premium...";
+ target.innerHTML='<div class="empty">Checking live supplier listings...</div>';
+ try{
+  const params=new URLSearchParams({search:"Adobe Express",per_page:"100",page:"1"});
+  const result=await api("/v1/accounts/listings?"+params.toString());
+  const rows=youngPgList(result,"listings");
+  const matches=rows.filter(item=>[item?.title,item?.name,item?.slug,item?.description,item?.details].some(value=>/adobe\\s*express/i.test(String(value??""))));
+  youngPgSoftwareListings=matches;
+  if(!matches.length){
+   target.innerHTML='<div class="empty">Adobe Express Premium was not returned in YoungPG live search. It has not been added with an invented price or stock.</div>';
+   if(notice)notice.textContent="No matching Adobe Express listing returned by YoungPG.";
+   return;
+  }
+  target.innerHTML=matches.map((item,index)=>{
+   const title=esc(item?.title??item?.name??item?.slug??"Adobe Express Premium");
+   const supplierPrice=Number(item?.price_ngn),price=Number.isFinite(supplierPrice)&&supplierPrice>0?Math.ceil(supplierPrice*1.2*100)/100:NaN;
+   const raw=item?.available_stock,stock=raw==null||raw===""?NaN:Number(raw);
+   const priceText=Number.isFinite(price)?money(price):"Price unavailable";
+   const stockText=Number.isFinite(stock)&&stock>=0?Math.floor(stock).toLocaleString("en-NG")+" in stock":"Stock unavailable";
+   const canBuy=Number.isFinite(price)&&Number.isFinite(stock)&&stock>=1&&!!item?.slug;
+   return '<div class="market-offer"><div style="display:flex;justify-content:space-between;gap:9px"><strong>'+title+'</strong><strong class="price">'+priceText+'</strong></div><div class="small muted" style="margin-top:7px">'+stockText+'</div><div class="small muted" style="margin-top:5px">Price includes CLINZY 20% markup.</div><button class="btn btn-dark full" type="button" data-youngpg-software-buy="'+index+'" '+(canBuy?'':'disabled')+' style="margin-top:10px">'+(canBuy?'Buy now':'Unavailable')+'</button></div>';
+  }).join("");
+  target.querySelectorAll("[data-youngpg-software-buy]").forEach(button=>button.addEventListener("click",()=>buyYoungPgListing(youngPgSoftwareListings[Number(button.dataset.youngpgSoftwareBuy)],button)));
+  if(notice)notice.textContent=matches.length+" matching software listing(s) returned by YoungPG.";
+ }catch(error){
+  console.error("YoungPG software subscriptions:",error);
+  target.innerHTML='<div class="empty">Could not check Adobe Express availability. Please try again later.</div>';
+  if(notice)notice.textContent="YoungPG software catalogue check failed.";
+ }
 }
 function setLoading(b,v,label){b.disabled=!!v;b.textContent=v?(label||"Please wait..."):(label||"Continue");}
 
