@@ -192,21 +192,33 @@ youngPgPurchaseRouter.post('/purchase', async (req, res) => {
     const supplierData = purchased?.data ?? purchased;
     const delivery = safeDelivery(purchased);
     const supplierOrderId = String(supplierData?.order_id ?? supplierData?.id ?? '');
-    await orderRef.update({
-      status: 'delivered', reservationStatus: 'captured',
-      supplierOrderId: supplierOrderId || null,
-      supplierAmountNaira: Number.isFinite(Number(supplierData?.amount_ngn)) ? Number(supplierData.amount_ngn) : null,
-      supplierBalanceNaira: supplierData?.new_balance_ngn ?? null,
-      delivery, deliveredAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp()
-    });
-    const ledgerRef = db.collection('wallet_transactions').doc(orderRef.id + '_capture');
-    await ledgerRef.create({
-      userId: uid, type: 'account_purchase', status: 'success',
-      reference: orderRef.id, supplier: 'youngpg', supplierOrderId: supplierOrderId || null,
-      amountKobo, amountNaira: amountKobo / 100, currency: 'NGN',
-      createdAt: FieldValue.serverTimestamp()
-    }).catch(() => undefined);
+    try {
+      await orderRef.update({
+        status: 'delivered', reservationStatus: 'captured',
+        supplierOrderId: supplierOrderId || null,
+        supplierAmountNaira: Number.isFinite(Number(supplierData?.amount_ngn)) ? Number(supplierData.amount_ngn) : null,
+        supplierBalanceNaira: supplierData?.new_balance_ngn ?? null,
+        delivery, deliveredAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      const ledgerRef = db.collection('wallet_transactions').doc(orderRef.id + '_capture');
+      await ledgerRef.create({
+        userId: uid, type: 'account_purchase', status: 'success',
+        reference: orderRef.id, supplier: 'youngpg', supplierOrderId: supplierOrderId || null,
+        amountKobo, amountNaira: amountKobo / 100, currency: 'NGN',
+        createdAt: FieldValue.serverTimestamp()
+      }).catch(() => undefined);
+    } catch (finalizeError) {
+      console.error('YoungPG delivered order needs finalization:', finalizeError);
+      await orderRef.update({
+        status: 'pending_review', supplierOrderId: supplierOrderId || null,
+        delivery, supplierConfirmed: true, updatedAt: FieldValue.serverTimestamp()
+      }).catch(() => undefined);
+      return res.status(202).json({
+        success: false, error: 'PURCHASE_PENDING_REVIEW', orderId: orderRef.id,
+        message: 'YoungPG confirmed the purchase, but CLINZY is finishing the order record. Do not purchase again.'
+      });
+    }
     return res.status(201).json({
       success: true,
       order: {
