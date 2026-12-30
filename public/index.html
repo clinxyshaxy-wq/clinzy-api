@@ -985,6 +985,12 @@ var inboxResponses={};
    <button class="btn btn-dark btn-small" type="button" onclick="go('profile')">← Back to Profile</button>
    <div class="boost-admin-hero"><div class="boost-admin-hero-top"><div><div class="boost-admin-eyebrow">CONTROL CENTRE · SOCIAL GROWTH</div><h2>CLINZY BOOST</h2><div class="subheading" style="margin:0">Manage services, packages and customer orders.</div></div><span class="boost-admin-state is-active">ADMIN</span></div><p>Build your catalogue with transparent NGN pricing. Publish only services with a genuine, tested fulfilment process.</p></div>
    <div class="notice">Delivery standard: approved creators promote real content through authentic accounts. Likes, comments, followers and views are growth goals, not guaranteed quantities. No bots, fake engagement or automated activity. Checkout stays locked until each service has been tested.</div>
+   <div class="card" id="youngPgAdminRefundReview">
+    <div class="section-head" style="margin-top:0"><strong>YOUNGPG ORDER REFUNDS</strong><span>ADMIN ONLY</span></div>
+    <p class="small muted">Review customer refund and cancellation requests. Before approving, verify the supplier outcome in YoungPG. Approval credits the customer's CLINZY wallet.</p>
+    <button class="btn btn-primary full" type="button" onclick="loadYoungPgAdminRequests()">Refresh refund requests</button>
+    <div id="youngPgAdminRequests" class="small muted" style="margin-top:12px">No requests loaded yet.</div>
+   </div>
    <div class="card">
     <div class="section-head" style="margin-top:0"><strong>BOOST SOCIAL ACCOUNT</strong><span>ADMIN ONLY</span></div>
     <p class="small muted">Connect the TikTok account you use for CLINZY BOOST through secure authorization. This links your TikTok Ads advertiser account; CLINZY will not create campaigns or spend advertising money.</p>
@@ -1642,7 +1648,8 @@ async function viewYoungPgOrder(id){
   const summary=document.createElement("pre");summary.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;background:#080f20;border-radius:12px;padding:13px;line-height:1.8;font-size:13px";
   const supplierStatus=order.supplierStatus?"\nSupplier status: "+String(order.supplierStatus):"";
   const refundStatus=order.refundRequestStatus?"\nRefund request: "+String(order.refundRequestStatus).replace(/_/g," "):"";
-  summary.textContent="Product: "+String(order.title||order.supplierSlug||"YoungPG purchase")+"\nAmount paid: "+money(Number(order.amountNaira||0))+"\nStatus: "+String(order.status||"processing").replace(/_/g," ")+supplierStatus+refundStatus+"\nOrder ID: "+String(order.id||id);
+  const cancellationStatus=order.cancellationRequestStatus?"\nCancellation request: "+String(order.cancellationRequestStatus).replace(/_/g," "):"";
+  summary.textContent="Product: "+String(order.title||order.supplierSlug||"YoungPG purchase")+"\nAmount paid: "+money(Number(order.amountNaira||0))+"\nStatus: "+String(order.status||"processing").replace(/_/g," ")+supplierStatus+refundStatus+cancellationStatus+"\nOrder ID: "+String(order.id||id);
   const note=document.createElement("p");note.style.cssText="font-size:12px;color:#b9c5da;line-height:1.6;margin:12px 0";
   note.textContent=Array.isArray(order.delivery)&&order.delivery.length?"Your supplier-delivered details are below. If they do not work on first login, request a review within 24 hours.":"Your purchase is recorded and awaiting supplier confirmation. Use Track order to check the latest supplier status. Please do not purchase again.";
   panel.append(heading,summary,note);
@@ -1650,9 +1657,13 @@ async function viewYoungPgOrder(id){
   const actions=document.createElement("div");actions.style.cssText="display:flex;flex-wrap:wrap;gap:9px;margin-top:12px";
   const track=document.createElement("button");track.className="btn btn-primary";track.textContent="Track order";track.style.flex="1 1 42%";track.onclick=async()=>{track.disabled=true;track.textContent="Checking...";try{await api("/v1/accounts/orders/"+encodeURIComponent(id)+"/track",{method:"POST",body:JSON.stringify({})});overlay.remove();await loadYoungPgOrderHistory();await viewYoungPgOrder(id);toast("Order status refreshed.");}catch(error){toast(error?.details?.message||error?.message||"Could not refresh order status.");track.disabled=false;track.textContent="Track order";}};
   actions.append(track);
-  if(order.status==="delivered"&&Array.isArray(order.delivery)&&order.delivery.length&&!["pending_review","approved","refunded"].includes(order.refundRequestStatus)){
-   const refund=document.createElement("button");refund.className="btn btn-dark";refund.textContent="Request refund";refund.style.flex="1 1 42%";refund.onclick=async()=>{const reason=window.prompt("Tell us what went wrong with the delivered account or VPN details. Please report issues within 24 hours.");if(reason===null)return;if(reason.trim().length<8){toast("Please enter a little more detail about the problem.");return;}refund.disabled=true;refund.textContent="Sending...";try{const response=await api("/v1/accounts/orders/"+encodeURIComponent(id)+"/refund-request",{method:"POST",body:JSON.stringify({reason:reason.trim()})});overlay.remove();await loadYoungPgOrderHistory();toast(response.message||"Refund request submitted for review.");await viewYoungPgOrder(id);}catch(error){toast(error?.details?.message||error?.message||"Could not submit refund request.");refund.disabled=false;refund.textContent="Request refund";}};
+  if(["held","captured"].includes(String(order.reservationStatus))&&!["pending_review","approved"].includes(order.refundRequestStatus)&&order.status!=="refunded"){
+   const refund=document.createElement("button");refund.className="btn btn-dark";refund.textContent="Request refund";refund.style.flex="1 1 42%";refund.onclick=async()=>{const reason=window.prompt("Tell CLINZY what went wrong or why the order was not delivered. Please provide at least 8 characters.");if(reason===null)return;if(reason.trim().length<8){toast("Please enter a little more detail about the problem.");return;}refund.disabled=true;refund.textContent="Sending...";try{const response=await api("/v1/accounts/orders/"+encodeURIComponent(id)+"/refund-request",{method:"POST",body:JSON.stringify({reason:reason.trim()})});overlay.remove();await loadYoungPgOrderHistory();toast(response.message||"Refund request submitted for review.");await viewYoungPgOrder(id);}catch(error){toast(error?.details?.message||error?.message||"Could not submit refund request.");refund.disabled=false;refund.textContent="Request refund";}};
    actions.append(refund);
+  }
+  if(["supplier_processing","pending_review"].includes(String(order.status))&&order.reservationStatus==="held"&&!["pending_review","approved"].includes(order.cancellationRequestStatus)){
+   const cancel=document.createElement("button");cancel.className="btn btn-dark";cancel.textContent="Request cancellation";cancel.style.flex="1 1 42%";cancel.onclick=async()=>{const reason=window.prompt("Why do you want to cancel this order? Cancellation depends on YoungPG confirming that the order can be stopped.");if(reason===null)return;if(reason.trim().length<8){toast("Please enter at least 8 characters.");return;}cancel.disabled=true;cancel.textContent="Sending...";try{const response=await api("/v1/accounts/orders/"+encodeURIComponent(id)+"/cancel-request",{method:"POST",body:JSON.stringify({reason:reason.trim()})});overlay.remove();await loadYoungPgOrderHistory();toast(response.message||"Cancellation request sent for review.");await viewYoungPgOrder(id);}catch(error){toast(error?.details?.message||error?.message||"Could not submit cancellation request.");cancel.disabled=false;cancel.textContent="Request cancellation";}};
+   actions.append(cancel);
   }
   const close=document.createElement("button");close.className="btn btn-dark";close.textContent="Close";close.style.flex="1 1 100%";close.onclick=()=>overlay.remove();
   actions.append(close);panel.append(actions);
@@ -3862,6 +3873,42 @@ $("supportSend").onclick=async()=>{
 };
 
 
+
+async function loadYoungPgAdminRequests(){
+ const host=$("youngPgAdminRequests");if(!host)return;
+ host.textContent="Loading customer requests...";
+ try{
+  const result=await api("/v1/accounts/admin/refund-requests");
+  const requests=Array.isArray(result.requests)?result.requests:[];
+  if(!requests.length){host.textContent="No pending refund or cancellation requests.";return;}
+  host.innerHTML=requests.map(order=>{
+   const id=String(order.id||""),kind=order.refundRequestStatus==="pending_review"?"refund":"cancellation";
+   const reason=kind==="refund"?order.refundReason:order.cancellationReason;
+   const amount=money(Number(order.amountNaira||0));
+   return '<div style="border-top:1px solid rgba(255,255,255,.1);padding:12px 0"><strong>'+esc(order.title||order.supplierSlug||"YoungPG order")+'</strong><div class="small muted" style="margin-top:4px">'+esc(kind)+' · '+amount+' · '+esc(order.status||"unknown")+'</div><div class="small" style="margin-top:6px;overflow-wrap:anywhere">'+esc(reason||"No reason supplied")+'</div><div class="small muted" style="margin-top:5px">Order: '+esc(id)+' · Supplier ref: '+esc(order.supplierOrderId||"not available")+'</div><div style="display:flex;gap:8px;margin-top:9px"><button class="btn btn-primary btn-small" data-ypg-approve="'+esc(id)+'" data-ypg-kind="'+kind+'">Confirm supplier outcome & refund</button><button class="btn btn-dark btn-small" data-ypg-reject="'+esc(id)+'" data-ypg-kind="'+kind+'">Reject</button></div></div>';
+  }).join("");
+  host.querySelectorAll("[data-ypg-approve]").forEach(button=>button.onclick=async()=>{
+   const kind=button.dataset.ypgKind;
+   const confirmation=window.confirm("Only continue after checking YoungPG and confirming that the supplier has cancelled/refunded the order or confirmed it was not fulfilled. This will credit "+money(Number(requests.find(x=>x.id===button.dataset.ypgApprove)?.amountNaira||0))+" to the customer's CLINZY wallet. Continue?");
+   if(!confirmation)return;
+   button.disabled=true;button.textContent="Approving...";
+   try{
+    const path=kind==="refund"?"refund/approve":"cancellation/approve";
+    const response=await api("/v1/accounts/admin/orders/"+encodeURIComponent(button.dataset.ypgApprove)+"/"+path,{method:"POST",body:JSON.stringify({supplierOutcomeConfirmed:true})});
+    toast(response.message||"Customer wallet refund completed.");await loadYoungPgAdminRequests();
+   }catch(error){toast(error?.details?.message||error?.message||"Could not approve request.");button.disabled=false;button.textContent="Confirm supplier outcome & refund";}
+  });
+  host.querySelectorAll("[data-ypg-reject]").forEach(button=>button.onclick=async()=>{
+   const note=window.prompt("Reason for rejecting this request (optional):");if(note===null)return;
+   button.disabled=true;button.textContent="Saving...";
+   try{
+    await api("/v1/accounts/admin/orders/"+encodeURIComponent(button.dataset.ypgReject)+"/request/reject",{method:"POST",body:JSON.stringify({type:button.dataset.ypgKind,note})});
+    toast("Request marked as rejected.");await loadYoungPgAdminRequests();
+   }catch(error){toast(error?.details?.message||error?.message||"Could not reject request.");button.disabled=false;button.textContent="Reject";}
+  });
+ }catch(error){host.textContent=error?.details?.message||error?.message||"Could not load requests. Check that this account has admin access.";}
+}
+window.loadYoungPgAdminRequests=loadYoungPgAdminRequests;
 
 /* CLINZY BOOST — TikTok Ads admin controls */
 function boostAdsErrorMessage(error){
