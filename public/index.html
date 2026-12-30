@@ -1451,11 +1451,18 @@ async function loadYoungPgVpnPlans(){
    const key=categoryId+"::"+subcategoryId;
    if(!categoryId||seenScopes.has(key))return;
    seenScopes.add(key);
-   const params=new URLSearchParams({per_page:"100",page:"1",category_id:categoryId});
-   if(subcategoryId)params.set("subcategory_id",subcategoryId);
-   const result=await api("/v1/accounts/listings?"+params.toString());
    const hint=subcategory?youngPgName(subcategory):youngPgName(category);
-   for(const item of youngPgList(result,"listings"))scoped.push({item,providerHint:hint});
+   // Fetch every page exposed by YoungPG (up to a safe cap), not just page 1.
+   for(let page=1;page<=30;page++){
+    const params=new URLSearchParams({per_page:"100",page:String(page),category_id:categoryId});
+    if(subcategoryId)params.set("subcategory_id",subcategoryId);
+    const result=await api("/v1/accounts/listings?"+params.toString());
+    const rows=youngPgList(result,"listings");
+    for(const item of rows)scoped.push({item,providerHint:hint});
+    const meta=result?.meta??result?.data?.meta??{};
+    const lastPage=Number(meta?.last_page??meta?.lastPage??meta?.total_pages??meta?.totalPages);
+    if((Number.isFinite(lastPage)&&lastPage>0&&page>=lastPage)||rows.length<100)break;
+   }
   };
   if(notice)notice.textContent="Checking "+youngPgCategories.length+" YoungPG categories for VPN products...";
   // Query category subcategories concurrently so a large supplier catalogue
@@ -1472,8 +1479,10 @@ async function loadYoungPgVpnPlans(){
   const scopes=[];
   for(const entry of categoryResults){
    if(entry.categoryIsVpn){
-    if(entry.vpnSubs.length)for(const sub of entry.vpnSubs)scopes.push({category:entry.category,subcategory:sub});
-    else scopes.push({category:entry.category,subcategory:null});
+    // Query the VPN parent category itself as well as any VPN subcategories.
+    // Some supplier catalogues attach products directly to the parent.
+    scopes.push({category:entry.category,subcategory:null});
+    for(const sub of entry.vpnSubs)scopes.push({category:entry.category,subcategory:sub});
    }else{
     for(const sub of entry.vpnSubs)scopes.push({category:entry.category,subcategory:sub});
    }
