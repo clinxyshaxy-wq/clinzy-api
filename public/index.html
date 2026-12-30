@@ -1222,6 +1222,16 @@ var inboxResponses={};
     <div class="list-item"><span class="muted">Last name</span><strong id="profileLastName">—</strong></div>
     <div class="list-item"><span class="muted">Account status</span><strong style="color:#23d69a">Active</strong></div>
    </div>
+   <div class="card hidden" id="adminSocioStockChecker">
+    <div class="section-head" style="margin-top:0"><strong>SOCIOSMS LIVE STOCK CHECKER</strong><span>ADMIN ONLY</span></div>
+    <p class="small muted" style="line-height:1.65">Inspect the live supplier catalogue, every country row and every server row, including zero stock, unknown stock and missing prices. This does not change customer prices or purchases.</p>
+    <button class="btn btn-primary full" id="adminSocioLoadServices" type="button" onclick="loadSocioAdminServices()">1. Load live services</button>
+    <div class="field" style="margin-top:12px"><label for="adminSocioService">Supplier service</label><select id="adminSocioService"><option value="">Load services first</option></select></div>
+    <button class="btn btn-dark full" id="adminSocioCheckCountries" type="button" onclick="checkSocioAdminCountries()">2. Check all countries for this service</button>
+    <div class="field" style="margin-top:12px"><label for="adminSocioCountry">Country</label><select id="adminSocioCountry"><option value="">Check countries first</option></select></div>
+    <button class="btn btn-dark full" id="adminSocioCheckServers" type="button" onclick="checkSocioAdminServers()">3. Check all server offers for this country</button>
+    <div id="adminSocioStockResult" class="small muted" role="status" aria-live="polite" style="margin-top:12px;line-height:1.7;white-space:pre-wrap">No live check has been run yet.</div>
+   </div>
    <div class="card hidden" id="adminSupplierFunding">
     <div class="section-head" style="margin-top:0"><strong>CLINZY SMS SUPPLIER BALANCE</strong><span>ADMIN ONLY</span></div>
     <div class="notice">Transfer directly from OPay to the SocioSMS supplier account below. After transferring, check the supplier wallet in SocioSMS to confirm the funds arrived. CLINZY will not mark a transfer as received just because this button was tapped.</div>
@@ -2994,6 +3004,7 @@ async function loadProfile(user){
  $("profileFirstName").textContent=first||"Not provided";$("profileLastName").textContent=last||"Not provided";
  $("profileAvatar").textContent=full[0]||"C";$("supportEmail").value=user.email||"";
  const admin=user.uid===ADMIN_UID;
+ $("adminSocioStockChecker").classList.toggle("hidden",!admin);
  $("adminSupplierFunding").classList.toggle("hidden",!admin);
  $("adminSupplierShortcut").classList.toggle("hidden",!admin);
  $("adminAccountPanelShortcut").classList.toggle("hidden",!admin);
@@ -3217,6 +3228,78 @@ authPersistenceReady.then(()=>{
 
 /* Mark startup complete once Firebase imports, email login handlers and the auth observer are registered.
    Optional marketplace/admin UI code later in this large module must not block customer sign-in. */
+
+/* CLINZY admin-only SocioSMS live stock diagnostics.
+   This reads the provider directly and never modifies customer marketplace or orders. */
+async function loadSocioAdminServices(){
+ const button=$("adminSocioLoadServices"),host=$("adminSocioStockResult");
+ if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
+ if(button){button.disabled=true;button.textContent="Loading supplier services...";}
+ if(host)host.textContent="Requesting the live SocioSMS service catalogue...";
+ try{
+  const result=await api("/v1/rentals/sociosms/marketplace/admin/diagnostics");
+  const services=Array.isArray(result.services)?result.services:[];
+  const select=$("adminSocioService");
+  select.innerHTML='<option value="">Choose a supplier service</option>'+services.map(item=>'<option value="'+esc(item.id)+'">'+esc(item.name)+' · '+esc(item.id)+'</option>').join("");
+  $("adminSocioCountry").innerHTML='<option value="">Check countries first</option>';
+  if(host)host.textContent="Checked: "+(result.checkedAt||"just now")+"\nServices returned by SocioSMS: "+Number(result.serviceCount||services.length)+"\nChoose a service, then check its countries. No stock has been assumed.";
+ }catch(error){if(host)host.textContent="Could not load SocioSMS services: "+(error?.message||"Request failed");}
+ finally{if(button){button.disabled=false;button.textContent="1. Load live services";}}
+}
+async function checkSocioAdminCountries(){
+ const button=$("adminSocioCheckCountries"),host=$("adminSocioStockResult");
+ const service=$("adminSocioService")?.value||"";
+ if(!service){if(host)host.textContent="Choose a supplier service first.";return;}
+ if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
+ if(button){button.disabled=true;button.textContent="Checking supplier countries...";}
+ if(host)host.textContent="Requesting every country row returned for "+service+"...";
+ try{
+  const result=await api("/v1/rentals/sociosms/marketplace/admin/diagnostics?service="+encodeURIComponent(service));
+  const countries=Array.isArray(result.countries)?result.countries:[];
+  $("adminSocioCountry").innerHTML='<option value="">Choose a country</option>'+countries.map(item=>'<option value="'+esc(item.code)+'">'+esc(item.flag||"🌐")+' '+esc(item.name)+' · '+(item.stock===null?"stock unknown":Number(item.stock).toLocaleString()+" stock")+'</option>').join("");
+  const counts=result.countryCounts||{};
+  if(host)host.textContent="Checked: "+(result.checkedAt||"just now")+"\nService: "+service+"\nCountry rows returned: "+Number(result.countryCount||countries.length)+"\nPositive stock: "+Number(counts.available||0)+"\nZero stock: "+Number(counts.zero||0)+"\nUnknown stock: "+Number(counts.unknown||0)+"\n\nAll returned country rows are included in the selector, including zero and unknown stock. Choose one to inspect its server offers.";
+ }catch(error){if(host)host.textContent="Could not check countries: "+(error?.message||"Request failed");}
+ finally{if(button){button.disabled=false;button.textContent="2. Check all countries for this service";}}
+}
+async function checkSocioAdminServers(){
+ const button=$("adminSocioCheckServers"),host=$("adminSocioStockResult");
+ const service=$("adminSocioService")?.value||"",country=$("adminSocioCountry")?.value||"";
+ if(!service||!country){if(host)host.textContent="Choose both a service and a country first.";return;}
+ if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
+ if(button){button.disabled=true;button.textContent="Checking live server offers...";}
+ if(host)host.textContent="Requesting every server row for "+service+" / "+country+"...";
+ try{
+  const result=await api("/v1/rentals/sociosms/marketplace/admin/diagnostics?service="+encodeURIComponent(service)+"&country="+encodeURIComponent(country));
+  const offers=Array.isArray(result.offers)?result.offers:[];
+  const counts=result.serverCounts||{};
+  const lines=[
+   "Checked: "+(result.checkedAt||"just now"),
+   "Service: "+service+" · Country: "+country,
+   "Server rows returned: "+Number(result.serverCount||offers.length),
+   "Positive stock: "+Number(counts.available||0),
+   "Zero stock: "+Number(counts.zero||0),
+   "Unknown stock: "+Number(counts.unknown||0),
+   "Missing supplier price: "+Number(counts.missingPrice||0),
+   "Customer markup configured: "+Number(result.markupPercent||20)+"%",
+   "",
+   "ALL SUPPLIER SERVER ROWS:"
+  ];
+  if(!offers.length)lines.push("SocioSMS returned no server rows for this selection.");
+  for(const offer of offers){
+   lines.push("• "+(offer.serverName||offer.server||"Server name not supplied"));
+   lines.push("  Supplier price: "+(offer.supplierPriceNaira===null?"not supplied":money(offer.supplierPriceNaira)));
+   lines.push("  CLINZY price with markup: "+(offer.customerPriceNaira===null?"not available":money(offer.customerPriceNaira)));
+   lines.push("  Supplier stock: "+(offer.stock===null?"unknown":Number(offer.stock).toLocaleString())+" · "+offer.stockStatus);
+  }
+  if(host)host.textContent=lines.join("\n");
+ }catch(error){if(host)host.textContent="Could not check server offers: "+(error?.message||"Request failed");}
+ finally{if(button){button.disabled=false;button.textContent="3. Check all server offers for this country";}}
+}
+window.loadSocioAdminServices=loadSocioAdminServices;
+window.checkSocioAdminCountries=checkSocioAdminCountries;
+window.checkSocioAdminServers=checkSocioAdminServers;
+
 window.__clinzyFirebaseModuleReady=true;
 
 /* DEPOSIT */
