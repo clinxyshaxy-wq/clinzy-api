@@ -1371,6 +1371,11 @@ const authPersistenceReady=(async()=>{
   await setPersistence(auth,indexedDBLocalPersistence);
   console.info("CLINZY auth persistence: IndexedDB fallback");
  }
+ /* Do not register the auth observer until Firebase has finished restoring
+    the saved user. This prevents Safari's initial temporary null state from
+    being mistaken for a real signed-out session after a page refresh. */
+ if(typeof auth.authStateReady==="function") await auth.authStateReady();
+ console.info("CLINZY Firebase initial auth state is ready.");
 })();
 const db=getFirestore(app);
 const googleProvider=new GoogleAuthProvider();
