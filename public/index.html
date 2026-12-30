@@ -688,50 +688,30 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
 }
 
 
-/* Professional purchase confirmation */
-.purchase-modal-backdrop{
- position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;
- padding:22px;background:rgba(0,0,0,.76);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
- animation:purchaseFade .18s ease-out;
-}
-.purchase-modal{
- width:100%;max-width:410px;background:linear-gradient(155deg,#171a22,#0b0d12);
- border:1px solid #303744;border-radius:25px;padding:23px;
- box-shadow:0 28px 90px rgba(0,0,0,.7);color:#f7f8fb;
-}
-.purchase-modal-icon{
- width:48px;height:48px;border-radius:16px;display:grid;place-items:center;
- background:rgba(61,139,255,.14);border:1px solid rgba(90,155,255,.25);
- color:#76adff;font-size:23px;margin-bottom:17px;
-}
-.purchase-modal h3{font-size:21px;letter-spacing:-.45px;margin:0 0 7px;font-weight:800}
-.purchase-modal-subtitle{font-size:13px;line-height:1.5;color:#9ba5b5;margin:0 0 20px}
-.purchase-summary{
- background:#0b1019;border:1px solid #252f3d;border-radius:17px;padding:15px;margin-bottom:17px;
-}
-.purchase-summary-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;font-size:13px}
-.purchase-summary-row span:first-child{color:#929eaf}
-.purchase-summary-row strong{text-align:right;color:#eef3fb;font-weight:650}
-.purchase-summary-total{border-top:1px solid #283241;margin-top:8px;padding-top:13px}
-.purchase-summary-total strong{font-size:20px;color:#fff;font-weight:800}
-.purchase-stock-pill{
- display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:30px;
- background:rgba(49,185,132,.11);border:1px solid rgba(49,185,132,.24);
- color:#78ddb6;font-size:12px;font-weight:700;margin-bottom:14px;
-}
-.purchase-stock-dot{width:7px;height:7px;border-radius:50%;background:#52d6a2;box-shadow:0 0 9px #52d6a277}
-.purchase-modal-note{font-size:11px;line-height:1.5;color:#7f8998;margin:0 0 19px}
-.purchase-modal-actions{display:flex;gap:10px}
-.purchase-modal-actions button{
- min-height:49px;border-radius:15px;font-size:14px;font-weight:750;cursor:pointer;flex:1;
-}
-.purchase-cancel{background:#171d27;color:#d5dce7;border:1px solid #303a49}
-.purchase-confirm{background:linear-gradient(135deg,#398bff,#286ce0);color:#fff;border:1px solid #4b96ff;box-shadow:0 8px 22px rgba(43,116,232,.24)}
+/* CLINZY purchase confirmation — refined compact layout */
+.purchase-modal-backdrop{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,15,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:purchaseFade .2s ease-out}
+.purchase-modal{position:relative;overflow:hidden;width:100%;max-width:370px;background:linear-gradient(160deg,#17243a 0%,#0d1728 58%,#090f1b 100%);border:1px solid rgba(115,151,201,.25);border-radius:20px;padding:21px;box-shadow:0 24px 70px rgba(0,0,0,.6);color:#f7f9fd}
+.purchase-modal:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#398bff,#8a62ff)}
+.purchase-modal-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(57,139,255,.2),rgba(138,98,255,.13));border:1px solid rgba(104,157,255,.28);color:#8dbbff;font-size:20px;margin-bottom:14px}
+.purchase-modal h3{font-size:19px;letter-spacing:-.35px;margin:0 0 6px;font-weight:750}
+.purchase-modal-subtitle{font-size:13px;line-height:1.5;color:#c0cce0;margin:0 0 15px}
+.purchase-summary{background:rgba(5,12,23,.72);border:1px solid #25344a;border-radius:14px;padding:12px 13px;margin-bottom:14px}
+.purchase-summary-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:6px 0;font-size:12px}
+.purchase-summary-row span:first-child{color:#91a0b6;flex:0 0 38%}
+.purchase-summary-row strong{text-align:right;color:#edf3fc;font-weight:650;min-width:0;overflow-wrap:anywhere}
+.purchase-summary-total{border-top:1px solid #293950;margin-top:7px;padding-top:11px}
+.purchase-summary-total span:first-child{color:#d3dced!important;font-weight:650}
+.purchase-summary-total strong{font-size:19px;color:#fff;font-weight:800}
+.purchase-stock-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border-radius:30px;background:rgba(49,185,132,.1);border:1px solid rgba(49,185,132,.2);color:#78ddb6;font-size:11px;font-weight:650;margin-bottom:12px}
+.purchase-stock-dot{width:6px;height:6px;border-radius:50%;background:#52d6a2;box-shadow:0 0 8px #52d6a277}
+.purchase-modal-note{font-size:10.5px;line-height:1.5;color:#9ba9bd;margin:0 0 15px}
+.purchase-modal-actions{display:flex;gap:9px}
+.purchase-modal-actions button{min-height:45px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;flex:1}
+.purchase-cancel{background:#121c2b;color:#d5deec;border:1px solid #304158}
+.purchase-confirm{background:linear-gradient(135deg,#398bff,#286ce0);color:#fff;border:1px solid #4b96ff;box-shadow:0 6px 16px rgba(43,116,232,.2)}
 .purchase-modal-actions button:disabled{opacity:.55;cursor:wait}
-@keyframes purchaseFade{from{opacity:0}to{opacity:1}}
-@media(max-width:420px){.purchase-modal{padding:20px;border-radius:22px}.purchase-modal-actions button{min-height:47px}}
-
-
+@keyframes purchaseFade{from{opacity:0;transform:translateY(5px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:420px){.purchase-modal{padding:19px;border-radius:18px}.purchase-modal-actions button{min-height:44px}}
 /* YoungPG parent-category shortcut — customer page styles */
 .youngpg-back-button{display:inline-flex!important;width:auto!important;min-height:34px;align-items:center;justify-content:center;margin:2px 0 10px;padding:7px 11px!important;font-size:10px!important;border-radius:9px!important}
 .youngpg-app-card{min-height:64px!important;padding:10px 11px!important;grid-template-columns:36px minmax(0,1fr) 10px!important;gap:9px!important}
@@ -3367,20 +3347,22 @@ async function showPurchaseConfirmation(options={}){
     '<div class="purchase-summary-row"><span>Country</span><strong>'+esc(countryNameText)+'</strong></div>'+
     '<div class="purchase-summary-row"><span>Server</span><strong>'+esc(serverName)+'</strong></div>'+
     '<div class="purchase-summary-row"><span>Payment method</span><strong>'+esc(paymentMethod)+'</strong></div>';
- const confirmationNote=String(options.note||"Your wallet may be temporarily reserved while the supplier processes this order. The final charge is confirmed when delivery succeeds. If the supplier rejects the order, the funds are released or refunded. Do not repeat an order while its status is pending.");
+ const productLabel=String(product||serviceName);
+ const confirmationHeading=String(options.heading||("Buy "+productLabel+" for "+price+" from your "+paymentMethod+"?"));
+ const confirmationNote=String(options.note||(paymentMethod==="CLINZY Wallet"?"The amount will be deducted from your CLINZY wallet when you confirm this purchase.":"You will continue to secure payment for this order."));
  return await new Promise(resolve=>{
   const backdrop=document.createElement("div");
   backdrop.className="purchase-modal-backdrop";
   backdrop.innerHTML='<section class="purchase-modal" role="dialog" aria-modal="true" aria-labelledby="purchaseModalTitle">'+
    '<div class="purchase-modal-icon" aria-hidden="true">✓</div>'+
-   '<h3 id="purchaseModalTitle">Review your order</h3>'+
-   '<p class="purchase-modal-subtitle">Please check the order details and total payable amount before confirming.</p>'+
+   '<h3 id="purchaseModalTitle">Confirm your purchase</h3>'+
+   '<p class="purchase-modal-subtitle">'+esc(confirmationHeading)+'</p>'+
    (hasLiveStock?'<div class="purchase-stock-pill"><span class="purchase-stock-dot"></span>Live availability · '+esc(stockCount.toLocaleString())+' in stock</div>':'')+
    '<div class="purchase-summary">'+rows+
     '<div class="purchase-summary-row purchase-summary-total"><span>Total payable</span><strong>'+esc(price)+'</strong></div>'+
    '</div>'+
    '<p class="purchase-modal-note">'+esc(confirmationNote)+'</p>'+
-   '<div class="purchase-modal-actions"><button type="button" class="purchase-cancel" data-purchase-cancel>Cancel</button><button type="button" class="purchase-confirm" data-purchase-confirm>Confirm &amp; pay</button></div>'+
+   '<div class="purchase-modal-actions"><button type="button" class="purchase-cancel" data-purchase-cancel>Cancel</button><button type="button" class="purchase-confirm" data-purchase-confirm>'+(paymentMethod==="CLINZY Wallet"?"Confirm purchase":"Continue to payment")+'</button></div>'+
   '</section>';
   document.body.appendChild(backdrop);
   const finish=value=>{backdrop.remove();document.removeEventListener("keydown",onKey);resolve(value)};
