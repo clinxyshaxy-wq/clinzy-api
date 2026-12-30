@@ -1932,8 +1932,7 @@ function clearMessage(id){
 
 function friendlyAuthError(error){
  const code=error?.code||"";
- if(code==="auth/wrong-password")return"Wrong password. Please try again.";
- if(code==="auth/invalid-credential")return"Wrong password. Please try again.";
+ if(code==="auth/wrong-password"||code==="auth/invalid-credential")return"We couldn’t sign you in. Please check your email address and password, then try again.";
  if(code==="auth/user-not-found")return"Account not found. Check your email or create an account.";
  if(code==="auth/email-already-in-use"||code==="EMAIL_ALREADY_EXISTS")return"Email already exists. Please sign in.";
  if(code==="auth/user-disabled")return"This account has not been activated. Verify your email first.";
@@ -2052,9 +2051,8 @@ $("loginForm").onsubmit=async e=>{
   toast("Welcome to CLINZY NUMBERS.");
  }catch(x){
   console.error("CLINZY sign-in failed:",x);
-  const code=x?.code||"CLINZY_UNKNOWN_SIGN_IN_ERROR";
   const message=friendlyAuthError(x);
-  showError("loginError",message+"\n\nTechnical code: "+code);
+  showError("loginError",message);
   $("loginError").style.display="block";
   $("loginError").style.visibility="visible";
   $("loginError").style.opacity="1";
