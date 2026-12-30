@@ -1308,7 +1308,7 @@ function youngPgCategoryId(item){return String(item?.id??item?.category_id??item
 function youngPgName(item){return String(item?.name??item?.title??item?.slug??"App");}
 function youngPgIsVpn(item){
  const value=[item?.name,item?.title,item?.slug,item?.category_name,item?.category?.name].join(" ").toLowerCase();
- return /\\bvpn\\b|virtual private network/.test(value);
+ return /\bvpn\b|virtual private network/.test(value);
 }
 function showYoungPgApps(){
  $("youngPgAppDetail")?.classList.add("hidden");
@@ -1401,7 +1401,7 @@ async function loadYoungPgVpnPlans(){
   const terms=[{months:1,label:"1 MONTH",desc:"Monthly VPN access"},{months:3,label:"3 MONTHS",desc:"Quarterly VPN access"},{months:6,label:"6 MONTHS",desc:"Six-month VPN access"},{months:12,label:"12 MONTHS",desc:"Annual VPN access"}];
   if(!target)return;
   target.innerHTML=terms.map(term=>{
-   const match=youngPgVpnListings.find(item=>{const t=[item?.title,item?.name,item?.slug,item?.description].join(" ").toLowerCase();return new RegExp("(^|\\\\D)"+term.months+"\\\\s*(month|months|mo|mth)").test(t)||new RegExp(term.months+"\\\\s*(month|months)").test(t);});
+   const match=youngPgVpnListings.find(item=>{const t=[item?.title,item?.name,item?.slug,item?.description].join(" ").toLowerCase();return t.includes(term.months+" month")||t.includes(term.months+"-month")||t.includes(term.months+" months");});
    if(!match)return '<div class="card vpn-plan"><div class="vpn-plan-duration">'+term.label+'</div><div class="vpn-plan-price">Price coming soon</div><div class="small muted">'+term.desc+'</div><button class="btn btn-dark full" type="button" disabled>Not available yet</button></div>';
    const price=Number(match.price_ngn),stock=Number(match.available_stock);
    return '<div class="card vpn-plan"><div class="vpn-plan-duration">'+term.label+'</div><div class="vpn-plan-price">'+(Number.isFinite(price)?money(price):"Price unavailable")+'</div><div class="small muted">'+term.desc+(Number.isFinite(stock)?" · "+Math.max(0,stock).toLocaleString("en-NG")+" available":"")+'</div><button class="btn btn-dark full" type="button" disabled>Purchase setup in progress</button></div>';
@@ -1772,6 +1772,7 @@ window.go=page=>{
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
  if(page==="inbox")loadNumbers();
  if(page==="accounts")loadYoungPgCatalog();
+ if(page==="vpn")loadYoungPgVpnPlans();
  if(page==="boost"){
   loadBoostCatalog();loadBoostCustomerOrders();
   if(window.boostOrderRefreshTimer)clearInterval(window.boostOrderRefreshTimer);
