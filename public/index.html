@@ -863,10 +863,6 @@ var inboxResponses={};
      <button class="boost-platform" type="button" data-platform="Other" onclick="selectBoostPlatform('Other')"><span class="boost-platform-mark other-mark">＋</span><span>More</span><span class="boost-platform-arrow">›</span></button>
     </div>
    </div>
-   <div class="owlet-live-wrap">
-    <div class="owlet-live-head"><div><div class="section-head" style="margin:0"><strong>LIVE BOOST SERVICES</strong><span>OWLET SUPPLIER</span></div><div class="small muted">Services currently listed by the supplier.</div></div><button class="btn btn-dark btn-small" type="button" onclick="loadOwletBoostCatalog()">Refresh</button></div>
-    <div id="owletLiveCatalog" class="card" style="margin-top:10px"><div class="empty">Loading live supplier services...</div></div>
-   </div>
    <div id="boostServiceStep" class="hidden">
     <button class="btn btn-dark btn-small" type="button" onclick="boostBackToPlatforms()">← All platforms</button>
     <div class="section-head"><strong id="boostServiceHeading">SELECT SERVICE</strong><span>Choose one</span></div>
@@ -892,12 +888,6 @@ var inboxResponses={};
   <section id="boostadminPage" class="page">
    <button class="btn btn-dark btn-small" type="button" onclick="go('profile')">← Back to Profile</button>
    <div class="boost-admin-hero"><div class="boost-admin-hero-top"><div><div class="boost-admin-eyebrow">CONTROL CENTRE · SOCIAL GROWTH</div><h2>CLINZY BOOST</h2><div class="subheading" style="margin:0">Manage services, packages and customer orders.</div></div><span class="boost-admin-state is-active">ADMIN</span></div><p>Build your catalogue with transparent NGN pricing. Publish only services with a genuine, tested fulfilment process.</p></div>
-   <div class="card" id="owletSupplierBalanceCard">
-    <div class="section-head" style="margin-top:0"><strong>OWLET SUPPLIER BALANCE</strong><span>ADMIN ONLY · READ ONLY</span></div>
-    <p class="small muted">Check the live balance and currency returned by The Owlet. This check does not create an order or debit a customer wallet.</p>
-    <button class="btn btn-dark full" id="owletBalanceRefresh" type="button" onclick="loadOwletSupplierBalance()">Check Owlet balance</button>
-    <div id="owletSupplierBalanceResult" class="notice" aria-live="polite" style="margin-top:10px">Not checked yet.</div>
-   </div>
    <div class="notice">Delivery standard: approved creators promote real content through authentic accounts. Likes, comments, followers and views are growth goals, not guaranteed quantities. No bots, fake engagement or automated activity. Checkout stays locked until each service has been tested.</div>
    <div class="card">
     <div class="section-head" style="margin-top:0"><strong>BOOST SOCIAL ACCOUNT</strong><span>ADMIN ONLY</span></div>
@@ -1229,11 +1219,6 @@ import{getFirestore,doc,getDoc,setDoc,serverTimestamp}from"https://www.gstatic.c
    These buttons previously depended on inline handlers being exported to window
    at the very end of this large module, so an earlier startup error could leave
    them visible but completely unresponsive. */
-document.getElementById("owletBalanceRefresh")?.addEventListener("click",event=>{
- event.preventDefault();
- loadOwletSupplierBalance();
-});
-document.getElementById("owletBalanceRefresh")?.removeAttribute("onclick");
 document.getElementById("boostAdsConnectTikTok")?.addEventListener("click",event=>{
  event.preventDefault();
  connectBoostTikTokAds();
@@ -1352,27 +1337,6 @@ async function api(path,options={}){
   throw e;
  }
  return d;
-}
-
-async function loadOwletSupplierBalance(){
- const button=$("owletBalanceRefresh");
- const output=$("owletSupplierBalanceResult");
- if(!button||!output)return;
- button.disabled=true;
- button.textContent="Checking supplier…";
- output.textContent="Contacting The Owlet securely…";
- try{
-  const result=await api("/v1/boost/admin/suppliers/owlet/balance");
-  if(result.success!==true)throw Error(result.message||result.error||"Owlet did not return a confirmed balance.");
-  const balance=result.balance;
-  const currency=typeof result.currency==="string"&&result.currency.trim()?result.currency.trim().toUpperCase():"Currency not returned";
-  output.textContent="Supplier balance: "+(balance===null||balance===undefined?"Not returned":String(balance))+" "+currency+" · Live response · Read only";
- }catch(error){
-  output.textContent="Balance check failed: "+(error.message||"Unable to reach Owlet.");
- }finally{
-  button.disabled=false;
-  button.textContent="Check Owlet balance";
- }
 }
 
 async function publicApi(path,options={}){
@@ -1769,193 +1733,7 @@ window.go=page=>{
 };
 
 let boostPlatform="",boostService="",boostCatalog=[],boostSelectedServiceId="",boostSelectedPackageId="",boostSavedTargetLink="";
-let owletBoostServices=[],owletBoostCurrency=null;
-const owletPlatformMeta={
- Instagram:{label:"Instagram",icon:"instagram"},
- TikTok:{label:"TikTok",icon:"tiktok"},
- Facebook:{label:"Facebook",icon:"facebook"},
- YouTube:{label:"YouTube",icon:"youtube"},
- Telegram:{label:"Telegram",icon:"telegram"},
- X:{label:"X",icon:"x"},
- Snapchat:{label:"Snapchat",icon:"snapchat"},
- LinkedIn:{label:"LinkedIn",icon:"linkedin"},
- Reddit:{label:"Reddit",icon:"reddit"},
- WhatsApp:{label:"WhatsApp",icon:"whatsapp"},
- Pinterest:{label:"Pinterest",icon:"pinterest"},
- Discord:{label:"Discord",icon:"discord"},
- Google:{label:"Google",icon:"google"},
- Threads:{label:"Threads",icon:"threads"},
- Twitch:{label:"Twitch",icon:"twitch"},
- Spotify:{label:"Spotify",icon:"spotify"},
- Other:{label:"More",icon:null}
-};
-function resolveOwletPlatform(item){
- const source=[item?.name,item?.category,item?.type].filter(Boolean).join(" ").toLowerCase();
- const checks=[
-  ["Instagram",/instagram|\big\b/],["TikTok",/tiktok/],["Facebook",/facebook/],
-  ["YouTube",/youtube|\byt\b/],["Telegram",/telegram/],["Snapchat",/snapchat/],
-  ["LinkedIn",/linkedin/],["Reddit",/reddit/],["WhatsApp",/whatsapp/],
-  ["Pinterest",/pinterest/],["Discord",/discord/],["Google",/google|gmail/],
-  ["Threads",/threads/],["Twitch",/twitch/],["Spotify",/spotify/],["X",/(^|\W)(twitter|\bx\b)(\W|$)/]
- ];
- for(const [platform,pattern] of checks)if(pattern.test(source))return platform;
- return "Other";
-}
-function owletRateText(rate){
- const value=Number(rate);
- if(!Number.isFinite(value))return "Rate unavailable";
- const currency=owletBoostCurrency||"Supplier currency unconfirmed";
- if(currency==="NGN")return "₦"+value.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:4});
- if(currency==="USD")return "$"+value.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:4});
- return value.toLocaleString("en-US",{maximumFractionDigits:4})+" "+currency;
-}
-async function loadOwletBoostCatalog(){
- const host=$("owletLiveCatalog");if(!host)return;
- host.innerHTML='<div class="empty">Loading live Owlet services...</div>';
- try{
-  const data=await api("/v1/boost/owlet/catalog");
-  owletBoostServices=Array.isArray(data.services)?data.services:[];
-  owletBoostCurrency=typeof data.currency==="string"?data.currency.toUpperCase():null;
-  renderOwletBoostCatalog();
- }catch(error){
-  host.innerHTML='<div class="empty">Could not load live supplier services: '+esc(error.message||"Please try again.")+' <button class="btn btn-dark btn-small" type="button" onclick="loadOwletBoostCatalog()">Try again</button></div>';
- }
-}
-let selectedOwletPlatform="";
-let selectedOwletServiceIndex=null;
-function selectOwletPlatform(platform){
- selectedOwletPlatform=platform;
- selectedOwletServiceIndex=null;
- renderOwletBoostCatalog();
-}
-function selectOwletService(index){
- const item=owletBoostServices[Number(index)];
- if(!item)return;
- if(resolveOwletPlatform(item)!==selectedOwletPlatform)return;
- selectedOwletServiceIndex=Number(index);
- renderOwletBoostCatalog();
-}
-function backToOwletServices(){
- selectedOwletServiceIndex=null;
- renderOwletBoostCatalog();
-}
-function backToOwletApps(){
- selectedOwletPlatform="";
- selectedOwletServiceIndex=null;
- renderOwletBoostCatalog();
-}
-function renderOwletBoostCatalog(){
- const host=$("owletLiveCatalog");if(!host)return;
- if(!owletBoostServices.length){
-  host.innerHTML='<div class="empty">Owlet has not returned any available services.</div>';return;
- }
- const grouped={};
- owletBoostServices.forEach(item=>{
-  const platform=resolveOwletPlatform(item);
-  (grouped[platform]||(grouped[platform]=[])).push(item);
- });
- const order=["Instagram","TikTok","Facebook","YouTube","Telegram","X","Snapchat","LinkedIn","Reddit","WhatsApp","Pinterest","Discord","Google","Threads","Twitch","Spotify","Other"];
- const platforms=order.filter(platform=>grouped[platform]?.length);
- if(selectedOwletPlatform&&grouped[selectedOwletPlatform]){
-  const platform=selectedOwletPlatform;
-  const meta=owletPlatformMeta[platform]||owletPlatformMeta.Other;
-  const serviceIndex=selectedOwletServiceIndex;
-  if(serviceIndex!==null){
-   const item=owletBoostServices[serviceIndex];
-   if(!item||resolveOwletPlatform(item)!==platform){
-    selectedOwletServiceIndex=null;
-   }else{
-    const min=Number(item.min),max=Number(item.max);
-    const validMin=Number.isFinite(min)&&min>0?min:1;
-    const validMax=Number.isFinite(max)&&max>=validMin?max:null;
-    const stock=item.stock===null||item.stock===undefined||item.stock===""?"Stock count not supplied by supplier":"Supplier stock: "+String(item.stock);
-    host.innerHTML='<div class="owlet-service-view">'+
-     '<div class="owlet-service-back"><button class="btn btn-dark btn-small" type="button" onclick="backToOwletServices()">‹ '+meta.label+' services</button><span class="owlet-service-platform-title">Service details</span></div>'+
-     '<section class="owlet-live-platform owlet-selected-service">'+
-      '<div class="owlet-live-platform-head"><span class="owlet-live-logo">'+(meta.icon?'<img loading="lazy" alt="" src="https://cdn.simpleicons.org/'+meta.icon+'">':"＋")+'</span><span class="owlet-live-platform-name">'+esc(meta.label)+'</span></div>'+
-      '<strong class="owlet-selected-service-name">'+esc(item.name||"Unnamed service")+'</strong>'+
-      '<div class="owlet-live-meta">'+esc(String(item.category||item.type||"Social media service"))+'</div>'+
-      '<div class="owlet-selected-service-facts"><div><small>Minimum</small><strong>'+esc(String(item.min??"Not supplied"))+'</strong></div><div><small>Maximum</small><strong>'+esc(String(item.max??"Not supplied"))+'</strong></div><div><small>Supplier rate</small><strong>'+esc(owletRateText(item.rate))+'</strong></div></div>'+
-      '<div class="owlet-live-stock">'+esc(stock)+'</div>'+
-      '<button class="btn btn-dark btn-small" style="margin-top:10px" type="button" onclick="refreshOwletSelectedQuote()">Refresh live supplier price</button>'+
-      '<div class="field owlet-quantity-field"><label for="owletSelectedQuantity">Quantity</label><input id="owletSelectedQuantity" type="number" inputmode="numeric" min="'+validMin+'" '+(validMax!==null?'max="'+validMax+'"':'')+' step="1" value="'+validMin+'" oninput="validateOwletQuantity();updateOwletQuote()"><small id="owletQuantityHint" class="owlet-quantity-hint">Enter a quantity between '+validMin+' and '+(validMax===null?"the supplier maximum":validMax)+'.</small></div>'+
-      '<div class="card" style="margin-top:12px;padding:14px;background:#101a2b;border-color:#3a315e"><div class="small muted" style="font-weight:800;letter-spacing:.5px">TOTAL PRICE</div><strong id="owletCustomerTotal" style="display:block;font-size:25px;margin-top:8px">Calculating...</strong><div id="owletQuoteNote" class="small muted" style="margin-top:8px">Quote only · no payment has been taken.</div></div><div class="notice">Each service uses its own live supplier rate plus CLINZY’s 20% markup. The supplier has not confirmed the API rate unit, so this is an estimate only. Checkout remains locked until pricing, supplier funding and refund safeguards are verified.</div>'+
-     '</section>'+
-     '<button class="btn btn-dark full" type="button" onclick="backToOwletServices()">Back to services</button>'+
-    '</div>';
-    window.updateOwletQuote();
-    return;
-   }
-  }
-  const rows=grouped[platform].map(item=>{
-   const index=owletBoostServices.indexOf(item);
-   const bounds='Min '+(item.min??"—")+' · Max '+(item.max??"—");
-   return '<button class="owlet-live-service owlet-service-choice" type="button" onclick="selectOwletService('+index+')"><span class="owlet-service-choice-copy"><strong>'+esc(item.name||"Unnamed service")+'</strong><span class="owlet-live-meta">'+esc(String(item.category||item.type||"Social media service"))+' · '+esc(bounds)+'</span></span><span class="owlet-live-rate">'+esc(owletRateText(item.rate))+'</span><span class="owlet-service-chevron">›</span></button>';
-  }).join("");
-  host.innerHTML='<div class="owlet-service-view"><div class="owlet-service-back"><button class="btn btn-dark btn-small" type="button" onclick="backToOwletApps()">‹ All apps</button><span class="owlet-service-platform-title">'+meta.label+' services</span></div><section class="owlet-live-platform"><div class="owlet-live-platform-head"><span class="owlet-live-logo">'+(meta.icon?'<img loading="lazy" alt="" src="https://cdn.simpleicons.org/'+meta.icon+'">':"＋")+'</span><span class="owlet-live-platform-name">'+meta.label+'</span><span class="owlet-live-count">'+grouped[platform].length+' services</span></div><div class="owlet-service-choice-list">'+rows+'</div></section><div class="owlet-live-note">Tap a service to view its supplier limits and rate.</div></div>';
-  return;
- }
- host.innerHTML='<div class="owlet-app-grid">'+platforms.map(platform=>{
-  const meta=owletPlatformMeta[platform]||owletPlatformMeta.Other;
-  return '<button class="owlet-app-tile" type="button" onclick="selectOwletPlatform(\''+platform+'\')"><span class="owlet-app-icon">'+(meta.icon?'<img loading="lazy" alt="" src="https://cdn.simpleicons.org/'+meta.icon+'">':"＋")+'</span><span class="owlet-app-name">'+meta.label+'</span><span class="owlet-app-count">'+grouped[platform].length+' services</span></button>';
- }).join("")+'</div><div class="owlet-live-note">Tap the social media app you want. Its services will open on the next screen.</div>';
-}
-// These handlers are called by inline buttons inside this module script.
-window.loadOwletBoostCatalog=loadOwletBoostCatalog;
-window.selectOwletPlatform=selectOwletPlatform;
-window.selectOwletService=selectOwletService;
-window.backToOwletServices=backToOwletServices;
-window.backToOwletApps=backToOwletApps;
-window.validateOwletQuantity=function(){
- const input=$("owletSelectedQuantity"),hint=$("owletQuantityHint");
- if(!input)return;
- const value=Number(input.value),min=Number(input.min||1),max=input.max===""?null:Number(input.max);
- const valid=Number.isInteger(value)&&value>=min&&(max===null||value<=max);
- input.setCustomValidity(valid?"":"Enter a whole-number quantity within the supplier limits.");
- if(hint)hint.textContent=valid?"Quantity is within the supplier limits.":"Enter a whole number from "+min+" to "+(max===null?"the supplier maximum":max)+".";
-};
-window.updateOwletQuote=function(){
- const item=selectedOwletServiceIndex===null?null:owletBoostServices[selectedOwletServiceIndex];
- const totalNode=$("owletCustomerTotal"),note=$("owletQuoteNote");
- if(!totalNode)return;
- const currency=String(owletBoostCurrency||"").toUpperCase();
- const supplierRate=Number(item?.rate);
- const quantity=Number($("owletSelectedQuantity")?.value);
- const min=Number(item?.min||1),max=item?.max==null?null:Number(item.max);
- const validQuantity=Number.isInteger(quantity)&&quantity>=min&&(max===null||quantity<=max);
- if(currency!=="NGN"||!Number.isFinite(supplierRate)||supplierRate<=0){
-  totalNode.textContent="Price unavailable";
-  if(note)note.textContent="Owlet has not confirmed an NGN rate for this service. No price is being invented.";
-  return;
- }
- const customerRate=Math.round(supplierRate*1.2*100)/100;
- 
- if(!validQuantity){totalNode.textContent="Enter a valid quantity";if(note)note.textContent="Quantity must be within the supplier minimum and maximum.";return;}
- const total=Math.round(customerRate*quantity/1000*100)/100;
- totalNode.textContent="₦"+total.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
- if(note)note.textContent="Includes CLINZY’s 20% markup. Owlet has not confirmed the API rate unit, so this is an estimate only; checkout is not active.";
-};
-window.refreshOwletSelectedQuote=async function(){
- const item=selectedOwletServiceIndex===null?null:owletBoostServices[selectedOwletServiceIndex];
- if(!item||item.service===null||item.service===undefined){toast("Select a supplier service first.");return;}
- const quantity=Number($("owletSelectedQuantity")?.value);
- const button=document.querySelector("#owletLiveCatalog button[onclick=\"refreshOwletSelectedQuote()\"]");
- if(!Number.isSafeInteger(quantity)||quantity<1){toast("Enter a valid quantity first.");return;}
- if(button){button.disabled=true;button.textContent="Checking live supplier rate...";}
- try{
-  const result=await api("/v1/boost/owlet/quote/"+encodeURIComponent(String(item.service))+"?quantity="+encodeURIComponent(String(quantity)));
-  if(!result?.success||!result.service)throw new Error(result?.error||"LIVE_QUOTE_FAILED");
-  owletBoostServices[selectedOwletServiceIndex]={...item,...result.service};
-  owletBoostCurrency=String(result.currency||"").toUpperCase();
-  renderOwletBoostCatalog();
-  toast("Live supplier rate refreshed. Rate unit still needs confirmation; checkout remains locked.");
- }catch(error){
-  toast("Could not refresh live supplier rate: "+(error.message||"Try again."));
-  if(button){button.disabled=false;button.textContent="Refresh live supplier price";}
- }
-};
 async function loadBoostCatalog(){
- loadOwletBoostCatalog();
  const host=$("boostCustomerServices");
  if(host)host.innerHTML='<div class="empty">Checking available services...</div>';
  try{
