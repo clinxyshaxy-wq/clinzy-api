@@ -47,6 +47,27 @@ async function owletRequest(action: 'balance' | 'services') {
   return payload;
 }
 
+function withOwletMarkup(item: any) {
+  const supplierRate = Number(item?.rate);
+  const validRate = Number.isFinite(supplierRate) && supplierRate > 0;
+  return {
+    service: item?.service ?? null,
+    name: item?.name ?? null,
+    type: item?.type ?? null,
+    category: item?.category ?? null,
+    rate: item?.rate ?? null,
+    supplierRate: validRate ? supplierRate : null,
+    customerRate: validRate ? Math.round(supplierRate * 1.2 * 100) / 100 : null,
+    markupPercent: 20,
+    rateUnitVerified: false,
+    min: item?.min ?? null,
+    max: item?.max ?? null,
+    stock: item?.stock ?? item?.available ?? item?.quantity_available ?? null,
+    refill: item?.refill ?? null,
+    cancel: item?.cancel ?? null
+  };
+}
+
 // Read-only supplier diagnostics. Both routes are restricted to CLINZY admins.
 // No supplier orders, refills, cancellations, or wallet movements are performed here.
 // Customer-facing, read-only supplier catalogue. No ordering or wallet actions.
@@ -76,18 +97,8 @@ owletRouter.get('/owlet/catalog', requireAuth, async (_req, res) => {
       // Service discovery remains useful even when the optional balance lookup is unavailable.
     }
 
-    const services = rows.map((item: any) => ({
-      service: item?.service ?? null,
-      name: item?.name ?? null,
-      type: item?.type ?? null,
-      category: item?.category ?? null,
-      rate: item?.rate ?? null,
-      min: item?.min ?? null,
-      max: item?.max ?? null,
-      stock: item?.stock ?? item?.available ?? item?.quantity_available ?? null,
-      refill: item?.refill ?? null,
-      cancel: item?.cancel ?? null
-    })).filter((item: any) => item.service !== null && item.name);
+    const services = rows.map(withOwletMarkup)
+      .filter((item: any) => item.service !== null && item.name);
 
     return res.json({
       success: true,
@@ -210,17 +221,7 @@ owletRouter.get('/admin/suppliers/owlet/services', requireAuth, requireAdmin, as
       });
     }
 
-    const services = rows.map((item: any) => ({
-      service: item?.service ?? null,
-      name: item?.name ?? null,
-      type: item?.type ?? null,
-      category: item?.category ?? null,
-      rate: item?.rate ?? null,
-      min: item?.min ?? null,
-      max: item?.max ?? null,
-      refill: item?.refill ?? null,
-      cancel: item?.cancel ?? null
-    }));
+    const services = rows.map(withOwletMarkup);
 
     return res.json({
       success: true,
