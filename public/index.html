@@ -1637,7 +1637,8 @@ window.openYoungPgAppById=async id=>{
      '<button class="service-card" type="button" data-youngpg-parent="'+esc(id)+'"><span class="service-info"><strong>View all</strong></span><span>›</span></button>'+
      visibleSubs.map(sub=>{
       const subId=esc(youngPgCategoryId(sub));
-      return `<button class="service-card" type="button" data-youngpg-subcategory="${subId}" data-youngpg-category="${esc(id)}">${logoHtml(youngPgName(sub))}<span class="service-info"><strong>${esc(youngPgName(sub))}</strong><small>View available accounts</small><small class="youngpg-starting-price" data-youngpg-price-for="${subId}">Checking lowest price...</small></span><span>›</span></button>`;
+      const subcategoryLogo=String(youngPgName(category)).toLowerCase().includes("instagram")?logoHtml("Instagram"):logoHtml(youngPgName(sub));
+      return `<button class="service-card" type="button" data-youngpg-subcategory="${subId}" data-youngpg-category="${esc(id)}">${subcategoryLogo}<span class="service-info"><strong>${esc(youngPgName(sub))}</strong><small>View available accounts</small><small class="youngpg-starting-price" data-youngpg-price-for="${subId}">Checking lowest price...</small></span><span>›</span></button>`;
      }).join("");
     target.querySelector("[data-youngpg-back]")?.addEventListener("click",renderYoungPgApps);
     loadYoungPgSubcategoryPrices(category,visibleSubs);
