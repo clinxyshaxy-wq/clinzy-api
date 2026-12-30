@@ -2818,11 +2818,11 @@ $("marketCountry").onchange=function(){
  loadPrices(selectedCountry);
 };
 
-function serverId(s){return String(s.server??s.id??s.key??"")}
-function serverName(s){return String(s.name??s.server_name??s.title??(serverId(s)?"Server "+serverId(s):"Available server"))}
+function serverId(s){return String(s.server??s.serverId??s.server_id??s.id??s.key??"")}
+function serverName(s){return String(s.serverName??s.server_name??s.name??s.title??(serverId(s)?"Server "+serverId(s):"Available server"))}
 function supplierPrice(s){return Number(s.supplierPriceNaira??s.supplier_price_ngn??s.price_ngn??s.price??0)}
 function customerPrice(s){return Number(s.customerPriceNaira??s.customer_price_ngn??s.price_ngn??s.price??0)}
-function stock(s){const raw=s.stock??s.count??s.available??s.quantity;if(raw===null||raw===undefined||raw==="")return null;const n=Number(raw);return Number.isFinite(n)&&n>=0?n:null}
+function stock(s){const raw=s.stock??s.count??s.available??s.quantity??s.available_count??s.availableCount??s.total_stock??s.totalStock;if(raw===null||raw===undefined||raw==="")return null;const n=Number(raw);return Number.isFinite(n)&&n>=0?n:null}
 
 async function loadPrices(selectedCountry){
  const service=$("marketService").value,country=selectedCountry??$("marketCountry").value;
