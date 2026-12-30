@@ -1463,13 +1463,11 @@ async function loadYoungPgVpnPlans(){
     for(const item of youngPgList(result,"listings"))scoped.push({item,providerHint:youngPgName(category)});
    }
   }
-  // Category scoping is authoritative; additionally reject records explicitly
-  // labelled as non-VPN in their own category metadata.
-  youngPgVpnListings=scoped.filter(entry=>{
-   const item=entry.item;
-   const explicit=[item?.category_name,item?.category?.name,item?.category?.title].filter(Boolean).join(" ");
-   return !explicit||youngPgIsVpn({name:explicit});
-  }).map(entry=>({...entry.item,_clinzyVpnProvider:entry.providerHint}));
+  // Listings were requested with the supplier-confirmed VPN category and
+  // subcategory IDs. Treat that scoped response as authoritative. YoungPG may
+  // label individual plans by duration/type instead of repeating "VPN" in
+  // category_name, so a second text filter can incorrectly hide valid plans.
+  youngPgVpnListings=scoped.map(entry=>({...entry.item,_clinzyVpnProvider:entry.providerHint}));
   if(!youngPgVpnListings.length){
    target.innerHTML='<div class="empty" style="grid-column:1/-1">No VPN subscriptions are currently listed in YoungPG’s VPN category.</div>';
    if(notice)notice.textContent="No VPN subscriptions are currently available from YoungPG. No payment will be taken.";
