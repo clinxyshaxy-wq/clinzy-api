@@ -1386,11 +1386,7 @@ window.openYoungPgAppById=async id=>{
   if(subs.length){
    const target=$("youngPgAppChooser");
     target.innerHTML='<button class="btn btn-dark btn-small youngpg-back-button" type="button" data-youngpg-back>← Back to apps</button>'+
-     '<button class="youngpg-all-category" type="button" data-youngpg-parent="'+esc(id)+'">'+
-      '<span class="youngpg-all-icon">'+logoHtml(youngPgName(category))+'</span>'+
-      '<span class="youngpg-all-copy"><strong>All '+esc(youngPgName(category))+'</strong><small>Show every listing in this category</small></span>'+
-      '<span class="youngpg-all-action">View all <b>›</b></span>'+
-     '</button>'+
+     '<button class="service-card" type="button" data-youngpg-parent="'+esc(id)+'"><span class="service-info"><strong>View all</strong></span><span>›</span></button>'+
      subs.filter(x=>!youngPgIsVpn(x)).map(sub=>{
       const subId=esc(youngPgCategoryId(sub));
       return `<button class="service-card" type="button" data-youngpg-subcategory="${subId}" data-youngpg-category="${esc(id)}">${logoHtml(youngPgName(sub))}<span class="service-info"><strong>${esc(youngPgName(sub))}</strong><small>View available accounts</small></span><span>›</span></button>`;
