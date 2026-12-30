@@ -1334,8 +1334,8 @@ function youngPgList(payload,key){
 function youngPgCategoryId(item){return String(item?.id??item?.category_id??item?.slug??'');}
 function youngPgName(item){return String(item?.name??item?.title??item?.slug??"App");}
 function youngPgIsVpn(item){
- const value=[item?.name,item?.title,item?.slug,item?.category_name,item?.category?.name].join(" ").toLowerCase();
- return /\bvpn\b|virtual private network/.test(value);
+ const value=[item?.name,item?.title,item?.slug,item?.category_name,item?.category?.name,item?.provider_name,item?.brand,item?.app_name].join(" ").toLowerCase();
+ return /vpn|virtual\s+private\s+network/i.test(value);
 }
 function showYoungPgApps(){
  $("youngPgAppDetail")?.classList.add("hidden");
@@ -1443,34 +1443,44 @@ async function loadYoungPgVpnPlans(){
    const categoryResult=await api("/v1/accounts/categories");
    youngPgCategories=youngPgList(categoryResult,"categories");
   }
-  // Never scan the supplier's whole catalogue for VPN products. First identify
-  // categories explicitly labelled VPN, then request listings only inside them.
-  const vpnCategories=youngPgCategories.filter(youngPgIsVpn);
-  if(!vpnCategories.length){
-   youngPgVpnListings=[];
-   target.innerHTML='<div class="empty" style="grid-column:1/-1">YoungPG has not listed a VPN category. No VPN products are being displayed.</div>';
-   if(notice)notice.textContent="No VPN category is currently available from YoungPG. Social-media listings are kept separate.";
-   return;
-  }
+  // Find VPNs whether YoungPG exposes them as top-level categories
+  // (for example ExpressVPN) or as subcategories beneath another category.
+  // Only request listings for supplier categories/subcategories identified as VPN.
   const scoped=[];
-  for(const category of vpnCategories){
+  const seenScopes=new Set();
+  const fetchVpnScope=async(category,subcategory=null)=>{
    const categoryId=youngPgCategoryId(category);
+   const subcategoryId=subcategory?youngPgCategoryId(subcategory):"";
+   const key=categoryId+"::"+subcategoryId;
+   if(!categoryId||seenScopes.has(key))return;
+   seenScopes.add(key);
+   const params=new URLSearchParams({per_page:"100",page:"1",category_id:categoryId});
+   if(subcategoryId)params.set("subcategory_id",subcategoryId);
+   const result=await api("/v1/accounts/listings?"+params.toString());
+   const hint=subcategory?youngPgName(subcategory):youngPgName(category);
+   for(const item of youngPgList(result,"listings"))scoped.push({item,providerHint:hint});
+  };
+  for(const category of youngPgCategories){
+   const categoryIsVpn=youngPgIsVpn(category);
    let subcategories=[];
    try{
-    const subResult=await api("/v1/accounts/categories/"+encodeURIComponent(categoryId)+"/subcategories");
+    const subResult=await api("/v1/accounts/categories/"+encodeURIComponent(youngPgCategoryId(category))+"/subcategories");
     subcategories=youngPgList(subResult,"subcategories");
-   }catch(error){console.warn("YoungPG VPN subcategories unavailable:",error);}
-   if(subcategories.length){
-    for(const subcategory of subcategories){
-     const params=new URLSearchParams({per_page:"100",page:"1",category_id:categoryId,subcategory_id:youngPgCategoryId(subcategory)});
-     const result=await api("/v1/accounts/listings?"+params.toString());
-     for(const item of youngPgList(result,"listings"))scoped.push({item,providerHint:youngPgName(subcategory)});
-    }
+   }catch(error){console.warn("YoungPG category subcategories unavailable:",error);}
+   const vpnSubs=subcategories.filter(youngPgIsVpn);
+   if(categoryIsVpn){
+    if(vpnSubs.length){
+     for(const sub of vpnSubs)await fetchVpnScope(category,sub);
+    }else await fetchVpnScope(category);
    }else{
-    const params=new URLSearchParams({per_page:"100",page:"1",category_id:categoryId});
-    const result=await api("/v1/accounts/listings?"+params.toString());
-    for(const item of youngPgList(result,"listings"))scoped.push({item,providerHint:youngPgName(category)});
+    for(const sub of vpnSubs)await fetchVpnScope(category,sub);
    }
+  }
+  if(!scoped.length){
+   youngPgVpnListings=[];
+   target.innerHTML='<div class="empty" style="grid-column:1/-1">YoungPG returned no listings under its VPN categories or VPN subcategories.</div>';
+   if(notice)notice.textContent="Checked YoungPG VPN categories and subcategories; no VPN listings were returned. No payment will be taken.";
+   return;
   }
   // Listings were requested with the supplier-confirmed VPN category and
   // subcategory IDs. Treat that scoped response as authoritative. YoungPG may
@@ -2789,7 +2799,7 @@ function brand(name){
   {keys:["patreon"],slug:"patreon",color:"FF424D",mark:"P"},
   {keys:["onlyfans"],slug:"onlyfans",color:"00AFF0",mark:"OF"}
  ];
- const found=brands.find(b=>b.keys.some(k=>v.includes(k)));
+ const found=brands.find(b=>b.keys.some(k=>k.length===1?v===k:v.includes(k)));
  return found||{mark:(String(name||"C").trim().charAt(0)||"C").toUpperCase(),color:"4388FF"};
 }
 
