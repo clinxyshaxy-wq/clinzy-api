@@ -97,7 +97,6 @@ async function creditCustomerOnce(orderId: string, requestType: 'refund' | 'canc
       refundSource: 'youngpg_supplier_confirmation',
       supplierRefundConfirmed: true,
       supplierRefundConfirmedAt: FieldValue.serverTimestamp(),
-      supplierRefundResponse: supplierPayload,
       updatedAt: FieldValue.serverTimestamp()
     };
     if (requestType === 'cancellation') {
