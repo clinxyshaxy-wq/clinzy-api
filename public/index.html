@@ -261,6 +261,67 @@ button:not(:disabled):active{filter:brightness(1.12)}
 .im-refund{margin:0 13px 13px;border:1px solid #80551d;background:#211809;border-radius:14px;padding:13px;color:#f3d29b;font-size:11px;line-height:1.65}
 .im-refund strong{display:block;color:#ffd28a;font-size:12px;margin-bottom:4px}.im-refund button{display:block;width:100%;margin-top:10px;border:1px solid #a66c23;background:#3a260d;color:#ffd28a;border-radius:10px;padding:10px;font-weight:850;font-size:11px}
 .im-controls{padding:13px;border-top:1px solid #242424;background:#090909}.im-control-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.im-expiry{font-size:10px;color:#aaa}.im-expiry strong{display:block;color:#f4f4f4;font-size:12px;margin-top:3px}.im-check{border:1px solid #333;background:#171717;color:#fff;border-radius:10px;padding:9px 12px;font-size:10px;font-weight:800}.im-cancel{width:100%;border:1px solid #a83a4a;background:#260d12;color:#ff8290;border-radius:12px;padding:12px;font-size:11px;font-weight:900;letter-spacing:.2px}.im-browser{height:43px;margin:12px auto 0;width:72%;border:1px solid #333;border-radius:22px;background:#161616;display:flex;align-items:center;justify-content:center;gap:7px;color:#aaa;font-size:10px}.im-browser span{color:#eee;font-weight:750}
+/* CLINZY polished SMS conversation */
+.clinzy-chat{background:#05070d;border-color:#202b3d;border-radius:23px;box-shadow:0 20px 60px #0008}
+.clinzy-chat .im-header{height:70px;background:linear-gradient(180deg,#101a2d,#090e19);border-color:#202b3d;grid-template-columns:1fr minmax(0,1.4fr) 1fr;padding:0 15px}
+.clinzy-chat .im-back{font-size:13px;font-weight:750;color:#83baff;white-space:nowrap}
+.clinzy-chat .im-back span{font-size:24px;vertical-align:-2px;margin-right:3px}
+.clinzy-chat .im-title{justify-content:center;gap:9px}
+.clinzy-chat .im-title .service-logo{width:34px;height:34px;min-width:34px;max-width:34px;flex-basis:34px}
+.clinzy-chat .im-title-copy strong{font-size:13px;color:#fff}
+.clinzy-chat .im-title-copy small{font-size:10px;color:#9eacc3}
+.clinzy-chat .im-head-actions{color:#8fbaff}
+.im-secure-mark{width:31px;height:31px;border:1px solid #293c58;background:#101e33;border-radius:50%;display:grid;place-items:center;font-size:18px}
+.im-chat-summary{display:flex;align-items:center;gap:11px;padding:17px 16px 12px}
+.im-summary-icon .service-logo{width:39px;height:39px;min-width:39px;max-width:39px;flex-basis:39px;border-radius:13px}
+.im-summary-copy{min-width:0;flex:1}
+.im-summary-copy strong{display:block;font-size:13px;color:#f4f7ff}
+.im-summary-copy span{display:block;color:#8391a8;font-size:10px;margin-top:4px}
+.im-state{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:6px 9px;font-size:9px;font-weight:900;letter-spacing:.45px;white-space:nowrap}
+.im-state i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.im-state.success{background:#0d2b22;color:#55d6a3}
+.im-state.waiting{background:#30250f;color:#f2c36c}
+.im-state.neutral{background:#202838;color:#aab8cc}
+.clinzy-chat .im-number{margin:5px 14px 0;padding:15px;border-color:#263b5b;border-radius:17px;background:linear-gradient(135deg,#101f37,#0b1425 72%);align-items:center}
+.im-number-main{min-width:0}
+.clinzy-chat .im-number-label{display:flex;align-items:center;gap:7px;color:#9fb5d5;font-size:9px;letter-spacing:1.1px}
+.im-number-dot{width:6px;height:6px;border-radius:50%;background:#55d6a3;box-shadow:0 0 10px #55d6a388}
+.clinzy-chat .im-number-value{font-size:clamp(17px,4.5vw,21px);letter-spacing:.35px;color:#fff;margin-top:7px}
+.im-number-hint{font-size:10px;line-height:1.45;color:#8192ad;margin-top:5px}
+.clinzy-chat .im-copy{display:flex;align-items:center;justify-content:center;gap:6px;background:#1b3559;border-color:#315b8b;color:#dcecff;border-radius:11px;padding:10px 12px;font-size:10px}
+.clinzy-chat .im-thread{padding:23px 16px 20px;min-height:240px;gap:16px;background:radial-gradient(ellipse at 50% 0%,#101b2b 0%,#080d16 55%,#070a11 100%)}
+.im-day-divider{display:flex;align-items:center;gap:10px;color:#73829a}
+.im-day-divider span{height:1px;flex:1;background:#1c293b}
+.im-day-divider small{font-size:9px;font-weight:850;letter-spacing:1.2px}
+.im-system-note{display:flex;align-items:flex-start;gap:9px;align-self:center;max-width:92%;padding:10px 13px;border:1px solid #1d3a34;background:#0d211e;border-radius:13px;color:#d7eee5}
+.im-system-check{width:19px;height:19px;flex:none;border-radius:50%;display:grid;place-items:center;background:#164b3a;color:#6be0b1;font-size:11px;font-weight:900}
+.im-system-note strong{display:block;font-size:10px;color:#8de2bc}
+.im-system-note small{display:block;font-size:10px;line-height:1.5;color:#a9c5ba;margin-top:3px}
+.im-message-label{display:flex;align-items:center;justify-content:space-between;color:#8594ab;font-size:9px;letter-spacing:.8px;font-weight:850}
+.im-message-label small{font-size:9px;letter-spacing:0;color:#64738a;font-weight:600}
+.clinzy-chat .im-incoming{max-width:100%;align-items:flex-start;gap:9px}
+.clinzy-chat .im-incoming .service-logo{width:30px;height:30px;min-width:30px;max-width:30px;flex-basis:30px;border-radius:10px;margin-top:20px}
+.im-message-content{min-width:0;max-width:calc(100% - 40px);flex:1}
+.im-sender{font-size:10px;color:#b7c5d9;margin:0 0 6px 2px;font-weight:800}
+.im-sender span{color:#71839d;font-weight:600;margin-left:4px}
+.clinzy-chat .im-sms-card{padding:14px;border:1px solid #26364c;border-radius:5px 16px 16px 16px;background:linear-gradient(145deg,#172235,#111a29);box-shadow:0 7px 20px #0003}
+.im-code-heading{font-size:9px;color:#91a6c4;font-weight:850;letter-spacing:1px}
+.clinzy-chat .im-otp-code{font-size:clamp(25px,7vw,32px);letter-spacing:5px;font-weight:900;color:#fff;margin:9px 0 12px;text-shadow:0 0 20px #4388ff33}
+.clinzy-chat .im-copy-code{width:100%;margin-top:0;background:#1a3b67;border-color:#315f96;padding:10px}
+.clinzy-chat .im-sms-message{font-size:12px;line-height:1.65;color:#e1e9f5;overflow-wrap:anywhere;margin-top:9px}
+.im-message-time{display:block;color:#65748a;font-size:9px;margin:7px 0 0 3px}
+.im-typing-wrap{display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+.im-typing-wrap small{color:#7d8ca3;font-size:10px}
+.clinzy-chat .im-typing{background:#1b2739;border:1px solid #29384c}
+.clinzy-chat .im-refund{margin:0 14px 14px;border-color:#59451f;background:#211b10;border-radius:15px;padding:14px;font-size:11px}
+.clinzy-chat .im-controls{padding:15px 14px 16px;background:#0a101b;border-top:1px solid #1d2a3c}
+.clinzy-chat .im-control-top{margin-bottom:0}
+.clinzy-chat .im-expiry{font-size:9px;color:#8595ad;letter-spacing:.7px;font-weight:800}
+.clinzy-chat .im-expiry strong{font-size:12px;color:#e5edf9;letter-spacing:0}
+.clinzy-chat .im-check{border-color:#2b4566;background:#13243a;color:#c7ddfa;border-radius:11px;padding:10px 13px;font-size:10px}
+.clinzy-chat .im-cancel{margin-top:12px;border-radius:11px}
+@media(max-width:390px){.clinzy-chat .im-header{padding:0 10px}.clinzy-chat .im-number{align-items:flex-start}.clinzy-chat .im-copy{padding:9px 8px;font-size:9px}.im-number-hint{max-width:190px}}
+
 
 
 /* CLINZY compact conversation list */
@@ -3326,32 +3387,41 @@ function chatRentalCard(r,response){
  const sms=message?.sms||message?.text||(typeof message?.message==="string"?message.message:"");
  const status=statusLabel(response?.status||r.status,message);
  const amount=r.amountKobo!=null?Number(r.amountKobo)/100:r.amountNaira!=null?Number(r.amountNaira):null;
- const id=rentalId(r),flag=countryFlag(country),b=brand(service);
+ const id=rentalId(r),flag=countryFlag(country);
  const expires=response?.expiresAt||response?.expires_at||r.expiresAt||r.expires_at||null;
  let expiryText="Provider expiry unavailable";
  if(expires){const dt=typeof expires==="number"?new Date(expires<1e12?expires*1000:expires):new Date(expires);if(!isNaN(dt.getTime())){const seconds=Math.max(0,Math.floor((dt.getTime()-Date.now())/1000));expiryText=seconds?`Expires in ${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m`:"Expiry time reached";}}
  const waiting=status==="WAITING"||status==="PENDING";
+ const received=!!(code||sms);
+ const state=received?"SUCCESSFUL":waiting?"WAITING":status;
  return `
-  <article class="inbox-shell">
+  <article class="inbox-shell clinzy-chat">
    <header class="im-header">
-    <button class="im-back" type="button" onclick="go('inbox')">‹ Messages</button>
+    <button class="im-back" type="button" onclick="go('inbox')"><span aria-hidden="true">‹</span> Inbox</button>
     <div class="im-title">${logoHtml(service)}<div class="im-title-copy"><strong>${esc(service)}</strong><small>${flag} ${esc(country||"Virtual number")}</small></div></div>
-    <div class="im-head-actions" aria-label="Call and video icons"><span>⌕</span><span>▣</span></div>
+    <div class="im-head-actions"><span class="im-secure-mark" title="Private inbox">⌑</span></div>
    </header>
-   <div class="im-number"><div style="min-width:0"><div class="im-number-label">YOUR NUMBER</div><div class="im-number-value">${esc(phone)}</div></div><button class="im-copy" type="button" data-copy="${esc(phone)}">Copy</button></div>
-   <div class="im-thread">
-    <div class="im-date">iMessage</div>
-    <div class="im-bubble">Your ${esc(service)} number is ready${amount!==null?` · ${money(amount)}`:""}<small>Delivered</small></div>
-    ${code?`<div class="im-incoming">${logoHtml(service)}<div class="sms-box" style="margin:0;min-width:0"><div class="number-label">VERIFICATION CODE</div><div class="otp-code">${esc(code)}</div>${sms?`<div class="sms-message">${esc(sms)}</div>`:""}<button class="im-copy" style="margin-top:8px" data-copy="${esc(code)}">Copy code</button></div></div>`:sms?`<div class="im-incoming">${logoHtml(service)}<div class="sms-box" style="margin:0"><div class="sms-message">${esc(sms)}</div></div></div>`:`<div class="im-incoming">${logoHtml(service)}<div class="im-typing" aria-label="Waiting for SMS"><i></i><i></i><i></i></div></div>`}
+   <div class="im-chat-summary">
+    <div class="im-summary-icon">${logoHtml(service)}</div>
+    <div class="im-summary-copy"><strong>${esc(service)} inbox</strong><span>Private number conversation</span></div>
+    <span class="im-state ${received?"success":waiting?"waiting":"neutral"}"><i></i>${esc(state)}</span>
    </div>
-   ${waiting?`<div class="im-refund"><strong>No code yet?</strong>If no SMS is coming to this number, cancel now for an instant refund and try a different one.<button type="button" data-cancel="${esc(id)}">Cancel &amp; refund now</button></div>`:status==="CANCELLED"?`<div class="im-refund"><strong>Number cancelled</strong>Check your wallet transactions for the confirmed refund status.</div>`:""}
+   <section class="im-number">
+    <div class="im-number-main"><div class="im-number-label"><span class="im-number-dot"></span> YOUR VIRTUAL NUMBER</div><div class="im-number-value">${esc(phone)}</div><div class="im-number-hint">Use this number to receive your verification SMS.</div></div>
+    <button class="im-copy" type="button" data-copy="${esc(phone)}"><span>▢</span> Copy number</button>
+   </section>
+   <div class="im-thread">
+    <div class="im-day-divider"><span></span><small>CONVERSATION</small><span></span></div>
+    <div class="im-system-note"><span class="im-system-check">✓</span><div><strong>Number is ready</strong><small>Your ${esc(service)} number has been activated for receiving SMS.</small></div></div>
+    ${received?`<div class="im-message-label"><span>INCOMING MESSAGE</span><small>Received</small></div><div class="im-incoming im-message-row">${logoHtml(service)}<div class="im-message-content"><div class="im-sender">${esc(service)} <span>SMS</span></div><div class="sms-box im-sms-card" style="margin:0;min-width:0">${code?`<div class="im-code-heading">VERIFICATION CODE</div><div class="otp-code im-otp-code">${esc(code)}</div><button class="im-copy im-copy-code" data-copy="${esc(code)}"><span>▢</span> Copy code</button>`:''}${sms?`<div class="sms-message im-sms-message">${esc(sms)}</div>`:''}</div><small class="im-message-time">SMS received by CLINZY</small></div></div>`: `<div class="im-message-label"><span>INCOMING MESSAGE</span><small>Waiting for SMS</small></div><div class="im-incoming im-message-row">${logoHtml(service)}<div class="im-typing-wrap"><div class="im-typing"><i></i><i></i><i></i></div><small>Waiting for a verification message…</small></div></div>`}
+   </div>
+   ${waiting?`<div class="im-refund"><strong>No code yet?</strong>If no SMS is coming to this number, you can cancel and request a refund.<button type="button" data-cancel="${esc(id)}">Cancel &amp; refund number</button></div>`:status==="CANCELLED"?`<div class="im-refund"><strong>Number cancelled</strong>Check your wallet transactions for the confirmed refund status.</div>`:""}
    <div class="im-controls">
-    <div class="im-control-top"><div class="im-expiry">COUNTDOWN<strong>${esc(expiryText)}</strong></div><button class="im-check" type="button" data-check="${esc(id)}">↻ Check now</button></div>
+    <div class="im-control-top"><div class="im-expiry"><span>NUMBER VALIDITY</span><strong>${esc(expiryText)}</strong></div><button class="im-check" type="button" data-check="${esc(id)}">↻ Refresh messages</button></div>
     ${waiting?`<button class="im-cancel" type="button" data-cancel="${esc(id)}">Cancel &amp; Refund</button>`:""}
    </div>
-  </article><div class="im-browser">••• <span>clinzy SMS</span> 🔒</div>`;
+  </article>`;
 }
-
 function setInboxFilter(value){
  inboxFilter=value;
  $("filterServices").classList.toggle("active",value==="services");
