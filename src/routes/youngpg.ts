@@ -106,6 +106,27 @@ youngPgRouter.get('/admin/catalog-diagnostics', requireAdmin, async (_req, res) 
     let listingResult: any = null;
     let listings: any[] = [];
     let listingError: { status: number; code: string } | null = null;
+    const categoryProbes: Record<string, any> = {};
+    for (const probeId of ['1', '2', '37']) {
+      try {
+        const probeResult = await youngPgRequest('/listings?category_id=' + probeId + '&per_page=100&page=1');
+        const probeData = probeResult?.data;
+        const probeRows = Array.isArray(probeData) ? probeData
+          : Array.isArray(probeData?.data) ? probeData.data
+          : Array.isArray(probeData?.listings) ? probeData.listings : [];
+        const stockValues = probeRows.map((item: any) => Number(item?.available_stock)).filter((value: number) => Number.isFinite(value) && value >= 0);
+        categoryProbes[probeId] = {
+          returned: probeRows.length,
+          meta: probeResult?.meta ?? probeData?.meta ?? null,
+          stockFieldPresent: probeRows.some((item: any) => item?.available_stock !== undefined && item?.available_stock !== null),
+          stockTotalOnPage: stockValues.reduce((sum: number, value: number) => sum + value, 0),
+          sampleFields: Object.keys(probeRows[0] ?? {}).slice(0, 40)
+        };
+      } catch (error) {
+        const status = Number((error as any)?.status) || 502;
+        categoryProbes[probeId] = { returned: 0, error: status === 401 || status === 403 ? 'SUPPLIER_AUTH_REJECTED' : status === 422 ? 'LISTING_QUERY_REJECTED' : status === 429 ? 'SUPPLIER_RATE_LIMITED' : status >= 500 ? 'SUPPLIER_SERVER_ERROR' : 'LISTINGS_REQUEST_FAILED', status };
+      }
+    }
 
     if (categories.length) {
       const firstCategory = categories[0];
@@ -153,6 +174,7 @@ youngPgRouter.get('/admin/catalog-diagnostics', requireAdmin, async (_req, res) 
         samples,
         error: listingError
       },
+      categoryProbes,
       note: 'Only field names, listing titles, and numeric price/stock-like values are returned. Account credentials and supplier secrets are excluded.'
     });
   } catch (error) {
