@@ -904,14 +904,11 @@ var inboxResponses={};
   <section id="vpnPage" class="page">
    <button class="btn btn-dark btn-small" onclick="go('home')">← Back to Home</button>
    <div class="heading" style="margin-top:16px">CLINZY VPN</div>
-   <div class="subheading">Choose a secure VPN subscription. Login details will be delivered to your CLINZY account after a supplier is connected.</div>
-   <div class="notice" id="youngPgVpnNotice">Checking YoungPG Media for available VPN subscriptions and live NGN prices. No payment will be taken during catalogue checks.</div>
+   <div class="subheading">Browse VPN apps and subscriptions currently listed by YoungPG. Only supplier-returned products, prices and stock will be displayed.</div>
+   <div class="notice" id="youngPgVpnNotice">Loading the live VPN catalogue from YoungPG...</div>
    <div class="section-head"><strong>AVAILABLE VPN APPS</strong><span>YoungPG supplier</span></div>
    <div class="vpn-plan-grid" id="youngPgVpnPlans">
-    <div class="card vpn-plan"><div class="vpn-plan-duration">1 MONTH</div><div class="vpn-plan-price">Checking availability...</div><div class="small muted">Monthly VPN access</div><button class="btn btn-dark full" type="button" disabled>Checking supplier</button></div>
-    <div class="card vpn-plan"><div class="vpn-plan-duration">3 MONTHS</div><div class="vpn-plan-price">Checking availability...</div><div class="small muted">Quarterly VPN access</div><button class="btn btn-dark full" type="button" disabled>Checking supplier</button></div>
-    <div class="card vpn-plan"><div class="vpn-plan-duration">6 MONTHS</div><div class="vpn-plan-price">Checking availability...</div><div class="small muted">Six-month VPN access</div><button class="btn btn-dark full" type="button" disabled>Checking supplier</button></div>
-    <div class="card vpn-plan"><div class="vpn-plan-duration">12 MONTHS</div><div class="vpn-plan-price">Checking availability...</div><div class="small muted">Annual VPN access</div><button class="btn btn-dark full" type="button" disabled>Checking supplier</button></div>
+    <div class="empty" style="grid-column:1/-1">Loading live VPN products from YoungPG...</div>
    </div>
    <div class="card">
     <strong>HOW DELIVERY WILL WORK</strong>
@@ -1427,7 +1424,7 @@ async function loadYoungPgCatalog(){
   renderYoungPgApps();showYoungPgApps();
   if(notice)notice.textContent="Choose an app to see its own available account listings and live supplier stock.";
   await loadYoungPgVpnPlans();
- }catch(error){console.error("YoungPG categories failed:",error);if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server.":"Could not connect to YoungPG. Please refresh.";const target=$("youngPgAppChooser");if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Catalogue unavailable.")+'</div>';}
+ }catch(error){console.error("YoungPG categories failed:",error);if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server.":"Could not connect to YoungPG. Please refresh.";const target=$("youngPgAppChooser");if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Catalogue unavailable.")+'</div>';await loadYoungPgVpnPlans();}
 }
 let youngPgVpnLoadPromise=null;
 async function loadYoungPgVpnPlans(){
