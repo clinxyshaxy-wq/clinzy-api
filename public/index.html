@@ -1354,63 +1354,15 @@ async function openYoungPgApp(category,subcategory=null){
  $("youngPgSearch").value="";
  await loadYoungPgListings();
 }
-let youngPgCategoryStock={};
-let youngPgStockLoadPromise=null;
-function youngPgIsSocialAccountCategory(item){
- const name=youngPgName(item).toLowerCase();
- return /facebook|instagram|whatsapp|telegram|tiktok|twitter|\\bx\\b|snapchat|discord|youtube|reddit|linkedin|pinterest|threads|bluesky|twitch|quora|social|accounts/i.test(name);
-}
-async function loadYoungPgCategoryStock(){
- if(youngPgStockLoadPromise)return youngPgStockLoadPromise;
- youngPgStockLoadPromise=(async()=>{
-  const categories=youngPgCategories.filter(youngPgIsSocialAccountCategory);
-  let cursor=0;
-  const workers=Array.from({length:4},async()=>{
-   while(cursor<categories.length){
-    const category=categories[cursor++];
-    const id=youngPgCategoryId(category);
-    let total=0,known=false;
-    try{
-     for(let page=1;page<=10;page++){
-      const params=new URLSearchParams({category_id:id,per_page:"100",page:String(page)});
-      const result=await api("/v1/accounts/listings?"+params.toString());
-      const rows=youngPgList(result,"listings");
-      for(const item of rows){
-       const stock=Number(item?.available_stock);
-       if(Number.isFinite(stock)&&stock>=0){total+=stock;known=true;}
-      }
-      const meta=result?.meta??result?.data?.meta??{};
-      const lastPage=Number(meta?.last_page??meta?.lastPage??meta?.total_pages??meta?.totalPages);
-      if((Number.isFinite(lastPage)&&lastPage>0&&page>=lastPage)||rows.length<100)break;
-     }
-     youngPgCategoryStock[id]=known?total:null;
-    }catch(error){
-     console.warn("YoungPG stock count unavailable for",youngPgName(category),error);
-     youngPgCategoryStock[id]=null;
-    }
-    const button=document.querySelector('[data-youngpg-app="'+CSS.escape(id)+'"]');
-    const small=button?.querySelector(".service-info small");
-    if(small)small.textContent=youngPgCategoryStock[id]===null?"Stock unavailable":youngPgCategoryStock[id].toLocaleString("en-NG")+" in stock";
-   }
-  });
-  await Promise.all(workers);
- })().finally(()=>{youngPgStockLoadPromise=null;});
- return youngPgStockLoadPromise;
-}
 function renderYoungPgApps(){
  const target=$("youngPgAppChooser");if(!target)return;
  const apps=youngPgCategories.filter(c=>!youngPgIsVpn(c));
  if(!apps.length){target.innerHTML='<div class="empty">YoungPG has not returned any social account apps yet.</div>';return;}
  target.innerHTML=apps.map(c=>{
   const id=esc(youngPgCategoryId(c)),name=esc(youngPgName(c));
-  const stock=youngPgCategoryStock[youngPgCategoryId(c)];
-  const stockLabel=stock===undefined?"Checking live stock...":stock===null?"Stock unavailable":stock.toLocaleString("en-NG")+" in stock";
-  return `<button class="service-card" type="button" data-youngpg-app="${id}">${logoHtml(youngPgName(c))}<span class="service-info"><strong>${name}</strong><small>${stockLabel}</small></span><span>›</span></button>`;
+  return `<button class="service-card" type="button" data-youngpg-app="${id}">${logoHtml(youngPgName(c))}<span class="service-info"><strong>${name}</strong><small>Tap to see live stock</small></span><span>›</span></button>`;
  }).join("");
- target.querySelectorAll("[data-youngpg-app]").forEach(button=>{
-  button.addEventListener("click",()=>window.openYoungPgAppById(button.dataset.youngpgApp));
- });
- loadYoungPgCategoryStock().catch(error=>console.warn("YoungPG category stock:",error));
+ target.querySelectorAll("[data-youngpg-app]").forEach(button=>button.addEventListener("click",()=>window.openYoungPgAppById(button.dataset.youngpgApp)));
 }
 window.openYoungPgAppById=async id=>{
  const category=youngPgCategories.find(c=>youngPgCategoryId(c)===String(id));
@@ -1546,115 +1498,30 @@ function youngPgVpnProviderName(item){
 
 async function loadYoungPgVpnPlans(){
  const notice=$("youngPgVpnNotice"),target=$("youngPgVpnPlans");
- if(notice)notice.textContent="Checking only VPN categories and plans returned by YoungPG Media...";
+ if(notice)notice.textContent="Loading live VPN products from YoungPG...";
  if(!target)return;
  if(youngPgVpnLoadPromise)return youngPgVpnLoadPromise;
  youngPgVpnLoadPromise=(async()=>{
- try{
-  // The VPN page can be opened directly from Home, before the social accounts
-  // page has loaded categories. Fetch supplier categories here as well.
-  if(!youngPgCategories.length){
-   const categoryResult=await api("/v1/accounts/categories");
-   youngPgCategories=youngPgList(categoryResult,"categories");
-  }
-  // Find VPNs whether YoungPG exposes them as top-level categories
-  // (for example ExpressVPN) or as subcategories beneath another category.
-  // Only request listings for supplier categories/subcategories identified as VPN.
-  const scoped=[];
-  const seenScopes=new Set();
-  const fetchVpnScope=async(category,subcategory=null)=>{
-   const categoryId=youngPgCategoryId(category);
-   const subcategoryId=subcategory?youngPgCategoryId(subcategory):"";
-   const key=categoryId+"::"+subcategoryId;
-   if(!categoryId||seenScopes.has(key))return;
-   seenScopes.add(key);
-   const hint=subcategory?youngPgName(subcategory):youngPgName(category);
-   // Fetch every page exposed by YoungPG (up to a safe cap), not just page 1.
-   for(let page=1;page<=30;page++){
-    const params=new URLSearchParams({per_page:"100",page:String(page),category_id:categoryId});
-    if(subcategoryId)params.set("subcategory_id",subcategoryId);
-    const result=await api("/v1/accounts/listings?"+params.toString());
-    const rows=youngPgList(result,"listings");
-    for(const item of rows)scoped.push({item,providerHint:hint});
-    const meta=result?.meta??result?.data?.meta??{};
-    const lastPage=Number(meta?.last_page??meta?.lastPage??meta?.total_pages??meta?.totalPages);
-    if((Number.isFinite(lastPage)&&lastPage>0&&page>=lastPage)||rows.length<100)break;
-   }
-  };
-  if(notice)notice.textContent="Checking "+youngPgCategories.length+" YoungPG categories for VPN products...";
-  // Query category subcategories concurrently so a large supplier catalogue
-  // does not leave the VPN page waiting through dozens of serial requests.
-  const categoryResults=await Promise.all(youngPgCategories.map(async category=>{
-   const categoryIsVpn=youngPgIsVpn(category);
-   let subcategories=[];
-   try{
-    const subResult=await api("/v1/accounts/categories/"+encodeURIComponent(youngPgCategoryId(category))+"/subcategories");
-    subcategories=youngPgList(subResult,"subcategories");
-   }catch(error){console.warn("YoungPG category subcategories unavailable:",youngPgName(category),error);}
-   return {category,categoryIsVpn,subcategories,vpnSubs:subcategories.filter(youngPgIsVpn)};
-  }));
-  const scopes=[];
-  for(const entry of categoryResults){
-   if(entry.categoryIsVpn){
-    // Query the VPN parent category itself as well as any VPN subcategories.
-    // Some supplier catalogues attach products directly to the parent.
-    scopes.push({category:entry.category,subcategory:null});
-    for(const sub of entry.vpnSubs)scopes.push({category:entry.category,subcategory:sub});
-   }else{
-    for(const sub of entry.vpnSubs)scopes.push({category:entry.category,subcategory:sub});
-   }
-  }
-  if(notice)notice.textContent=scopes.length
-   ?"Found "+scopes.length+" possible VPN supplier sections. Loading their products..."
-   :"No VPN-labelled categories found. Checking supplier category names...";
-  await Promise.all(scopes.map(scope=>fetchVpnScope(scope.category,scope.subcategory)));
-  if(!scoped.length){
-   youngPgVpnListings=[];
-   target.innerHTML='<div class="empty" style="grid-column:1/-1">YoungPG returned no listings under its VPN categories or VPN subcategories.</div>';
-   if(notice)notice.textContent="Checked YoungPG VPN categories and subcategories; no VPN listings were returned. No payment will be taken.";
-   return;
-  }
-  // Listings were requested with the supplier-confirmed VPN category and
-  // subcategory IDs. Treat that scoped response as authoritative. YoungPG may
-  // label individual plans by duration/type instead of repeating "VPN" in
-  // category_name, so a second text filter can incorrectly hide valid plans.
-  youngPgVpnListings=scoped.map(entry=>({...entry.item,_clinzyVpnProvider:entry.providerHint}));
-  if(!youngPgVpnListings.length){
-   target.innerHTML='<div class="empty" style="grid-column:1/-1">No VPN subscriptions are currently listed in YoungPG’s VPN category.</div>';
-   if(notice)notice.textContent="No VPN subscriptions are currently available from YoungPG. No payment will be taken.";
-   return;
-  }
-  const providers=[...new Map(youngPgVpnListings.map(item=>{
-   const normalized=youngPgVpnProviderName(item);
-   return [normalized.toLowerCase(),{name:normalized,items:[]}];
-  })).values()];
-  for(const item of youngPgVpnListings){
-   const providerName=youngPgVpnProviderName(item);
-   const provider=providers.find(p=>p.name.toLowerCase()===providerName.toLowerCase());
-   if(provider)provider.items.push(item);
-  }
-  target.innerHTML=providers.map(provider=>{
-   const plans=provider.items.map(item=>{
-    const title=esc(item?.title??item?.name??item?.slug??provider.name+" subscription");
-    const description=esc(item?.description??item?.details??"");
-    const price=Number(item?.price_ngn),rawStock=item?.available_stock;
-    const stock=rawStock===null||rawStock===undefined||rawStock===""?NaN:Number(rawStock);
-    const priceText=Number.isFinite(price)&&price>=0?money(price):"Price unavailable";
-    const stockText=Number.isFinite(stock)&&stock>=0?Math.floor(stock).toLocaleString("en-NG")+" in stock":"Stock not supplied";
-    return '<div class="market-offer" style="margin-top:9px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:9px"><strong style="font-size:12px">'+title+'</strong><strong class="price" style="white-space:nowrap">'+priceText+'</strong></div>'+(description?'<div class="small muted" style="margin-top:6px">'+description+'</div>':'')+'<div class="small muted" style="margin-top:6px">'+stockText+'</div><button class="btn btn-dark full" type="button" disabled style="margin-top:10px">Purchase setup in progress</button></div>';
+  try{
+   const params=new URLSearchParams({category_id:"37",per_page:"100",page:"1"});
+   const result=await api("/v1/accounts/listings?"+params.toString());
+   const items=youngPgList(result,"listings");youngPgVpnListings=items;
+   if(!items.length){target.innerHTML='<div class="empty" style="grid-column:1/-1">YoungPG returned no products in its PREMIUM VPN category.</div>';if(notice)notice.textContent="No VPN products returned by YoungPG.";return;}
+   const providers=[...new Map(items.map(item=>{const name=youngPgVpnProviderName(item);return[name.toLowerCase(),{name,items:[]}]})).values()];
+   for(const item of items){const name=youngPgVpnProviderName(item);providers.find(p=>p.name.toLowerCase()===name.toLowerCase())?.items.push(item);}
+   target.innerHTML=providers.map(provider=>{
+    const plans=provider.items.map(item=>{
+     const title=esc(item?.title??item?.name??item?.slug??provider.name+" subscription"),description=esc(item?.description??item?.details??"");
+     const price=Number(item?.price_ngn),raw=item?.available_stock,stock=raw==null||raw===""?NaN:Number(raw);
+     const priceText=Number.isFinite(price)&&price>=0?money(price):"Price unavailable",stockText=Number.isFinite(stock)&&stock>=0?Math.floor(stock).toLocaleString("en-NG")+" in stock":"Stock not supplied";
+     return '<div class="market-offer" style="margin-top:9px"><div style="display:flex;justify-content:space-between;gap:9px"><strong>'+title+'</strong><strong class="price">'+priceText+'</strong></div>'+(description?'<div class="small muted">'+description+'</div>':'')+'<div class="small muted" style="margin-top:6px">'+stockText+'</div><button class="btn btn-dark full" type="button" disabled style="margin-top:10px">Purchase setup in progress</button></div>';
+    }).join("");
+    return '<div class="card vpn-plan" style="grid-column:1/-1"><div style="display:flex;align-items:center;gap:11px">'+logoHtml(provider.name)+'<strong>'+esc(provider.name)+'</strong></div>'+plans+'</div>';
    }).join("");
-   return '<div class="card vpn-plan" style="grid-column:1/-1"><div style="display:flex;align-items:center;gap:11px">'+logoHtml(provider.name)+'<div><div class="vpn-plan-duration" style="font-size:13px">'+esc(provider.name)+'</div><div class="small muted">VPN app and supplier plans</div></div></div>'+plans+'</div>';
-  }).join("");
-  if(notice)notice.textContent=providers.length+" VPN app"+(providers.length===1?"":"s")+" found inside YoungPG’s VPN category. Only supplier-reported prices and stock are shown.";
- }catch(error){
-  console.error("YoungPG VPN listings:",error);
-  target.innerHTML='<div class="empty" style="grid-column:1/-1">Could not load the supplier’s VPN catalogue. Please refresh.</div>';
-  if(notice)notice.textContent="Could not check VPN availability right now. No payments will be taken.";
- }finally{
-  youngPgVpnLoadPromise=null;
- }
- })();
- return youngPgVpnLoadPromise;
+   if(notice)notice.textContent=providers.length+" VPN app(s) found in YoungPG PREMIUM VPN. Live supplier stock and prices are shown.";
+  }catch(error){console.error("YoungPG VPN listings:",error);target.innerHTML='<div class="empty">Could not load VPN products. Please wait before retrying.</div>';if(notice)notice.textContent=error?.status===429?"YoungPG is temporarily rate-limiting requests. Wait before retrying.":"Could not check VPN availability right now.";}
+  finally{youngPgVpnLoadPromise=null;}
+ })();return youngPgVpnLoadPromise;
 }
 function setLoading(b,v,label){b.disabled=!!v;b.textContent=v?(label||"Please wait..."):(label||"Continue");}
 
