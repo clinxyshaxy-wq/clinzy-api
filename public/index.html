@@ -2491,14 +2491,21 @@ async function loadAccountListings(){
   });
  }catch(e){host.innerHTML='<div class="empty">Could not load listings: '+esc(e.message)+'</div>'}
 }
-$("saveAccountListing").onclick=async()=>{
- const button=$("saveAccountListing");
- const payload={platform:$("accountPlatform").value,title:$("accountTitle").value.trim(),description:$("accountDescription").value.trim(),stock:Number($("accountStock").value),supplierCostNaira:Number($("accountCost").value),sellingPriceNaira:Number($("accountPrice").value),authorizedTransfer:$("accountAuthorized").checked};
- if(!payload.title||!payload.description||!Number.isInteger(payload.stock)||payload.stock<0||!Number.isFinite(payload.supplierCostNaira)||!Number.isFinite(payload.sellingPriceNaira)||payload.sellingPriceNaira<=0||!payload.authorizedTransfer)return toast('Complete all fields and confirm transfer authorization.');
- button.disabled=true;button.textContent='Saving...';
- try{await api('/v1/admin/account-listings',{method:'POST',body:JSON.stringify(payload)});$("accountTitle").value='';$("accountDescription").value='';$("accountStock").value='1';$("accountCost").value='';$("accountPrice").value='';$("accountAuthorized").checked=false;toast('Listing saved as draft. Customer checkout remains disabled.');await loadAccountListings()}
- catch(e){toast(e.message)}finally{button.disabled=false;button.textContent='Save listing as draft'}
-};
+const saveAccountListingButton=$("saveAccountListing");
+ const accountListingFields=["accountPlatform","accountTitle","accountDescription","accountStock","accountCost","accountPrice","accountAuthorized"].map(id=>$(id));
+ // This admin-only draft form is absent from some customer-facing page builds.
+ // Bind only when the complete form exists so optional admin UI cannot stop Firebase startup.
+ if(saveAccountListingButton&&accountListingFields.every(Boolean)){
+  saveAccountListingButton.onclick=async()=>{
+   const button=saveAccountListingButton;
+   const [platformField,titleField,descriptionField,stockField,costField,priceField,authorizedField]=accountListingFields;
+   const payload={platform:platformField.value,title:titleField.value.trim(),description:descriptionField.value.trim(),stock:Number(stockField.value),supplierCostNaira:Number(costField.value),sellingPriceNaira:Number(priceField.value),authorizedTransfer:authorizedField.checked};
+   if(!payload.title||!payload.description||!Number.isInteger(payload.stock)||payload.stock<0||!Number.isFinite(payload.supplierCostNaira)||!Number.isFinite(payload.sellingPriceNaira)||payload.sellingPriceNaira<=0||!payload.authorizedTransfer)return toast('Complete all fields and confirm transfer authorization.');
+   button.disabled=true;button.textContent='Saving...';
+   try{await api('/v1/admin/account-listings',{method:'POST',body:JSON.stringify(payload)});titleField.value='';descriptionField.value='';stockField.value='1';costField.value='';priceField.value='';authorizedField.checked=false;toast('Listing saved as draft. Customer checkout remains disabled.');await loadAccountListings()}
+   catch(e){toast(e.message)}finally{button.disabled=false;button.textContent='Save listing as draft'}
+  };
+ }
 
 /* Open the account directly after Firebase confirms sign-in.
    The auth observer also calls this function; the shared promise prevents
