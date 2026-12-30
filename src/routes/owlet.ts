@@ -118,7 +118,7 @@ owletRouter.get('/owlet/catalog', requireAuth, async (_req, res) => {
 owletRouter.get('/owlet/quote/:serviceId', requireAuth, async (req, res) => {
   const serviceId = String(req.params.serviceId || '').trim();
   const quantity = Number(req.query.quantity);
-  if (!/^\\d+$/.test(serviceId) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000000) {
+  if (!/^\d+$/.test(serviceId) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000000) {
     return res.status(400).json({ success: false, error: 'INVALID_OWLET_QUOTE_INPUT' });
   }
   try {
