@@ -93,6 +93,16 @@ async function cachedLive<T>(
     throw error;
   }
 }
+function supplierErrorMessage(error: any): string {
+  let message = error instanceof Error ? error.message : String(error ?? 'Unknown supplier error');
+  // Never return credentials or authorization headers to the customer-facing API.
+  message = message
+    .replace(/Bearer\\s+[^\\s"'}`]+/gi, 'Bearer [redacted]')
+    .replace(/ssms_live_[A-Za-z0-9_-]+/g, '[redacted]')
+    .replace(/SOCIOSMS_API_KEY[^,;]*/gi, 'SOCIOSMS_API_KEY [redacted]');
+  return message.slice(0, 400) || 'SocioSMS supplier request failed.';
+}
+
 function getArray(result: any, key: string): any[] {
   if (Array.isArray(result)) return result;
   if (Array.isArray(result?.[key])) return result[key];
@@ -153,7 +163,11 @@ sociosmsMarketplaceRouter.get(
       });
     } catch (error) {
       console.error('SOCIOSMS SERVICES ERROR:', error);
-      next(error);
+      return res.status(502).json({
+        success: false,
+        error: 'SOCIOSMS_SERVICES_FAILED',
+        message: supplierErrorMessage(error)
+      });
     }
   }
 );
@@ -218,7 +232,11 @@ sociosmsMarketplaceRouter.get(
       });
     } catch (error) {
       console.error('SOCIOSMS COUNTRIES ERROR:', error);
-      next(error);
+      return res.status(502).json({
+        success: false,
+        error: 'SOCIOSMS_COUNTRIES_FAILED',
+        message: supplierErrorMessage(error)
+      });
     }
   }
 );
@@ -323,7 +341,11 @@ sociosmsMarketplaceRouter.get(
       });
     } catch (error) {
       console.error('SOCIOSMS OFFERS ERROR:', error);
-      next(error);
+      return res.status(502).json({
+        success: false,
+        error: 'SOCIOSMS_OFFERS_FAILED',
+        message: supplierErrorMessage(error)
+      });
     }
   }
 );
