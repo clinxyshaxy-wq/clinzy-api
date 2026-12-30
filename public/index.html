@@ -561,7 +561,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
   #000;
 }
 .auth-wrap-inner{width:100%;max-width:500px}
-.auth-logo{text-align:left;margin:0 0 52px}
+.auth-logo{text-align:left;margin:0 0 28px}
 .auth-logo .brand{justify-content:flex-start;gap:13px;font-size:clamp(20px,5.2vw,24px);font-weight:800;letter-spacing:-.3px}
 .auth-logo .brand-mark{
  width:48px;height:48px;border-radius:50%;
@@ -587,12 +587,16 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
 }
 .auth-title{font-size:clamp(29px,8vw,36px);line-height:1.16;letter-spacing:-1px;font-weight:800;color:#fff}
 .auth-description{font-size:14px;line-height:1.55;color:#888;margin:10px 0 27px}
-.auth-card .field{margin:13px 0}
-.auth-card .field label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.auth-card .field{margin:11px 0}
+.auth-card .field label{
+ display:block;position:static;width:auto;height:auto;padding:0;margin:0 0 7px;
+ overflow:visible;clip:auto;white-space:normal;border:0;
+ color:#d7deea;font-size:12px;font-weight:650;letter-spacing:.15px;
+}
 .auth-card .field input{
- width:100%;min-height:58px;padding:16px 18px;
- background:rgba(17,17,17,.72);border:1px solid #292929;
- border-radius:23px;color:#fff;font-size:16px;
+ display:block;width:100%;min-height:54px;padding:14px 17px;
+ background:rgba(17,17,17,.88);border:1px solid #363636;
+ border-radius:16px;color:#fff;font-size:16px;
 }
 .auth-card .field input::placeholder{color:#777}
 .auth-card .field input:focus{border-color:#777;box-shadow:0 0 0 2px rgba(255,255,255,.06)}
@@ -810,12 +814,12 @@ var inboxResponses={};
     <p class="auth-description">Join CLINZY NUMBERS.</p>
     <div id="registerError" class="auth-error"></div>
     <div class="form-grid">
-     <div class="field"><label>First name</label><input id="firstName" autocomplete="given-name" required></div>
-     <div class="field"><label>Last name</label><input id="lastName" autocomplete="family-name" required></div>
+     <div class="field"><label>First name</label><input id="firstName" autocomplete="given-name" placeholder="Enter your first name" required></div>
+     <div class="field"><label>Last name</label><input id="lastName" autocomplete="family-name" placeholder="Enter your last name" required></div>
     </div>
-    <div class="field"><label>Email</label><input id="registerEmail" type="email" autocomplete="email" required></div>
-    <div class="field"><label>Password</label><input id="registerPassword" type="password" autocomplete="new-password" required minlength="10"></div>
-    <div class="field"><label>Confirm password</label><input id="confirmPassword" type="password" autocomplete="new-password" required></div>
+    <div class="field"><label>Email</label><input id="registerEmail" type="email" autocomplete="email" placeholder="name@example.com" required></div>
+    <div class="field"><label>Password</label><input id="registerPassword" type="password" autocomplete="new-password" placeholder="At least 10 characters" required minlength="10"></div>
+    <div class="field"><label>Confirm password</label><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Re-enter your password" required></div>
     <label class="terms-agreement">
      <input type="checkbox" id="agreeTerms">
      <span>I have read and agree to the <a href="#" onclick="openPolicy('terms');return false">Terms &amp; Conditions</a> and <a href="#" onclick="openPolicy('privacy');return false">Privacy Policy</a>. I understand that I must follow the platform rules when using CLINZY NUMBERS.</span>
