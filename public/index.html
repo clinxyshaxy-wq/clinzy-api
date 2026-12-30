@@ -1457,22 +1457,31 @@ async function loadYoungPgVpnPlans(){
    const hint=subcategory?youngPgName(subcategory):youngPgName(category);
    for(const item of youngPgList(result,"listings"))scoped.push({item,providerHint:hint});
   };
-  for(const category of youngPgCategories){
+  if(notice)notice.textContent="Checking "+youngPgCategories.length+" YoungPG categories for VPN products...";
+  // Query category subcategories concurrently so a large supplier catalogue
+  // does not leave the VPN page waiting through dozens of serial requests.
+  const categoryResults=await Promise.all(youngPgCategories.map(async category=>{
    const categoryIsVpn=youngPgIsVpn(category);
    let subcategories=[];
    try{
     const subResult=await api("/v1/accounts/categories/"+encodeURIComponent(youngPgCategoryId(category))+"/subcategories");
     subcategories=youngPgList(subResult,"subcategories");
-   }catch(error){console.warn("YoungPG category subcategories unavailable:",error);}
-   const vpnSubs=subcategories.filter(youngPgIsVpn);
-   if(categoryIsVpn){
-    if(vpnSubs.length){
-     for(const sub of vpnSubs)await fetchVpnScope(category,sub);
-    }else await fetchVpnScope(category);
+   }catch(error){console.warn("YoungPG category subcategories unavailable:",youngPgName(category),error);}
+   return {category,categoryIsVpn,subcategories,vpnSubs:subcategories.filter(youngPgIsVpn)};
+  }));
+  const scopes=[];
+  for(const entry of categoryResults){
+   if(entry.categoryIsVpn){
+    if(entry.vpnSubs.length)for(const sub of entry.vpnSubs)scopes.push({category:entry.category,subcategory:sub});
+    else scopes.push({category:entry.category,subcategory:null});
    }else{
-    for(const sub of vpnSubs)await fetchVpnScope(category,sub);
+    for(const sub of entry.vpnSubs)scopes.push({category:entry.category,subcategory:sub});
    }
   }
+  if(notice)notice.textContent=scopes.length
+   ?"Found "+scopes.length+" possible VPN supplier sections. Loading their products..."
+   :"No VPN-labelled categories found. Checking supplier category names...";
+  await Promise.all(scopes.map(scope=>fetchVpnScope(scope.category,scope.subcategory)));
   if(!scoped.length){
    youngPgVpnListings=[];
    target.innerHTML='<div class="empty" style="grid-column:1/-1">YoungPG returned no listings under its VPN categories or VPN subcategories.</div>';
