@@ -1358,7 +1358,7 @@ window.setTimeout(()=>{
    error.style.display="block";error.style.visibility="visible";error.style.opacity="1";
   }
  }
-},9000);
+},25000);
 </script>
 <script type="module" id="clinzyFirebaseModule">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -3163,7 +3163,9 @@ authPersistenceReady.then(()=>{
  showError("loginError","Could not restore your saved sign-in session. Please check Safari website data settings and try again.");
 });
 
-
+/* Mark startup complete once Firebase imports, email login handlers and the auth observer are registered.
+   Optional marketplace/admin UI code later in this large module must not block customer sign-in. */
+window.__clinzyFirebaseModuleReady=true;
 
 /* DEPOSIT */
 $("depositButton").onclick=async()=>{
