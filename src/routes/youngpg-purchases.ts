@@ -328,7 +328,7 @@ youngPgPurchaseRouter.post('/orders/:id/refund-request', async (req, res) => {
     });
     return res.status(201).json({
       success: true, refundRequestStatus: 'pending_review',
-      message: 'Your request has been sent to CLINZY for review. No refund has been credited yet.'
+      message: 'Your request has been received. CLINZY will check YoungPG for a confirmed refund and credit your wallet automatically when the supplier confirms it.'
     });
   } catch (error) {
     console.error('YoungPG refund request failed:', error);
@@ -362,7 +362,7 @@ youngPgPurchaseRouter.post('/orders/:id/cancel-request', async (req, res) => {
     });
     return res.status(201).json({
       success: true, cancellationRequestStatus: 'pending_review',
-      message: 'Your cancellation request has been sent for review. The wallet amount remains held until the supplier outcome is confirmed.'
+      message: 'Your cancellation request has been received. CLINZY will keep the wallet amount held and check YoungPG for a confirmed refund automatically.'
     });
   } catch (error) {
     console.error('YoungPG cancellation request failed:', error);
