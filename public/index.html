@@ -1380,9 +1380,35 @@ function renderYoungPgApps(){
  if(!apps.length){target.innerHTML='<div class="empty">YoungPG has not returned any social account apps yet.</div>';return;}
  target.innerHTML=apps.map(c=>{
   const id=esc(youngPgCategoryId(c)),name=esc(youngPgName(c));
-  return `<button class="service-card youngpg-app-card" type="button" data-youngpg-app="${id}">${logoHtml(youngPgName(c))}<span class="service-info"><strong>${name}</strong><small>Tap to see live stock</small></span><span>›</span></button>`;
+  return `<button class="service-card youngpg-app-card" type="button" data-youngpg-app="${id}">${logoHtml(youngPgName(c))}<span class="service-info"><strong>${name}</strong><small>Tap to see live stock</small><small class="youngpg-starting-price" data-youngpg-category-price="${id}">Checking available price...</small></span><span>›</span></button>`;
  }).join("");
  target.querySelectorAll("[data-youngpg-app]").forEach(button=>button.addEventListener("click",()=>window.openYoungPgAppById(button.dataset.youngpgApp)));
+ loadYoungPgCategoryPrices(apps);
+}
+async function loadYoungPgCategoryPrices(categories){
+ let next=0;
+ const check=async category=>{
+  const id=youngPgCategoryId(category);
+  const node=$("youngPgAppChooser")?.querySelector('[data-youngpg-category-price="'+CSS.escape(id)+'"]');
+  if(!node)return;
+  try{
+   const params=new URLSearchParams({per_page:"100",page:"1",category_id:id});
+   const result=await api("/v1/accounts/listings?"+params.toString());
+   const rows=youngPgList(result,"listings");
+   let lowest=Infinity;
+   for(const item of rows){
+    const stock=item?.available_stock;
+    if(stock!==null&&stock!==undefined&&stock!==""&&Number(stock)<=0)continue;
+    const price=Number(item?.price_ngn);
+    if(Number.isFinite(price)&&price>=0)lowest=Math.min(lowest,Math.ceil(price*1.2*100)/100);
+   }
+   if(node.isConnected)node.textContent=Number.isFinite(lowest)?"Available from "+money(lowest):"Price unavailable";
+  }catch(error){if(node.isConnected)node.textContent="Price unavailable";}
+ };
+ const workers=Array.from({length:Math.min(4,categories.length)},async()=>{
+  while(next<categories.length){const category=categories[next++];await check(category);}
+ });
+ await Promise.all(workers);
 }
 window.openYoungPgAppById=async id=>{
  const category=youngPgCategories.find(c=>youngPgCategoryId(c)===String(id));
