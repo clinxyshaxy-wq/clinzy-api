@@ -820,19 +820,6 @@ var inboxResponses={};
     <div class="boost-intro-top"><div><div class="boost-eyebrow">YOUR SOCIAL GROWTH MARKETPLACE</div><strong>Grow your social presence with CLINZY</strong></div><span class="boost-status">BUILDING</span></div>
     <p class="small muted" style="line-height:1.65;margin:9px 0 0">Choose Likes, Comments, Followers or Views and submit your public link. Genuine creators carry out the promotion. Growth goals are not guaranteed quantities; CLINZY does not use bots or fake engagement. TikTok Ads remains a separate service.</p>
    </div>
-   <div class="section-head"><strong>YOUR BOOST REQUESTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadBoostCustomerOrders()">Refresh</button></div>
-   <div id="boostCustomerOrders" class="card"><div class="empty">Loading your Boost requests...</div></div>
-   <div class="card" id="boostTikTokAdsCheckout">
-    <div class="section-head" style="margin-top:0"><strong>TIKTOK ADS</strong><span>SEPARATE SERVICE</span></div>
-    <p class="small muted" style="line-height:1.6">Enter your planned TikTok advertising budget. Pay CLINZY's ₦1,200 service fee first. You will pay the advertising budget directly to TikTok from your own Ads account.</p>
-    <div class="field"><label for="boostTikTokCustomerBudget">Your TikTok advertising budget (NGN)</label><input id="boostTikTokCustomerBudget" type="number" min="1" max="100000000" step="0.01" inputmode="decimal" placeholder="e.g. 10000" oninput="resetTikTokAdsQuote()"></div>
-    <button class="btn btn-dark full" type="button" id="boostTikTokQuoteButton" onclick="previewTikTokAdsFee()">Calculate my total</button>
-    <div id="boostTikTokCustomerQuote" class="notice" aria-live="polite" style="margin-top:10px">Your price breakdown will appear here.</div>
-    <button class="btn btn-primary full" type="button" id="boostTikTokPayFeeButton" onclick="payTikTokAdsFee()" disabled style="margin-top:10px">Pay ₦1,200 CLINZY fee</button>
-    <p class="small muted" style="line-height:1.6;margin-bottom:0">Only the ₦1,200 CLINZY fee is charged here through Flutterwave. No money for TikTok advertising is collected by CLINZY. After payment, your own TikTok Ads account must be connected before campaign work can proceed.</p>
-    <div class="section-head" style="margin-top:18px"><strong>YOUR TIKTOK ADS REQUESTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadTikTokAdsOrders()">Refresh</button></div>
-    <div id="boostTikTokAdsOrderList" class="small muted">Your TikTok Ads requests will appear here.</div>
-   </div>
    <div id="boostPlatformStep">
     <div class="section-head"><strong>SELECT SOCIAL MEDIA APP</strong><span>Choose one</span></div>
     <div class="boost-platform-grid" id="boostPlatformGrid">
@@ -1007,11 +994,6 @@ var inboxResponses={};
     <div class="section-head" style="margin-top:0"><strong>CLINZY ACCOUNT INVENTORY</strong><span>ADMIN ONLY</span></div>
     <div class="small muted" style="line-height:1.7;margin:7px 0 11px">Add authorized listings, set supplier cost and selling price, and manage stock. Checkout stays disabled until supplier fulfilment is connected.</div>
     <button class="btn btn-primary full" type="button" onclick="go('accountadmin')">Open account supplier panel →</button>
-   </div>
-   <div class="card hidden" id="adminBoostShortcut">
-    <div class="section-head" style="margin-top:0"><strong>CLINZY BOOST MANAGEMENT</strong><span>ADMIN ONLY</span></div>
-    <div class="small muted" style="line-height:1.7;margin:7px 0 11px">Create social services, add packages, set NGN prices and review customer orders.</div>
-    <button class="btn btn-primary full" type="button" onclick="go('boostadmin')">Open Boost admin panel →</button>
    </div>
    <div class="card" id="languageSettingsCard">
     <strong>Language / Harshe / Èdè</strong>
@@ -2379,7 +2361,6 @@ async function loadProfile(user){
  $("owletSupplierBalanceCard").classList.toggle("hidden",!admin);
  $("adminSupplierFunding").classList.toggle("hidden",!admin);
  $("adminAccountPanelShortcut").classList.toggle("hidden",!admin);
- $("adminBoostShortcut").classList.toggle("hidden",!admin);
 }
 
 function eyeIcon(canHide){
