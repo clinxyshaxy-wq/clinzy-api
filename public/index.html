@@ -1344,6 +1344,8 @@ function openYoungPgCategory(categoryId){
  $("youngPgSelectedTitle").textContent=(category?.name??category?.title??"App")+" ACCOUNTS";
  const search=$("youngPgSearch");
  if(search)search.value="";
+ const target=$("youngPgListings");
+ if(target)target.innerHTML='<div class="empty">Loading accounts for '+esc(category?.name??"this app")+'...</div>';
  loadYoungPgListings();
 }
 
