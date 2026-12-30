@@ -666,7 +666,7 @@ var inboxResponses={};
     <div id="loginSuccess" class="auth-success"></div>
     <div class="field"><label>Email address</label><input id="loginEmail" type="email" autocomplete="email" required placeholder="Email address"></div>
     <div class="field"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Password"></div>
-    <button class="btn btn-primary full" id="loginSubmit">Sign in securely</button>
+    <button class="btn btn-primary full" id="loginSubmit" type="submit">Sign in securely</button>
     <div class="auth-divider">OR</div>
     <button class="google-btn" id="googleLogin" type="button"><span class="google-mark">G</span> Continue with Google</button>
     <p class="small muted" style="text-align:center;margin-top:16px"><a href="#" onclick="resetPassword();return false">Forgot password?</a></p>
@@ -1110,6 +1110,28 @@ var inboxResponses={};
 <div id="toast" class="toast hidden"></div>
 
 <script>
+/* Surface Firebase module startup failures on the login screen instead of leaving
+   the Sign in button silently inert. This listener runs before the module imports. */
+const clinzyShowStartupError=(message)=>{
+ if(window.__clinzyFirebaseModuleReady)return;
+ const error=document.getElementById("loginError");
+ if(error){
+  error.textContent="CLINZY sign-in could not start: "+String(message||"Firebase did not finish loading")+". Refresh the page and try again. Your account and wallet have not been changed.";
+  error.style.display="block";error.style.visibility="visible";error.style.opacity="1";
+ }
+};
+window.addEventListener("error",event=>{
+ if(!window.__clinzyFirebaseModuleReady){
+  const detail=event?.message||event?.filename||"A script failed to load";
+  clinzyShowStartupError(detail);
+ }
+});
+window.addEventListener("unhandledrejection",event=>{
+ if(!window.__clinzyFirebaseModuleReady){
+  const reason=event?.reason;
+  clinzyShowStartupError(reason?.message||reason?.code||"Firebase initialization was rejected");
+ }
+});
 /* Keep the login/register tabs usable even if Safari blocks the Firebase module.
    The module replaces this lightweight view switcher when it initializes. */
 window.showAuth=window.showAuth||function(mode){
@@ -1135,7 +1157,7 @@ window.setTimeout(()=>{
  if(!window.__clinzyFirebaseModuleReady){
   const error=document.getElementById("loginError");
   if(error){
-   error.textContent="CLINZY sign-in could not finish loading in this browser. Please try opening the site in a new Safari Private tab. Your account and wallet have not been changed.";
+   error.textContent="CLINZY sign-in is still loading. The Firebase login script did not finish starting. Refresh the page once; if this message remains, send me the exact text shown here. Your account and wallet have not been changed.";
    error.style.display="block";error.style.visibility="visible";error.style.opacity="1";
   }
  }
