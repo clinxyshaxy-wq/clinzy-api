@@ -926,10 +926,14 @@ var inboxResponses={};
    <div class="heading" style="margin-top:16px">BUY SOCIAL MEDIA ACCOUNTS</div>
    <div class="subheading">Browse the live YoungPG Media account catalogue. All prices are shown in Nigerian naira.</div>
    <div class="notice" id="youngPgNotice">Connecting to YoungPG Media for live categories, account prices and available stock. Checkout will be enabled only after the delivery and wallet flow has been verified.</div>
-   <div class="field"><label for="youngPgSearch">Search accounts</label><input id="youngPgSearch" type="search" placeholder="Search Instagram, TikTok, Gmail..." oninput="filterYoungPgListings()"></div>
-   <div class="field"><label for="youngPgCategory">Choose a category</label><select id="youngPgCategory" onchange="loadYoungPgListings()"><option value="">All categories</option></select></div>
-   <div class="section-head"><strong>AVAILABLE ACCOUNTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadYoungPgCatalog()">Refresh</button></div>
-   <div id="youngPgListings"><div class="empty">Loading live account listings...</div></div>
+   <div class="section-head"><strong>CHOOSE AN APP</strong><button class="btn btn-dark btn-small" type="button" onclick="loadYoungPgCatalog()">Refresh</button></div>
+   <div class="field"><label for="youngPgSearch">Search apps</label><input id="youngPgSearch" type="search" placeholder="Search Instagram, TikTok, Gmail..." oninput="filterYoungPgCategories()"></div>
+   <div id="youngPgCategoryView" class="platform-grid" style="min-height:180px"><div class="empty">Loading available apps...</div></div>
+   <div id="youngPgListingsView" hidden>
+    <button class="btn btn-dark btn-small" type="button" onclick="showYoungPgCategories()">← All apps</button>
+    <div class="section-head"><strong id="youngPgSelectedTitle">AVAILABLE ACCOUNTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadYoungPgListings()">Refresh</button></div>
+    <div id="youngPgListings" style="min-height:220px"><div class="empty">Choose an app to view its accounts.</div></div>
+   </div>
    <div class="notice">Account stock and prices come directly from YoungPG Media. CLINZY does not invent stock or prices. Purchases will remain disabled until supplier delivery and customer refund handling are tested.</div>
    <div class="card">
     <strong>HOW BUYING WILL WORK</strong>
@@ -1288,6 +1292,9 @@ async function publicApi(path,options={}){
 }
 
 let youngPgAllListings=[];
+let youngPgCategories=[];
+let youngPgActiveCategory=null;
+let youngPgListingRequest=0;
 
 function youngPgList(payload, key) {
  const root=payload?.data??payload;
@@ -1302,11 +1309,49 @@ function youngPgCategoryId(item) {
  return String(item?.id??item?.category_id??item?.slug??'');
 }
 
+function renderYoungPgCategories(items) {
+ const target=$("youngPgCategoryView");
+ if(!target)return;
+ if(!items.length){
+  target.innerHTML='<div class="empty">No app categories were returned by YoungPG.</div>';
+  return;
+ }
+ target.innerHTML=items.map(item=>{
+  const id=esc(youngPgCategoryId(item));
+  const name=esc(item?.name??item?.title??"Social app");
+  const description=esc(item?.description??"View available accounts");
+  return '<button class="card" type="button" style="text-align:left;min-width:0;cursor:pointer" onclick="openYoungPgCategory(\''+id+'\')"><strong>'+name+'</strong><div class="small muted" style="margin-top:6px">'+(description||'View available accounts')+'</div><div class="small" style="margin-top:10px;color:var(--primary,#4388ff)">View available accounts →</div></button>';
+ }).join("");
+}
+
+function filterYoungPgCategories(){
+ const query=String($("youngPgSearch")?.value??"").trim().toLowerCase();
+ renderYoungPgCategories(youngPgCategories.filter(item=>[item?.name,item?.title,item?.description].some(value=>String(value??"").toLowerCase().includes(query))));
+}
+
+function showYoungPgCategories(){
+ youngPgActiveCategory=null;
+ $("youngPgListingsView").hidden=true;
+ $("youngPgCategoryView").hidden=false;
+}
+
+function openYoungPgCategory(categoryId){
+ const category=youngPgCategories.find(item=>youngPgCategoryId(item)===String(categoryId));
+ if(!category)return;
+ youngPgActiveCategory=category;
+ $("youngPgCategoryView").hidden=true;
+ $("youngPgListingsView").hidden=false;
+ $("youngPgSelectedTitle").textContent=(category?.name??category?.title??"App")+" ACCOUNTS";
+ const search=$("youngPgSearch");
+ if(search)search.value="";
+ loadYoungPgListings();
+}
+
 function renderYoungPgListings(items) {
  const target=$("youngPgListings");
  if(!target)return;
  if(!items.length){
-  target.innerHTML='<div class="empty">No matching account listings were returned by YoungPG.</div>';
+  target.innerHTML='<div class="empty">No available accounts were returned for this app.</div>';
   return;
  }
  target.innerHTML=items.map(item=>{
@@ -1322,27 +1367,23 @@ function renderYoungPgListings(items) {
  }).join("");
 }
 
-function filterYoungPgListings(){
- const query=String($("youngPgSearch")?.value??"").trim().toLowerCase();
- const filtered=youngPgAllListings.filter(item=>[item?.title,item?.name,item?.slug,item?.description,item?.category_name,item?.category?.name].some(value=>String(value??"").toLowerCase().includes(query)));
- renderYoungPgListings(filtered);
-}
-
 async function loadYoungPgListings(){
+ if(!youngPgActiveCategory)return;
  const target=$("youngPgListings");
- if(target)target.innerHTML='<div class="empty">Loading live account listings...</div>';
+ const request=++youngPgListingRequest;
+ if(target&&!target.children.length)target.innerHTML='<div class="empty">Loading accounts for this app...</div>';
  try{
-  const category=$("youngPgCategory")?.value??"";
-  const params=new URLSearchParams({per_page:"100",page:"1"});
-  if(category)params.set("category_id",category);
+  const params=new URLSearchParams({per_page:"100",page:"1",category_id:youngPgCategoryId(youngPgActiveCategory)});
   const result=await api("/v1/accounts/listings?"+params.toString());
+  if(request!==youngPgListingRequest)return;
   youngPgAllListings=youngPgList(result,"listings");
-  filterYoungPgListings();
+  renderYoungPgListings(youngPgAllListings);
   const notice=$("youngPgNotice");
-  if(notice)notice.textContent="Live catalogue from YoungPG Media. Stock and prices are supplier-reported. Purchases are not enabled yet.";
+  if(notice)notice.textContent="Live "+(youngPgActiveCategory?.name??"app")+" account listings from YoungPG Media. Stock and prices are supplier-reported. Purchases are not enabled yet.";
  }catch(error){
+  if(request!==youngPgListingRequest)return;
   console.error("YoungPG listings failed:",error);
-  if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Could not load YoungPG listings.")+'</div>';
+  if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Could not load account listings.")+'</div>';
   const notice=$("youngPgNotice");
   if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server yet.":"YoungPG catalogue is temporarily unavailable. Try refreshing.";
  }
@@ -1353,18 +1394,17 @@ async function loadYoungPgCatalog(){
  if(notice)notice.textContent="Connecting to YoungPG Media...";
  try{
   const result=await api("/v1/accounts/categories");
-  const categories=youngPgList(result,"categories");
-  const select=$("youngPgCategory");
-  if(select){
-   const previous=select.value;
-   select.innerHTML='<option value="">All categories</option>'+categories.map(item=>'<option value="'+esc(youngPgCategoryId(item))+'">'+esc(item?.name??item?.title??"Category")+'</option>').join("");
-   if(previous&&categories.some(item=>youngPgCategoryId(item)===previous))select.value=previous;
+  youngPgCategories=youngPgList(result,"categories");
+  filterYoungPgCategories();
+  if(youngPgActiveCategory){
+   const updated=youngPgCategories.find(item=>youngPgCategoryId(item)===youngPgCategoryId(youngPgActiveCategory));
+   if(updated)youngPgActiveCategory=updated;
   }
-  await loadYoungPgListings();
+  if(notice)notice.textContent="Choose an app to see only its available accounts, live prices and stock.";
  }catch(error){
   console.error("YoungPG categories failed:",error);
   if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server yet. Add YOUNGPG_API_KEY in Render.":"Could not connect to YoungPG. Please try again.";
-  const target=$("youngPgListings");
+  const target=$("youngPgCategoryView");
   if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"YoungPG catalogue unavailable.")+'</div>';
  }
 }
