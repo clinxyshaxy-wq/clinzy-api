@@ -1877,11 +1877,12 @@ function renderOwletBoostCatalog(){
       '<div class="owlet-live-meta">'+esc(String(item.category||item.type||"Social media service"))+'</div>'+
       '<div class="owlet-selected-service-facts"><div><small>Minimum</small><strong>'+esc(String(item.min??"Not supplied"))+'</strong></div><div><small>Maximum</small><strong>'+esc(String(item.max??"Not supplied"))+'</strong></div><div><small>Supplier rate</small><strong>'+esc(owletRateText(item.rate))+'</strong></div></div>'+
       '<div class="owlet-live-stock">'+esc(stock)+'</div>'+
-      '<div class="field owlet-quantity-field"><label for="owletSelectedQuantity">Quantity</label><input id="owletSelectedQuantity" type="number" inputmode="numeric" min="'+validMin+'" '+(validMax!==null?'max="'+validMax+'"':'')+' step="1" value="'+validMin+'" oninput="validateOwletQuantity()"><small id="owletQuantityHint" class="owlet-quantity-hint">Enter a quantity between '+validMin+' and '+(validMax===null?"the supplier maximum":validMax)+'.</small></div>'+
-      '<div class="notice">This is a live supplier listing. The API documentation does not confirm the rate unit or provide a separate package list, so CLINZY is showing the supplier rate and limits without inventing a total price. Ordering and wallet charging remain disabled until pricing is verified.</div>'+
+      '<div class="field owlet-quantity-field"><label for="owletSelectedQuantity">Quantity</label><input id="owletSelectedQuantity" type="number" inputmode="numeric" min="'+validMin+'" '+(validMax!==null?'max="'+validMax+'"':'')+' step="1" value="'+validMin+'" oninput="validateOwletQuantity();updateOwletQuote()"><small id="owletQuantityHint" class="owlet-quantity-hint">Enter a quantity between '+validMin+' and '+(validMax===null?"the supplier maximum":validMax)+'.</small></div>'+
+      '<div class="card" style="margin-top:12px;padding:12px;background:#101a2b;border-color:#3a315e"><div class="small muted">CLINZY customer rate · 20% above supplier rate</div><strong id="owletCustomerRate" style="display:block;font-size:17px;margin:5px 0">Calculating...</strong><div class="small muted">Estimated total for your quantity</div><strong id="owletCustomerTotal" style="display:block;font-size:21px;margin-top:5px">Calculating...</strong><div id="owletQuoteNote" class="small muted" style="margin-top:7px">Quote only · no payment has been taken.</div></div><div class="notice">Prices are calculated separately from each live supplier rate, using the standard per-1,000 rate calculation and CLINZY’s 20% markup. This is a quote preview only; checkout and supplier ordering remain disabled until payment, supplier-balance and refund safeguards are ready.</div>'+
      '</section>'+
      '<button class="btn btn-dark full" type="button" onclick="backToOwletServices()">Back to services</button>'+
     '</div>';
+    window.updateOwletQuote();
     return;
    }
   }
@@ -1912,6 +1913,27 @@ window.validateOwletQuantity=function(){
  const valid=Number.isInteger(value)&&value>=min&&(max===null||value<=max);
  input.setCustomValidity(valid?"":"Enter a whole-number quantity within the supplier limits.");
  if(hint)hint.textContent=valid?"Quantity is within the supplier limits.":"Enter a whole number from "+min+" to "+(max===null?"the supplier maximum":max)+".";
+};
+window.updateOwletQuote=function(){
+ const item=selectedOwletServiceIndex===null?null:owletBoostServices[selectedOwletServiceIndex];
+ const rateNode=$("owletCustomerRate"),totalNode=$("owletCustomerTotal"),note=$("owletQuoteNote");
+ if(!rateNode||!totalNode)return;
+ const currency=String(owletBoostCurrency||"").toUpperCase();
+ const supplierRate=Number(item?.rate);
+ const quantity=Number($("owletSelectedQuantity")?.value);
+ const min=Number(item?.min||1),max=item?.max==null?null:Number(item.max);
+ const validQuantity=Number.isInteger(quantity)&&quantity>=min&&(max===null||quantity<=max);
+ if(currency!=="NGN"||!Number.isFinite(supplierRate)||supplierRate<=0){
+  rateNode.textContent="Price unavailable";totalNode.textContent="Cannot calculate";
+  if(note)note.textContent="Owlet has not confirmed an NGN rate for this service. No price is being invented.";
+  return;
+ }
+ const customerRate=Math.round(supplierRate*1.2*100)/100;
+ rateNode.textContent="₦"+customerRate.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" / 1,000";
+ if(!validQuantity){totalNode.textContent="Enter a valid quantity";if(note)note.textContent="Quantity must be within the supplier minimum and maximum.";return;}
+ const total=Math.round(customerRate*quantity/1000*100)/100;
+ totalNode.textContent="₦"+total.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+ if(note)note.textContent="Based on Owlet’s live NGN rate × 1.20, prorated by quantity. Quote only; payment is not active.";
 };
 async function loadBoostCatalog(){
  loadOwletBoostCatalog();
