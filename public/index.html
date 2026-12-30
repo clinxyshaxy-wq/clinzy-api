@@ -1667,8 +1667,7 @@ async function openYoungPgOrderHistory(type="accounts"){
  const close=document.createElement("button");close.type="button";close.setAttribute("aria-label","Go back");close.textContent="←";close.style.cssText="width:38px;height:38px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:#111d34;color:#fff;font-size:22px;cursor:pointer";close.onclick=()=>overlay.remove();header.append(heading,close);
  const summary=document.createElement("div");summary.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;padding:17px;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:#101b31";
  const total=document.createElement("div");total.innerHTML='<div style="font-size:13px;color:#9aa9c4;margin-bottom:6px">Total orders</div><div data-order-total style="font-size:25px;font-weight:750">0</div>';
- const filter=document.createElement("div");filter.style.cssText="display:flex;align-items:center;gap:9px;padding:9px 13px;border-radius:10px;background:#1b2b49;color:#fff;font-size:13px;font-weight:650";filter.innerHTML='All <span data-order-count style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:#2e4770">0</span>';
- summary.append(total,filter);
+ summary.append(total);
  const content=document.createElement("div");content.className="small muted";content.textContent="Loading your orders...";
  panel.append(header,summary,content);overlay.append(panel);overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});document.body.append(overlay);
  try{
@@ -1676,7 +1675,6 @@ async function openYoungPgOrderHistory(type="accounts"){
   const allOrders=Array.isArray(result?.orders)?result.orders:[];
   const orders=allOrders.filter(order=>isYoungPgVpnOrder(order)===(kind==="vpn"));
   total.querySelector("[data-order-total]").textContent=String(orders.length);
-  filter.querySelector("[data-order-count]").textContent=String(orders.length);
   content.className="";
   if(!orders.length){
    content.innerHTML='<div style="min-height:48vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 12px"><div style="width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#13213a;font-size:34px;margin-bottom:17px">🛒</div><strong style="font-size:17px;font-weight:700;color:#fff">No orders yet.</strong></div>';
