@@ -1477,12 +1477,12 @@ async function loadYoungPgVpnPlans(){
   }
   const providers=[...new Map(youngPgVpnListings.map(item=>{
    const raw=String(item?.provider_name??item?.brand??item?.app_name??item?._clinzyVpnProvider??item?.name??item?.title??"VPN").trim();
-   const normalized=/express\\s*vpn/i.test(raw+" "+String(item?.title??"")+" "+String(item?.description??""))?"ExpressVPN":raw;
+   const normalized=/express\s*vpn/i.test(raw+" "+String(item?.title??"")+" "+String(item?.description??""))?"ExpressVPN":raw;
    return [normalized.toLowerCase(),{name:normalized,items:[]}];
   })).values()];
   for(const item of youngPgVpnListings){
    const raw=String(item?.provider_name??item?.brand??item?.app_name??item?._clinzyVpnProvider??item?.name??item?.title??"VPN").trim();
-   const providerName=/express\\s*vpn/i.test(raw+" "+String(item?.title??"")+" "+String(item?.description??""))?"ExpressVPN":raw;
+   const providerName=/express\s*vpn/i.test(raw+" "+String(item?.title??"")+" "+String(item?.description??""))?"ExpressVPN":raw;
    const provider=providers.find(p=>p.name.toLowerCase()===providerName.toLowerCase());
    if(provider)provider.items.push(item);
   }
