@@ -1341,7 +1341,7 @@ window.openYoungPgAppById=async id=>{
   const subs=youngPgList(result,"subcategories");
   if(subs.length){
    const target=$("youngPgAppChooser");
-   target.innerHTML='<button class="btn btn-dark btn-small full" type="button" onclick="renderYoungPgApps()">← Back to apps</button>'+subs.filter(x=>!youngPgIsVpn(x)).map(sub=>'<button class="service-card" type="button" onclick="openYoungPgSubcategory(\\''+esc(id)+'\\',\\''+esc(youngPgCategoryId(sub))+'\\')">'+logoHtml(youngPgName(sub))+'<span class="service-info"><strong>'+esc(youngPgName(sub))+'</strong><small>View available accounts</small></span><span>›</span></button>'.join("");
+   target.innerHTML='<button class="btn btn-dark btn-small full" type="button" onclick="renderYoungPgApps()">← Back to apps</button>'+subs.filter(x=>!youngPgIsVpn(x)).map(sub=>'<button class="service-card" type="button" onclick="openYoungPgSubcategory(\\''+esc(id)+'\\',\\''+esc(youngPgCategoryId(sub))+'\\')">'+logoHtml(youngPgName(sub))+'<span class="service-info"><strong>'+esc(youngPgName(sub))+'</strong><small>View available accounts</small></span><span>›</span></button>').join("");
    $("youngPgAppChooser").classList.remove("hidden");
    $("youngPgAppDetail").classList.add("hidden");
   }else await openYoungPgApp(category);
