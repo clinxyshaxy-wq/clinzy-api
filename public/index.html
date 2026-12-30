@@ -3389,8 +3389,8 @@ async function loadWallet(){
 }
 
 /* SERVICE BRANDING — logo-only update */
-function serviceId(s){return String(s.service??s.code??s.slug??s.id??s.name??"").trim()}
-function serviceName(s){return String(s.name??s.service_name??s.title??s.service??s.code??s.id??"")}
+function serviceId(s){return String(s.service??s.code??s.slug??s.serviceSlug??s.service_slug??s.id??s.name??"").trim()}
+function serviceName(s){return String(s.name??s.service_name??s.title??s.service??s.code??s.slug??s.serviceSlug??s.id??"")}
 
 function brand(name){
  const v=String(name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -3601,8 +3601,12 @@ async function loadCountries(){
  if(!service)return;
  try{
   marketCountries=getList(await api("/v1/rentals/sociosms/marketplace/countries?service="+encodeURIComponent(service)),"countries");
-  select.innerHTML='<option value="">Select a country</option>'+marketCountries.map(c=>`<option value="${esc(countryId(c))}">${flag(c)} ${esc(countryName(c))}</option>`).join("");
-  select.disabled=false;$("marketStatus").textContent=marketCountries.length+" countries available.";
+  select.innerHTML='<option value="">Select a country</option>'+marketCountries.map(c=>{
+   const available=stock(c);
+   const state=available===null?" · Stock unconfirmed":available<=0?" · Out of stock":" · "+available+" available";
+   return `<option value="${esc(countryId(c))}">${flag(c)} ${esc(countryName(c))}${state}</option>`;
+  }).join("");
+  select.disabled=false;$("marketStatus").textContent=marketCountries.length+" supplier countries returned. Availability is shown per country.";
  }catch(e){select.innerHTML='<option value="">Could not load countries</option>';$("marketStatus").textContent=e.message}
 }
 
@@ -3661,8 +3665,8 @@ async function loadPrices(selectedCountry){
  try{
   const d=await api("/v1/rentals/sociosms/marketplace/offers?service="+encodeURIComponent(service)+"&country="+encodeURIComponent(country));
   if(req!==marketRequest||service!==$("marketService").value||country!==$("marketCountry").value)return;
-  marketOffers=getList(d,"offers").filter(x=>customerPrice(x)>0&&stock(x)!==null&&stock(x)>0);
-  $("marketOfferCount").textContent=marketOffers.length+" offers";
+  marketOffers=getList(d,"offers");
+  $("marketOfferCount").textContent=marketOffers.length+" supplier offers";
   const checkedAt=d.checkedAt?new Date(d.checkedAt):new Date();
   const checkedText=checkedAt.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   $("marketStatus").textContent=(d.isStale?"Showing last checked stock · refreshing now · checked ":"Live stock · checked ")+checkedText+". CLINZY markup included.";
@@ -3675,19 +3679,24 @@ async function loadPrices(selectedCountry){
   }else if(!d.isStale){
    marketStaleRetries=0;clearTimeout(marketRetryTimer);
   }
-  if(!marketOffers.length){$("marketOffers").innerHTML='<div class="empty">No priced servers currently available.</div>';return}
+  if(!marketOffers.length){$("marketOffers").innerHTML='<div class="empty">SocioSMS returned no server offers for this country.</div>';return}
   const c=marketCountries.find(x=>countryId(x)===country);
   $("marketOffers").innerHTML=marketOffers.map((s,i)=>{
    const available=stock(s);
-   const outOfStock=available===null||available<=0;
+   const hasPrice=Number.isFinite(customerPrice(s))&&customerPrice(s)>0;
+   const hasServer=!!serverId(s);
+   const buyable=hasPrice&&available!==null&&available>0&&hasServer;
+   const stockLabel=available===null?"Stock unconfirmed":available<=0?"Out of stock":available+" available";
+   const priceLabel=hasPrice?money(customerPrice(s)):"Price unavailable";
+   const unavailableReason=!hasServer?"Server ID unavailable":!hasPrice?"Supplier price unavailable":available===null?"Stock unconfirmed":available<=0?"Out of stock":"";
    return `
-   <div class="market-offer">
-    <div class="market-offer-top">
-     <div><div class="market-offer-title">${esc(serverName(s))}</div><div class="market-offer-meta">${flag(c||{name:country})} ${esc(countryName(c||{name:country}))}<br>Server: ${esc(serverId(s)||"Default")}</div></div>
-     <div class="market-offer-price">${money(customerPrice(s))}</div>
-    </div>
-    <div class="market-offer-bottom"><span class="market-stock" style="${outOfStock?"color:#ff647d":""}">${outOfStock?"No numbers available":available+" available"}</span><button class="btn ${outOfStock?"btn-dark":"btn-primary"} btn-small" data-buy="${i}" ${outOfStock?"disabled":""}>${outOfStock?"Out of stock":"Buy number"}</button></div>
-   </div>`;
+    <div class="market-offer">
+     <div class="market-offer-top">
+      <div><div class="market-offer-title">${esc(serverName(s))}</div><div class="market-offer-meta">${flag(c||{name:country})} ${esc(countryName(c||{name:country}))}<br>Server: ${esc(serverId(s)||"Not supplied")}</div></div>
+      <div class="market-offer-price">${priceLabel}</div>
+     </div>
+     <div class="market-offer-bottom"><span class="market-stock" style="${buyable?"":"color:#ff647d"}">${stockLabel}${buyable?"":" · "+unavailableReason}</span><button class="btn ${buyable?"btn-primary":"btn-dark"} btn-small" data-buy="${i}" ${buyable?"":"disabled"}>${buyable?"Buy number":"Unavailable"}</button></div>
+    </div>`;
   }).join("");
   document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>purchase(Number(b.dataset.buy),b));
  }catch(e){
