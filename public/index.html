@@ -792,7 +792,17 @@ var inboxResponses={};
     <button class="btn btn-dark full" id="owletBalanceRefresh" type="button" onclick="loadOwletSupplierBalance()">Check Owlet balance</button>
     <div class="small muted" id="owletSupplierBalanceResult" aria-live="polite" style="margin-top:10px">Not checked yet.</div>
    </div>
-   <div class="dashboard-shortcuts">
+
+   <div class="card hidden" id="adminSupplierFunding" style="margin-top:12px" style="margin-top:12px">
+    <div class="section-head" style="margin-top:0"><strong>CLINZY SMS SUPPLIER BALANCE</strong><span>ADMIN ONLY</span></div>
+    <div class="notice">Transfer directly from OPay to the SocioSMS supplier account below. After transferring, check the supplier wallet in SocioSMS to confirm the funds arrived. CLINZY will not mark a transfer as received just because this button was tapped.</div>
+    <div class="list-item"><span class="muted">Bank</span><strong>Moniepoint Microfinance Bank</strong></div>
+    <div class="list-item"><span class="muted">Account number</span><strong style="font-size:16px;letter-spacing:1px">1086268787</strong></div>
+    <div class="list-item"><span class="muted">Account name</span><strong>Validify SMS Socio SMS</strong></div>
+    <button class="btn btn-dark full" id="copySocioAccount" style="margin-top:12px">Copy account number</button>
+    <a class="btn btn-primary full" id="openOpayButton" href="https://apps.apple.com/ng/app/opay-beyond-banking/id1463776084" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:9px">Open OPay</a>
+    <div class="small muted" style="line-height:1.7;margin-top:10px">In OPay, choose Transfer → Bank account, select Moniepoint Microfinance Bank, enter the account number and confirm the recipient name before sending. Keep your transfer receipt.</div>
+   </div>   <div class="dashboard-shortcuts">
     <button class="dashboard-shortcut get-number-shortcut" type="button" onclick="go('services')"><span class="shortcut-icon">＋</span><span>Get number</span><span class="shortcut-arrow">›</span></button>
     <button class="dashboard-shortcut boost-shortcut" type="button" onclick="go('boost')"><span class="shortcut-icon">↗</span><span>Boost Social Account</span><span class="shortcut-arrow">›</span></button>
    </div>
@@ -836,16 +846,7 @@ var inboxResponses={};
      <button class="boost-platform" type="button" data-platform="Reddit" onclick="selectBoostPlatform('Reddit')"><span class="boost-platform-mark reddit-mark">●</span><span>Reddit</span><span class="boost-platform-arrow">›</span></button>
      <button class="boost-platform" type="button" data-platform="Other" onclick="selectBoostPlatform('Other')"><span class="boost-platform-mark other-mark">＋</span><span>More</span><span class="boost-platform-arrow">›</span></button>
     </div>
-<div class="card hidden" id="adminSupplierFunding" style="margin-top:12px">
-    <div class="section-head" style="margin-top:0"><strong>CLINZY SMS SUPPLIER BALANCE</strong><span>ADMIN ONLY</span></div>
-    <div class="notice">Transfer directly from OPay to the SocioSMS supplier account below. After transferring, check the supplier wallet in SocioSMS to confirm the funds arrived. CLINZY will not mark a transfer as received just because this button was tapped.</div>
-    <div class="list-item"><span class="muted">Bank</span><strong>Moniepoint Microfinance Bank</strong></div>
-    <div class="list-item"><span class="muted">Account number</span><strong style="font-size:16px;letter-spacing:1px">1086268787</strong></div>
-    <div class="list-item"><span class="muted">Account name</span><strong>Validify SMS Socio SMS</strong></div>
-    <button class="btn btn-dark full" id="copySocioAccount" style="margin-top:12px">Copy account number</button>
-    <a class="btn btn-primary full" id="openOpayButton" href="https://apps.apple.com/ng/app/opay-beyond-banking/id1463776084" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:9px">Open OPay</a>
-    <div class="small muted" style="line-height:1.7;margin-top:10px">In OPay, choose Transfer → Bank account, select Moniepoint Microfinance Bank, enter the account number and confirm the recipient name before sending. Keep your transfer receipt.</div>
-   </div>
+
    </div>
    <div class="owlet-live-wrap">
     <div class="owlet-live-head"><div><div class="section-head" style="margin:0"><strong>LIVE BOOST SERVICES</strong><span>OWLET SUPPLIER</span></div><div class="small muted">Services currently listed by the supplier.</div></div><button class="btn btn-dark btn-small" type="button" onclick="loadOwletBoostCatalog()">Refresh</button></div>
@@ -2375,6 +2376,7 @@ async function loadProfile(user){
  $("profileAvatar").textContent=full[0]||"C";$("supportEmail").value=user.email||"";
  const admin=user.uid===ADMIN_UID;
  $("owletSupplierBalanceCard").classList.toggle("hidden",!admin);
+ $("adminSupplierFunding").classList.toggle("hidden",!admin);
  $("adminAccountPanelShortcut").classList.toggle("hidden",!admin);
  $("adminBoostShortcut").classList.toggle("hidden",!admin);
 }
@@ -2486,6 +2488,7 @@ async function openClinzySession(user){
  clinzySessionPromise=(async()=>{
   currentUser=user;
   $("owletSupplierBalanceCard")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
+  $("adminSupplierFunding")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
   $("adminBoostShortcut")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
   token=await user.getIdToken();
   try{localStorage.setItem("clinzyHadSession","1")}catch(storageError){console.warn("CLINZY session diagnostic storage unavailable.",storageError)}
