@@ -786,6 +786,12 @@ var inboxResponses={};
      <button class="btn btn-light" onclick="go('transactions')">Transactions ↗</button>
     </div>
    </div>
+   <div class="card hidden" id="owletSupplierBalanceCard">
+    <div class="section-head" style="margin-top:0"><strong>OWLET SUPPLIER BALANCE</strong><span>ADMIN ONLY · READ ONLY</span></div>
+    <p class="small muted">Supplier funds held with The Owlet. Separate from your CLINZY customer wallet.</p>
+    <button class="btn btn-dark full" id="owletBalanceRefresh" type="button" onclick="loadOwletSupplierBalance()">Check Owlet balance</button>
+    <div id="owletSupplierBalanceResult" class="notice" aria-live="polite" style="margin-top:10px">Not checked yet.</div>
+   </div>
    <div class="dashboard-shortcuts">
     <button class="dashboard-shortcut get-number-shortcut" type="button" onclick="go('services')"><span class="shortcut-icon">＋</span><span>Get number</span><span class="shortcut-arrow">›</span></button>
     <button class="dashboard-shortcut boost-shortcut" type="button" onclick="go('boost')"><span class="shortcut-icon">↗</span><span>Boost Social Account</span><span class="shortcut-arrow">›</span></button>
@@ -892,12 +898,6 @@ var inboxResponses={};
   <section id="boostadminPage" class="page">
    <button class="btn btn-dark btn-small" type="button" onclick="go('profile')">← Back to Profile</button>
    <div class="boost-admin-hero"><div class="boost-admin-hero-top"><div><div class="boost-admin-eyebrow">CONTROL CENTRE · SOCIAL GROWTH</div><h2>CLINZY BOOST</h2><div class="subheading" style="margin:0">Manage services, packages and customer orders.</div></div><span class="boost-admin-state is-active">ADMIN</span></div><p>Build your catalogue with transparent NGN pricing. Publish only services with a genuine, tested fulfilment process.</p></div>
-   <div class="card" id="owletSupplierBalanceCard">
-    <div class="section-head" style="margin-top:0"><strong>OWLET SUPPLIER BALANCE</strong><span>ADMIN ONLY · READ ONLY</span></div>
-    <p class="small muted">Check the live balance and currency returned by The Owlet. This check does not create an order or debit a customer wallet.</p>
-    <button class="btn btn-dark full" id="owletBalanceRefresh" type="button" onclick="loadOwletSupplierBalance()">Check Owlet balance</button>
-    <div id="owletSupplierBalanceResult" class="notice" aria-live="polite" style="margin-top:10px">Not checked yet.</div>
-   </div>
    <div class="notice">Delivery standard: approved creators promote real content through authentic accounts. Likes, comments, followers and views are growth goals, not guaranteed quantities. No bots, fake engagement or automated activity. Checkout stays locked until each service has been tested.</div>
    <div class="card">
     <div class="section-head" style="margin-top:0"><strong>BOOST SOCIAL ACCOUNT</strong><span>ADMIN ONLY</span></div>
@@ -2457,6 +2457,7 @@ async function loadProfile(user){
  $("profileFirstName").textContent=first||"Not provided";$("profileLastName").textContent=last||"Not provided";
  $("profileAvatar").textContent=full[0]||"C";$("supportEmail").value=user.email||"";
  const admin=user.uid===ADMIN_UID;
+ $("owletSupplierBalanceCard").classList.toggle("hidden",!admin);
  $("adminSupplierFunding").classList.toggle("hidden",!admin);
  $("adminSupplierShortcut").classList.toggle("hidden",!admin);
  $("adminAccountPanelShortcut").classList.toggle("hidden",!admin);
@@ -2573,6 +2574,7 @@ async function openClinzySession(user){
  clinzySessionUid=user.uid;
  clinzySessionPromise=(async()=>{
   currentUser=user;
+  $("owletSupplierBalanceCard")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
   $("adminBoostShortcut")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
   token=await user.getIdToken();
   try{localStorage.setItem("clinzyHadSession","1")}catch(storageError){console.warn("CLINZY session diagnostic storage unavailable.",storageError)}
