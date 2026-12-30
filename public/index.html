@@ -1340,7 +1340,7 @@ function renderYoungPgListings(items,targetId="youngPgListings"){
 }
 function filterYoungPgListings(){
  const query=String($("youngPgSearch")?.value??"").trim().toLowerCase();
- renderYoungPgListings(youngPgAllListings.filter(item=>[item?.title,item?.name,item?.slug,item?.description,item?.category_name,item?.category?.name,item?.subcategory?.name].some(value=>String(value??"").toLowerCase().includes(query)));
+ renderYoungPgListings(youngPgAllListings.filter(item=>[item?.title,item?.name,item?.slug,item?.description,item?.category_name,item?.category?.name,item?.subcategory?.name].some(value=>String(value??"").toLowerCase().includes(query))));
 }
 async function loadYoungPgListings(){
  const target=$("youngPgListings");if(target)target.innerHTML='<div class="empty">Loading live account listings...</div>';
