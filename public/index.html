@@ -114,7 +114,31 @@ button:not(:disabled):active{filter:brightness(1.12)}
 .boost-platform-mark{width:34px;height:34px;flex:0 0 34px}
 .boost-platform-arrow{margin-left:auto;color:#8e9db4;font-size:20px}
 .boost-service-list{display:flex;flex-direction:column;gap:9px;margin:12px 0}
-.owlet-live-wrap{margin:16px 0 20px}.owlet-live-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.owlet-live-platform{border:1px solid #293750;border-radius:15px;background:#0d1728;padding:12px;margin:10px 0}.owlet-live-platform-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}.owlet-live-logo{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:900}.owlet-live-logo img{width:22px;height:22px;object-fit:contain;display:block}.owlet-live-platform-name{font-size:12px;font-weight:850}.owlet-live-count{margin-left:auto;font-size:9px;color:#9aa8bd}.owlet-live-service{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-top:1px solid #26344a}.owlet-live-service strong{display:block;font-size:11px;line-height:1.4;overflow-wrap:anywhere}.owlet-live-meta{font-size:9px;color:#9aa8bd;line-height:1.6;margin-top:4px}.owlet-live-rate{text-align:right;font-size:11px;font-weight:850;color:#c8b5ff;white-space:nowrap}.owlet-live-stock{font-size:9px;color:#83e2bd;margin-top:4px}.owlet-live-note{font-size:10px;color:#9aa8bd;line-height:1.6;margin-top:8px}
+.owlet-live-wrap{margin:16px 0 20px}
+.owlet-app-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:13px}
+.owlet-app-tile{min-width:0;min-height:112px;border:1px solid #293750;border-radius:16px;background:linear-gradient(160deg,#111e34,#0b1425);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 6px;color:#eef3ff;cursor:pointer}
+.owlet-app-tile:active{transform:scale(.98)}
+.owlet-app-icon{width:43px;height:43px;border-radius:14px;background:#18243a;display:grid;place-items:center}
+.owlet-app-icon img{width:27px;height:27px;object-fit:contain}
+.owlet-app-name{font-size:11px;font-weight:800;text-align:center}
+.owlet-app-count{font-size:9px;color:#9aa8bd}
+.owlet-service-view{margin-top:12px}
+.owlet-service-back{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.owlet-service-back button{padding:7px 11px}
+.owlet-service-platform-title{font-size:13px;font-weight:850}
+.owlet-live-platform{border:1px solid #293750;border-radius:15px;background:#0d1728;padding:12px;margin:10px 0}
+.owlet-live-platform-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.owlet-live-logo{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:900}
+.owlet-live-logo img{width:22px;height:22px;object-fit:contain;display:block}
+.owlet-live-platform-name{font-size:12px;font-weight:850}
+.owlet-live-count{margin-left:auto;font-size:9px;color:#9aa8bd}
+.owlet-live-service{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-top:1px solid #26344a}
+.owlet-live-service strong{display:block;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.owlet-live-meta{font-size:9px;color:#9aa8bd;line-height:1.6;margin-top:4px}
+.owlet-live-rate{text-align:right;font-size:11px;font-weight:850;color:#c8b5ff;white-space:nowrap}
+.owlet-live-stock{font-size:9px;color:#83e2bd;margin-top:4px}
+.owlet-live-note{font-size:10px;color:#9aa8bd;line-height:1.6;margin-top:8px}
+@media(max-width:350px){.owlet-app-grid{gap:7px}.owlet-app-tile{min-height:100px}}
 
 .boost-service{width:100%;min-height:70px}
 .boost-package-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;padding:18px 8px}
@@ -1750,6 +1774,15 @@ async function loadOwletBoostCatalog(){
   host.innerHTML='<div class="empty">Could not load live supplier services: '+esc(error.message||"Please try again.")+' <button class="btn btn-dark btn-small" type="button" onclick="loadOwletBoostCatalog()">Try again</button></div>';
  }
 }
+let selectedOwletPlatform="";
+function selectOwletPlatform(platform){
+ selectedOwletPlatform=platform;
+ renderOwletBoostCatalog();
+}
+function backToOwletApps(){
+ selectedOwletPlatform="";
+ renderOwletBoostCatalog();
+}
 function renderOwletBoostCatalog(){
  const host=$("owletLiveCatalog");if(!host)return;
  if(!owletBoostServices.length){
@@ -1761,15 +1794,22 @@ function renderOwletBoostCatalog(){
   (grouped[platform]||(grouped[platform]=[])).push(item);
  });
  const order=["Instagram","TikTok","Facebook","YouTube","Telegram","X","Snapchat","LinkedIn","Reddit","WhatsApp","Pinterest","Discord","Google","Threads","Twitch","Spotify","Other"];
- host.innerHTML=order.filter(platform=>grouped[platform]?.length).map(platform=>{
+ const platforms=order.filter(platform=>grouped[platform]?.length);
+ if(selectedOwletPlatform&&grouped[selectedOwletPlatform]){
+  const platform=selectedOwletPlatform;
   const meta=owletPlatformMeta[platform]||owletPlatformMeta.Other;
   const rows=grouped[platform].map(item=>{
    const stock=item.stock===null||item.stock===undefined||item.stock===""?'<div class="owlet-live-stock">Listed by supplier · stock count not provided</div>':'<div class="owlet-live-stock">Available stock: '+esc(String(item.stock))+'</div>';
    const bounds='Min '+(item.min??"—")+' · Max '+(item.max??"—");
    return '<div class="owlet-live-service"><div><strong>'+esc(item.name||"Unnamed service")+'</strong><div class="owlet-live-meta">'+esc(String(item.category||item.type||"Social media service"))+' · '+esc(bounds)+'</div>'+stock+'</div><div class="owlet-live-rate">'+esc(owletRateText(item.rate))+'</div></div>';
   }).join("");
-  return '<section class="owlet-live-platform"><div class="owlet-live-platform-head"><span class="owlet-live-logo">'+(meta.icon?'<img loading="lazy" alt="" src="https://cdn.simpleicons.org/'+meta.icon+'">':"＋")+'</span><span class="owlet-live-platform-name">'+meta.label+'</span><span class="owlet-live-count">'+grouped[platform].length+' services</span></div>'+rows+'</section>';
- }).join("")+'<div class="owlet-live-note">Live supplier rates are shown in the currency returned by Owlet. A stock count appears only when the API supplies one. This catalogue is read-only: orders and payments are not enabled yet.</div>';
+  host.innerHTML='<div class="owlet-service-view"><div class="owlet-service-back"><button class="btn btn-dark btn-small" type="button" onclick="backToOwletApps()">‹ All apps</button><span class="owlet-service-platform-title">'+meta.label+' services</span></div><section class="owlet-live-platform"><div class="owlet-live-platform-head"><span class="owlet-live-logo">'+(meta.icon?'<img loading="lazy" alt="" src="https://cdn.simpleicons.org/'+meta.icon+'">':"＋")+'</span><span class="owlet-live-platform-name">'+meta.label+'</span><span class="owlet-live-count">'+grouped[platform].length+' services</span></div>'+rows+'</section></div><div class="owlet-live-note">Supplier rates are shown in the currency returned by Owlet. Stock counts appear only when supplied by the API. Catalogue is read-only; checkout is not enabled.</div>';
+  return;
+ }
+ host.innerHTML='<div class="owlet-app-grid">'+platforms.map(platform=>{
+  const meta=owletPlatformMeta[platform]||owletPlatformMeta.Other;
+  return '<button class="owlet-app-tile" type="button" onclick="selectOwletPlatform(\''+platform+'\')"><span class="owlet-app-icon">'+(meta.icon?'<img loading="lazy" alt="" src="https://cdn.simpleicons.org/'+meta.icon+'">':"＋")+'</span><span class="owlet-app-name">'+meta.label+'</span><span class="owlet-app-count">'+grouped[platform].length+' services</span></button>';
+ }).join("")+'</div><div class="owlet-live-note">Tap the social media app you want. Its services will open on the next screen.</div>';
 }
 async function loadBoostCatalog(){
  loadOwletBoostCatalog();
