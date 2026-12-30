@@ -1430,25 +1430,59 @@ async function loadYoungPgCatalog(){
  }catch(error){console.error("YoungPG categories failed:",error);if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server.":"Could not connect to YoungPG. Please refresh.";const target=$("youngPgAppChooser");if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Catalogue unavailable.")+'</div>';}
 }
 async function loadYoungPgVpnPlans(){
- const notice=$("youngPgVpnNotice"),target=$("youngPgVpnPlans");if(notice)notice.textContent="Checking live VPN apps and subscriptions from YoungPG Media...";
+ const notice=$("youngPgVpnNotice"),target=$("youngPgVpnPlans");
+ if(notice)notice.textContent="Checking only VPN categories and plans returned by YoungPG Media...";
+ if(!target)return;
  try{
-  const result=await api("/v1/accounts/listings?per_page=100&page=1");
-  const listings=youngPgList(result,"listings");
-  youngPgVpnListings=listings.filter(youngPgIsVpn);
-  if(!target)return;
+  // Never scan the supplier's whole catalogue for VPN products. First identify
+  // categories explicitly labelled VPN, then request listings only inside them.
+  const vpnCategories=youngPgCategories.filter(youngPgIsVpn);
+  if(!vpnCategories.length){
+   youngPgVpnListings=[];
+   target.innerHTML='<div class="empty" style="grid-column:1/-1">YoungPG has not listed a VPN category. No VPN products are being displayed.</div>';
+   if(notice)notice.textContent="No VPN category is currently available from YoungPG. Social-media listings are kept separate.";
+   return;
+  }
+  const scoped=[];
+  for(const category of vpnCategories){
+   const categoryId=youngPgCategoryId(category);
+   let subcategories=[];
+   try{
+    const subResult=await api("/v1/accounts/categories/"+encodeURIComponent(categoryId)+"/subcategories");
+    subcategories=youngPgList(subResult,"subcategories");
+   }catch(error){console.warn("YoungPG VPN subcategories unavailable:",error);}
+   if(subcategories.length){
+    for(const subcategory of subcategories){
+     const params=new URLSearchParams({per_page:"100",page:"1",category_id:categoryId,subcategory_id:youngPgCategoryId(subcategory)});
+     const result=await api("/v1/accounts/listings?"+params.toString());
+     for(const item of youngPgList(result,"listings"))scoped.push({item,providerHint:youngPgName(subcategory)});
+    }
+   }else{
+    const params=new URLSearchParams({per_page:"100",page:"1",category_id:categoryId});
+    const result=await api("/v1/accounts/listings?"+params.toString());
+    for(const item of youngPgList(result,"listings"))scoped.push({item,providerHint:youngPgName(category)});
+   }
+  }
+  // Category scoping is authoritative; additionally reject records explicitly
+  // labelled as non-VPN in their own category metadata.
+  youngPgVpnListings=scoped.filter(entry=>{
+   const item=entry.item;
+   const explicit=[item?.category_name,item?.category?.name,item?.category?.title].filter(Boolean).join(" ");
+   return !explicit||youngPgIsVpn({name:explicit});
+  }).map(entry=>({...entry.item,_clinzyVpnProvider:entry.providerHint}));
   if(!youngPgVpnListings.length){
-   target.innerHTML='<div class="empty" style="grid-column:1/-1">No VPN apps or subscription listings were returned by YoungPG yet.</div>';
-   if(notice)notice.textContent="No VPN subscriptions are currently listed by the supplier. No payment will be taken.";
+   target.innerHTML='<div class="empty" style="grid-column:1/-1">No VPN subscriptions are currently listed in YoungPG’s VPN category.</div>';
+   if(notice)notice.textContent="No VPN subscriptions are currently available from YoungPG. No payment will be taken.";
    return;
   }
   const providers=[...new Map(youngPgVpnListings.map(item=>{
-   const raw=String(item?.provider_name??item?.brand??item?.app_name??item?.name??item?.title??"VPN").trim();
-   const normalized=/express\s*vpn/i.test(raw+" "+String(item?.title??"")+" "+String(item?.description??""))?"ExpressVPN":raw;
+   const raw=String(item?.provider_name??item?.brand??item?.app_name??item?._clinzyVpnProvider??item?.name??item?.title??"VPN").trim();
+   const normalized=/express\\s*vpn/i.test(raw+" "+String(item?.title??"")+" "+String(item?.description??""))?"ExpressVPN":raw;
    return [normalized.toLowerCase(),{name:normalized,items:[]}];
   })).values()];
   for(const item of youngPgVpnListings){
-   const raw=String(item?.provider_name??item?.brand??item?.app_name??item?.name??item?.title??"VPN").trim();
-   const providerName=/express\s*vpn/i.test(raw+" "+String(item?.title??"")+" "+String(item?.description??""))?"ExpressVPN":raw;
+   const raw=String(item?.provider_name??item?.brand??item?.app_name??item?._clinzyVpnProvider??item?.name??item?.title??"VPN").trim();
+   const providerName=/express\\s*vpn/i.test(raw+" "+String(item?.title??"")+" "+String(item?.description??""))?"ExpressVPN":raw;
    const provider=providers.find(p=>p.name.toLowerCase()===providerName.toLowerCase());
    if(provider)provider.items.push(item);
   }
@@ -1463,8 +1497,12 @@ async function loadYoungPgVpnPlans(){
    }).join("");
    return '<div class="card vpn-plan" style="grid-column:1/-1"><div style="display:flex;align-items:center;gap:11px">'+logoHtml(provider.name)+'<div><div class="vpn-plan-duration" style="font-size:13px">'+esc(provider.name)+'</div><div class="small muted">VPN app and supplier plans</div></div></div>'+plans+'</div>';
   }).join("");
-  if(notice)notice.textContent=providers.length+" VPN app"+(providers.length===1?"":"s")+" found. Live supplier prices and stock are shown where provided. Checkout remains disabled until delivery is verified.";
- }catch(error){console.error("YoungPG VPN listings:",error);if(notice)notice.textContent="Could not check VPN availability right now. No payments will be taken.";}
+  if(notice)notice.textContent=providers.length+" VPN app"+(providers.length===1?"":"s")+" found inside YoungPG’s VPN category. Only supplier-reported prices and stock are shown.";
+ }catch(error){
+  console.error("YoungPG VPN listings:",error);
+  target.innerHTML='<div class="empty" style="grid-column:1/-1">Could not load the supplier’s VPN catalogue. Please refresh.</div>';
+  if(notice)notice.textContent="Could not check VPN availability right now. No payments will be taken.";
+ }
 }
 function setLoading(b,v,label){b.disabled=!!v;b.textContent=v?(label||"Please wait..."):(label||"Continue");}
 
