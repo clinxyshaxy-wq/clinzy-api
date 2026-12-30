@@ -2004,16 +2004,28 @@ async function loadYoungPgVpnPlans(){
     }).join("");
     return '<div class="card vpn-plan" style="grid-column:1/-1"><div style="display:flex;align-items:center;gap:11px">'+logoHtml(provider.name)+'<strong>'+esc(provider.name)+'</strong></div>'+plans+'</div>';
    }).join("");
-   target.querySelectorAll("[data-youngpg-vpn-qty]").forEach(input=>input.addEventListener("input",()=>{
+   const updateVpnQuantity=(input,clamp=false)=>{
     const index=Number(input.dataset.youngpgVpnQty),item=youngPgVpnListings[index],supplierPrice=Number(item?.price_ngn);
     const price=Number.isFinite(supplierPrice)&&supplierPrice>0?Math.ceil(supplierPrice*1.2*100)/100:NaN;
     const stock=item?.available_stock==null||item.available_stock===""?NaN:Number(item.available_stock);
-    let quantity=Number(input.value);
-    if(Number.isFinite(stock)&&stock>=1){quantity=Math.max(1,Math.min(Math.floor(stock),Number.isFinite(quantity)?Math.floor(quantity):1));if(input.value!==String(quantity))input.value=String(quantity);}
-    const subtotal=Number.isFinite(price)&&Number.isInteger(quantity)&&quantity>=1?money(Math.round(price*quantity*100)/100):"—";
+    const raw=String(input.value??"").trim();
+    let quantity=raw===""?NaN:Number(raw);
+    if(clamp&&Number.isFinite(quantity)&&Number.isFinite(stock)&&stock>=1){
+     quantity=Math.max(1,Math.min(Math.floor(stock),Math.floor(quantity)));
+     input.value=String(quantity);
+    }
+    const valid=Number.isInteger(quantity)&&quantity>=1&&Number.isFinite(stock)&&stock>=1&&quantity<=Math.floor(stock)&&Number.isFinite(price);
+    const subtotal=valid?money(Math.round(price*quantity*100)/100):"—";
     const display=target.querySelector('[data-youngpg-vpn-subtotal="'+index+'"]');
     if(display)display.textContent=subtotal;
-   }));
+    const pay=target.querySelector('[data-youngpg-vpn-buy="'+index+'"]');
+    if(pay)pay.disabled=!valid;
+   };
+   target.querySelectorAll("[data-youngpg-vpn-qty]").forEach(input=>{
+    input.addEventListener("input",()=>updateVpnQuantity(input,false));
+    input.addEventListener("change",()=>updateVpnQuantity(input,true));
+    input.addEventListener("blur",()=>updateVpnQuantity(input,true));
+   });
    target.querySelectorAll("[data-youngpg-vpn-details]").forEach(button=>button.addEventListener("click",()=>{
     const panel=$("youngpg-vpn-details-"+button.dataset.youngpgVpnDetails);
     if(!panel)return;
@@ -2022,7 +2034,12 @@ async function loadYoungPgVpnPlans(){
     button.textContent=opening?"Hide product":"View product";
    }));
    target.querySelectorAll("[data-youngpg-vpn-buy]").forEach(button=>button.addEventListener("click",()=>{
-    const index=Number(button.dataset.youngpgVpnBuy),quantity=Number(target.querySelector('[data-youngpg-vpn-qty="'+index+'"]')?.value||1);
+    const index=Number(button.dataset.youngpgVpnBuy),input=target.querySelector('[data-youngpg-vpn-qty="'+index+'"]');
+    const quantity=Number(input?.value),stock=Number(youngPgVpnListings[index]?.available_stock);
+    if(!input||!Number.isInteger(quantity)||quantity<1||!Number.isFinite(stock)||quantity>Math.floor(stock)){
+     if(input){input.focus();updateVpnQuantity(input,false);}
+     return;
+    }
     buyYoungPgListing(youngPgVpnListings[index],button,quantity);
    }));
    if(notice)notice.textContent=providers.length+" VPN app(s) found in YoungPG PREMIUM VPN. Live supplier stock and prices are shown.";
