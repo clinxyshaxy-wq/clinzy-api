@@ -1398,7 +1398,7 @@ function renderYoungPgListings(items){
  if(!items.length){target.innerHTML='<div class="empty">No available listings were returned for this app.</div>';return;}
  target.innerHTML=items.map(item=>{
   const title=esc(item?.title??item?.name??item?.slug??"Account listing"),slug=esc(item?.slug??"");
-  const price=Number(item?.price_ngn),rawStock=item?.available_stock;
+  const supplierPrice=Number(item?.price_ngn),price=Number.isFinite(supplierPrice)&&supplierPrice>=0?Math.ceil(supplierPrice*1.2*100)/100:NaN,rawStock=item?.available_stock;
   const stock=rawStock===null||rawStock===undefined||rawStock===""?NaN:Number(rawStock);
   const priceText=Number.isFinite(price)&&price>=0?money(price):"Price unavailable";
   const stockText=Number.isFinite(stock)&&stock>=0?Math.floor(stock).toLocaleString("en-NG")+" in stock":"Stock unavailable";
@@ -1413,23 +1413,27 @@ function filterYoungPgListings(){
 async function loadYoungPgListings(){
  const target=$("youngPgListings");if(target)target.innerHTML='<div class="empty">Loading live listings from YoungPG...</div>';
  try{
-  const collected=[];
-  let totalPages=null;
-  for(let page=1;page<=30;page++){
-   const params=new URLSearchParams({per_page:"100",page:String(page)});
-   if(youngPgSelectedCategory)params.set("category_id",youngPgCategoryId(youngPgSelectedCategory));
-   if(youngPgSelectedSubcategory)params.set("subcategory_id",youngPgCategoryId(youngPgSelectedSubcategory));
-   const result=await api("/v1/accounts/listings?"+params.toString());
-   const rows=youngPgList(result,"listings");
-   collected.push(...rows);
-   const meta=result?.meta??result?.data?.meta??{};
-   const lastPage=Number(meta?.last_page??meta?.lastPage??meta?.total_pages??meta?.totalPages);
-   if(Number.isFinite(lastPage)&&lastPage>0)totalPages=lastPage;
-   if((totalPages!==null&&page>=totalPages)||rows.length<100)break;
-  }
+  const fetchPages=async(includeSubcategory)=>{
+   const rowsCollected=[];let totalPages=null;
+   for(let page=1;page<=30;page++){
+    const params=new URLSearchParams({per_page:"100",page:String(page)});
+    if(youngPgSelectedCategory)params.set("category_id",youngPgCategoryId(youngPgSelectedCategory));
+    if(includeSubcategory&&youngPgSelectedSubcategory)params.set("subcategory_id",youngPgCategoryId(youngPgSelectedSubcategory));
+    const result=await api("/v1/accounts/listings?"+params.toString());
+    const rows=youngPgList(result,"listings");rowsCollected.push(...rows);
+    const meta=result?.meta??result?.data?.meta??{};
+    const lastPage=Number(meta?.last_page??meta?.lastPage??meta?.total_pages??meta?.totalPages);
+    if(Number.isFinite(lastPage)&&lastPage>0)totalPages=lastPage;
+    if((totalPages!==null&&page>=totalPages)||rows.length<100)break;
+   }
+   return rowsCollected;
+  };
+  let collected=await fetchPages(true);
+  let usedParentFallback=false;
+  if(!collected.length&&youngPgSelectedSubcategory){collected=await fetchPages(false);usedParentFallback=collected.length>0;}
   youngPgAllListings=collected;
   filterYoungPgListings();
-  $("youngPgNotice").textContent="Loaded "+collected.length.toLocaleString("en-NG")+" supplier listings across available pages for "+(youngPgSelectedSubcategory?youngPgName(youngPgSelectedSubcategory):youngPgName(youngPgSelectedCategory))+". Stock and prices shown are the fields returned by YoungPG.";
+  $("youngPgNotice").textContent="Loaded "+collected.length.toLocaleString("en-NG")+" supplier listings for "+(youngPgSelectedSubcategory?youngPgName(youngPgSelectedSubcategory):youngPgName(youngPgSelectedCategory))+(usedParentFallback?" (showing the parent category because YoungPG returned no subcategory-specific rows)":"")+". Supplier stock is live; CLINZY prices include a 20% markup.";
  }catch(error){console.error("YoungPG listings failed:",error);if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Could not load listings.")+'</div>';}
 }
 async function loadYoungPgCatalog(){
