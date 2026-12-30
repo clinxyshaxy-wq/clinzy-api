@@ -1354,17 +1354,63 @@ async function openYoungPgApp(category,subcategory=null){
  $("youngPgSearch").value="";
  await loadYoungPgListings();
 }
+let youngPgCategoryStock={};
+let youngPgStockLoadPromise=null;
+function youngPgIsSocialAccountCategory(item){
+ const name=youngPgName(item).toLowerCase();
+ return /facebook|instagram|whatsapp|telegram|tiktok|twitter|\\bx\\b|snapchat|discord|youtube|reddit|linkedin|pinterest|threads|bluesky|twitch|quora|social|accounts/i.test(name);
+}
+async function loadYoungPgCategoryStock(){
+ if(youngPgStockLoadPromise)return youngPgStockLoadPromise;
+ youngPgStockLoadPromise=(async()=>{
+  const categories=youngPgCategories.filter(youngPgIsSocialAccountCategory);
+  let cursor=0;
+  const workers=Array.from({length:4},async()=>{
+   while(cursor<categories.length){
+    const category=categories[cursor++];
+    const id=youngPgCategoryId(category);
+    let total=0,known=false;
+    try{
+     for(let page=1;page<=10;page++){
+      const params=new URLSearchParams({category_id:id,per_page:"100",page:String(page)});
+      const result=await api("/v1/accounts/listings?"+params.toString());
+      const rows=youngPgList(result,"listings");
+      for(const item of rows){
+       const stock=Number(item?.available_stock);
+       if(Number.isFinite(stock)&&stock>=0){total+=stock;known=true;}
+      }
+      const meta=result?.meta??result?.data?.meta??{};
+      const lastPage=Number(meta?.last_page??meta?.lastPage??meta?.total_pages??meta?.totalPages);
+      if((Number.isFinite(lastPage)&&lastPage>0&&page>=lastPage)||rows.length<100)break;
+     }
+     youngPgCategoryStock[id]=known?total:null;
+    }catch(error){
+     console.warn("YoungPG stock count unavailable for",youngPgName(category),error);
+     youngPgCategoryStock[id]=null;
+    }
+    const button=document.querySelector('[data-youngpg-app="'+CSS.escape(id)+'"]');
+    const small=button?.querySelector(".service-info small");
+    if(small)small.textContent=youngPgCategoryStock[id]===null?"Stock unavailable":youngPgCategoryStock[id].toLocaleString("en-NG")+" in stock";
+   }
+  });
+  await Promise.all(workers);
+ })().finally(()=>{youngPgStockLoadPromise=null;});
+ return youngPgStockLoadPromise;
+}
 function renderYoungPgApps(){
  const target=$("youngPgAppChooser");if(!target)return;
  const apps=youngPgCategories.filter(c=>!youngPgIsVpn(c));
  if(!apps.length){target.innerHTML='<div class="empty">YoungPG has not returned any social account apps yet.</div>';return;}
  target.innerHTML=apps.map(c=>{
   const id=esc(youngPgCategoryId(c)),name=esc(youngPgName(c));
-  return `<button class="service-card" type="button" data-youngpg-app="${id}">${logoHtml(youngPgName(c))}<span class="service-info"><strong>${name}</strong><small>View available accounts</small></span><span>›</span></button>`;
+  const stock=youngPgCategoryStock[youngPgCategoryId(c)];
+  const stockLabel=stock===undefined?"Checking live stock...":stock===null?"Stock unavailable":stock.toLocaleString("en-NG")+" in stock";
+  return `<button class="service-card" type="button" data-youngpg-app="${id}">${logoHtml(youngPgName(c))}<span class="service-info"><strong>${name}</strong><small>${stockLabel}</small></span><span>›</span></button>`;
  }).join("");
  target.querySelectorAll("[data-youngpg-app]").forEach(button=>{
   button.addEventListener("click",()=>window.openYoungPgAppById(button.dataset.youngpgApp));
  });
+ loadYoungPgCategoryStock().catch(error=>console.warn("YoungPG category stock:",error));
 }
 window.openYoungPgAppById=async id=>{
  const category=youngPgCategories.find(c=>youngPgCategoryId(c)===String(id));
@@ -1400,9 +1446,10 @@ function renderYoungPgListings(items){
  if(!items.length){target.innerHTML='<div class="empty">No available listings were returned for this app.</div>';return;}
  target.innerHTML=items.map(item=>{
   const title=esc(item?.title??item?.name??item?.slug??"Account listing"),slug=esc(item?.slug??"");
-  const price=Number(item?.price_ngn),stock=Number(item?.available_stock);
+  const price=Number(item?.price_ngn),rawStock=item?.available_stock;
+  const stock=rawStock===null||rawStock===undefined||rawStock===""?NaN:Number(rawStock);
   const priceText=Number.isFinite(price)&&price>=0?money(price):"Price unavailable";
-  const stockText=Number.isFinite(stock)?Math.max(0,stock).toLocaleString("en-NG")+" available":"Stock unavailable";
+  const stockText=Number.isFinite(stock)&&stock>=0?Math.floor(stock).toLocaleString("en-NG")+" in stock":"Stock unavailable";
   const description=esc(item?.description??item?.details??"");
   return '<div class="market-offer"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div style="min-width:0"><strong>'+title+'</strong><div class="small muted" style="margin-top:5px">'+(slug||"Supplier listing")+'</div></div><strong class="price" style="white-space:nowrap">'+priceText+'</strong></div><div class="small muted" style="margin-top:9px">'+stockText+'</div>'+(description?'<div class="small muted" style="margin-top:7px;line-height:1.5">'+description+'</div>':'')+'<button class="btn btn-dark btn-small full" type="button" disabled style="margin-top:11px">Purchase setup in progress</button></div>';
  }).join("");
@@ -1584,9 +1631,10 @@ async function loadYoungPgVpnPlans(){
    const plans=provider.items.map(item=>{
     const title=esc(item?.title??item?.name??item?.slug??provider.name+" subscription");
     const description=esc(item?.description??item?.details??"");
-    const price=Number(item?.price_ngn),stock=Number(item?.available_stock);
+    const price=Number(item?.price_ngn),rawStock=item?.available_stock;
+    const stock=rawStock===null||rawStock===undefined||rawStock===""?NaN:Number(rawStock);
     const priceText=Number.isFinite(price)&&price>=0?money(price):"Price unavailable";
-    const stockText=Number.isFinite(stock)?Math.max(0,stock).toLocaleString("en-NG")+" available":"Stock not supplied";
+    const stockText=Number.isFinite(stock)&&stock>=0?Math.floor(stock).toLocaleString("en-NG")+" in stock":"Stock not supplied";
     return '<div class="market-offer" style="margin-top:9px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:9px"><strong style="font-size:12px">'+title+'</strong><strong class="price" style="white-space:nowrap">'+priceText+'</strong></div>'+(description?'<div class="small muted" style="margin-top:6px">'+description+'</div>':'')+'<div class="small muted" style="margin-top:6px">'+stockText+'</div><button class="btn btn-dark full" type="button" disabled style="margin-top:10px">Purchase setup in progress</button></div>';
    }).join("");
    return '<div class="card vpn-plan" style="grid-column:1/-1"><div style="display:flex;align-items:center;gap:11px">'+logoHtml(provider.name)+'<div><div class="vpn-plan-duration" style="font-size:13px">'+esc(provider.name)+'</div><div class="small muted">VPN app and supplier plans</div></div></div>'+plans+'</div>';
