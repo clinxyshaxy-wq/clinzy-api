@@ -114,7 +114,7 @@ button:not(:disabled):active{filter:brightness(1.12)}
 .boost-platform-mark{width:34px;height:34px;flex:0 0 34px}
 .boost-platform-arrow{margin-left:auto;color:#8e9db4;font-size:20px}
 .boost-service-list{display:flex;flex-direction:column;gap:9px;margin:12px 0}
-.owlet-live-wrap{margin:16px 0 20px}.owlet-live-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.owlet-live-platform{border:1px solid #293750;border-radius:15px;background:#0d1728;padding:12px;margin:10px 0}.owlet-live-platform-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}.owlet-live-logo{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:900}.owlet-live-platform-name{font-size:12px;font-weight:850}.owlet-live-count{margin-left:auto;font-size:9px;color:#9aa8bd}.owlet-live-service{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-top:1px solid #26344a}.owlet-live-service strong{display:block;font-size:11px;line-height:1.4;overflow-wrap:anywhere}.owlet-live-meta{font-size:9px;color:#9aa8bd;line-height:1.6;margin-top:4px}.owlet-live-rate{text-align:right;font-size:11px;font-weight:850;color:#c8b5ff;white-space:nowrap}.owlet-live-stock{font-size:9px;color:#83e2bd;margin-top:4px}.owlet-live-note{font-size:10px;color:#9aa8bd;line-height:1.6;margin-top:8px}
+.owlet-live-wrap{margin:16px 0 20px}.owlet-live-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.owlet-live-platform{border:1px solid #293750;border-radius:15px;background:#0d1728;padding:12px;margin:10px 0}.owlet-live-platform-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}.owlet-live-logo{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:900}.owlet-live-logo img{width:22px;height:22px;object-fit:contain;display:block}.owlet-live-platform-name{font-size:12px;font-weight:850}.owlet-live-count{margin-left:auto;font-size:9px;color:#9aa8bd}.owlet-live-service{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-top:1px solid #26344a}.owlet-live-service strong{display:block;font-size:11px;line-height:1.4;overflow-wrap:anywhere}.owlet-live-meta{font-size:9px;color:#9aa8bd;line-height:1.6;margin-top:4px}.owlet-live-rate{text-align:right;font-size:11px;font-weight:850;color:#c8b5ff;white-space:nowrap}.owlet-live-stock{font-size:9px;color:#83e2bd;margin-top:4px}.owlet-live-note{font-size:10px;color:#9aa8bd;line-height:1.6;margin-top:8px}
 
 .boost-service{width:100%;min-height:70px}
 .boost-package-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;padding:18px 8px}
@@ -1700,23 +1700,23 @@ window.go=page=>{
 let boostPlatform="",boostService="",boostCatalog=[],boostSelectedServiceId="",boostSelectedPackageId="",boostSavedTargetLink="";
 let owletBoostServices=[],owletBoostCurrency=null;
 const owletPlatformMeta={
- Instagram:{label:"Instagram",mark:"◎",className:"instagram-mark"},
- TikTok:{label:"TikTok",mark:"♪",className:"tiktok-mark"},
- Facebook:{label:"Facebook",mark:"f",className:"facebook-mark"},
- YouTube:{label:"YouTube",mark:"▶",className:"youtube-mark"},
- Telegram:{label:"Telegram",mark:"➤",className:"telegram-mark"},
- X:{label:"X",mark:"𝕏",className:"x-mark"},
- Snapchat:{label:"Snapchat",mark:"👻",className:"snapchat-mark"},
- LinkedIn:{label:"LinkedIn",mark:"in",className:"linkedin-mark"},
- Reddit:{label:"Reddit",mark:"●",className:"reddit-mark"},
- WhatsApp:{label:"WhatsApp",mark:"◉",className:"telegram-mark"},
- Pinterest:{label:"Pinterest",mark:"P",className:"youtube-mark"},
- Discord:{label:"Discord",mark:"◈",className:"linkedin-mark"},
- Google:{label:"Google",mark:"G",className:"other-mark"},
- Threads:{label:"Threads",mark:"@",className:"x-mark"},
- Twitch:{label:"Twitch",mark:"▣",className:"other-mark"},
- Spotify:{label:"Spotify",mark:"●",className:"telegram-mark"},
- Other:{label:"More",mark:"＋",className:"other-mark"}
+ Instagram:{label:"Instagram",icon:"instagram"},
+ TikTok:{label:"TikTok",icon:"tiktok"},
+ Facebook:{label:"Facebook",icon:"facebook"},
+ YouTube:{label:"YouTube",icon:"youtube"},
+ Telegram:{label:"Telegram",icon:"telegram"},
+ X:{label:"X",icon:"x"},
+ Snapchat:{label:"Snapchat",icon:"snapchat"},
+ LinkedIn:{label:"LinkedIn",icon:"linkedin"},
+ Reddit:{label:"Reddit",icon:"reddit"},
+ WhatsApp:{label:"WhatsApp",icon:"whatsapp"},
+ Pinterest:{label:"Pinterest",icon:"pinterest"},
+ Discord:{label:"Discord",icon:"discord"},
+ Google:{label:"Google",icon:"google"},
+ Threads:{label:"Threads",icon:"threads"},
+ Twitch:{label:"Twitch",icon:"twitch"},
+ Spotify:{label:"Spotify",icon:"spotify"},
+ Other:{label:"More",icon:null}
 };
 function resolveOwletPlatform(item){
  const source=[item?.name,item?.category,item?.type].filter(Boolean).join(" ").toLowerCase();
@@ -1768,7 +1768,7 @@ function renderOwletBoostCatalog(){
    const bounds='Min '+(item.min??"—")+' · Max '+(item.max??"—");
    return '<div class="owlet-live-service"><div><strong>'+esc(item.name||"Unnamed service")+'</strong><div class="owlet-live-meta">'+esc(String(item.category||item.type||"Social media service"))+' · '+esc(bounds)+'</div>'+stock+'</div><div class="owlet-live-rate">'+esc(owletRateText(item.rate))+'</div></div>';
   }).join("");
-  return '<section class="owlet-live-platform"><div class="owlet-live-platform-head"><span class="owlet-live-logo '+meta.className+'">'+meta.mark+'</span><span class="owlet-live-platform-name">'+meta.label+'</span><span class="owlet-live-count">'+grouped[platform].length+' services</span></div>'+rows+'</section>';
+  return '<section class="owlet-live-platform"><div class="owlet-live-platform-head"><span class="owlet-live-logo">'+(meta.icon?'<img loading="lazy" alt="" src="https://cdn.simpleicons.org/'+meta.icon+'">':"＋")+'</span><span class="owlet-live-platform-name">'+meta.label+'</span><span class="owlet-live-count">'+grouped[platform].length+' services</span></div>'+rows+'</section>';
  }).join("")+'<div class="owlet-live-note">Live supplier rates are shown in the currency returned by Owlet. A stock count appears only when the API supplies one. This catalogue is read-only: orders and payments are not enabled yet.</div>';
 }
 async function loadBoostCatalog(){
