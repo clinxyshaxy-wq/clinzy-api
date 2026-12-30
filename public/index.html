@@ -1516,6 +1516,12 @@ async function checkYoungPgDiagnostics(){
    lines.push("  Keys: "+(sample.keys||[]).join(", "));
    lines.push("  Price/stock fields: "+JSON.stringify(sample.numericCommercialFields||{}));
   }
+  lines.push("","Direct category stock checks (first page):");
+  for(const [id,label] of [["1","Facebook Accounts"],["2","Instagram Accounts"],["37","PREMIUM VPN"]]){
+   const probe=result.categoryProbes?.[id];
+   lines.push("• "+label+" (ID "+id+"): "+(probe?.error?probe.error+" · HTTP "+probe.status:(probe?probe.returned+" listings · stock field "+(probe.stockFieldPresent?"present":"not present")+" · stock on page "+Number(probe.stockTotalOnPage||0).toLocaleString("en-NG"):"No result")));
+   if(probe?.meta)lines.push("  Pagination: "+JSON.stringify(probe.meta));
+  }
   if(host)host.textContent=lines.join("\n");
  }catch(error){
   if(host)host.textContent="Supplier check failed. HTTP "+String(error?.status||error?.statusCode||"unknown")+". "+String(error?.message||error);
