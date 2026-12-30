@@ -68,13 +68,16 @@ function orderRefFor(uid: string, key: string) {
 async function releaseReservation(orderRef: FirebaseFirestore.DocumentReference, uid: string, amountKobo: number, reason: string) {
   const walletRef = db.collection('wallets').doc(uid);
   const ledgerRef = db.collection('wallet_transactions').doc(orderRef.id + '_release');
+  const reserveLedgerRef = db.collection('wallet_transactions').doc(orderRef.id + '_reserve');
   await db.runTransaction(async tx => {
     const order = await tx.get(orderRef);
     const wallet = await tx.get(walletRef);
     const ledger = await tx.get(ledgerRef);
+    const reserveLedger = await tx.get(reserveLedgerRef);
     if (!order.exists || order.data()?.reservationStatus !== 'held' || ledger.exists) return;
     const balance = Number(wallet.data()?.balanceKobo ?? 0);
     tx.set(walletRef, { currency: 'NGN', balanceKobo: balance + amountKobo, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    if (reserveLedger.exists) tx.update(reserveLedgerRef, { status: 'released', updatedAt: FieldValue.serverTimestamp() });
     tx.create(ledgerRef, {
       userId: uid, type: 'account_purchase_release', status: 'success',
       reference: orderRef.id, amountKobo, amountNaira: amountKobo / 100,
@@ -193,6 +196,12 @@ youngPgPurchaseRouter.post('/purchase', async (req, res) => {
     const delivery = safeDelivery(purchased);
     const supplierOrderId = String(supplierData?.order_id ?? supplierData?.id ?? '');
     try {
+      const reserveLedgerRef = db.collection('wallet_transactions').doc(orderRef.id + '_reserve');
+      await reserveLedgerRef.update({
+        type: 'account_purchase', status: 'success',
+        supplier: 'youngpg', supplierOrderId: supplierOrderId || null,
+        capturedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+      });
       await orderRef.update({
         status: 'delivered', reservationStatus: 'captured',
         supplierOrderId: supplierOrderId || null,
@@ -201,13 +210,6 @@ youngPgPurchaseRouter.post('/purchase', async (req, res) => {
         delivery, deliveredAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp()
       });
-      const ledgerRef = db.collection('wallet_transactions').doc(orderRef.id + '_capture');
-      await ledgerRef.create({
-        userId: uid, type: 'account_purchase', status: 'success',
-        reference: orderRef.id, supplier: 'youngpg', supplierOrderId: supplierOrderId || null,
-        amountKobo, amountNaira: amountKobo / 100, currency: 'NGN',
-        createdAt: FieldValue.serverTimestamp()
-      }).catch(() => undefined);
     } catch (finalizeError) {
       console.error('YoungPG delivered order needs finalization:', finalizeError);
       await orderRef.update({
