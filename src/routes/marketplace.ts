@@ -139,8 +139,8 @@ sociosmsMarketplaceRouter.get(
 
       const services = getArray(result, 'services')
         .map(item => ({
-          id: text(item?.id ?? item?.service),
-          name: text(item?.name ?? item?.id),
+          id: text(item?.id ?? item?.service ?? item?.slug ?? item?.serviceSlug ?? item?.service_slug),
+          name: text(item?.name ?? item?.title ?? item?.id ?? item?.service ?? item?.slug ?? item?.serviceSlug),
           logo: text(item?.logo ?? item?.logo_png ?? item?.logo_svg),
           logoSlug: text(item?.logo_slug)
         }))
@@ -205,9 +205,9 @@ sociosmsMarketplaceRouter.get(
                 : null
           };
         })
-        // SocioSMS country stock is a live availability hint. Hide countries
-        // with zero or unknown stock instead of presenting unavailable options.
-        .filter(item => item.code && item.name && item.stock !== null && item.stock > 0)
+        // Keep every country returned by SocioSMS visible. Stock is displayed
+        // as a hint; the purchase flow must still confirm live server stock.
+        .filter(item => item.code && item.name)
         .sort((a, b) => a.name.localeCompare(b.name));
 
       return res.json({
@@ -289,9 +289,9 @@ sociosmsMarketplaceRouter.get(
           countryName: text(item?.country_name),
           flag: text(item?.flag) || flagFromCode(country),
           flagUrl: text(item?.flag_url),
-          server: text(item?.server),
+          server: text(item?.server ?? item?.id ?? item?.key),
           serverName: text(
-            item?.server_name ?? item?.server
+            item?.server_name ?? item?.name ?? item?.title ?? item?.server ?? item?.id ?? item?.key
           ),
           supplierPriceNaira: supplierPrice,
           customerPriceNaira: customerPrice,
@@ -301,15 +301,16 @@ sociosmsMarketplaceRouter.get(
           stockSource: rawStock === undefined ? null : 'supplier',
           markupPercent: MARKUP_PERCENT
         };
-      }).filter(item =>
-        item.server &&
-        item.supplierPriceNaira !== null &&
-        item.customerPriceNaira !== null &&
-        item.stock !== null &&
-        item.stock > 0
-      ).sort((a, b) =>
-        a.customerPriceNaira! - b.customerPriceNaira!
-      );
+      }).map(item => ({
+        ...item,
+        stockStatus: item.stock === null ? 'unknown' : item.stock > 0 ? 'available' : 'zero',
+        priceStatus: item.customerPriceNaira === null ? 'missing' : 'available'
+      })).sort((a, b) => {
+        if (a.customerPriceNaira === null && b.customerPriceNaira !== null) return 1;
+        if (a.customerPriceNaira !== null && b.customerPriceNaira === null) return -1;
+        return (a.customerPriceNaira ?? Number.POSITIVE_INFINITY) -
+          (b.customerPriceNaira ?? Number.POSITIVE_INFINITY);
+      });
 
       return res.json({
         success: true,
