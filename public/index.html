@@ -321,18 +321,22 @@ button:not(:disabled):active{filter:brightness(1.12)}
 .clinzy-chat .im-check{border-color:#2b4566;background:#13243a;color:#c7ddfa;border-radius:11px;padding:10px 13px;font-size:10px}
 .clinzy-chat .im-cancel{margin-top:12px;border-radius:11px}
 
-/* Full-screen chat area while keeping the app bottom menu visible */
-#inboxPage.chat-open{display:flex!important;position:fixed;top:0;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));z-index:1000;width:100%;height:auto;max-height:none;box-sizing:border-box;flex-direction:column;overflow-y:auto;overflow-x:hidden;margin:0;padding:env(safe-area-inset-top) 0 0;background:#080d16}
+/* Compact full-height chat; keep bottom navigation above the chat layer */
+#inboxPage.chat-open{display:flex!important;position:fixed;top:0;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));z-index:1000;width:100%;height:auto;max-height:none;box-sizing:border-box;flex-direction:column;overflow:hidden;margin:0;padding:env(safe-area-inset-top) 0 0;background:#080d16;overscroll-behavior:contain}
 #inboxPage.chat-open>.inbox-heading-row,#inboxPage.chat-open>.inbox-filters,#inboxPage.chat-open>.inbox-search{display:none!important}
-#inboxPage.chat-open>#inboxList{display:block;flex:1;min-height:0;width:100%;border:0;margin:0;padding:0;overflow:visible}
-#inboxPage.chat-open .clinzy-chat{display:flex;flex-direction:column;width:100%;min-height:100%;height:100%;margin:0;border:0;border-radius:0;box-shadow:none;box-sizing:border-box}
-#inboxPage.chat-open .clinzy-chat .im-header{position:sticky;top:0;z-index:2;flex:0 0 68px;padding-top:0}
-#inboxPage.chat-open .clinzy-chat .im-thread{flex:1;min-height:150px}
-#inboxPage.chat-open .clinzy-chat .im-controls{padding-bottom:14px}
-#inboxPage.chat-open .im-back{width:52px;height:40px;border-radius:22px;display:flex!important;align-items:center;justify-content:center;gap:2px;padding:0 7px;background:#1a2b43;color:#fff;font-size:25px;line-height:1;box-shadow:0 2px 8px #0004;cursor:pointer;visibility:visible!important;opacity:1!important}
-#inboxPage.chat-open .im-back span{display:inline!important;visibility:visible!important;color:#78b7ff;font-size:31px;line-height:1;font-weight:400}
+#inboxPage.chat-open>#inboxList{display:flex;flex:1 1 0;min-height:0;height:100%;width:100%;border:0;margin:0;padding:0;overflow:hidden}
+#inboxPage.chat-open .clinzy-chat{display:flex;flex:1 1 0;flex-direction:column;width:100%;min-width:0;min-height:0;height:100%;margin:0;border:0;border-radius:0;box-shadow:none;box-sizing:border-box;overflow:hidden}
+#inboxPage.chat-open .clinzy-chat .im-header{position:relative;top:auto;z-index:2;flex:0 0 58px;height:58px;min-height:58px;padding:0 12px}
+#inboxPage.chat-open .clinzy-chat .im-thread{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#inboxPage.chat-open .clinzy-chat .im-number{margin-top:7px;padding:9px 11px}
+#inboxPage.chat-open .clinzy-chat .im-number-value{font-size:16px}
+#inboxPage.chat-open .clinzy-chat .im-controls{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+#inboxPage.chat-open .im-back{width:64px;height:38px;min-width:64px;border-radius:20px;display:flex!important;align-items:center;justify-content:center;gap:3px;padding:0 7px;background:#1a2b43;color:#fff;font-size:22px;line-height:1;box-shadow:0 2px 8px #0004;cursor:pointer;touch-action:manipulation;visibility:visible!important;opacity:1!important;position:relative;z-index:5;pointer-events:auto}
+#inboxPage.chat-open .im-back span{display:inline!important;visibility:visible!important;color:#78b7ff;font-size:29px;line-height:1;font-weight:400}
 #inboxPage.chat-open .im-back b{display:inline!important;color:#dceaff;font-size:10px;font-weight:750}
-#inboxPage.chat-open .clinzy-chat .im-header{grid-template-columns:58px minmax(0,1fr) 36px}
+#inboxPage.chat-open .clinzy-chat .im-header{grid-template-columns:64px minmax(0,1fr) 30px;gap:7px}
+.bottom-nav{z-index:1101!important;pointer-events:auto!important}
+.bottom-nav .nav-inner,.bottom-nav .nav-btn{pointer-events:auto!important;touch-action:manipulation}
 body.clinzy-chat-active{overflow:hidden}
 @media(min-width:650px){#inboxPage.chat-open .clinzy-chat{max-width:none}}
 /* Facebook Messenger-style CLINZY conversation */
@@ -3538,6 +3542,7 @@ function closeRentalChat(){
  document.body.classList.remove("clinzy-chat-active");
  renderInboxList();
 }
+window.closeRentalChat=closeRentalChat;
 function openRental(id){
  const r=myRentals.find(x=>rentalId(x)===id); if(!r)return;
  const inbox=$("inboxList");
