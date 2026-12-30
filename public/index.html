@@ -2381,7 +2381,7 @@ async function payTikTokAdsFee(){
  const input=$("boostTikTokCustomerBudget"),pay=$("boostTikTokPayFeeButton");
  const budgetNaira=Number(input?.value);
  if(!Number.isFinite(budgetNaira)||budgetNaira<=0||boostTikTokQuotedBudget!==Math.round(budgetNaira*100)/100){toast("Calculate the quote again before paying.");return;}
- if(!confirm("Continue to Flutterwave to pay CLINZY's ₦1,200 service fee? TikTok's advertising budget is paid separately to TikTok."))return;
+ if(!await showPurchaseConfirmation({product:"TikTok Ads Service",category:"CLINZY Service Fee",supplier:"CLINZY",paymentMethod:"Secure checkout",amount:1200,extraRows:[{label:"TikTok ad budget (paid separately)",value:money(budgetNaira)}],note:"You will be redirected to secure checkout for the ₦1,200 CLINZY service fee. Your TikTok advertising budget is paid separately to TikTok and is not included in this charge."}))return;
  if(pay){pay.disabled=true;pay.textContent="Preparing secure checkout...";}
  try{
   const result=await api("/v1/boost/tiktok-ads/order",{method:"POST",body:JSON.stringify({budgetNaira})});
@@ -3352,17 +3352,22 @@ async function showPurchaseConfirmation(options={}){
  const serviceName=$("marketService")?.selectedOptions?.[0]?.textContent?.trim()||service||"Selected service";
  const countryNameText=$("marketCountry")?.selectedOptions?.[0]?.textContent?.trim()||country||"Selected country";
  const serverName=String(offer?.serverName||offer?.server_name||offer?.server||serverId(offer)||"Selected server");
+ const paymentMethod=String(options.paymentMethod||"CLINZY Wallet");
+ const supplierName=String(options.supplier||(isCatalogOrder?"YoungPG Media":"SocioSMS"));
  const stockCount=Number(liveStock);
  const hasLiveStock=liveStock!==undefined&&liveStock!==null&&Number.isFinite(stockCount)&&stockCount>=0;
+ const extraRows=Array.isArray(options.extraRows)?options.extraRows.map(row=>'<div class="purchase-summary-row"><span>'+esc(row.label)+'</span><strong>'+esc(row.value)+'</strong></div>').join(""):"";
  const rows=isCatalogOrder
   ? '<div class="purchase-summary-row"><span>Product</span><strong>'+esc(product)+'</strong></div>'+
     '<div class="purchase-summary-row"><span>Category</span><strong>'+esc(category||"Digital product")+'</strong></div>'+
-    '<div class="purchase-summary-row"><span>Supplier</span><strong>YoungPG Media</strong></div>'+
-    '<div class="purchase-summary-row"><span>Payment method</span><strong>CLINZY Wallet</strong></div>'
+    '<div class="purchase-summary-row"><span>Supplier</span><strong>'+esc(supplierName)+'</strong></div>'+
+    extraRows+
+    '<div class="purchase-summary-row"><span>Payment method</span><strong>'+esc(paymentMethod)+'</strong></div>'
   : '<div class="purchase-summary-row"><span>Service</span><strong>'+esc(serviceName)+'</strong></div>'+
     '<div class="purchase-summary-row"><span>Country</span><strong>'+esc(countryNameText)+'</strong></div>'+
     '<div class="purchase-summary-row"><span>Server</span><strong>'+esc(serverName)+'</strong></div>'+
-    '<div class="purchase-summary-row"><span>Payment method</span><strong>CLINZY Wallet</strong></div>';
+    '<div class="purchase-summary-row"><span>Payment method</span><strong>'+esc(paymentMethod)+'</strong></div>';
+ const confirmationNote=String(options.note||"Your wallet may be temporarily reserved while the supplier processes this order. The final charge is confirmed when delivery succeeds. If the supplier rejects the order, the funds are released or refunded. Do not repeat an order while its status is pending.");
  return await new Promise(resolve=>{
   const backdrop=document.createElement("div");
   backdrop.className="purchase-modal-backdrop";
@@ -3374,7 +3379,7 @@ async function showPurchaseConfirmation(options={}){
    '<div class="purchase-summary">'+rows+
     '<div class="purchase-summary-row purchase-summary-total"><span>Total payable</span><strong>'+esc(price)+'</strong></div>'+
    '</div>'+
-   '<p class="purchase-modal-note">Your CLINZY Wallet will be charged for this order when you confirm. Please review the product and amount carefully before proceeding.</p>'+
+   '<p class="purchase-modal-note">'+esc(confirmationNote)+'</p>'+
    '<div class="purchase-modal-actions"><button type="button" class="purchase-cancel" data-purchase-cancel>Cancel</button><button type="button" class="purchase-confirm" data-purchase-confirm>Confirm &amp; pay</button></div>'+
   '</section>';
   document.body.appendChild(backdrop);
