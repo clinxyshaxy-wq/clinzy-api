@@ -1429,11 +1429,20 @@ async function loadYoungPgCatalog(){
   await loadYoungPgVpnPlans();
  }catch(error){console.error("YoungPG categories failed:",error);if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server.":"Could not connect to YoungPG. Please refresh.";const target=$("youngPgAppChooser");if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Catalogue unavailable.")+'</div>';}
 }
+let youngPgVpnLoadPromise=null;
 async function loadYoungPgVpnPlans(){
  const notice=$("youngPgVpnNotice"),target=$("youngPgVpnPlans");
  if(notice)notice.textContent="Checking only VPN categories and plans returned by YoungPG Media...";
  if(!target)return;
+ if(youngPgVpnLoadPromise)return youngPgVpnLoadPromise;
+ youngPgVpnLoadPromise=(async()=>{
  try{
+  // The VPN page can be opened directly from Home, before the social accounts
+  // page has loaded categories. Fetch supplier categories here as well.
+  if(!youngPgCategories.length){
+   const categoryResult=await api("/v1/accounts/categories");
+   youngPgCategories=youngPgList(categoryResult,"categories");
+  }
   // Never scan the supplier's whole catalogue for VPN products. First identify
   // categories explicitly labelled VPN, then request listings only inside them.
   const vpnCategories=youngPgCategories.filter(youngPgIsVpn);
@@ -1500,7 +1509,11 @@ async function loadYoungPgVpnPlans(){
   console.error("YoungPG VPN listings:",error);
   target.innerHTML='<div class="empty" style="grid-column:1/-1">Could not load the supplier’s VPN catalogue. Please refresh.</div>';
   if(notice)notice.textContent="Could not check VPN availability right now. No payments will be taken.";
+ }finally{
+  youngPgVpnLoadPromise=null;
  }
+ })();
+ return youngPgVpnLoadPromise;
 }
 function setLoading(b,v,label){b.disabled=!!v;b.textContent=v?(label||"Please wait..."):(label||"Continue");}
 
