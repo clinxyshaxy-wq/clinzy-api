@@ -802,39 +802,7 @@ var inboxResponses={};
    <button class="dashboard-shortcut accounts-shortcut" type="button" onclick="go('accounts')" style="width:100%;margin-top:9px;flex-direction:row;height:58px;min-height:58px;justify-content:flex-start;padding:10px 15px;border-radius:18px">
     <span class="shortcut-icon">◎</span><span style="flex:1;text-align:left">Buy Social Media Accounts</span><span class="small" style="color:#b9a4ff">Coming soon</span><span>›</span>
    </button>
-   <div class="card hidden" id="adminSupplierShortcut">
-    <div class="section-head" style="margin-top:0"><strong>SOCIOSMS SUPPLIER FUNDING</strong><span>ADMIN ONLY</span></div>
-    <div class="small muted" style="line-height:1.7;margin:7px 0 11px">View the supplier bank account and transfer instructions.</div>
-    <button class="btn btn-dark full" type="button" onclick="go('profile');setTimeout(()=>document.getElementById('adminSupplierFunding').scrollIntoView({behavior:'smooth',block:'center'}),100)">View SocioSMS account details →</button>
-   </div>
-   <div class="section-head"><strong>YOUR ACCOUNT</strong></div>
-   <div class="card">
-    <div class="list-item" onclick="go('inbox')"><span>My purchased numbers &amp; OTP messages</span><span>›</span></div>
-    <div class="list-item" onclick="go('transactions')"><span>Transaction history</span><span>›</span></div>
-   </div>
-  </section>
-
-
-  <section id="boostPage" class="page">
-   <button class="btn btn-dark btn-small" onclick="go('home')">← Back to Home</button>
-   <div class="heading" style="margin-top:16px">CLINZY BOOST</div>
-   <div class="subheading">Choose a social media platform, then select the service you need.</div>
-   <div class="card hidden" id="promoterWorkCard">
-    <div class="section-head" style="margin-top:0"><strong>MY PROMOTER WORK</strong><button class="btn btn-dark btn-small" type="button" onclick="loadPromoterTasks()">Refresh</button></div>
-    <div id="promoterEarningsTotal" class="small muted">Loading earnings...</div>
-    <div class="small muted" style="margin:10px 0 6px">AVAILABLE CAMPAIGNS</div>
-    <div id="promoterAvailableTasks"><div class="empty">Loading campaigns...</div></div>
-    <div class="small muted" style="margin:14px 0 6px">MY ACCEPTED TASKS</div>
-    <div id="promoterMyTasks"><div class="empty">No accepted tasks yet.</div></div>
-
-    <div class="card" style="margin-top:12px">
-     <div class="section-head" style="margin-top:0"><strong>PROMOTER PAYOUT ACCOUNT</strong><span>NGN BANK</span></div>
-     <div id="promoterPayoutBankStatus" class="small muted">Loading bank account details...</div>
-     <div class="field"><label>Select bank</label><select id="promoterPayoutBank"><option value="">Loading Nigerian banks...</option></select></div>
-     <div class="field"><label>10-digit account number</label><input id="promoterPayoutAccountNumber" inputmode="numeric" maxlength="10" placeholder="Enter account number"></div>
-     <button class="btn btn-dark full" id="promoterSavePayoutBank" type="button" onclick="savePromoterPayoutBank()">Verify and save bank account</button>
-     <div class="small muted" style="margin-top:8px">Flutterwave verifies the account name. Your full account number is encrypted and is never shown back on this page.</div>
-    </div>
+   
     <div class="notice" style="margin-top:10px">Approved promoter earnings are separate from your CLINZY NUMBERS wallet. Payouts are made only after an admin confirms a completed campaign.</div>
    </div>
    <div class="card boost-intro">
@@ -868,6 +836,16 @@ var inboxResponses={};
      <button class="boost-platform" type="button" data-platform="Reddit" onclick="selectBoostPlatform('Reddit')"><span class="boost-platform-mark reddit-mark">●</span><span>Reddit</span><span class="boost-platform-arrow">›</span></button>
      <button class="boost-platform" type="button" data-platform="Other" onclick="selectBoostPlatform('Other')"><span class="boost-platform-mark other-mark">＋</span><span>More</span><span class="boost-platform-arrow">›</span></button>
     </div>
+<div class="card hidden" id="adminSupplierFunding" style="margin-top:12px">
+    <div class="section-head" style="margin-top:0"><strong>CLINZY SMS SUPPLIER BALANCE</strong><span>ADMIN ONLY</span></div>
+    <div class="notice">Transfer directly from OPay to the SocioSMS supplier account below. After transferring, check the supplier wallet in SocioSMS to confirm the funds arrived. CLINZY will not mark a transfer as received just because this button was tapped.</div>
+    <div class="list-item"><span class="muted">Bank</span><strong>Moniepoint Microfinance Bank</strong></div>
+    <div class="list-item"><span class="muted">Account number</span><strong style="font-size:16px;letter-spacing:1px">1086268787</strong></div>
+    <div class="list-item"><span class="muted">Account name</span><strong>Validify SMS Socio SMS</strong></div>
+    <button class="btn btn-dark full" id="copySocioAccount" style="margin-top:12px">Copy account number</button>
+    <a class="btn btn-primary full" id="openOpayButton" href="https://apps.apple.com/ng/app/opay-beyond-banking/id1463776084" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:9px">Open OPay</a>
+    <div class="small muted" style="line-height:1.7;margin-top:10px">In OPay, choose Transfer → Bank account, select Moniepoint Microfinance Bank, enter the account number and confirm the recipient name before sending. Keep your transfer receipt.</div>
+   </div>
    </div>
    <div class="owlet-live-wrap">
     <div class="owlet-live-head"><div><div class="section-head" style="margin:0"><strong>LIVE BOOST SERVICES</strong><span>OWLET SUPPLIER</span></div><div class="small muted">Services currently listed by the supplier.</div></div><button class="btn btn-dark btn-small" type="button" onclick="loadOwletBoostCatalog()">Refresh</button></div>
@@ -1021,16 +999,7 @@ var inboxResponses={};
     <div class="list-item"><span class="muted">Last name</span><strong id="profileLastName">—</strong></div>
     <div class="list-item"><span class="muted">Account status</span><strong style="color:#23d69a">Active</strong></div>
    </div>
-   <div class="card hidden" id="adminSupplierFunding">
-    <div class="section-head" style="margin-top:0"><strong>CLINZY SMS SUPPLIER BALANCE</strong><span>ADMIN ONLY</span></div>
-    <div class="notice">Transfer directly from OPay to the SocioSMS supplier account below. After transferring, check the supplier wallet in SocioSMS to confirm the funds arrived. CLINZY will not mark a transfer as received just because this button was tapped.</div>
-    <div class="list-item"><span class="muted">Bank</span><strong>Moniepoint Microfinance Bank</strong></div>
-    <div class="list-item"><span class="muted">Account number</span><strong style="font-size:16px;letter-spacing:1px">1086268787</strong></div>
-    <div class="list-item"><span class="muted">Account name</span><strong>Validify SMS Socio SMS</strong></div>
-    <button class="btn btn-dark full" id="copySocioAccount" style="margin-top:12px">Copy account number</button>
-    <a class="btn btn-primary full" id="openOpayButton" href="https://apps.apple.com/ng/app/opay-beyond-banking/id1463776084" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:9px">Open OPay</a>
-    <div class="small muted" style="line-height:1.7;margin-top:10px">In OPay, choose Transfer → Bank account, select Moniepoint Microfinance Bank, enter the account number and confirm the recipient name before sending. Keep your transfer receipt.</div>
-   </div>
+   
 
    <div class="card hidden" id="adminAccountPanelShortcut">
     <div class="section-head" style="margin-top:0"><strong>CLINZY ACCOUNT INVENTORY</strong><span>ADMIN ONLY</span></div>
@@ -2406,14 +2375,8 @@ async function loadProfile(user){
  $("profileAvatar").textContent=full[0]||"C";$("supportEmail").value=user.email||"";
  const admin=user.uid===ADMIN_UID;
  $("owletSupplierBalanceCard").classList.toggle("hidden",!admin);
- $("adminSupplierFunding").classList.toggle("hidden",!admin);
- $("adminSupplierShortcut").classList.toggle("hidden",!admin);
  $("adminAccountPanelShortcut").classList.toggle("hidden",!admin);
  $("adminBoostShortcut").classList.toggle("hidden",!admin);
- const ua=navigator.userAgent||"";
- $("openOpayButton").href=/Android/i.test(ua)
-  ?"https://play.google.com/store/apps/details?id=team.opay.pay"
-  :"https://apps.apple.com/ng/app/opay-beyond-banking/id1463776084";
 }
 
 function eyeIcon(canHide){
