@@ -247,10 +247,20 @@ youngPgPurchaseRouter.post('/purchase', async (req, res) => {
 
 youngPgPurchaseRouter.get('/orders', async (req, res) => {
   try {
+    // Avoid requiring a Firestore composite index for userId + createdAt.
+    // Fetch this customer's orders, then sort the capped result in memory.
     const snapshot = await db.collection('youngpg_orders')
       .where('userId', '==', req.user!.uid)
-      .orderBy('createdAt', 'desc').limit(50).get();
-    return res.json({ success: true, orders: snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) });
+      .limit(50).get();
+    const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any[];
+    const timestamp = (value: any): number => {
+      if (value?.toMillis) return value.toMillis();
+      if (value?._seconds) return value._seconds * 1000;
+      const parsed = value ? new Date(value).getTime() : 0;
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
+    orders.sort((a, b) => timestamp(b.createdAt) - timestamp(a.createdAt));
+    return res.json({ success: true, orders });
   } catch (error) {
     console.error('YoungPG order history failed:', error);
     return res.status(500).json({ success: false, error: 'ORDER_HISTORY_UNAVAILABLE' });
