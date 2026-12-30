@@ -1,6 +1,6 @@
 
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireAdmin } from '../middleware/auth';
 
 import {
   getSocioServices,
@@ -323,6 +323,124 @@ sociosmsMarketplaceRouter.get(
     } catch (error) {
       console.error('SOCIOSMS OFFERS ERROR:', error);
       next(error);
+    }
+  }
+);
+
+
+// ================================================
+// ADMIN-ONLY LIVE SUPPLIER DIAGNOSTICS
+// Returns every supplier row, including zero/unknown stock. This is
+// deliberately separate from the customer marketplace filtering.
+sociosmsMarketplaceRouter.get(
+  '/sociosms/marketplace/admin/diagnostics',
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    const service = text(req.query.service);
+    const country = text(req.query.country).toUpperCase();
+
+    if (country && (!service || !/^[A-Z]{2}$/.test(country))) {
+      return res.status(400).json({
+        success: false,
+        error: 'VALID_SERVICE_AND_COUNTRY_REQUIRED'
+      });
+    }
+
+    try {
+      const checkedAt = new Date().toISOString();
+      const serviceResult = await getSocioServices();
+      const services = getArray(serviceResult, 'services')
+        .map(item => ({
+          id: text(item?.id ?? item?.service),
+          name: text(item?.name ?? item?.id ?? item?.service)
+        }))
+        .filter(item => item.id && item.name);
+
+      let countries: any[] = [];
+      let offers: any[] = [];
+
+      if (service) {
+        const countryResult = await getSocioCountries(service);
+        countries = getArray(countryResult, 'countries').map(item => {
+          const code = text(item?.country_code ?? item?.code).toUpperCase();
+          const rawStock = item?.stock;
+          const numericStock = rawStock === null || rawStock === undefined || rawStock === ''
+            ? null
+            : Number(rawStock);
+          const stock = numericStock !== null && Number.isFinite(numericStock)
+            ? Math.max(0, numericStock)
+            : null;
+
+          return {
+            code,
+            name: text(item?.country_name ?? item?.name ?? code),
+            flag: text(item?.flag) || flagFromCode(code),
+            supplierPriceNaira: positiveNumber(item?.price_ngn),
+            stock,
+            stockStatus: stock === null ? 'unknown' : stock > 0 ? 'available' : 'zero'
+          };
+        }).filter(item => item.code && item.name);
+      }
+
+      if (country) {
+        const priceResult = await getSocioPrices(service, country);
+        offers = getArray(priceResult, 'servers').map(item => {
+          const rawStock = item?.stock ?? item?.count ?? item?.available ?? item?.quantity;
+          const numericStock = rawStock === null || rawStock === undefined || rawStock === ''
+            ? null
+            : Number(rawStock);
+          const stock = numericStock !== null && Number.isFinite(numericStock)
+            ? Math.max(0, numericStock)
+            : null;
+          const supplierPriceNaira = positiveNumber(item?.price_ngn);
+          return {
+            server: text(item?.server),
+            serverName: text(item?.server_name ?? item?.server),
+            supplierPriceNaira,
+            customerPriceNaira: supplierPriceNaira === null
+              ? null
+              : Math.ceil(supplierPriceNaira * (1 + MARKUP_PERCENT / 100)),
+            stock,
+            stockStatus: stock === null ? 'unknown' : stock > 0 ? 'available' : 'zero',
+            priceStatus: supplierPriceNaira === null ? 'missing' : 'available'
+          };
+        });
+      }
+
+      return res.json({
+        success: true,
+        provider: 'SocioSMS',
+        checkedAt,
+        markupPercent: MARKUP_PERCENT,
+        serviceCount: services.length,
+        services,
+        selectedService: service || null,
+        countryCount: countries.length,
+        countryCounts: {
+          available: countries.filter(item => item.stockStatus === 'available').length,
+          zero: countries.filter(item => item.stockStatus === 'zero').length,
+          unknown: countries.filter(item => item.stockStatus === 'unknown').length
+        },
+        countries,
+        selectedCountry: country || null,
+        serverCount: offers.length,
+        serverCounts: {
+          available: offers.filter(item => item.stockStatus === 'available').length,
+          zero: offers.filter(item => item.stockStatus === 'zero').length,
+          unknown: offers.filter(item => item.stockStatus === 'unknown').length,
+          missingPrice: offers.filter(item => item.priceStatus === 'missing').length
+        },
+        offers
+      });
+    } catch (error: any) {
+      console.error('SOCIOSMS ADMIN DIAGNOSTICS ERROR:', error);
+      return res.status(502).json({
+        success: false,
+        error: 'SOCIOSMS_DIAGNOSTICS_FAILED',
+        message: text(error?.message) || 'SocioSMS supplier request failed.',
+        checkedAt: new Date().toISOString()
+      });
     }
   }
 );
