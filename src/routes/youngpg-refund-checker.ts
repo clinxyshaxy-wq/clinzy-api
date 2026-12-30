@@ -109,7 +109,7 @@ async function creditCustomerOnce(orderId: string, requestType: 'refund' | 'canc
 }
 
 youngPgRefundCheckerRouter.post('/youngpg-refund-check', async (req, res) => {
-  const expected = String(process.env.YOUNGPG_REFUND_CHECK_TOKEN ?? '');
+  const expected = String(process.env.YOUNGPG_REFUND_CHECK_TOKEN ?? process.env.SOCIOSMS_REFUND_CHECK_TOKEN ?? '');
   if (!expected) return res.status(503).json({ success: false, error: 'YOUNGPG_REFUND_CHECK_NOT_CONFIGURED' });
   if (!tokenMatches(req.header('x-clinzy-refund-token'), expected)) {
     return res.status(401).json({ success: false, error: 'INVALID_REFUND_CHECK_TOKEN' });
