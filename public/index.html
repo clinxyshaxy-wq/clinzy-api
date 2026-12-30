@@ -1669,11 +1669,12 @@ async function buyYoungPgListing(item,button){
   const result=await api("/v1/accounts/purchase",{method:"POST",body:JSON.stringify({slug,quantity:1,idempotencyKey:key})});
   if(result?.success===false){
    toast(result.message||"Purchase is being checked. Do not submit it again yet.");
+   await loadYoungPgOrderHistory();
    return;
   }
   const order=result.order||result.data?.order;
   if(!order||order.status!=="delivered")throw Error("The supplier has not confirmed delivery yet. Check your order status before trying again.");
-  showYoungPgPurchaseReceipt(order);toast("Purchase completed successfully.");await loadWallet();
+  showYoungPgPurchaseReceipt(order);toast("Purchase completed successfully.");await loadWallet();await loadYoungPgOrderHistory();
  }catch(error){
   const detail=error?.details||{};
   if(error?.status===202||detail.error==="PURCHASE_PENDING_REVIEW"){
