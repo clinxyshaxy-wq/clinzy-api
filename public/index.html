@@ -321,6 +321,18 @@ button:not(:disabled):active{filter:brightness(1.12)}
 .clinzy-chat .im-check{border-color:#2b4566;background:#13243a;color:#c7ddfa;border-radius:11px;padding:10px 13px;font-size:10px}
 .clinzy-chat .im-cancel{margin-top:12px;border-radius:11px}
 
+/* Full-screen conversation view with a persistent back arrow */
+#inboxPage.chat-open{display:flex!important;position:fixed;inset:0;z-index:1000;width:100%;height:100vh;height:100dvh;max-height:100dvh;box-sizing:border-box;flex-direction:column;overflow-y:auto;overflow-x:hidden;margin:0;padding:env(safe-area-inset-top) 0 0;background:#080d16}
+#inboxPage.chat-open>.inbox-heading-row,#inboxPage.chat-open>.inbox-filters,#inboxPage.chat-open>.inbox-search{display:none!important}
+#inboxPage.chat-open>#inboxList{display:block;flex:1;min-height:0;width:100%;border:0;margin:0;padding:0;overflow:visible}
+#inboxPage.chat-open .clinzy-chat{display:flex;flex-direction:column;width:100%;min-height:100%;min-height:100dvh;margin:0;border:0;border-radius:0;box-shadow:none;box-sizing:border-box}
+#inboxPage.chat-open .clinzy-chat .im-header{position:sticky;top:0;z-index:2;flex:0 0 68px;padding-top:0}
+#inboxPage.chat-open .clinzy-chat .im-thread{flex:1;min-height:180px}
+#inboxPage.chat-open .clinzy-chat .im-controls{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+#inboxPage.chat-open .im-back{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#1a2b43;color:#78b7ff;font-size:25px;line-height:1;box-shadow:0 2px 8px #0004}
+body.clinzy-chat-active{overflow:hidden}
+body.clinzy-chat-active .bottom-nav{display:none!important}
+@media(min-width:650px){#inboxPage.chat-open .clinzy-chat{max-width:none}}
 /* Facebook Messenger-style CLINZY conversation */
 .clinzy-chat{background:#080d16;border:1px solid #26354b;border-radius:20px;overflow:hidden;box-shadow:0 16px 48px #0007}
 .clinzy-chat .im-header{height:68px;display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:9px;padding:0 14px;background:#0d1728;border-bottom:1px solid #1d2b40}
@@ -3448,7 +3460,7 @@ function chatRentalCard(r,response){
  return `
   <article class="inbox-shell clinzy-chat">
    <header class="im-header">
-    <button class="im-back" type="button" onclick="go('inbox')"><span aria-hidden="true">‹</span> Inbox</button>
+    <button class="im-back" type="button" onclick="closeRentalChat()" aria-label="Go back to Inbox"><span aria-hidden="true">←</span></button>
     <div class="im-title">${logoHtml(service)}<div class="im-title-copy"><strong>${esc(service)}</strong><small>${flag} ${esc(country||"Virtual number")}</small></div></div>
     <div class="im-head-actions"><span class="im-secure-mark" title="Private inbox">⌑</span></div>
    </header>
@@ -3519,9 +3531,16 @@ function renderInboxList(){
  inbox.innerHTML=filtered.length?filtered.map(x=>rentalListCard(x.r,x.response)).join(""):'<div class="empty">No matching numbers found.</div>';
  inbox.querySelectorAll("[data-open-rental]").forEach(btn=>btn.addEventListener("click",()=>openRental(btn.dataset.openRental)));
 }
+function closeRentalChat(){
+ $("inboxPage")?.classList.remove("chat-open");
+ document.body.classList.remove("clinzy-chat-active");
+ renderInboxList();
+}
 function openRental(id){
  const r=myRentals.find(x=>rentalId(x)===id); if(!r)return;
  const inbox=$("inboxList");
+ $("inboxPage").classList.add("chat-open");
+ document.body.classList.add("clinzy-chat-active");
  inbox.innerHTML=chatRentalCard(r,inboxResponses[id]||{status:r.status});
  inbox.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
  inbox.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>refreshOne(b.dataset.check));
