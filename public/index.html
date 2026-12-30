@@ -1372,7 +1372,7 @@ window.openYoungPgAppById=async id=>{
   const subs=youngPgList(result,"subcategories");
   if(subs.length){
    const target=$("youngPgAppChooser");
-    target.innerHTML='<button class="btn btn-dark btn-small full" type="button" data-youngpg-back>← Back to apps</button><button class="service-card" type="button" data-youngpg-parent="${esc(id)}">${logoHtml(youngPgName(category))}<span class="service-info"><strong>All ${esc(youngPgName(category))} listings</strong><small>Show every listing in this category</small></span><span>›</span></button>'+subs.filter(x=>!youngPgIsVpn(x)).map(sub=>{
+    target.innerHTML='<button class="btn btn-dark btn-small full" type="button" data-youngpg-back>← Back to apps</button><button class="youngpg-all-category" type="button" data-youngpg-parent="${esc(id)}"><span class="youngpg-all-icon">${logoHtml(youngPgName(category))}</span><span class="youngpg-all-copy"><strong>All ${esc(youngPgName(category))}</strong><small>Browse every listing in this category</small></span><span class="youngpg-all-action">View all <b>›</b></span></button>'+subs.filter(x=>!youngPgIsVpn(x)).map(sub=>{
      const subId=esc(youngPgCategoryId(sub));
      return `<button class="service-card" type="button" data-youngpg-subcategory="${subId}" data-youngpg-category="${esc(id)}">${logoHtml(youngPgName(sub))}<span class="service-info"><strong>${esc(youngPgName(sub))}</strong><small>View available accounts</small></span><span>›</span></button>`;
     }).join("");
@@ -1623,7 +1623,18 @@ window.openPolicy=page=>{
  const text=content.querySelector(".policy-copy")?.innerHTML||"";
  const win=window.open("","_blank");
  if(!win)return toast("Please allow the policy page to open.");
- win.document.write(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{background:#000;color:#e8edff;font:14px/1.8 Arial;padding:22px}h3{color:#91baff}p{color:#c0cbe0}.box{max-width:650px;margin:auto;background:#101010;border:1px solid #333;border-radius:15px;padding:20px}</style></head><body><div class="box"><h2>${title}</h2>${text}</div></body></html>`);
+ win.document.write(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{background:#000;color:#e8edff;font:14px/1.8 Arial;padding:22px}h3{color:#91baff}p{color:#c0cbe0}.box{max-width:650px;margin:auto;background:#101010;border:1px solid #333;border-radius:15px;padding:20px}
+/* Clear parent-category shortcut in YoungPG app list */
+.youngpg-all-category{width:100%;display:flex;align-items:center;gap:11px;text-align:left;margin:10px 0 12px;padding:12px;border:1px solid #3b5d88;border-radius:14px;background:linear-gradient(110deg,#142944,#111d31);color:#f4f7ff;min-width:0;}
+.youngpg-all-icon{width:38px;height:38px;flex:0 0 38px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:#203b5c;overflow:hidden}
+.youngpg-all-icon .service-logo{width:30px;height:30px;min-width:30px;max-width:30px;flex-basis:30px}
+.youngpg-all-copy{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.youngpg-all-copy strong{font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+.youngpg-all-copy small{font-size:10px;line-height:1.35;color:#aebed4}
+.youngpg-all-action{display:flex;align-items:center;gap:5px;flex:0 0 auto;padding:7px 9px;border:1px solid #42648f;border-radius:9px;background:#1b3554;color:#d8e8ff;font-size:10px;font-weight:750}
+.youngpg-all-action b{font-size:15px;line-height:10px}
+.youngpg-all-category:active{transform:scale(.99);border-color:#6da5ed}
+</style></head><body><div class="box"><h2>${title}</h2>${text}</div></body></html>`);
  win.document.close();
 };
 
