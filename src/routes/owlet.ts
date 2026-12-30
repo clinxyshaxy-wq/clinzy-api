@@ -109,6 +109,58 @@ owletRouter.get('/owlet/catalog', requireAuth, async (_req, res) => {
   }
 });
 
+
+/**
+ * Read-only live quote check. Owlet's API documentation does not define the
+ * rate unit, so per-1,000 is explicitly an unverified assumption. This route
+ * never submits an order or moves money.
+ */
+owletRouter.get('/owlet/quote/:serviceId', requireAuth, async (req, res) => {
+  const serviceId = String(req.params.serviceId || '').trim();
+  const quantity = Number(req.query.quantity);
+  if (!/^\d+$/.test(serviceId) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000000) {
+    return res.status(400).json({ success: false, error: 'INVALID_OWLET_QUOTE_INPUT' });
+  }
+  try {
+    const [servicesPayload, balancePayload] = await Promise.all([owletRequest('services'), owletRequest('balance')]);
+    const rows = Array.isArray(servicesPayload) ? servicesPayload
+      : Array.isArray(servicesPayload?.services) ? servicesPayload.services
+      : Array.isArray(servicesPayload?.data) ? servicesPayload.data
+      : Array.isArray(servicesPayload?.data?.services) ? servicesPayload.data.services : null;
+    if (!rows) return res.status(502).json({ success: false, error: 'OWLET_SERVICES_RESPONSE_UNRECOGNIZED' });
+    const raw = rows.find((item: any) => String(item?.service ?? '') === serviceId);
+    if (!raw) return res.status(404).json({ success: false, error: 'OWLET_SERVICE_NOT_FOUND' });
+    const rawCurrency = balancePayload?.currency ?? balancePayload?.data?.currency;
+    const currency = typeof rawCurrency === 'string' ? rawCurrency.trim().toUpperCase() : null;
+    const rate = Number(raw?.rate), min = Number(raw?.min), max = Number(raw?.max);
+    if (currency !== 'NGN' || !Number.isFinite(rate) || rate <= 0 ||
+        !Number.isSafeInteger(min) || min < 1 || !Number.isSafeInteger(max) || max < min) {
+      return res.status(409).json({ success: false, error: 'OWLET_RATE_NOT_READY_FOR_NGN_QUOTE',
+        serviceId, currency, rate: raw?.rate ?? null, rateUnitVerified: false, checkoutEnabled: false });
+    }
+    if (quantity < min || quantity > max) {
+      return res.status(400).json({ success: false, error: 'OWLET_QUANTITY_OUT_OF_RANGE', min, max });
+    }
+    const customerRate = Math.round(rate * 1.2 * 100) / 100;
+    const totalNaira = Math.round(customerRate * quantity / 1000 * 100) / 100;
+    return res.json({
+      success: true, provider: 'owlet',
+      service: { service: raw.service, name: raw.name ?? null, type: raw.type ?? null,
+        category: raw.category ?? null, rate: raw.rate, min: raw.min, max: raw.max,
+        stock: raw.stock ?? raw.available ?? raw.quantity_available ?? null,
+        refill: raw.refill ?? null, cancel: raw.cancel ?? null },
+      currency, quantity, supplierRate: rate, customerRate, totalNaira, markupPercent: 20,
+      rateBasis: 'per_1000_assumption', rateUnitVerified: false,
+      stockCountConfirmed: raw.stock != null || raw.available != null || raw.quantity_available != null,
+      checkoutEnabled: false, quoteOnly: true, checkedAt: new Date().toISOString()
+    });
+  } catch (error: any) {
+    const status = Number(error?.status) || 502;
+    return res.status(status).json({ success: false, error: error?.message || 'OWLET_LIVE_QUOTE_FAILED',
+      providerStatus: error?.providerStatus });
+  }
+});
+
 owletRouter.get('/admin/suppliers/owlet/balance', requireAuth, requireAdmin, async (_req, res) => {
   try {
     const payload = await owletRequest('balance');
