@@ -1169,10 +1169,10 @@ var inboxResponses={};
   <section id="servicesPage" class="page">
    <div class="heading">Services</div>
    <div class="subheading">Choose a platform to find available numbers and live prices.</div>
-   <div class="card hidden" id="adminSocioStockChecker">
+   <div id="adminSocioStockChecker" class="card hidden">
     <strong>ADMIN · SOCIOSMS SUPPLIER CHECK</strong>
-    <div class="small muted" style="margin:7px 0 10px">Check the live SocioSMS services, country stock and server prices used for CLINZY numbers.</div>
-    <button class="btn btn-primary full" id="adminSocioLoadServices" type="button" onclick="loadSocioAdminServices()">Check supplier data</button>
+    <div class="small muted" style="margin:7px 0 10px">Safely inspect the live API fields used for number stock and prices.</div>
+    <button class="btn btn-dark btn-small" id="adminSocioLoadServices" type="button" onclick="loadSocioAdminServices()">Check supplier data</button>
     <div class="field" style="margin-top:12px"><label for="adminSocioService">Supplier service</label><select id="adminSocioService"><option value="">Load services first</option></select></div>
     <button class="btn btn-dark full" id="adminSocioCheckCountries" type="button" onclick="checkSocioAdminCountries()">2. Check all countries for this service</button>
     <div class="field" style="margin-top:12px"><label for="adminSocioCountry">Country</label><select id="adminSocioCountry"><option value="">Check countries first</option></select></div>
