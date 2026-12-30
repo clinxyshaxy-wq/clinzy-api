@@ -83,8 +83,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .boost-package-option small{font-size:10px;color:#9aa8bd;margin-top:5px}
 .boost-package-price{font-size:13px;font-weight:850;white-space:nowrap;color:#c8b5ff}
 .boost-package-option:active{transform:scale(.98);filter:brightness(1.15)}
-.boost-platform,.boost-service{cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease;-webkit-tap-highlight-color:transparent}
-.boost-platform:active,.boost-service:active{transform:scale(.975);filter:brightness(1.18)}
+.boost-platform,.boost-service{cursor:pointer;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease;-webkit-tap-highlight-color:transparent;transform:none!important;animation:none!important}
+.boost-platform:active,.boost-service:active{transform:none!important;filter:none;background:#18243a}
 .boost-platform:focus-visible,.boost-service:focus-visible,.btn:focus-visible{outline:2px solid #a78bfa;outline-offset:3px}
 button:not(:disabled){-webkit-tap-highlight-color:transparent}
 button:not(:disabled):active{filter:brightness(1.12)}
@@ -117,7 +117,7 @@ button:not(:disabled):active{filter:brightness(1.12)}
 .owlet-live-wrap{margin:16px 0 20px}
 .owlet-app-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:13px}
 .owlet-app-tile{min-width:0;min-height:112px;border:1px solid #293750;border-radius:16px;background:linear-gradient(160deg,#111e34,#0b1425);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 6px;color:#eef3ff;cursor:pointer}
-.owlet-app-tile:active{transform:scale(.98)}
+.owlet-app-tile:active{transform:none;background:#17243a}
 .owlet-app-icon{width:43px;height:43px;border-radius:14px;background:#18243a;display:grid;place-items:center}
 .owlet-app-icon img{width:27px;height:27px;object-fit:contain}
 .owlet-app-name{font-size:11px;font-weight:800;text-align:center}
