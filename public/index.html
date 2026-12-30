@@ -1831,7 +1831,7 @@ async function loadYoungPgSoftwareSubscriptions(){
   const params=new URLSearchParams({search:"Adobe Express",per_page:"100",page:"1"});
   const result=await api("/v1/accounts/listings?"+params.toString());
   const rows=youngPgList(result,"listings");
-  const matches=rows.filter(item=>[item?.title,item?.name,item?.slug,item?.description,item?.details].some(value=>/adobe\\s*express/i.test(String(value??""))));
+  const matches=rows.filter(item=>[item?.title,item?.name,item?.slug,item?.description,item?.details].some(value=>/adobe\s*express/i.test(String(value??""))));
   youngPgSoftwareListings=matches;
   if(!matches.length){
    target.innerHTML='<div class="empty">Adobe Express Premium was not returned in YoungPG live search. It has not been added with an invented price or stock.</div>';
