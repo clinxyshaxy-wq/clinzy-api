@@ -1355,9 +1355,12 @@ function renderYoungPgApps(){
  const apps=youngPgCategories.filter(c=>!youngPgIsVpn(c));
  if(!apps.length){target.innerHTML='<div class="empty">YoungPG has not returned any social account apps yet.</div>';return;}
  target.innerHTML=apps.map(c=>{
-  const id=youngPgCategoryId(c),name=esc(youngPgName(c));
-  return '<button class="service-card" type="button" onclick="openYoungPgAppById(\\''+esc(id)+'\\')">'+logoHtml(youngPgName(c))+'<span class="service-info"><strong>'+name+'</strong><small>View available accounts</small></span><span>›</span></button>';
+  const id=esc(youngPgCategoryId(c)),name=esc(youngPgName(c));
+  return `<button class="service-card" type="button" data-youngpg-app="${id}">${logoHtml(youngPgName(c))}<span class="service-info"><strong>${name}</strong><small>View available accounts</small></span><span>›</span></button>`;
  }).join("");
+ target.querySelectorAll("[data-youngpg-app]").forEach(button=>{
+  button.addEventListener("click",()=>window.openYoungPgAppById(button.dataset.youngpgApp));
+ });
 }
 window.openYoungPgAppById=async id=>{
  const category=youngPgCategories.find(c=>youngPgCategoryId(c)===String(id));
@@ -1367,8 +1370,15 @@ window.openYoungPgAppById=async id=>{
   const subs=youngPgList(result,"subcategories");
   if(subs.length){
    const target=$("youngPgAppChooser");
-   target.innerHTML='<button class="btn btn-dark btn-small full" type="button" onclick="renderYoungPgApps()">← Back to apps</button>'+subs.filter(x=>!youngPgIsVpn(x)).map(sub=>'<button class="service-card" type="button" onclick="openYoungPgSubcategory(\\''+esc(id)+'\\',\\''+esc(youngPgCategoryId(sub))+'\\')">'+logoHtml(youngPgName(sub))+'<span class="service-info"><strong>'+esc(youngPgName(sub))+'</strong><small>View available accounts</small></span><span>›</span></button>').join("");
-   $("youngPgAppChooser").classList.remove("hidden");
+    target.innerHTML='<button class="btn btn-dark btn-small full" type="button" data-youngpg-back>← Back to apps</button>'+subs.filter(x=>!youngPgIsVpn(x)).map(sub=>{
+     const subId=esc(youngPgCategoryId(sub));
+     return `<button class="service-card" type="button" data-youngpg-subcategory="${subId}" data-youngpg-category="${esc(id)}">${logoHtml(youngPgName(sub))}<span class="service-info"><strong>${esc(youngPgName(sub))}</strong><small>View available accounts</small></span><span>›</span></button>`;
+    }).join("");
+    target.querySelector("[data-youngpg-back]")?.addEventListener("click",renderYoungPgApps);
+    target.querySelectorAll("[data-youngpg-subcategory]").forEach(button=>{
+     button.addEventListener("click",()=>window.openYoungPgSubcategory(button.dataset.youngpgCategory,button.dataset.youngpgSubcategory));
+    });
+    $("youngPgAppChooser").classList.remove("hidden");
    $("youngPgAppDetail").classList.add("hidden");
   }else await openYoungPgApp(category);
  }catch(error){console.error("YoungPG subcategories:",error);await openYoungPgApp(category);}
