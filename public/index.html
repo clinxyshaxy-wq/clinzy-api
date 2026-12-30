@@ -747,6 +747,21 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
 .clinzy-welcome-content{width:min(680px,100%);animation:clinzyReveal 1.4s ease both}.clinzy-welcome-kicker{font-size:11px;letter-spacing:.42em;text-transform:uppercase;color:#f2d7a0;margin-bottom:22px}.clinzy-welcome-title{font-family:Georgia,'Times New Roman',serif;font-size:clamp(38px,9vw,76px);line-height:1.03;letter-spacing:.035em;font-weight:700;margin:0 auto 18px;text-shadow:0 0 18px rgba(255,210,130,.3),0 8px 40px #000}.clinzy-welcome-title span{display:block;color:#f5d99f}.clinzy-welcome-message{font-size:clamp(14px,3.5vw,19px);letter-spacing:.12em;color:#e4e9f5;margin:0 0 34px}.clinzy-welcome-rule{height:1px;width:min(220px,55%);margin:0 auto 28px;background:linear-gradient(90deg,transparent,#d9b879,transparent)}.clinzy-welcome-progress{height:3px;width:min(230px,62%);margin:0 auto 24px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden;box-shadow:0 0 18px rgba(223,178,100,.16)}.clinzy-welcome-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#b98945,#fff0c8,#d9b879);box-shadow:0 0 14px #f3d79d;animation:clinzyLoading 5.8s linear forwards}@keyframes clinzyLoading{to{width:100%}}.clinzy-welcome-foot{font-size:10px;letter-spacing:.2em;color:#9ca9c0;margin-top:22px;text-transform:uppercase}.clinzy-welcome-stars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 15% 22%,#fff8d8 50%,transparent 70%),radial-gradient(1px 1px at 72% 16%,#fff 50%,transparent 70%),radial-gradient(2px 2px at 84% 72%,#f4d69b 50%,transparent 70%),radial-gradient(1px 1px at 28% 81%,#fff 50%,transparent 70%);background-size:100% 100%;animation:clinzyTwinkle 3s ease-in-out infinite alternate}
 @keyframes clinzyReveal{from{opacity:0;transform:translateY(24px) scale(.97);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}@keyframes clinzyCurtain{to{transform:translateX(12%)}}@keyframes clinzyGlitter{to{transform:translate3d(0,35px,0)}}@keyframes clinzyTwinkle{to{opacity:.35;transform:scale(1.02)}}
 @media(prefers-reduced-motion:reduce){#clinzyWelcome:before,#clinzyWelcome:after,.clinzy-welcome-content,.clinzy-welcome-stars{animation:none!important}html{scroll-behavior:auto}}
+
+/* Stronger visible festive effects on the cinematic welcome screen */
+#clinzyWelcome{background:radial-gradient(ellipse at 50% 38%,#263d70 0%,#101b37 42%,#02040a 100%)}
+.clinzy-welcome-content{position:relative;z-index:3;padding-top:54px}
+.clinzy-welcome-hat{position:absolute;z-index:4;top:-20px;left:50%;transform:translateX(-50%) rotate(-12deg);width:82px;height:58px;filter:drop-shadow(0 5px 12px rgba(0,0,0,.55));animation:clinzyHatBob 2.8s ease-in-out infinite}
+.clinzy-welcome-hat .hat-body{position:absolute;left:16px;top:5px;width:51px;height:39px;background:linear-gradient(135deg,#ff5555,#b50920 75%);border-radius:48px 48px 8px 8px;transform:rotate(-8deg);clip-path:polygon(0 100%,18% 35%,55% 0,100% 100%)}
+.clinzy-welcome-hat .hat-trim{position:absolute;left:8px;bottom:8px;width:65px;height:13px;background:linear-gradient(#fff,#e9e9e9);border-radius:50%;box-shadow:0 2px 7px #fff8}
+.clinzy-welcome-hat .hat-pom{position:absolute;right:5px;top:0;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff}
+.clinzy-welcome-stars{z-index:2;opacity:1;background-image:radial-gradient(3px 3px at 12% 18%,#fff 50%,transparent 72%),radial-gradient(2px 2px at 27% 72%,#ffe7a8 50%,transparent 72%),radial-gradient(3px 3px at 77% 26%,#fff 50%,transparent 72%),radial-gradient(2px 2px at 88% 68%,#ffe7a8 50%,transparent 72%),radial-gradient(2px 2px at 55% 12%,#fff 50%,transparent 72%),radial-gradient(2px 2px at 42% 88%,#fff 50%,transparent 72%);background-size:100% 100%;animation:clinzyStarPulse 2.2s ease-in-out infinite alternate}
+.clinzy-welcome-stars:before,.clinzy-welcome-stars:after{content:"✦  ·  ✧  ·  ✦  ·  ✧  ·  ✦";position:absolute;inset:8% 0 auto;color:#fff0bf;font-size:clamp(17px,4vw,26px);letter-spacing:1.5em;text-shadow:0 0 8px #fff,0 0 18px #f5d99f;white-space:nowrap;animation:clinzySparkleDrift 5s ease-in-out infinite alternate}
+.clinzy-welcome-stars:after{inset:auto 0 12%;text-align:right;color:#fff;font-size:20px;animation-delay:-2s}
+@keyframes clinzyStarPulse{from{opacity:.55;filter:brightness(.8)}to{opacity:1;filter:brightness(1.5)}}
+@keyframes clinzySparkleDrift{from{transform:translateY(-8px);opacity:.45}to{transform:translateY(12px);opacity:1}}
+@keyframes clinzyHatBob{0%,100%{margin-top:0}50%{margin-top:-7px}}
+@media(prefers-reduced-motion:reduce){.clinzy-welcome-hat,.clinzy-welcome-stars,.clinzy-welcome-stars:before,.clinzy-welcome-stars:after{animation:none!important}}
 </style>
 </head>
 
@@ -754,6 +769,7 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
 <div id="clinzyWelcome" role="dialog" aria-modal="true" aria-labelledby="clinzyWelcomeTitle">
  <div class="clinzy-welcome-stars" aria-hidden="true"></div>
  <div class="clinzy-welcome-content">
+  <div class="clinzy-welcome-hat" aria-hidden="true"><span class="hat-body"></span><span class="hat-trim"></span><span class="hat-pom"></span></div>
   <div class="clinzy-welcome-kicker">A new experience begins</div>
   <div class="clinzy-welcome-rule"></div>
   <h1 class="clinzy-welcome-title" id="clinzyWelcomeTitle">WELCOME TO <span>CLINZY WORLD</span></h1>
