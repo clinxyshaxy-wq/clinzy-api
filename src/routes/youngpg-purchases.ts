@@ -267,6 +267,75 @@ youngPgPurchaseRouter.get('/orders', async (req, res) => {
   }
 });
 
+youngPgPurchaseRouter.post('/orders/:id/track', async (req, res) => {
+  try {
+    const orderRef = db.collection('youngpg_orders').doc(String(req.params.id));
+    const snap = await orderRef.get();
+    if (!snap.exists || snap.data()?.userId !== req.user!.uid) {
+      return res.status(404).json({ success: false, error: 'ORDER_NOT_FOUND' });
+    }
+    const order = snap.data()!;
+    if (!order.supplierOrderId) {
+      return res.json({ success: true, order: { id: snap.id, ...order }, tracking: 'awaiting_supplier_reference' });
+    }
+    const supplierOrder = await supplierRequest('/orders/' + encodeURIComponent(String(order.supplierOrderId)));
+    const supplierData = supplierOrder?.data ?? supplierOrder?.order ?? supplierOrder;
+    const supplierStatus = String(supplierData?.status ?? supplierData?.order_status ?? supplierData?.state ?? 'unknown').slice(0, 80);
+    const updated = {
+      supplierStatus,
+      supplierLastCheckedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    };
+    await orderRef.set(updated, { merge: true });
+    const fresh = await orderRef.get();
+    return res.json({ success: true, order: { id: fresh.id, ...fresh.data() }, tracking: 'updated' });
+  } catch (error: any) {
+    const status = Number(error?.status) || 502;
+    console.error('YoungPG order tracking failed:', error);
+    return res.status(status >= 400 && status <= 599 ? status : 502).json({
+      success: false, error: 'ORDER_TRACKING_UNAVAILABLE',
+      message: 'Could not refresh the supplier status. Your order record has not been changed.'
+    });
+  }
+});
+
+youngPgPurchaseRouter.post('/orders/:id/refund-request', async (req, res) => {
+  try {
+    const orderRef = db.collection('youngpg_orders').doc(String(req.params.id));
+    const snap = await orderRef.get();
+    if (!snap.exists || snap.data()?.userId !== req.user!.uid) {
+      return res.status(404).json({ success: false, error: 'ORDER_NOT_FOUND' });
+    }
+    const order = snap.data()!;
+    if (order.status !== 'delivered' || !Array.isArray(order.delivery) || !order.delivery.length) {
+      return res.status(409).json({
+        success: false, error: 'REFUND_REVIEW_REQUIRED',
+        message: 'This order is not marked as delivered with credentials. Contact CLINZY support to review it.'
+      });
+    }
+    if (order.refundRequestStatus === 'pending_review' || order.refundRequestStatus === 'approved') {
+      return res.status(409).json({ success: false, error: 'REFUND_ALREADY_REQUESTED', message: 'A refund request is already being reviewed for this order.' });
+    }
+    const reason = String(req.body?.reason ?? '').trim().slice(0, 1000);
+    if (reason.length < 8) {
+      return res.status(400).json({ success: false, error: 'REFUND_REASON_REQUIRED', message: 'Please describe the delivery problem (at least 8 characters).' });
+    }
+    await orderRef.update({
+      refundRequestStatus: 'pending_review',
+      refundReason: reason,
+      refundRequestedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return res.status(201).json({
+      success: true, refundRequestStatus: 'pending_review',
+      message: 'Your refund request has been sent for review. YoungPG may require a replacement check first. No refund has been credited yet.'
+    });
+  } catch (error) {
+    console.error('YoungPG refund request failed:', error);
+    return res.status(500).json({ success: false, error: 'REFUND_REQUEST_FAILED' });
+  }
+});
+
 youngPgPurchaseRouter.get('/orders/:id', async (req, res) => {
   try {
     const snap = await db.collection('youngpg_orders').doc(String(req.params.id)).get();
