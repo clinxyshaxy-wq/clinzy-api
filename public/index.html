@@ -1644,7 +1644,12 @@ async function buyYoungPgListing(item,button){
  try{
   const key=window.crypto?.randomUUID?window.crypto.randomUUID():"clz-"+Date.now()+"-"+Math.random().toString(36).slice(2);
   const result=await api("/v1/accounts/purchase",{method:"POST",body:JSON.stringify({slug,quantity:1,idempotencyKey:key})});
-  const order=result.order||result.data?.order||{};
+  if(result?.success===false){
+   toast(result.message||"Purchase is being checked. Do not submit it again yet.");
+   return;
+  }
+  const order=result.order||result.data?.order;
+  if(!order||order.status!=="delivered")throw Error("The supplier has not confirmed delivery yet. Check your order status before trying again.");
   showYoungPgPurchaseReceipt(order);toast("Purchase completed successfully.");await loadWallet();
  }catch(error){
   const detail=error?.details||{};
