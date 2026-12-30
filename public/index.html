@@ -1618,18 +1618,59 @@ window.openYoungPgSubcategory=async(categoryId,subcategoryId)=>{
   await openYoungPgApp(category,sub||{id:subcategoryId,name:"Selected app"});
  }catch(_){await openYoungPgApp(category,{id:subcategoryId,name:"Selected app"});}
 };
+function showYoungPgPurchaseReceipt(order){
+ const existing=$("youngPgPurchaseReceiptOverlay");existing?.remove();
+ const overlay=document.createElement("div");overlay.id="youngPgPurchaseReceiptOverlay";
+ overlay.style.cssText="position:fixed;inset:0;z-index:10050;background:rgba(2,6,18,.82);display:flex;align-items:center;justify-content:center;padding:18px";
+ const panel=document.createElement("div");panel.style.cssText="width:min(100%,440px);max-height:85vh;overflow:auto;background:#101a30;border:1px solid rgba(255,255,255,.13);border-radius:18px;padding:18px;color:#fff";
+ const heading=document.createElement("h3");heading.textContent="Purchase successful";heading.style.margin="0 0 8px";
+ const summary=document.createElement("p");summary.textContent=(order.title||"Your order")+" · "+money(order.amountNaira)+" · Order "+order.id;summary.style.cssText="font-size:13px;color:#b9c5da;line-height:1.5";
+ const note=document.createElement("p");note.textContent="Your supplier-delivered details are below. Copy and save them securely.";note.style.cssText="font-size:13px;color:#b9c5da";
+ const details=document.createElement("pre");details.textContent=(order.delivery||[]).join("\n\n")||"YoungPG confirmed the order but did not include delivery details in its response. Open Order History or contact CLINZY support.";details.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;background:#080f20;border-radius:10px;padding:12px;font-size:13px;line-height:1.55;user-select:text";
+ const actions=document.createElement("div");actions.style.cssText="display:flex;gap:9px;margin-top:12px";
+ const copy=document.createElement("button");copy.className="btn btn-primary";copy.textContent="Copy details";copy.style.flex="1";copy.onclick=async()=>{try{await navigator.clipboard.writeText(details.textContent);toast("Purchase details copied.");}catch(_){const range=document.createRange();range.selectNodeContents(details);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);toast("Select the highlighted details and copy.");}};
+ const close=document.createElement("button");close.className="btn btn-dark";close.textContent="Close";close.style.flex="1";close.onclick=()=>overlay.remove();
+ actions.append(copy,close);panel.append(heading,summary,note,details,actions);overlay.append(panel);
+ overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});
+ document.body.append(overlay);
+}
+async function buyYoungPgListing(item,button){
+ const slug=String(item?.slug??"").trim(),supplierPrice=Number(item?.price_ngn);
+ const stock=item?.available_stock==null||item.available_stock===""?NaN:Number(item.available_stock);
+ const customerPrice=Number.isFinite(supplierPrice)&&supplierPrice>0?Math.ceil(supplierPrice*1.2*100)/100:NaN;
+ if(!slug||!Number.isFinite(customerPrice)||!Number.isFinite(stock)||stock<1)return toast("This listing has no confirmed live price or stock.");
+ if(!window.confirm("Buy "+String(item?.title??item?.name??slug)+" for "+money(customerPrice)+" from your CLINZY wallet?"))return;
+ const original=button.textContent;button.disabled=true;button.textContent="Processing...";
+ try{
+  const key=window.crypto?.randomUUID?window.crypto.randomUUID():"clz-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+  const result=await api("/v1/accounts/purchase",{method:"POST",body:JSON.stringify({slug,quantity:1,idempotencyKey:key})});
+  const order=result.order||result.data?.order||{};
+  showYoungPgPurchaseReceipt(order);toast("Purchase completed successfully.");await loadWallet();
+ }catch(error){
+  const detail=error?.details||{};
+  if(error?.status===202||detail.error==="PURCHASE_PENDING_REVIEW"){
+   toast(detail.message||"Purchase is being checked. Do not try again yet.");
+  }else if(error?.status===402){
+   toast("Your CLINZY wallet balance is too low. Add funds before buying.");
+  }else{
+   toast(detail.message||error?.message||"Purchase could not be completed.");
+  }
+ }finally{button.disabled=false;button.textContent=original;}
+}
 function renderYoungPgListings(items){
  const target=$("youngPgListings");if(!target)return;
  if(!items.length){target.innerHTML='<div class="empty">No available listings were returned for this app.</div>';return;}
- target.innerHTML=items.map(item=>{
+ target.innerHTML=items.map((item,index)=>{
   const title=esc(item?.title??item?.name??item?.slug??"Account listing"),slug=esc(item?.slug??"");
-  const supplierPrice=Number(item?.price_ngn),price=Number.isFinite(supplierPrice)&&supplierPrice>=0?Math.ceil(supplierPrice*1.2*100)/100:NaN,rawStock=item?.available_stock;
+  const supplierPrice=Number(item?.price_ngn),price=Number.isFinite(supplierPrice)&&supplierPrice>0?Math.ceil(supplierPrice*1.2*100)/100:NaN,rawStock=item?.available_stock;
   const stock=rawStock===null||rawStock===undefined||rawStock===""?NaN:Number(rawStock);
-  const priceText=Number.isFinite(price)&&price>=0?money(price):"Price unavailable";
+  const priceText=Number.isFinite(price)?money(price):"Price unavailable";
   const stockText=Number.isFinite(stock)&&stock>=0?Math.floor(stock).toLocaleString("en-NG")+" in stock":"Stock unavailable";
   const description=esc(item?.description??item?.details??"");
-  return '<div class="market-offer"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div style="min-width:0"><strong>'+title+'</strong><div class="small muted" style="margin-top:5px">'+(slug||"Supplier listing")+'</div></div><strong class="price" style="white-space:nowrap">'+priceText+'</strong></div><div class="small muted" style="margin-top:9px">'+stockText+'</div>'+(description?'<div class="small muted" style="margin-top:7px;line-height:1.5">'+description+'</div>':'')+'<button class="btn btn-dark btn-small full" type="button" disabled style="margin-top:11px">Purchase setup in progress</button></div>';
+  const canBuy=Number.isFinite(price)&&Number.isFinite(stock)&&stock>=1&&!!item?.slug;
+  return '<div class="market-offer"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div style="min-width:0"><strong>'+title+'</strong><div class="small muted" style="margin-top:5px">'+(slug||"Supplier listing")+'</div></div><strong class="price" style="white-space:nowrap">'+priceText+'</strong></div><div class="small muted" style="margin-top:9px">'+stockText+'</div>'+(description?'<div class="small muted" style="margin-top:7px;line-height:1.5">'+description+'</div>':'')+'<button class="btn btn-dark btn-small full" type="button" data-youngpg-buy-index="'+index+'" '+(canBuy?'':'disabled')+' style="margin-top:11px">'+(canBuy?'Buy now':'Unavailable')+'</button></div>';
  }).join("");
+ target.querySelectorAll("[data-youngpg-buy-index]").forEach(button=>button.addEventListener("click",()=>buyYoungPgListing(items[Number(button.dataset.youngpgBuyIndex)],button)));
 }
 function filterYoungPgListings(){
  const query=String($("youngPgSearch")?.value??"").trim().toLowerCase();
@@ -1747,12 +1788,15 @@ async function loadYoungPgVpnPlans(){
    target.innerHTML=providers.map(provider=>{
     const plans=provider.items.map(item=>{
      const title=esc(item?.title??item?.name??item?.slug??provider.name+" subscription"),description=esc(item?.description??item?.details??"");
-     const supplierPrice=Number(item?.price_ngn),price=Number.isFinite(supplierPrice)&&supplierPrice>=0?Math.ceil(supplierPrice*1.2*100)/100:NaN,raw=item?.available_stock,stock=raw==null||raw===""?NaN:Number(raw);
-     const priceText=Number.isFinite(price)&&price>=0?money(price):"Price unavailable",stockText=Number.isFinite(stock)&&stock>=0?Math.floor(stock).toLocaleString("en-NG")+" in stock":"Stock not supplied";
-     return '<div class="market-offer" style="margin-top:9px"><div style="display:flex;justify-content:space-between;gap:9px"><strong>'+title+'</strong><strong class="price">'+priceText+'</strong></div>'+(description?'<div class="small muted">'+description+'</div>':'')+'<div class="small muted" style="margin-top:6px">'+stockText+'</div><button class="btn btn-dark full" type="button" disabled style="margin-top:10px">Purchase setup in progress</button></div>';
+     const supplierPrice=Number(item?.price_ngn),price=Number.isFinite(supplierPrice)&&supplierPrice>0?Math.ceil(supplierPrice*1.2*100)/100:NaN,raw=item?.available_stock,stock=raw==null||raw===""?NaN:Number(raw);
+     const priceText=Number.isFinite(price)?money(price):"Price unavailable",stockText=Number.isFinite(stock)&&stock>=0?Math.floor(stock).toLocaleString("en-NG")+" in stock":"Stock not supplied";
+     const canBuy=Number.isFinite(price)&&Number.isFinite(stock)&&stock>=1&&!!item?.slug;
+     const index=youngPgVpnListings.indexOf(item);
+     return '<div class="market-offer" style="margin-top:9px"><div style="display:flex;justify-content:space-between;gap:9px"><strong>'+title+'</strong><strong class="price">'+priceText+'</strong></div>'+(description?'<div class="small muted">'+description+'</div>':'')+'<div class="small muted" style="margin-top:6px">'+stockText+'</div><button class="btn btn-dark full" type="button" data-youngpg-vpn-buy="'+index+'" '+(canBuy?'':'disabled')+' style="margin-top:10px">'+(canBuy?'Buy now':'Unavailable')+'</button></div>';
     }).join("");
     return '<div class="card vpn-plan" style="grid-column:1/-1"><div style="display:flex;align-items:center;gap:11px">'+logoHtml(provider.name)+'<strong>'+esc(provider.name)+'</strong></div>'+plans+'</div>';
    }).join("");
+   target.querySelectorAll("[data-youngpg-vpn-buy]").forEach(button=>button.addEventListener("click",()=>buyYoungPgListing(youngPgVpnListings[Number(button.dataset.youngpgVpnBuy)],button)));
    if(notice)notice.textContent=providers.length+" VPN app(s) found in YoungPG PREMIUM VPN. Live supplier stock and prices are shown.";
   }catch(error){console.error("YoungPG VPN listings:",error);target.innerHTML='<div class="empty">Could not load VPN products. Please wait before retrying.</div>';if(notice)notice.textContent=error?.status===429?"YoungPG is temporarily rate-limiting requests. Wait before retrying.":"Could not check VPN availability right now.";}
   finally{youngPgVpnLoadPromise=null;}
