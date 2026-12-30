@@ -94,20 +94,42 @@ youngPgRouter.get('/listings', async (req, res) => {
 
 
 youngPgRouter.get('/admin/catalog-diagnostics', requireAdmin, async (_req, res) => {
+  let stage = 'categories';
   try {
-    const [categoryResult, listingResult] = await Promise.all([
-      youngPgRequest('/categories'),
-      youngPgRequest('/listings?per_page=100&page=1')
-    ]);
-    const categories = Array.isArray(categoryResult?.data) ? categoryResult.data : [];
-    const listings = Array.isArray(listingResult?.data) ? listingResult.data : [];
+    const categoryResult = await youngPgRequest('/categories');
+    const categoryData = categoryResult?.data;
+    const categories = Array.isArray(categoryData)
+      ? categoryData
+      : Array.isArray(categoryData?.data) ? categoryData.data
+      : Array.isArray(categoryData?.categories) ? categoryData.categories
+      : [];
+    let listingResult: any = null;
+    let listings: any[] = [];
+    let listingError: { status: number; code: string } | null = null;
+
+    if (categories.length) {
+      const firstCategory = categories[0];
+      const categoryId = String(firstCategory?.id ?? firstCategory?.category_id ?? firstCategory?.slug ?? '').trim();
+      if (categoryId) {
+        stage = 'category_listings';
+        try {
+          listingResult = await youngPgRequest('/listings?category_id=' + encodeURIComponent(categoryId) + '&per_page=100&page=1');
+          const listingData = listingResult?.data;
+          listings = Array.isArray(listingData) ? listingData
+            : Array.isArray(listingData?.data) ? listingData.data
+            : Array.isArray(listingData?.listings) ? listingData.listings : [];
+        } catch (error) {
+          const status = Number((error as any)?.status) || 502;
+          listingError = { status, code: status === 401 || status === 403 ? 'SUPPLIER_AUTH_REJECTED' : status === 422 ? 'LISTING_QUERY_REJECTED' : status === 429 ? 'SUPPLIER_RATE_LIMITED' : status >= 500 ? 'SUPPLIER_SERVER_ERROR' : 'LISTINGS_REQUEST_FAILED' };
+        }
+      }
+    }
+
     const samples = listings.slice(0, 12).map((item: any) => {
       const safe: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(item ?? {})) {
         if (/price|stock|quantity|available|count|amount/i.test(key) &&
-            (typeof value === 'number' || (typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value)))) {
-          safe[key] = value;
-        }
+            (typeof value === 'number' || (typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value)))) safe[key] = value;
       }
       return {
         title: String(item?.title ?? item?.name ?? item?.slug ?? 'Unnamed listing').slice(0, 120),
@@ -115,6 +137,7 @@ youngPgRouter.get('/admin/catalog-diagnostics', requireAdmin, async (_req, res) 
         numericCommercialFields: safe
       };
     });
+
     return res.json({
       success: true,
       checkedAt: new Date().toISOString(),
@@ -123,15 +146,23 @@ youngPgRouter.get('/admin/catalog-diagnostics', requireAdmin, async (_req, res) 
         id: item?.id ?? item?.category_id ?? item?.slug ?? null,
         name: String(item?.name ?? item?.title ?? item?.slug ?? 'Unnamed category').slice(0, 120)
       })),
-      listingPage: { page: 1, perPage: 100, returned: listings.length, meta: listingResult?.meta ?? null, samples },
+      listingPage: {
+        requestedCategoryId: categories[0]?.id ?? categories[0]?.category_id ?? categories[0]?.slug ?? null,
+        returned: listings.length,
+        meta: listingResult?.meta ?? listingResult?.data?.meta ?? null,
+        samples,
+        error: listingError
+      },
       note: 'Only field names, listing titles, and numeric price/stock-like values are returned. Account credentials and supplier secrets are excluded.'
     });
   } catch (error) {
     const status = Number((error as any)?.status) || 502;
     return res.status(status >= 400 && status <= 599 ? status : 502).json({
       success: false,
-      error: status === 503 ? 'SUPPLIER_NOT_CONFIGURED' : 'SUPPLIER_UNAVAILABLE',
-      message: status === 503 ? 'The YoungPG supplier connection has not been configured.' : 'YoungPG catalogue diagnostics could not be completed.'
+      stage,
+      error: status === 503 ? 'SUPPLIER_NOT_CONFIGURED' : status === 401 || status === 403 ? 'SUPPLIER_AUTH_REJECTED' : status === 429 ? 'SUPPLIER_RATE_LIMITED' : status >= 500 ? 'SUPPLIER_SERVER_ERROR' : 'SUPPLIER_UNAVAILABLE',
+      status,
+      message: stage === 'categories' ? 'YoungPG categories could not be fetched.' : 'YoungPG listings could not be fetched.'
     });
   }
 });
