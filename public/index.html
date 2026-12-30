@@ -1372,11 +1372,12 @@ window.openYoungPgAppById=async id=>{
   const subs=youngPgList(result,"subcategories");
   if(subs.length){
    const target=$("youngPgAppChooser");
-    target.innerHTML='<button class="btn btn-dark btn-small full" type="button" data-youngpg-back>← Back to apps</button>'+subs.filter(x=>!youngPgIsVpn(x)).map(sub=>{
+    target.innerHTML='<button class="btn btn-dark btn-small full" type="button" data-youngpg-back>← Back to apps</button><button class="service-card" type="button" data-youngpg-parent="${esc(id)}">${logoHtml(youngPgName(category))}<span class="service-info"><strong>All ${esc(youngPgName(category))} listings</strong><small>Show every listing in this category</small></span><span>›</span></button>'+subs.filter(x=>!youngPgIsVpn(x)).map(sub=>{
      const subId=esc(youngPgCategoryId(sub));
      return `<button class="service-card" type="button" data-youngpg-subcategory="${subId}" data-youngpg-category="${esc(id)}">${logoHtml(youngPgName(sub))}<span class="service-info"><strong>${esc(youngPgName(sub))}</strong><small>View available accounts</small></span><span>›</span></button>`;
     }).join("");
     target.querySelector("[data-youngpg-back]")?.addEventListener("click",renderYoungPgApps);
+    target.querySelector("[data-youngpg-parent]")?.addEventListener("click",()=>openYoungPgApp(category));
     target.querySelectorAll("[data-youngpg-subcategory]").forEach(button=>{
      button.addEventListener("click",()=>window.openYoungPgSubcategory(button.dataset.youngpgCategory,button.dataset.youngpgSubcategory));
     });
@@ -1516,7 +1517,7 @@ async function loadYoungPgVpnPlans(){
    target.innerHTML=providers.map(provider=>{
     const plans=provider.items.map(item=>{
      const title=esc(item?.title??item?.name??item?.slug??provider.name+" subscription"),description=esc(item?.description??item?.details??"");
-     const price=Number(item?.price_ngn),raw=item?.available_stock,stock=raw==null||raw===""?NaN:Number(raw);
+     const supplierPrice=Number(item?.price_ngn),price=Number.isFinite(supplierPrice)&&supplierPrice>=0?Math.ceil(supplierPrice*1.2*100)/100:NaN,raw=item?.available_stock,stock=raw==null||raw===""?NaN:Number(raw);
      const priceText=Number.isFinite(price)&&price>=0?money(price):"Price unavailable",stockText=Number.isFinite(stock)&&stock>=0?Math.floor(stock).toLocaleString("en-NG")+" in stock":"Stock not supplied";
      return '<div class="market-offer" style="margin-top:9px"><div style="display:flex;justify-content:space-between;gap:9px"><strong>'+title+'</strong><strong class="price">'+priceText+'</strong></div>'+(description?'<div class="small muted">'+description+'</div>':'')+'<div class="small muted" style="margin-top:6px">'+stockText+'</div><button class="btn btn-dark full" type="button" disabled style="margin-top:10px">Purchase setup in progress</button></div>';
     }).join("");
