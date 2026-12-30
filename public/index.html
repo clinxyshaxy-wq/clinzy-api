@@ -1631,7 +1631,21 @@ async function viewYoungPgOrder(id){
   const result=await api("/v1/accounts/orders/"+encodeURIComponent(id));
   const order=result.order||{};
   if(order.status==="delivered"){showYoungPgPurchaseReceipt(order);return;}
-  toast(order.status==="pending_review"?"This order is still being checked. Please do not purchase it again.":"Order status: "+String(order.status||"processing"));
+  const existing=$("youngPgPurchaseReceiptOverlay");existing?.remove();
+  const overlay=document.createElement("div");overlay.id="youngPgPurchaseReceiptOverlay";
+  overlay.style.cssText="position:fixed;inset:0;z-index:10050;background:rgba(2,6,18,.84);display:flex;align-items:center;justify-content:center;padding:18px";
+  const panel=document.createElement("div");panel.style.cssText="width:min(100%,440px);max-height:85vh;overflow:auto;background:#101a30;border:1px solid rgba(255,255,255,.13);border-radius:18px;padding:18px;color:#fff";
+  const heading=document.createElement("h3");heading.textContent="Purchase details";heading.style.margin="0 0 12px";
+  const summary=document.createElement("pre");summary.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;background:#080f20;border-radius:12px;padding:13px;line-height:1.8;font-size:13px";
+  summary.textContent="Product: "+String(order.title||order.supplierSlug||"YoungPG purchase")+"\nAmount paid: "+money(Number(order.amountNaira||0))+"\nStatus: "+String(order.status||"processing").replace(/_/g," ")+"\nOrder ID: "+String(order.id||id);
+  const note=document.createElement("p");note.style.cssText="font-size:13px;color:#b9c5da;line-height:1.55;margin:12px 0";
+  note.textContent=Array.isArray(order.delivery)&&order.delivery.length?"Your supplier details are available below.":"Your purchase is recorded and awaiting supplier confirmation. Return here and tap View again to check for updates. Please do not purchase again.";
+  panel.append(heading,summary,note);
+  if(Array.isArray(order.delivery)&&order.delivery.length){const details=document.createElement("pre");details.textContent=order.delivery.join("\n\n");details.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;background:#080f20;border-radius:10px;padding:12px;font-size:13px;line-height:1.55;user-select:text";panel.append(details);}
+  const actions=document.createElement("div");actions.style.cssText="display:flex;gap:9px;margin-top:12px";
+  const refresh=document.createElement("button");refresh.className="btn btn-primary";refresh.textContent="Refresh status";refresh.style.flex="1";refresh.onclick=async()=>{overlay.remove();await loadYoungPgOrderHistory();await viewYoungPgOrder(id);};
+  const close=document.createElement("button");close.className="btn btn-dark";close.textContent="Close";close.style.flex="1";close.onclick=()=>overlay.remove();
+  actions.append(refresh,close);panel.append(actions);overlay.append(panel);overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});document.body.append(overlay);
  }catch(error){toast(error?.message||"Could not open this order.");}
 }
 async function loadYoungPgOrderHistory(){
@@ -1673,6 +1687,7 @@ async function buyYoungPgListing(item,button){
   const detail=error?.details||{};
   if(error?.status===202||detail.error==="PURCHASE_PENDING_REVIEW"){
    toast(detail.message||"Purchase is being checked. Do not try again yet.");
+   await loadYoungPgOrderHistory();
   }else if(error?.status===402){
    toast("Your CLINZY wallet balance is too low. Add funds before buying.");
   }else{
