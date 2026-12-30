@@ -1438,6 +1438,19 @@ async function loadYoungPgCatalog(){
  }catch(error){console.error("YoungPG categories failed:",error);if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server.":"Could not connect to YoungPG. Please refresh.";const target=$("youngPgAppChooser");if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Catalogue unavailable.")+'</div>';await loadYoungPgVpnPlans();}
 }
 let youngPgVpnLoadPromise=null;
+function youngPgVpnProviderName(item){
+ const text=[item?.provider_name,item?.brand,item?.app_name,item?.name,item?.title,item?.description,item?.details,item?._clinzyVpnProvider].filter(Boolean).join(" ").toLowerCase();
+ const known=[
+  {test:/express\s*vpn|expressvpn/,name:"ExpressVPN"},
+  {test:/surf\s*shark|surfshark/,name:"Surfshark"},
+  {test:/hide\s*my\s*ass|hidemyass|\bhma\b/,name:"HMA"},
+  {test:/ip\s*vanish|ipvanish/,name:"IPVanish"}
+ ];
+ const found=known.find(entry=>entry.test.test(text));
+ if(found)return found.name;
+ return String(item?.provider_name??item?.brand??item?.app_name??item?._clinzyVpnProvider??item?.name??item?.title??"VPN").trim()||"VPN";
+}
+
 async function loadYoungPgVpnPlans(){
  const notice=$("youngPgVpnNotice"),target=$("youngPgVpnPlans");
  if(notice)notice.textContent="Checking only VPN categories and plans returned by YoungPG Media...";
@@ -1519,13 +1532,11 @@ async function loadYoungPgVpnPlans(){
    return;
   }
   const providers=[...new Map(youngPgVpnListings.map(item=>{
-   const raw=String(item?.provider_name??item?.brand??item?.app_name??item?._clinzyVpnProvider??item?.name??item?.title??"VPN").trim();
-   const normalized=/express\s*vpn/i.test(raw+" "+String(item?.title??"")+" "+String(item?.description??""))?"ExpressVPN":raw;
+   const normalized=youngPgVpnProviderName(item);
    return [normalized.toLowerCase(),{name:normalized,items:[]}];
   })).values()];
   for(const item of youngPgVpnListings){
-   const raw=String(item?.provider_name??item?.brand??item?.app_name??item?._clinzyVpnProvider??item?.name??item?.title??"VPN").trim();
-   const providerName=/express\s*vpn/i.test(raw+" "+String(item?.title??"")+" "+String(item?.description??""))?"ExpressVPN":raw;
+   const providerName=youngPgVpnProviderName(item);
    const provider=providers.find(p=>p.name.toLowerCase()===providerName.toLowerCase());
    if(provider)provider.items.push(item);
   }
