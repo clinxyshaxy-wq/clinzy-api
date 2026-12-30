@@ -133,6 +133,21 @@ button:not(:disabled):active{filter:brightness(1.12)}
 .owlet-live-platform-name{font-size:12px;font-weight:850}
 .owlet-live-count{margin-left:auto;font-size:9px;color:#9aa8bd}
 .owlet-live-service{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-top:1px solid #26344a}
+.owlet-service-choice-list{display:flex;flex-direction:column}
+.owlet-service-choice{width:100%;grid-template-columns:minmax(0,1fr) auto 12px;align-items:center;text-align:left;background:transparent;color:var(--text);border:0;border-top:1px solid #26344a;cursor:pointer}
+.owlet-service-choice:active{background:#172238}
+.owlet-service-choice-copy{min-width:0}
+.owlet-service-choice-copy strong{display:block}
+.owlet-service-chevron{color:#9aa8bd;font-size:19px}
+.owlet-selected-service-name{display:block;font-size:14px;line-height:1.5;margin:12px 0 4px;overflow-wrap:anywhere}
+.owlet-selected-service-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:15px 0}
+.owlet-selected-service-facts>div{min-width:0;padding:10px 8px;border:1px solid #293750;border-radius:11px;background:#101a2b}
+.owlet-selected-service-facts small,.owlet-selected-service-facts strong{display:block;overflow-wrap:anywhere}
+.owlet-selected-service-facts small{font-size:9px;color:#9aa8bd;margin-bottom:5px}
+.owlet-selected-service-facts strong{font-size:11px}
+.owlet-quantity-field input{width:100%;padding:12px;border:1px solid #34445e;border-radius:11px;background:#080d18;color:#fff;font-size:16px}
+.owlet-quantity-hint{display:block;color:#9aa8bd;font-size:10px;margin-top:6px}
+@media(max-width:350px){.owlet-selected-service-facts{gap:5px}.owlet-selected-service-facts>div{padding:8px 5px}}
 .owlet-live-service strong{display:block;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
 .owlet-live-meta{font-size:9px;color:#9aa8bd;line-height:1.6;margin-top:4px}
 .owlet-live-rate{text-align:right;font-size:11px;font-weight:850;color:#c8b5ff;white-space:nowrap}
@@ -1775,12 +1790,26 @@ async function loadOwletBoostCatalog(){
  }
 }
 let selectedOwletPlatform="";
+let selectedOwletServiceIndex=null;
 function selectOwletPlatform(platform){
  selectedOwletPlatform=platform;
+ selectedOwletServiceIndex=null;
+ renderOwletBoostCatalog();
+}
+function selectOwletService(index){
+ const item=owletBoostServices[Number(index)];
+ if(!item)return;
+ if(resolveOwletPlatform(item)!==selectedOwletPlatform)return;
+ selectedOwletServiceIndex=Number(index);
+ renderOwletBoostCatalog();
+}
+function backToOwletServices(){
+ selectedOwletServiceIndex=null;
  renderOwletBoostCatalog();
 }
 function backToOwletApps(){
  selectedOwletPlatform="";
+ selectedOwletServiceIndex=null;
  renderOwletBoostCatalog();
 }
 function renderOwletBoostCatalog(){
@@ -1798,12 +1827,39 @@ function renderOwletBoostCatalog(){
  if(selectedOwletPlatform&&grouped[selectedOwletPlatform]){
   const platform=selectedOwletPlatform;
   const meta=owletPlatformMeta[platform]||owletPlatformMeta.Other;
+  const serviceIndex=selectedOwletServiceIndex;
+  if(serviceIndex!==null){
+   const item=owletBoostServices[serviceIndex];
+   if(!item||resolveOwletPlatform(item)!==platform){
+    selectedOwletServiceIndex=null;
+   }else{
+    const min=Number(item.min),max=Number(item.max);
+    const validMin=Number.isFinite(min)&&min>0?min:1;
+    const validMax=Number.isFinite(max)&&max>=validMin?max:null;
+    const stock=item.stock===null||item.stock===undefined||item.stock===""?"Stock count not supplied by supplier":"Supplier stock: "+String(item.stock);
+    host.innerHTML='<div class="owlet-service-view">'+
+     '<div class="owlet-service-back"><button class="btn btn-dark btn-small" type="button" onclick="backToOwletServices()">‹ '+meta.label+' services</button><span class="owlet-service-platform-title">Service details</span></div>'+
+     '<section class="owlet-live-platform owlet-selected-service">'+
+      '<div class="owlet-live-platform-head"><span class="owlet-live-logo">'+(meta.icon?'<img loading="lazy" alt="" src="https://cdn.simpleicons.org/'+meta.icon+'">':"＋")+'</span><span class="owlet-live-platform-name">'+esc(meta.label)+'</span></div>'+
+      '<strong class="owlet-selected-service-name">'+esc(item.name||"Unnamed service")+'</strong>'+
+      '<div class="owlet-live-meta">'+esc(String(item.category||item.type||"Social media service"))+'</div>'+
+      '<div class="owlet-selected-service-facts"><div><small>Minimum</small><strong>'+esc(String(item.min??"Not supplied"))+'</strong></div><div><small>Maximum</small><strong>'+esc(String(item.max??"Not supplied"))+'</strong></div><div><small>Supplier rate</small><strong>'+esc(owletRateText(item.rate))+'</strong></div></div>'+
+      '<div class="owlet-live-stock">'+esc(stock)+'</div>'+
+      '<div class="field owlet-quantity-field"><label for="owletSelectedQuantity">Quantity</label><input id="owletSelectedQuantity" type="number" inputmode="numeric" min="'+validMin+'" '+(validMax!==null?'max="'+validMax+'"':'')+' step="1" value="'+validMin+'" oninput="validateOwletQuantity()"><small id="owletQuantityHint" class="owlet-quantity-hint">Enter a quantity between '+validMin+' and '+(validMax===null?"the supplier maximum":validMax)+'.</small></div>'+
+      '<div class="notice">This is a live supplier listing. The API documentation does not confirm the rate unit or provide a separate package list, so CLINZY is showing the supplier rate and limits without inventing a total price. Ordering and wallet charging remain disabled until pricing is verified.</div>'+
+     '</section>'+
+     '<button class="btn btn-dark full" type="button" onclick="backToOwletServices()">Back to services</button>'+
+    '</div>';
+    return;
+   }
+  }
   const rows=grouped[platform].map(item=>{
-   const stock=item.stock===null||item.stock===undefined||item.stock===""?'<div class="owlet-live-stock">Listed by supplier · stock count not provided</div>':'<div class="owlet-live-stock">Available stock: '+esc(String(item.stock))+'</div>';
+   const index=owletBoostServices.indexOf(item);
+   const stock=item.stock===null||item.stock===undefined||item.stock===""?"Stock not supplied":'Stock: '+String(item.stock);
    const bounds='Min '+(item.min??"—")+' · Max '+(item.max??"—");
-   return '<div class="owlet-live-service"><div><strong>'+esc(item.name||"Unnamed service")+'</strong><div class="owlet-live-meta">'+esc(String(item.category||item.type||"Social media service"))+' · '+esc(bounds)+'</div>'+stock+'</div><div class="owlet-live-rate">'+esc(owletRateText(item.rate))+'</div></div>';
+   return '<button class="owlet-live-service owlet-service-choice" type="button" onclick="selectOwletService('+index+')"><span class="owlet-service-choice-copy"><strong>'+esc(item.name||"Unnamed service")+'</strong><span class="owlet-live-meta">'+esc(String(item.category||item.type||"Social media service"))+' · '+esc(bounds)+'</span><span class="owlet-live-stock">'+esc(stock)+'</span></span><span class="owlet-live-rate">'+esc(owletRateText(item.rate))+'</span><span class="owlet-service-chevron">›</span></button>';
   }).join("");
-  host.innerHTML='<div class="owlet-service-view"><div class="owlet-service-back"><button class="btn btn-dark btn-small" type="button" onclick="backToOwletApps()">‹ All apps</button><span class="owlet-service-platform-title">'+meta.label+' services</span></div><section class="owlet-live-platform"><div class="owlet-live-platform-head"><span class="owlet-live-logo">'+(meta.icon?'<img loading="lazy" alt="" src="https://cdn.simpleicons.org/'+meta.icon+'">':"＋")+'</span><span class="owlet-live-platform-name">'+meta.label+'</span><span class="owlet-live-count">'+grouped[platform].length+' services</span></div>'+rows+'</section></div><div class="owlet-live-note">Supplier rates are shown in the currency returned by Owlet. Stock counts appear only when supplied by the API. Catalogue is read-only; checkout is not enabled.</div>';
+  host.innerHTML='<div class="owlet-service-view"><div class="owlet-service-back"><button class="btn btn-dark btn-small" type="button" onclick="backToOwletApps()">‹ All apps</button><span class="owlet-service-platform-title">'+meta.label+' services</span></div><section class="owlet-live-platform"><div class="owlet-live-platform-head"><span class="owlet-live-logo">'+(meta.icon?'<img loading="lazy" alt="" src="https://cdn.simpleicons.org/'+meta.icon+'">':"＋")+'</span><span class="owlet-live-platform-name">'+meta.label+'</span><span class="owlet-live-count">'+grouped[platform].length+' services</span></div><div class="owlet-service-choice-list">'+rows+'</div></section><div class="owlet-live-note">Tap a service to view its supplier limits and rate.</div></div>';
   return;
  }
  host.innerHTML='<div class="owlet-app-grid">'+platforms.map(platform=>{
@@ -1814,7 +1870,17 @@ function renderOwletBoostCatalog(){
 // These handlers are called by inline buttons inside this module script.
 window.loadOwletBoostCatalog=loadOwletBoostCatalog;
 window.selectOwletPlatform=selectOwletPlatform;
+window.selectOwletService=selectOwletService;
+window.backToOwletServices=backToOwletServices;
 window.backToOwletApps=backToOwletApps;
+window.validateOwletQuantity=function(){
+ const input=$("owletSelectedQuantity"),hint=$("owletQuantityHint");
+ if(!input)return;
+ const value=Number(input.value),min=Number(input.min||1),max=input.max===""?null:Number(input.max);
+ const valid=Number.isInteger(value)&&value>=min&&(max===null||value<=max);
+ input.setCustomValidity(valid?"":"Enter a whole-number quantity within the supplier limits.");
+ if(hint)hint.textContent=valid?"Quantity is within the supplier limits.":"Enter a whole number from "+min+" to "+(max===null?"the supplier maximum":max)+".";
+};
 async function loadBoostCatalog(){
  loadOwletBoostCatalog();
  const host=$("boostCustomerServices");
