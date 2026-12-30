@@ -1938,9 +1938,9 @@ function friendlyAuthError(error){
  if(code==="auth/user-disabled")return"This account has not been activated. Verify your email first.";
  if(code==="auth/too-many-requests")return"Too many attempts. Please wait and try again.";
  if(code==="auth/network-request-failed")return"Network error. Check your internet connection.";
- if(code==="auth/popup-closed-by-user")return"Google sign-in was cancelled.";
+ if(code==="auth/popup-closed-by-user")return"Google sign-in wasn’t completed. If you closed the Google window by mistake, tap Continue with Google to try again.";
  if(code==="auth/popup-blocked")return"Your browser blocked the Google sign-in window. Allow pop-ups and try again.";
- return error?.message||"Something went wrong. Please try again.";
+ return"Something went wrong. Please try again.";
 }
 
 /* AUTH */
