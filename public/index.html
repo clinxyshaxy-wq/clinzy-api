@@ -1229,6 +1229,11 @@ import{getFirestore,doc,getDoc,setDoc,serverTimestamp}from"https://www.gstatic.c
    These buttons previously depended on inline handlers being exported to window
    at the very end of this large module, so an earlier startup error could leave
    them visible but completely unresponsive. */
+document.getElementById("owletBalanceRefresh")?.addEventListener("click",event=>{
+ event.preventDefault();
+ loadOwletSupplierBalance();
+});
+document.getElementById("owletBalanceRefresh")?.removeAttribute("onclick");
 document.getElementById("boostAdsConnectTikTok")?.addEventListener("click",event=>{
  event.preventDefault();
  connectBoostTikTokAds();
