@@ -296,7 +296,7 @@ rentalsRouter.post(
 
       const selectedOffer = offers.find((item: any) =>
         server
-          ? String(item.server ?? item.server_id ?? item.serverId ?? item.id ?? item.key ?? '').toUpperCase() === server.toUpperCase()
+          ? String(item.server || '').toUpperCase() === server.toUpperCase()
           : true
       );
 
@@ -312,11 +312,7 @@ rentalsRouter.post(
         selectedOffer.stock ??
         selectedOffer.count ??
         selectedOffer.available ??
-        selectedOffer.quantity ??
-        selectedOffer.available_count ??
-        selectedOffer.availableCount ??
-        selectedOffer.total_stock ??
-        selectedOffer.totalStock;
+        selectedOffer.quantity;
       const selectedStock =
         rawStock === undefined || rawStock === null || rawStock === ''
           ? null
@@ -374,7 +370,7 @@ rentalsRouter.post(
           provider: 'sociosms',
           serviceSlug: service,
           countryId: country,
-          server: server || selectedOffer.server || selectedOffer.server_id || selectedOffer.serverId || selectedOffer.id || null,
+          server: server || selectedOffer.server || null,
           providerPriceNgn: supplierPriceNgn,
           markupPercent: MARKUP_PERCENT,
           amountKobo: chargeKobo,
@@ -413,7 +409,7 @@ rentalsRouter.post(
         providerResult = await purchaseSocioNumber(
           service,
           country,
-          server || String(selectedOffer.server ?? selectedOffer.server_id ?? selectedOffer.serverId ?? selectedOffer.id ?? ''),
+          server || String(selectedOffer.server || ''),
           maxPriceNgn
         );
       } catch (providerError) {
@@ -530,7 +526,7 @@ rentalsRouter.post(
               providerRentalId,
               serviceSlug: service,
               countryId: country,
-              server: server || selectedOffer.server || selectedOffer.server_id || selectedOffer.serverId || selectedOffer.id || null,
+              server: server || selectedOffer.server || null,
               phoneNumber,
               providerPriceNgn: finalSupplierPrice,
               amountKobo: finalChargeKobo,
