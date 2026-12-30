@@ -750,6 +750,43 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
 .youngpg-all-action b{font-size:13px;line-height:10px}
 .youngpg-all-category:active{transform:scale(.99);border-color:#6da5ed}
 @media(max-width:360px){.youngpg-all-category{gap:7px;padding:8px}.youngpg-all-icon{width:31px;height:31px;flex-basis:31px}.youngpg-all-action{padding:5px 6px;font-size:8px}}
+
+/* CLINZY visual refinement: softer surfaces and tighter, more consistent spacing */
+:root{
+ --bg:#0a1020;
+ --panel:#111b2d;
+ --panel2:#17243a;
+ --line:#2b3b54;
+ --text:#f3f6ff;
+ --muted:#a3afc2;
+}
+body{background:var(--bg)}
+.app{padding:12px 12px calc(94px + env(safe-area-inset-bottom))}
+.topbar{margin-bottom:14px}
+.heading{margin:4px 0;font-size:18px;line-height:1.28}
+.subheading{margin-bottom:12px;line-height:1.55}
+.card{background:#101a2a;border-color:#293951;border-radius:15px;padding:12px;margin-bottom:10px}
+.wallet{background:linear-gradient(145deg,#14233a,#101a2a);border-color:#344761}
+.icon-btn{background:#111c2d;border-color:#2b3b54;color:#e8efff}
+.section-head{margin:15px 1px 8px}
+.platform-grid{gap:8px}
+.platform-grid .service-card{background:#111b2b;border-color:#2a3b54;border-radius:14px;padding:9px!important;min-height:66px}
+.dashboard-shortcuts{gap:9px;margin-top:11px}
+.dashboard-shortcut{height:64px;min-height:64px;border-radius:17px}
+.accounts-platform-grid,.vpn-plan-grid{gap:8px}
+.field{margin:9px 0}
+.field input,.field select,.field textarea{background:#0c1626;border-color:#30415c;border-radius:10px}
+.notice{background:#142139;border-color:#2d4160}
+.list-item{padding:9px 0}
+.bottom-nav{background:rgba(10,16,30,.96);border-top-color:#2b3a52}
+.nav-btn.active{background:#1a2a43;border-color:#344a6b}
+@media(max-width:390px){
+ .app{padding-left:10px;padding-right:10px}
+ .platform-grid{gap:7px}
+ .section-head{margin-top:13px}
+ .card{padding:11px;margin-bottom:9px}
+}
+
 </style>
 </head>
 
