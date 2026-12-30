@@ -34,6 +34,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .top-actions{display:flex;gap:8px}
 .icon-btn{width:39px;height:39px;border:1px solid #292929;border-radius:13px;background:#090909;color:white;display:grid;place-items:center;padding:0}
 .icon-btn svg{width:19px;height:19px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.notification-bell{position:relative}.notification-count{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border:2px solid #090909;border-radius:20px;background:#ff405d;color:#fff;font-size:9px;font-weight:900;line-height:13px;text-align:center;display:none;align-items:center;justify-content:center}.notification-count.show{display:flex}
+.notification-row{display:flex;align-items:flex-start;gap:10px;padding:13px 0;border-bottom:1px solid #242424}.notification-row:last-child{border-bottom:0}.notification-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#ff405d;margin-top:5px}.notification-row.read .notification-dot{background:#526078}.notification-copy{min-width:0;flex:1}.notification-copy strong{display:block;font-size:12px}.notification-copy small{display:block;color:#9aa8bd;font-size:10px;line-height:1.5;margin-top:4px}.notification-time{color:#7f8da3;font-size:9px;white-space:nowrap}
 .page{display:none}
 .page.active{display:block}
 .heading{font-size:19px;font-weight:850;line-height:1.3;margin:5px 0;overflow-wrap:anywhere}
@@ -924,7 +926,8 @@ var inboxResponses={};
   <header class="topbar">
    <div class="brand"><span class="brand-mark">C</span> CLINZY NUMBERS</div>
    <div class="top-actions">
-    <button class="icon-btn" onclick="go('notifications')" aria-label="Notifications">
+    <button class="icon-btn notification-bell" onclick="go('notifications')" aria-label="Notifications">
+     <span id="notificationCount" class="notification-count" aria-live="polite"></span>
      <svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
     </button>
     <button class="icon-btn" onclick="go('profile')" aria-label="Profile">
@@ -1314,7 +1317,8 @@ var inboxResponses={};
 
   <section id="notificationsPage" class="page">
    <div class="heading">Notifications</div>
-   <div class="card"><div class="empty">No new notifications.</div></div>
+    <div class="subheading">Your recent number and account purchases.</div>
+    <div class="card"><div id="notificationsList"><div class="empty">Loading notifications...</div></div></div>
   </section>
  </div>
 
@@ -1526,6 +1530,22 @@ async function api(path,options={}){
  }
  return d;
 }
+
+const notificationReadKey=()=> "clinzyNotificationsRead:"+String(currentUser?.uid||"");
+function readNotificationIds(){try{return new Set(JSON.parse(localStorage.getItem(notificationReadKey())||"[]"))}catch(_){return new Set()}}
+function saveReadNotificationIds(ids){try{localStorage.setItem(notificationReadKey(),JSON.stringify(Array.from(ids).slice(-300)))}catch(error){console.warn("CLINZY notification read state could not be saved:",error)}}
+function notificationDate(value){if(!value)return 0;if(value.toMillis)return value.toMillis();if(value._seconds)return value._seconds*1000;const parsed=new Date(value).getTime();return Number.isFinite(parsed)?parsed:0}
+function updateNotificationBadge(count){const badge=$("notificationCount");if(!badge)return;const n=Math.max(0,Number(count)||0);badge.textContent=n>9?"9+":String(n);badge.classList.toggle("show",n>0);badge.setAttribute("aria-label",n+" unread notifications")}
+let clinzyNotificationRows=[],clinzyNotificationTimer=null;
+async function fetchClinzyNotifications(){
+ const results=await Promise.allSettled([api("/v1/rentals/mine"),api("/v1/accounts/orders")]);const rows=[];
+ if(results[0].status==="fulfilled"){const data=results[0].value;const rentals=Array.isArray(data)?data:(data.rentals||data.items||[]);rentals.forEach(item=>{const id=String(item.id||item.rentalId||"");if(!id)return;const status=String(item.status||"waiting").toLowerCase();const service=String(item.serviceName||item.service_name||item.serviceSlug||item.service||"Phone number");const country=String(item.countryName||item.country_name||item.countryId||"");const phone=String(item.phoneNumber||item.phone_number||"");rows.push({id:"number:"+id,title:/fail|reject|cancel|refund/.test(status)?"Number order update":"Phone number purchased",detail:[service,country,phone].filter(Boolean).join(" · ")||"Your number order has been recorded.",status,createdAt:item.createdAt||item.created_at})})}else console.warn("CLINZY number notifications unavailable:",results[0].reason);
+ if(results[1].status==="fulfilled"){const data=results[1].value;const orders=Array.isArray(data)?data:(data.orders||data.items||[]);orders.forEach(item=>{const id=String(item.id||item.orderId||"");if(!id)return;const status=String(item.status||"pending").toLowerCase();const title=String(item.title||item.productName||item.supplierSlug||"Purchase");rows.push({id:"account:"+id,title:/deliver|complete|success/.test(status)?"Purchase successful":/fail|reject|refund|cancel/.test(status)?"Purchase update":"Purchase order update",detail:title+" · "+status.replace(/_/g," "),status,createdAt:item.createdAt||item.created_at||item.deliveredAt})})}else console.warn("CLINZY account notifications unavailable:",results[1].reason);
+ rows.sort((a,b)=>notificationDate(b.createdAt)-notificationDate(a.createdAt));return rows;
+}
+function renderClinzyNotifications(){const host=$("notificationsList");if(!host)return;const read=readNotificationIds();if(!clinzyNotificationRows.length){host.innerHTML='<div class="empty">No purchase notifications yet. Your number and account purchases will appear here.</div>';return}host.innerHTML=clinzyNotificationRows.map(item=>{const isRead=read.has(item.id);const stamp=notificationDate(item.createdAt);return '<div class="notification-row '+(isRead?"read":"")+'"><span class="notification-dot"></span><div class="notification-copy"><strong>'+esc(item.title)+'</strong><small>'+esc(item.detail)+'</small><small>'+esc(item.status.replace(/_/g," "))+'</small></div><span class="notification-time">'+(stamp?esc(new Date(stamp).toLocaleDateString()):"")+'</span></div>'}).join("")}
+async function loadClinzyNotifications(markRead=false){if(!currentUser||!token){updateNotificationBadge(0);return}try{clinzyNotificationRows=await fetchClinzyNotifications();const read=readNotificationIds();if(markRead){clinzyNotificationRows.forEach(item=>read.add(item.id));saveReadNotificationIds(read)}updateNotificationBadge(clinzyNotificationRows.filter(item=>!read.has(item.id)).length);renderClinzyNotifications()}catch(error){console.warn("CLINZY notifications could not be refreshed:",error)}}
+function startClinzyNotificationRefresh(){if(clinzyNotificationTimer)clearInterval(clinzyNotificationTimer);loadClinzyNotifications(false);clinzyNotificationTimer=setInterval(()=>loadClinzyNotifications(false),20000)}
 
 async function publicApi(path,options={}){
  const r=await fetch(API+path,{
@@ -2404,6 +2424,7 @@ window.go=page=>{
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
  target.classList.add("active");
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
+ if(page==="notifications")loadClinzyNotifications(true);
  if(page==="inbox")loadNumbers();
  if(page==="services"&&!marketServices.length)loadSocioServices();
  if(page==="accounts")loadYoungPgCatalog();
@@ -3105,6 +3126,7 @@ async function openClinzySession(user){
   // back to the sign-in screen when a secondary API/provider is unavailable.
   $("authScreen").classList.add("hidden");
   $("mainApp").classList.remove("hidden");
+  startClinzyNotificationRefresh();
   // Load only account essentials during sign-in. Supplier catalogues load on demand.
   const results = await Promise.allSettled([
    loadProfile(user),
