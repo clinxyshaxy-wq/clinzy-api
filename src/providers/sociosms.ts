@@ -116,7 +116,7 @@ export async function getSocioPrices(
   country: string
 ) {
   return request(
-    `/prices?service=${encodeURIComponent(service)}&country=${encodeURIComponent(country)}`,
+    `/prices?service=${encodeURIComponent(service)}&countryId=${encodeURIComponent(country)}`,
     'GET',
     undefined,
     25_000
