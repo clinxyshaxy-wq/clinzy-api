@@ -31,6 +31,7 @@ import { promoterRouter } from './routes/promoters';
 import { youngPgRouter } from './routes/youngpg';
 import { youngPgPurchaseRouter } from './routes/youngpg-purchases';
 import { youngPgAdminRouter } from './routes/youngpg-admin';
+import { youngPgRefundCheckerRouter } from './routes/youngpg-refund-checker';
 
 import { registerProvider } from './providers';
 import { smsPoolProvider } from './providers/smspool';
@@ -94,6 +95,7 @@ app.use('/v1/rentals', rentalsRouter);
 app.use('/v1/rentals', sociosmsMarketplaceRouter);
 
 app.use('/v1/cron', refundCheckerRouter);
+app.use('/v1/cron', youngPgRefundCheckerRouter);
 
 app.use('/v1/wallet', walletRouter);
 app.use('/v1/payments', paymentsRouter);
