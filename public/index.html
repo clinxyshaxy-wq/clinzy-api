@@ -1634,23 +1634,31 @@ async function viewYoungPgOrder(id){
  try{
   const result=await api("/v1/accounts/orders/"+encodeURIComponent(id));
   const order=result.order||{};
-  if(order.status==="delivered"){showYoungPgPurchaseReceipt(order);return;}
   const existing=$("youngPgPurchaseReceiptOverlay");existing?.remove();
   const overlay=document.createElement("div");overlay.id="youngPgPurchaseReceiptOverlay";
   overlay.style.cssText="position:fixed;inset:0;z-index:10050;background:rgba(2,6,18,.84);display:flex;align-items:center;justify-content:center;padding:18px";
-  const panel=document.createElement("div");panel.style.cssText="width:min(100%,440px);max-height:85vh;overflow:auto;background:#101a30;border:1px solid rgba(255,255,255,.13);border-radius:18px;padding:18px;color:#fff";
-  const heading=document.createElement("h3");heading.textContent="Purchase details";heading.style.margin="0 0 12px";
+  const panel=document.createElement("div");panel.style.cssText="width:min(100%,440px);max-height:88vh;overflow:auto;background:#101a30;border:1px solid rgba(255,255,255,.13);border-radius:18px;padding:18px;color:#fff";
+  const heading=document.createElement("h3");heading.textContent="Order details";heading.style.margin="0 0 12px";
   const summary=document.createElement("pre");summary.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;background:#080f20;border-radius:12px;padding:13px;line-height:1.8;font-size:13px";
-  summary.textContent="Product: "+String(order.title||order.supplierSlug||"YoungPG purchase")+"\nAmount paid: "+money(Number(order.amountNaira||0))+"\nStatus: "+String(order.status||"processing").replace(/_/g," ")+"\nOrder ID: "+String(order.id||id);
-  const note=document.createElement("p");note.style.cssText="font-size:13px;color:#b9c5da;line-height:1.55;margin:12px 0";
-  note.textContent=Array.isArray(order.delivery)&&order.delivery.length?"Your supplier details are available below.":"Your purchase is recorded and awaiting supplier confirmation. Return here and tap View again to check for updates. Please do not purchase again.";
+  const supplierStatus=order.supplierStatus?"\nSupplier status: "+String(order.supplierStatus):"";
+  const refundStatus=order.refundRequestStatus?"\nRefund request: "+String(order.refundRequestStatus).replace(/_/g," "):"";
+  summary.textContent="Product: "+String(order.title||order.supplierSlug||"YoungPG purchase")+"\nAmount paid: "+money(Number(order.amountNaira||0))+"\nStatus: "+String(order.status||"processing").replace(/_/g," ")+supplierStatus+refundStatus+"\nOrder ID: "+String(order.id||id);
+  const note=document.createElement("p");note.style.cssText="font-size:12px;color:#b9c5da;line-height:1.6;margin:12px 0";
+  note.textContent=Array.isArray(order.delivery)&&order.delivery.length?"Your supplier-delivered details are below. If they do not work on first login, request a review within 24 hours.":"Your purchase is recorded and awaiting supplier confirmation. Use Track order to check the latest supplier status. Please do not purchase again.";
   panel.append(heading,summary,note);
   if(Array.isArray(order.delivery)&&order.delivery.length){const details=document.createElement("pre");details.textContent=order.delivery.join("\n\n");details.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;background:#080f20;border-radius:10px;padding:12px;font-size:13px;line-height:1.55;user-select:text";panel.append(details);}
-  const actions=document.createElement("div");actions.style.cssText="display:flex;gap:9px;margin-top:12px";
-  const refresh=document.createElement("button");refresh.className="btn btn-primary";refresh.textContent="Refresh status";refresh.style.flex="1";refresh.onclick=async()=>{overlay.remove();await loadYoungPgOrderHistory();await viewYoungPgOrder(id);};
-  const close=document.createElement("button");close.className="btn btn-dark";close.textContent="Close";close.style.flex="1";close.onclick=()=>overlay.remove();
-  actions.append(refresh,close);panel.append(actions);overlay.append(panel);overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});document.body.append(overlay);
- }catch(error){toast(error?.message||"Could not open this order.");}
+  const actions=document.createElement("div");actions.style.cssText="display:flex;flex-wrap:wrap;gap:9px;margin-top:12px";
+  const track=document.createElement("button");track.className="btn btn-primary";track.textContent="Track order";track.style.flex="1 1 42%";track.onclick=async()=>{track.disabled=true;track.textContent="Checking...";try{await api("/v1/accounts/orders/"+encodeURIComponent(id)+"/track",{method:"POST",body:JSON.stringify({})});overlay.remove();await loadYoungPgOrderHistory();await viewYoungPgOrder(id);toast("Order status refreshed.");}catch(error){toast(error?.details?.message||error?.message||"Could not refresh order status.");track.disabled=false;track.textContent="Track order";}};
+  actions.append(track);
+  if(order.status==="delivered"&&Array.isArray(order.delivery)&&order.delivery.length&&!["pending_review","approved","refunded"].includes(order.refundRequestStatus)){
+   const refund=document.createElement("button");refund.className="btn btn-dark";refund.textContent="Request refund";refund.style.flex="1 1 42%";refund.onclick=async()=>{const reason=window.prompt("Tell us what went wrong with the delivered account or VPN details. Please report issues within 24 hours.");if(reason===null)return;if(reason.trim().length<8){toast("Please enter a little more detail about the problem.");return;}refund.disabled=true;refund.textContent="Sending...";try{const response=await api("/v1/accounts/orders/"+encodeURIComponent(id)+"/refund-request",{method:"POST",body:JSON.stringify({reason:reason.trim()})});overlay.remove();await loadYoungPgOrderHistory();toast(response.message||"Refund request submitted for review.");await viewYoungPgOrder(id);}catch(error){toast(error?.details?.message||error?.message||"Could not submit refund request.");refund.disabled=false;refund.textContent="Request refund";}};
+   actions.append(refund);
+  }
+  const close=document.createElement("button");close.className="btn btn-dark";close.textContent="Close";close.style.flex="1 1 100%";close.onclick=()=>overlay.remove();
+  actions.append(close);panel.append(actions);
+  const policy=document.createElement("p");policy.textContent="Refund requests are reviewed. YoungPG may require a replacement first. CLINZY will show a refund as complete only after the money is actually credited.";policy.style.cssText="font-size:10px;line-height:1.5;color:#899bb8;margin:12px 0 0";panel.append(policy);
+  overlay.append(panel);overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});document.body.append(overlay);
+ }catch(error){toast(error?.details?.message||error?.message||"Could not open this order.");}
 }
 function isYoungPgVpnOrder(order){
  const label=[order?.category,order?.title,order?.supplierSlug].filter(Boolean).join(" ");
