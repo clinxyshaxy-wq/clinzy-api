@@ -1877,6 +1877,7 @@ function renderOwletBoostCatalog(){
       '<div class="owlet-live-meta">'+esc(String(item.category||item.type||"Social media service"))+'</div>'+
       '<div class="owlet-selected-service-facts"><div><small>Minimum</small><strong>'+esc(String(item.min??"Not supplied"))+'</strong></div><div><small>Maximum</small><strong>'+esc(String(item.max??"Not supplied"))+'</strong></div><div><small>Supplier rate</small><strong>'+esc(owletRateText(item.rate))+'</strong></div></div>'+
       '<div class="owlet-live-stock">'+esc(stock)+'</div>'+
+      '<button class="btn btn-dark btn-small" style="margin-top:10px" type="button" onclick="refreshOwletSelectedQuote()">Refresh live supplier price</button>'+
       '<div class="field owlet-quantity-field"><label for="owletSelectedQuantity">Quantity</label><input id="owletSelectedQuantity" type="number" inputmode="numeric" min="'+validMin+'" '+(validMax!==null?'max="'+validMax+'"':'')+' step="1" value="'+validMin+'" oninput="validateOwletQuantity();updateOwletQuote()"><small id="owletQuantityHint" class="owlet-quantity-hint">Enter a quantity between '+validMin+' and '+(validMax===null?"the supplier maximum":validMax)+'.</small></div>'+
       '<div class="card" style="margin-top:12px;padding:12px;background:#101a2b;border-color:#3a315e"><div class="small muted">CLINZY customer rate · 20% above supplier rate</div><strong id="owletCustomerRate" style="display:block;font-size:17px;margin:5px 0">Calculating...</strong><div class="small muted">Estimated total for your quantity</div><strong id="owletCustomerTotal" style="display:block;font-size:21px;margin-top:5px">Calculating...</strong><div id="owletQuoteNote" class="small muted" style="margin-top:7px">Quote only · no payment has been taken.</div></div><div class="notice">Prices are calculated separately from each live supplier rate, using the standard per-1,000 rate calculation and CLINZY’s 20% markup. This is a quote preview only; checkout and supplier ordering remain disabled until payment, supplier-balance and refund safeguards are ready.</div>'+
      '</section>'+
@@ -1933,7 +1934,26 @@ window.updateOwletQuote=function(){
  if(!validQuantity){totalNode.textContent="Enter a valid quantity";if(note)note.textContent="Quantity must be within the supplier minimum and maximum.";return;}
  const total=Math.round(customerRate*quantity/1000*100)/100;
  totalNode.textContent="₦"+total.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
- if(note)note.textContent="Based on Owlet’s live NGN rate × 1.20, prorated by quantity. Quote only; payment is not active.";
+ if(note)note.textContent="Live supplier rate × 1.20, using a per-1,000 assumption. Owlet has not documented the rate unit; this is a quote only and checkout is disabled.";
+};
+window.refreshOwletSelectedQuote=async function(){
+ const item=selectedOwletServiceIndex===null?null:owletBoostServices[selectedOwletServiceIndex];
+ if(!item||item.service===null||item.service===undefined){toast("Select a supplier service first.");return;}
+ const quantity=Number($("owletSelectedQuantity")?.value);
+ const button=document.querySelector("#owletLiveCatalog button[onclick=\"refreshOwletSelectedQuote()\"]");
+ if(!Number.isSafeInteger(quantity)||quantity<1){toast("Enter a valid quantity first.");return;}
+ if(button){button.disabled=true;button.textContent="Checking live supplier rate...";}
+ try{
+  const result=await api("/v1/boost/owlet/quote/"+encodeURIComponent(String(item.service))+"?quantity="+encodeURIComponent(String(quantity)));
+  if(!result?.success||!result.service)throw new Error(result?.error||"LIVE_QUOTE_FAILED");
+  owletBoostServices[selectedOwletServiceIndex]={...item,...result.service};
+  owletBoostCurrency=String(result.currency||"").toUpperCase();
+  renderOwletBoostCatalog();
+  toast("Live supplier rate refreshed. Rate unit still needs confirmation; checkout remains locked.");
+ }catch(error){
+  toast("Could not refresh live supplier rate: "+(error.message||"Try again."));
+  if(button){button.disabled=false;button.textContent="Refresh live supplier price";}
+ }
 };
 async function loadBoostCatalog(){
  loadOwletBoostCatalog();
