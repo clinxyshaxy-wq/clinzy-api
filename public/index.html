@@ -1173,10 +1173,6 @@ var inboxResponses={};
     <strong>ADMIN · SOCIOSMS SUPPLIER CHECK</strong>
     <div class="small muted" style="margin:7px 0 10px">Safely inspect the live API fields used for number stock and prices.</div>
     <button class="btn btn-dark btn-small" id="adminSocioLoadServices" type="button" onclick="loadSocioAdminServices()">Check supplier data</button>
-    <div class="field" style="margin-top:12px"><label for="adminSocioService">Supplier service</label><select id="adminSocioService"><option value="">Load services first</option></select></div>
-    <button class="btn btn-dark full" id="adminSocioCheckCountries" type="button" onclick="checkSocioAdminCountries()">2. Check all countries for this service</button>
-    <div class="field" style="margin-top:12px"><label for="adminSocioCountry">Country</label><select id="adminSocioCountry"><option value="">Check countries first</option></select></div>
-    <button class="btn btn-dark full" id="adminSocioCheckServers" type="button" onclick="checkSocioAdminServers()">3. Check all server offers for this country</button>
     <div id="adminSocioStockResult" class="small muted" role="status" aria-live="polite" style="margin-top:12px;line-height:1.7;white-space:pre-wrap">No live check has been run yet.</div>
    </div>
    <div class="field"><label>Search social app</label><input id="servicesSearch" type="search" placeholder="Search WhatsApp, TikTok, Telegram..." oninput="renderServices()"></div>
@@ -3234,18 +3230,80 @@ authPersistenceReady.then(()=>{
 async function loadSocioAdminServices(){
  const button=$("adminSocioLoadServices"),host=$("adminSocioStockResult");
  if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
- if(button){button.disabled=true;button.textContent="Loading supplier services...";}
- if(host)host.textContent="Requesting the live SocioSMS service catalogue...";
+ if(button){button.disabled=true;button.textContent="Checking all supplier data...";}
+ const lines=["Starting a full live SocioSMS inspection...","This checks every service, every returned country and every returned server offer.",""];
+ if(host)host.textContent=lines.join("\n");
+ let serviceTotal=0,countryTotal=0,serverTotal=0,availableCountries=0,zeroCountries=0,unknownCountries=0,availableServers=0,zeroServers=0,unknownServers=0,missingPrices=0,failedChecks=0;
  try{
-  const result=await api("/v1/rentals/sociosms/marketplace/admin/diagnostics");
-  const services=Array.isArray(result.services)?result.services:[];
-  const select=$("adminSocioService");
-  select.innerHTML='<option value="">Choose a supplier service</option>'+services.map(item=>'<option value="'+esc(item.id)+'">'+esc(item.name)+' · '+esc(item.id)+'</option>').join("");
-  $("adminSocioCountry").innerHTML='<option value="">Check countries first</option>';
-  if(host)host.textContent="Checked: "+(result.checkedAt||"just now")+"\nServices returned by SocioSMS: "+Number(result.serviceCount||services.length)+"\nChoose a service, then check its countries. No stock has been assumed.";
- }catch(error){if(host)host.textContent="Could not load SocioSMS services: "+(error?.message||"Request failed");}
- finally{if(button){button.disabled=false;button.textContent="1. Load live services";}}
+  const catalogue=await api("/v1/rentals/sociosms/marketplace/admin/diagnostics");
+  const services=Array.isArray(catalogue.services)?catalogue.services:[];
+  serviceTotal=services.length;
+  lines.push("Services returned: "+serviceTotal);
+  lines.push("");
+  if(!services.length)throw Error("SocioSMS returned no services.");
+  for(let si=0;si<services.length;si++){
+   const svc=services[si],service=String(svc.id||"").trim(),name=String(svc.name||service);
+   if(!service)continue;
+   lines.push("SERVICE "+(si+1)+"/"+services.length+": "+name+" ("+service+")");
+   if(host)host.textContent=lines.join("\n")+"\nLoading countries...";
+   let countryResult;
+   try{
+    countryResult=await api("/v1/rentals/sociosms/marketplace/admin/diagnostics?service="+encodeURIComponent(service));
+   }catch(error){
+    failedChecks++;lines.push("  Could not load countries: "+(error?.message||"request failed"));lines.push("");continue;
+   }
+   const countries=Array.isArray(countryResult.countries)?countryResult.countries:[];
+   countryTotal+=countries.length;
+   lines.push("  Countries returned: "+countries.length);
+   for(let ci=0;ci<countries.length;ci++){
+    const country=countries[ci],code=String(country.code||"").toUpperCase();
+    const countryName=String(country.name||code||"Unknown country");
+    if(country.stockStatus==="available"||(country.stock!==null&&Number(country.stock)>0))availableCountries++;
+    else if(country.stockStatus==="zero"||country.stock===0)zeroCountries++;
+    else unknownCountries++;
+    if(!code)continue;
+    if(host)host.textContent=lines.join("\n")+"\n  Checking "+countryName+" ("+(ci+1)+"/"+countries.length+")...";
+    try{
+     const detail=await api("/v1/rentals/sociosms/marketplace/admin/diagnostics?service="+encodeURIComponent(service)+"&country="+encodeURIComponent(code));
+     const offers=Array.isArray(detail.offers)?detail.offers:[];
+     serverTotal+=offers.length;
+     lines.push("  "+(country.flag||"🌐")+" "+countryName+" ["+code+"] — supplier stock: "+(country.stock===null?"unknown":Number(country.stock).toLocaleString()));
+     if(!offers.length)lines.push("    No server offer rows returned.");
+     for(const offer of offers){
+      if(offer.stockStatus==="available"||(offer.stock!==null&&Number(offer.stock)>0))availableServers++;
+      else if(offer.stockStatus==="zero"||offer.stock===0)zeroServers++;
+      else unknownServers++;
+      if(offer.priceStatus==="missing"||offer.supplierPriceNaira===null)missingPrices++;
+      lines.push("    "+(offer.serverName||offer.server||"Server not named")+" | Stock: "+(offer.stock===null?"unknown":Number(offer.stock).toLocaleString())+" ("+(offer.stockStatus||"unclassified")+") | Supplier: "+(offer.supplierPriceNaira===null?"not supplied":money(offer.supplierPriceNaira))+" | CLINZY (+20%): "+(offer.customerPriceNaira===null?"not available":money(offer.customerPriceNaira)));
+     }
+    }catch(error){
+     failedChecks++;lines.push("  "+countryName+" ["+code+"]: server check failed — "+(error?.message||"request failed"));
+    }
+   }
+   lines.push("");
+   if(host)host.textContent=lines.join("\n")+"\nMoving to next service...";
+  }
+  lines.push("========== FULL SUPPLIER CHECK SUMMARY ==========");
+  lines.push("Checked: "+(catalogue.checkedAt||new Date().toISOString()));
+  lines.push("Services: "+serviceTotal+" | Countries: "+countryTotal+" | Server rows: "+serverTotal);
+  lines.push("Countries — available: "+availableCountries+" | zero: "+zeroCountries+" | unknown: "+unknownCountries);
+  lines.push("Servers — available: "+availableServers+" | zero: "+zeroServers+" | unknown: "+unknownServers);
+  lines.push("Server rows with missing supplier price: "+missingPrices);
+  lines.push("Failed country/server requests: "+failedChecks);
+  lines.push("Prices shown include CLINZY's configured 20% markup. Only supplier-returned values are displayed.");
+  lines.push("This is a live supplier response, not a guarantee that stock will remain available at purchase.");
+  if(host)host.textContent=lines.join("\n");
+ }catch(error){
+  lines.push("Full check could not finish: "+(error?.message||"request failed"));
+  if(host)host.textContent=lines.join("\n");
+ }finally{
+  if(button){button.disabled=false;button.textContent="Check supplier data";}
+ }
 }
+window.loadSocioAdminServices=loadSocioAdminServices;
+window.checkSocioAdminCountries=checkSocioAdminCountries;
+window.checkSocioAdminServers=checkSocioAdminServers;
+
 async function checkSocioAdminCountries(){
  const button=$("adminSocioCheckCountries"),host=$("adminSocioStockResult");
  const service=$("adminSocioService")?.value||"";
