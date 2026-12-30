@@ -2935,7 +2935,7 @@ function logoHtml(name){
  const b=brand(name);
  const fallback=esc(b.mark);
  const logoUrl=b.domain?"https://www.google.com/s2/favicons?domain="+b.domain+"&sz=128":(b.slug?"https://cdn.simpleicons.org/"+b.slug+"/"+b.color:"");
- const image=logoUrl?'<img loading="lazy" decoding="async" fetchpriority="low" src="'+logoUrl+'" alt="" aria-hidden="true" style="position:absolute;inset:6px;margin:auto;width:23px;height:23px;object-fit:contain;display:block;background:#111" onerror="this.style.display=\\'none\\'">':"";
+ const image=logoUrl?'<img loading="lazy" decoding="async" fetchpriority="low" src="'+logoUrl+'" alt="" aria-hidden="true" style="position:absolute;inset:6px;margin:auto;width:23px;height:23px;object-fit:contain;display:block;background:#111" onerror="this.remove()">':"";
  return '<span class="service-logo" style="position:relative;background:#111;color:#fff;-webkit-text-fill-color:#fff" aria-hidden="true">'+fallback+image+'</span>';
 }
 
