@@ -51,7 +51,7 @@ youngPgRouter.get('/categories', async (_req, res) => {
   }
 });
 
-youngPgRouter.get('/listings', async (req, res) => {
+youngPgRouter.get('/categories/:id/subcategories', async (req, res) => {\n  try {\n    const categoryId = String(req.params.id ?? '').trim().slice(0, 120);\n    if (!categoryId) return res.status(400).json({ success: false, message: 'A category ID is required.' });\n    const result = await youngPgRequest(`/categories/${encodeURIComponent(categoryId)}/subcategories`);\n    return res.json({ success: true, data: result?.data ?? [] });\n  } catch (error) {\n    const status = Number((error as any)?.status) || 502;\n    return res.status(status >= 400 && status <= 599 ? status : 502).json({\n      success: false,\n      error: status === 503 ? 'SUPPLIER_NOT_CONFIGURED' : 'SUPPLIER_UNAVAILABLE',\n      message: status === 503 ? 'The YoungPG supplier connection has not been configured.' : 'YoungPG could not return category subcategories.'\n    });\n  }\n});\n\nyoungPgRouter.get('/listings', async (req, res) => {
   try {
     const params = new URLSearchParams();
     const allowed = ['category_id', 'subcategory_id', 'search', 'sort', 'direction', 'per_page', 'page'];

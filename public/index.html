@@ -62,6 +62,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .accounts-platform-grid .service-card>span:last-child{color:#8292a8}
 
 .vpn-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.account-app-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.account-app{display:flex;align-items:center;gap:10px;text-align:left;min-height:68px;padding:12px;border:1px solid var(--line);border-radius:15px;background:var(--card);color:var(--text);font-weight:800}.account-app .app-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#182542;font-size:19px;flex:none}.account-app small{display:block;color:var(--muted);font-size:10px;font-weight:600;margin-top:3px}.account-subnav{display:flex;align-items:center;gap:8px;margin:12px 0}.account-subnav .btn{flex:none}.account-listings{min-height:120px}
 .vpn-plan{margin:0;min-width:0}
 .vpn-plan-duration{font-size:11px;font-weight:850;letter-spacing:.8px;color:#c4adff}
 .vpn-plan-price{font-size:15px;font-weight:850;margin:12px 0 4px;color:#f1f5ff}
@@ -903,41 +904,27 @@ var inboxResponses={};
 
   <section id="vpnPage" class="page">
    <button class="btn btn-dark btn-small" onclick="go('home')">← Back to Home</button>
-   <div class="heading" style="margin-top:16px">CLINZY VPN</div>
-   <div class="subheading">Choose a secure VPN subscription. Login details will be delivered to your CLINZY account after a supplier is connected.</div>
-   <div class="notice">VPN marketplace is being prepared. We are confirming a supplier that supports reliable account delivery and Nigerian-naira pricing. No payment will be taken while setup is pending.</div>
-   <div class="section-head"><strong>SUBSCRIPTION PLANS</strong><span>NGN pricing coming soon</span></div>
-   <div class="vpn-plan-grid">
-    <div class="card vpn-plan"><div class="vpn-plan-duration">1 MONTH</div><div class="vpn-plan-price">Price coming soon</div><div class="small muted">Monthly VPN access</div><button class="btn btn-dark full" type="button" disabled>Not available yet</button></div>
-    <div class="card vpn-plan"><div class="vpn-plan-duration">3 MONTHS</div><div class="vpn-plan-price">Price coming soon</div><div class="small muted">Quarterly VPN access</div><button class="btn btn-dark full" type="button" disabled>Not available yet</button></div>
-    <div class="card vpn-plan"><div class="vpn-plan-duration">6 MONTHS</div><div class="vpn-plan-price">Price coming soon</div><div class="small muted">Six-month VPN access</div><button class="btn btn-dark full" type="button" disabled>Not available yet</button></div>
-    <div class="card vpn-plan"><div class="vpn-plan-duration">12 MONTHS</div><div class="vpn-plan-price">Price coming soon</div><div class="small muted">Annual VPN access</div><button class="btn btn-dark full" type="button" disabled>Not available yet</button></div>
-   </div>
-   <div class="card">
-    <strong>HOW DELIVERY WILL WORK</strong>
-    <div class="list-item"><span>1. Pay securely from your CLINZY wallet</span><span>₦</span></div>
-    <div class="list-item"><span>2. Supplier creates your VPN access</span><span>✓</span></div>
-    <div class="list-item"><span>3. Receive login details in your account</span><span>✓</span></div>
-   </div>
+   <div class="heading" style="margin-top:16px">VPN SUBSCRIPTIONS</div>
+   <div class="subheading">Browse VPN products supplied through YoungPG. Only supplier-listed products, prices and stock will be shown.</div>
+   <div class="notice" id="youngPgVpnNotice">Loading live VPN subscriptions...</div>
+   <div id="youngPgVpnApps" class="account-app-grid"></div>
+   <div id="youngPgVpnListings" class="account-listings"><div class="empty">Loading VPN subscriptions...</div></div>
   </section>
 
   <section id="accountsPage" class="page">
    <button class="btn btn-dark btn-small" onclick="go('home')">← Back to Home</button>
    <div class="heading" style="margin-top:16px">BUY SOCIAL MEDIA ACCOUNTS</div>
-   <div class="subheading">Browse the live YoungPG Media account catalogue. All prices are shown in Nigerian naira.</div>
-   <div class="notice" id="youngPgNotice">Connecting to YoungPG Media for live categories, account prices and available stock. Checkout will be enabled only after the delivery and wallet flow has been verified.</div>
-   <div class="field"><label for="youngPgSearch">Search accounts</label><input id="youngPgSearch" type="search" placeholder="Search Instagram, TikTok, Gmail..." oninput="filterYoungPgListings()"></div>
-   <div class="field"><label for="youngPgCategory">Choose a category</label><select id="youngPgCategory" onchange="loadYoungPgListings()"><option value="">All categories</option></select></div>
-   <div class="section-head"><strong>AVAILABLE ACCOUNTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadYoungPgCatalog()">Refresh</button></div>
-   <div id="youngPgListings"><div class="empty">Loading live account listings...</div></div>
-   <div class="notice">Account stock and prices come directly from YoungPG Media. CLINZY does not invent stock or prices. Purchases will remain disabled until supplier delivery and customer refund handling are tested.</div>
-   <div class="card">
-    <strong>HOW BUYING WILL WORK</strong>
-    <div class="list-item"><span>1. Select an available account</span><span>✓</span></div>
-    <div class="list-item"><span>2. Confirm the final NGN price</span><span>₦</span></div>
-    <div class="list-item"><span>3. Pay securely from your CLINZY wallet</span><span>✓</span></div>
-    <div class="list-item"><span>4. Receive delivered account details in your order history</span><span>✓</span></div>
+   <div class="subheading">Choose the app you want. Each app opens its own available account listings.</div>
+   <div class="notice" id="youngPgNotice">Connecting to YoungPG Media for live app categories, account prices and stock.</div>
+   <div id="youngPgAppGrid" class="account-app-grid"><div class="empty">Loading apps...</div></div>
+   <div id="youngPgAppDetail" hidden>
+    <div class="account-subnav"><button class="btn btn-dark btn-small" type="button" onclick="showYoungPgApps()">← All apps</button><strong id="youngPgSelectedApp">APP ACCOUNTS</strong></div>
+    <div id="youngPgSubcategories" class="account-app-grid"></div>
+    <div class="field"><label for="youngPgSearch">Search within this app</label><input id="youngPgSearch" type="search" placeholder="Search account types..." oninput="filterYoungPgListings()"></div>
+    <div class="section-head"><strong>AVAILABLE ACCOUNTS</strong><button class="btn btn-dark btn-small" type="button" onclick="refreshYoungPgSelected()">Refresh</button></div>
+    <div id="youngPgListings" class="account-listings"><div class="empty">Choose an app to see its listings.</div></div>
    </div>
+   <div class="notice">Prices and stock are shown from YoungPG’s live response. Checkout remains disabled until order delivery and refund handling are verified.</div>
   </section>
 
   <section id="servicesPage" class="page">
@@ -1288,87 +1275,127 @@ async function publicApi(path,options={}){
 }
 
 let youngPgAllListings=[];
-
-function youngPgList(payload, key) {
+let youngPgCategories=[];
+let youngPgSelectedCategory=null;
+let youngPgSelectedSubcategory=null;
+let youngPgSubcategories=[];
+let youngPgVpnEntries=[];
+function youngPgList(payload,key){
  const root=payload?.data??payload;
  if(Array.isArray(root))return root;
- for(const value of [root?.[key],root?.items,root?.listings,root?.categories,root?.data]){
-  if(Array.isArray(value))return value;
- }
+ for(const value of [root?.[key],root?.items,root?.listings,root?.categories,root?.subcategories,root?.data])if(Array.isArray(value))return value;
  return [];
 }
-
-function youngPgCategoryId(item) {
- return String(item?.id??item?.category_id??item?.slug??'');
+function youngPgCategoryId(item){return String(item?.id??item?.category_id??item?.slug??'');}
+function youngPgSubcategoryId(item){return String(item?.id??item?.subcategory_id??item?.slug??'');}
+function youngPgName(item){return String(item?.name??item?.title??item?.slug??"Other");}
+function youngPgIcon(name){
+ const n=String(name).toLowerCase();
+ if(/instagram/.test(n))return "📸";if(/whatsapp/.test(n))return "💬";if(/telegram/.test(n))return "✈️";
+ if(/facebook/.test(n))return "📘";if(/tiktok/.test(n))return "🎵";if(/snapchat/.test(n))return "👻";
+ if(/google|gmail/.test(n))return "🔴";if(/twitter|\bx\b/.test(n))return "𝕏";if(/discord/.test(n))return "🎮";
+ if(/youtube/.test(n))return "▶️";if(/reddit/.test(n))return "👽";if(/microsoft|outlook/.test(n))return "🪟";
+ if(/apple|icloud/.test(n))return "🍎";if(/linkedin/.test(n))return "💼";if(/pinterest/.test(n))return "📌";
+ if(/vpn/.test(n))return "🔐";return "◎";
 }
-
-function renderYoungPgListings(items) {
- const target=$("youngPgListings");
- if(!target)return;
- if(!items.length){
-  target.innerHTML='<div class="empty">No matching account listings were returned by YoungPG.</div>';
-  return;
- }
+function isYoungPgVpn(item){return /\bvpn\b|virtual private network/i.test([youngPgName(item),item?.slug,item?.description,item?.parent?.name].join(" "));}
+function youngPgAppCard(item,kind){
+ const id=kind==="subcategory"?youngPgSubcategoryId(item):youngPgCategoryId(item),name=youngPgName(item);
+ const fn=kind==="vpn"?"openYoungPgVpnCategory":kind==="subcategory"?"openYoungPgSubcategory":"openYoungPgCategory";
+ return '<button class="account-app" type="button" onclick="'+fn+'(\''+esc(id)+'\')"><span class="app-icon">'+youngPgIcon(name)+'</span><span>'+esc(name)+'<small>View available listings</small></span></button>';
+}
+function showYoungPgApps(){$("youngPgAppGrid").hidden=false;$("youngPgAppDetail").hidden=true;youngPgSelectedCategory=null;youngPgSelectedSubcategory=null;}
+async function openYoungPgCategory(id){
+ const item=youngPgCategories.find(x=>youngPgCategoryId(x)===String(id));if(!item)return;
+ youngPgSelectedCategory=item;youngPgSelectedSubcategory=null;youngPgAllListings=[];
+ $("youngPgAppGrid").hidden=true;$("youngPgAppDetail").hidden=false;
+ $("youngPgSelectedApp").textContent=youngPgName(item).toUpperCase()+" ACCOUNTS";
+ $("youngPgSubcategories").innerHTML='<div class="empty">Loading account types...</div>';
+ $("youngPgListings").innerHTML='<div class="empty">Loading available accounts...</div>';$("youngPgSearch").value="";
+ try{
+  const result=await api("/v1/accounts/categories/"+encodeURIComponent(id)+"/subcategories");
+  youngPgSubcategories=youngPgList(result,"subcategories").filter(x=>!isYoungPgVpn(x));
+  $("youngPgSubcategories").innerHTML=youngPgSubcategories.length?youngPgSubcategories.map(x=>youngPgAppCard(x,"subcategory")).join(""):"";
+  if(youngPgSubcategories.length)$("youngPgListings").innerHTML='<div class="empty">Choose an account type above to see its available listings.</div>';
+  else await loadYoungPgListings();
+ }catch(error){console.error("YoungPG subcategories failed:",error);$("youngPgSubcategories").innerHTML="";await loadYoungPgListings();}
+}
+async function openYoungPgSubcategory(id){
+ const item=youngPgSubcategories.find(x=>youngPgSubcategoryId(x)===String(id));if(!item)return;
+ youngPgSelectedSubcategory=item;$("youngPgSelectedApp").textContent=youngPgName(youngPgSelectedCategory)+" · "+youngPgName(item);
+ $("youngPgListings").innerHTML='<div class="empty">Loading available accounts...</div>';await loadYoungPgListings();
+}
+function renderYoungPgListings(items,targetId="youngPgListings"){
+ const target=$(targetId);if(!target)return;
+ if(!items.length){target.innerHTML='<div class="empty">No available listings were returned for this app.</div>';return;}
  target.innerHTML=items.map(item=>{
-  const title=esc(item?.title??item?.name??item?.slug??"Account listing");
-  const slug=esc(item?.slug??"");
-  const category=esc(item?.category?.name??item?.category_name??item?.category??"Social account");
-  const price=Number(item?.price_ngn);
-  const stock=Number(item?.available_stock);
+  const title=esc(item?.title??item?.name??item?.slug??"Account listing"),slug=esc(item?.slug??"");
+  const category=esc(item?.subcategory?.name??item?.category?.name??item?.category_name??"Account");
+  const price=Number(item?.price_ngn),stock=Number(item?.available_stock);
   const priceText=Number.isFinite(price)&&price>=0?money(price):"Price unavailable";
   const stockText=Number.isFinite(stock)?Math.max(0,stock).toLocaleString("en-NG")+" available":"Stock unavailable";
   const description=esc(item?.description??item?.details??"");
   return '<div class="market-offer"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div style="min-width:0"><strong>'+title+'</strong><div class="small muted" style="margin-top:5px">'+category+(slug?' · '+slug:'')+'</div></div><strong class="price" style="white-space:nowrap">'+priceText+'</strong></div><div class="small muted" style="margin-top:9px">'+stockText+'</div>'+(description?'<div class="small muted" style="margin-top:7px;line-height:1.5">'+description+'</div>':'')+'<button class="btn btn-dark btn-small full" type="button" disabled style="margin-top:11px">Purchase setup in progress</button></div>';
  }).join("");
 }
-
 function filterYoungPgListings(){
  const query=String($("youngPgSearch")?.value??"").trim().toLowerCase();
- const filtered=youngPgAllListings.filter(item=>[item?.title,item?.name,item?.slug,item?.description,item?.category_name,item?.category?.name].some(value=>String(value??"").toLowerCase().includes(query)));
- renderYoungPgListings(filtered);
+ renderYoungPgListings(youngPgAllListings.filter(item=>[item?.title,item?.name,item?.slug,item?.description,item?.category_name,item?.category?.name,item?.subcategory?.name].some(value=>String(value??"").toLowerCase().includes(query))));
 }
-
 async function loadYoungPgListings(){
- const target=$("youngPgListings");
- if(target)target.innerHTML='<div class="empty">Loading live account listings...</div>';
+ const target=$("youngPgListings");if(target)target.innerHTML='<div class="empty">Loading live account listings...</div>';
  try{
-  const category=$("youngPgCategory")?.value??"";
   const params=new URLSearchParams({per_page:"100",page:"1"});
-  if(category)params.set("category_id",category);
+  if(youngPgSelectedCategory)params.set("category_id",youngPgCategoryId(youngPgSelectedCategory));
+  if(youngPgSelectedSubcategory)params.set("subcategory_id",youngPgSubcategoryId(youngPgSelectedSubcategory));
   const result=await api("/v1/accounts/listings?"+params.toString());
-  youngPgAllListings=youngPgList(result,"listings");
-  filterYoungPgListings();
-  const notice=$("youngPgNotice");
-  if(notice)notice.textContent="Live catalogue from YoungPG Media. Stock and prices are supplier-reported. Purchases are not enabled yet.";
- }catch(error){
-  console.error("YoungPG listings failed:",error);
-  if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Could not load YoungPG listings.")+'</div>';
-  const notice=$("youngPgNotice");
-  if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server yet.":"YoungPG catalogue is temporarily unavailable. Try refreshing.";
- }
+  youngPgAllListings=youngPgList(result,"listings").filter(item=>!isYoungPgVpn(item));filterYoungPgListings();
+  const notice=$("youngPgNotice");if(notice)notice.textContent="Showing supplier-reported listings for "+youngPgName(youngPgSelectedCategory)+".";
+ }catch(error){console.error("YoungPG listings failed:",error);if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Could not load listings.")+'</div>';}
 }
-
+async function refreshYoungPgSelected(){if(youngPgSelectedCategory)await loadYoungPgListings();}
 async function loadYoungPgCatalog(){
- const notice=$("youngPgNotice");
- if(notice)notice.textContent="Connecting to YoungPG Media...";
+ const notice=$("youngPgNotice");if(notice)notice.textContent="Loading available apps from YoungPG Media...";
  try{
   const result=await api("/v1/accounts/categories");
-  const categories=youngPgList(result,"categories");
-  const select=$("youngPgCategory");
-  if(select){
-   const previous=select.value;
-   select.innerHTML='<option value="">All categories</option>'+categories.map(item=>'<option value="'+esc(youngPgCategoryId(item))+'">'+esc(item?.name??item?.title??"Category")+'</option>').join("");
-   if(previous&&categories.some(item=>youngPgCategoryId(item)===previous))select.value=previous;
-  }
-  await loadYoungPgListings();
+  youngPgCategories=youngPgList(result,"categories").filter(item=>!isYoungPgVpn(item));
+  const grid=$("youngPgAppGrid");if(grid)grid.innerHTML=youngPgCategories.length?youngPgCategories.map(item=>youngPgAppCard(item,"category")).join(""):'<div class="empty">No social account apps are currently listed by the supplier.</div>';
+  showYoungPgApps();if(notice)notice.textContent="Choose an app to view its own account types, prices and live stock.";
  }catch(error){
   console.error("YoungPG categories failed:",error);
-  if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server yet. Add YOUNGPG_API_KEY in Render.":"Could not connect to YoungPG. Please try again.";
-  const target=$("youngPgListings");
-  if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"YoungPG catalogue unavailable.")+'</div>';
+  if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server.":"Could not connect to YoungPG. Please refresh.";
+  const grid=$("youngPgAppGrid");if(grid)grid.innerHTML='<div class="empty">'+esc(error?.message||"Catalogue unavailable.")+'</div>';
  }
 }
-
+async function openYoungPgVpnCategory(id){const item=youngPgVpnEntries.find(x=>String(x.id)===String(id));if(item)await loadYoungPgVpnListings(item);}
+async function loadYoungPgVpnListings(item){
+ const target=$("youngPgVpnListings");if(target)target.innerHTML='<div class="empty">Loading VPN subscriptions...</div>';
+ try{
+  const params=new URLSearchParams({per_page:"100",page:"1"});
+  if(item.type==="subcategory"){params.set("category_id",String(item.categoryId));params.set("subcategory_id",String(item.id));}
+  else params.set("category_id",String(item.id));
+  const result=await api("/v1/accounts/listings?"+params.toString());
+  renderYoungPgListings(youngPgList(result,"listings").filter(x=>isYoungPgVpn(x)||item.type==="vpn"),"youngPgVpnListings");
+  const notice=$("youngPgVpnNotice");if(notice)notice.textContent="VPN listings supplied by YoungPG Media. Only returned prices and stock are displayed.";
+ }catch(error){if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"VPN listings are unavailable.")+'</div>';}
+}
+async function loadYoungPgVpnCatalog(){
+ const notice=$("youngPgVpnNotice");if(notice)notice.textContent="Finding VPN products from YoungPG...";
+ const grid=$("youngPgVpnApps"),target=$("youngPgVpnListings");if(target)target.innerHTML='<div class="empty">Choose a VPN category.</div>';
+ try{
+  const result=await api("/v1/accounts/categories"),categories=youngPgList(result,"categories"),entries=[];
+  for(const category of categories){
+   if(isYoungPgVpn(category))entries.push({id:youngPgCategoryId(category),name:youngPgName(category),type:"vpn"});
+   try{
+    const subs=await api("/v1/accounts/categories/"+encodeURIComponent(youngPgCategoryId(category))+"/subcategories");
+    for(const sub of youngPgList(subs,"subcategories"))if(isYoungPgVpn(sub))entries.push({id:youngPgSubcategoryId(sub),categoryId:youngPgCategoryId(category),name:youngPgName(sub),type:"subcategory"});
+   }catch(_){}
+  }
+  youngPgVpnEntries=entries;
+  if(grid)grid.innerHTML=entries.length?entries.map(item=>'<button class="account-app" type="button" onclick="openYoungPgVpnCategory(\''+esc(item.id)+'\')"><span class="app-icon">🔐</span><span>'+esc(item.name)+'<small>View VPN subscriptions</small></span></button>').join(""):'<div class="empty">YoungPG has not returned any VPN subscription categories yet.</div>';
+  if(notice)notice.textContent=entries.length?"Choose a VPN category to view available subscriptions.":"No VPN category was returned by the supplier. No VPN items will appear in the social accounts section.";
+ }catch(error){if(notice)notice.textContent="Could not load VPN subscriptions from YoungPG.";if(grid)grid.innerHTML='<div class="empty">'+esc(error?.message||"VPN catalogue unavailable.")+'</div>';}
+}
 function setLoading(b,v,label){b.disabled=!!v;b.textContent=v?(label||"Please wait..."):(label||"Continue");}
 
 function getList(data,key){
@@ -1732,6 +1759,7 @@ window.go=page=>{
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
  if(page==="inbox")loadNumbers();
  if(page==="accounts")loadYoungPgCatalog();
+ if(page==="vpn")loadYoungPgVpnCatalog();
  if(page==="boost"){
   loadBoostCatalog();loadBoostCustomerOrders();
   if(window.boostOrderRefreshTimer)clearInterval(window.boostOrderRefreshTimer);
