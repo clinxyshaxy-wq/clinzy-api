@@ -1132,6 +1132,10 @@ window.addEventListener("unhandledrejection",event=>{
   clinzyShowStartupError(reason?.message||reason?.code||"Firebase initialization was rejected");
  }
 });
+const firebaseModule=document.getElementById("clinzyFirebaseModule");
+firebaseModule?.addEventListener("error",()=>{
+ clinzyShowStartupError("Safari could not download the Firebase module from Google’s Firebase CDN. Check the connection or content blocker, then refresh.");
+});
 /* Keep the login/register tabs usable even if Safari blocks the Firebase module.
    The module replaces this lightweight view switcher when it initializes. */
 window.showAuth=window.showAuth||function(mode){
@@ -1163,7 +1167,7 @@ window.setTimeout(()=>{
  }
 },9000);
 </script>
-<script type="module">
+<script type="module" id="clinzyFirebaseModule">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{
  getAuth,onAuthStateChanged,signInWithEmailAndPassword,
