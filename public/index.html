@@ -923,6 +923,12 @@ var inboxResponses={};
    <div class="heading" style="margin-top:16px">BUY SOCIAL MEDIA ACCOUNTS</div>
    <div class="subheading">Browse the live YoungPG Media account catalogue. All prices are shown in Nigerian naira.</div>
    <div class="notice" id="youngPgNotice">Loading apps and live account availability from YoungPG Media...</div>
+   <div id="youngPgDiagnosticsPanel" class="card hidden">
+    <strong>ADMIN · YOUNGPG SUPPLIER CHECK</strong>
+    <div class="small muted" style="margin:7px 0 10px">Safely inspect the live API fields used for account stock and prices.</div>
+    <button class="btn btn-dark btn-small" id="youngPgDiagnosticsButton" type="button" onclick="checkYoungPgDiagnostics()">Check supplier data</button>
+    <div id="youngPgDiagnosticsResult" class="small muted" style="margin-top:10px;white-space:pre-wrap"></div>
+   </div>
    <div id="youngPgAppChooser" class="platform-grid" style="min-height:110px"><div class="empty">Loading available apps...</div></div>
    <div id="youngPgAppDetail" class="hidden">
     <button class="btn btn-dark btn-small" type="button" onclick="showYoungPgApps()">← All apps</button>
@@ -1438,6 +1444,38 @@ async function loadYoungPgCatalog(){
  }catch(error){console.error("YoungPG categories failed:",error);if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server.":"Could not connect to YoungPG. Please refresh.";const target=$("youngPgAppChooser");if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Catalogue unavailable.")+'</div>';await loadYoungPgVpnPlans();}
 }
 let youngPgVpnLoadPromise=null;
+async function checkYoungPgDiagnostics(){
+ const button=$("youngPgDiagnosticsButton"),host=$("youngPgDiagnosticsResult");
+ if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
+ if(button){button.disabled=true;button.textContent="Checking YoungPG...";}
+ if(host)host.textContent="Requesting live supplier category and listing fields...";
+ try{
+  const result=await api("/v1/accounts/admin/catalog-diagnostics");
+  const lines=[
+   "Checked: "+(result.checkedAt||"just now"),
+   "Categories returned: "+Number(result.categoryCount||0),
+   "Listings on page 1: "+Number(result.listingPage?.returned||0),
+   "Pagination metadata: "+JSON.stringify(result.listingPage?.meta??null),
+   "",
+   "Categories:",
+   ...(result.categories||[]).map(x=>"• "+String(x.name)+" (ID: "+String(x.id)+")"),
+   "",
+   "Sample listing fields:"
+  ];
+  for(const sample of (result.listingPage?.samples||[])){
+   lines.push("• "+sample.title);
+   lines.push("  Keys: "+(sample.keys||[]).join(", "));
+   lines.push("  Price/stock fields: "+JSON.stringify(sample.numericCommercialFields||{}));
+  }
+  if(host)host.textContent=lines.join("\n");
+ }catch(error){
+  if(host)host.textContent="Supplier check failed: "+String(error?.message||error);
+ }finally{
+  if(button){button.disabled=false;button.textContent="Check supplier data";}
+ }
+}
+window.checkYoungPgDiagnostics=checkYoungPgDiagnostics;
+
 function youngPgVpnProviderName(item){
  const text=[item?.provider_name,item?.brand,item?.app_name,item?.name,item?.title,item?.description,item?.details,item?._clinzyVpnProvider].filter(Boolean).join(" ").toLowerCase();
  const known=[
@@ -2616,6 +2654,7 @@ async function openClinzySession(user){
  clinzySessionPromise=(async()=>{
   currentUser=user;
   $("adminBoostShortcut")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
+  $("youngPgDiagnosticsPanel")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
   token=await user.getIdToken();
   try{localStorage.setItem("clinzyHadSession","1")}catch(storageError){console.warn("CLINZY session diagnostic storage unavailable.",storageError)}
   // Firebase authentication is the gate for entering the app. Optional
