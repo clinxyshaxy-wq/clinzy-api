@@ -1392,13 +1392,15 @@ window.openYoungPgAppById=async id=>{
   const subs=youngPgList(result,"subcategories");
   if(subs.length){
    const target=$("youngPgAppChooser");
+    const visibleSubs=subs.filter(x=>!youngPgIsVpn(x));
     target.innerHTML='<button class="btn btn-dark btn-small youngpg-back-button" type="button" data-youngpg-back>← Back to apps</button>'+
      '<button class="service-card" type="button" data-youngpg-parent="'+esc(id)+'"><span class="service-info"><strong>View all</strong></span><span>›</span></button>'+
-     subs.filter(x=>!youngPgIsVpn(x)).map(sub=>{
+     visibleSubs.map(sub=>{
       const subId=esc(youngPgCategoryId(sub));
-      return `<button class="service-card" type="button" data-youngpg-subcategory="${subId}" data-youngpg-category="${esc(id)}">${logoHtml(youngPgName(sub))}<span class="service-info"><strong>${esc(youngPgName(sub))}</strong><small>View available accounts</small></span><span>›</span></button>`;
+      return `<button class="service-card" type="button" data-youngpg-subcategory="${subId}" data-youngpg-category="${esc(id)}">${logoHtml(youngPgName(sub))}<span class="service-info"><strong>${esc(youngPgName(sub))}</strong><small>View available accounts</small><small class="youngpg-starting-price" data-youngpg-price-for="${subId}">Checking lowest price...</small></span><span>›</span></button>`;
      }).join("");
     target.querySelector("[data-youngpg-back]")?.addEventListener("click",renderYoungPgApps);
+    loadYoungPgSubcategoryPrices(category,visibleSubs);
     target.querySelector("[data-youngpg-parent]")?.addEventListener("click",()=>openYoungPgApp(category));
     target.querySelectorAll("[data-youngpg-subcategory]").forEach(button=>{
      button.addEventListener("click",()=>window.openYoungPgSubcategory(button.dataset.youngpgCategory,button.dataset.youngpgSubcategory));
@@ -1408,6 +1410,35 @@ window.openYoungPgAppById=async id=>{
   }else await openYoungPgApp(category);
  }catch(error){console.error("YoungPG subcategories:",error);await openYoungPgApp(category);}
 };
+async function loadYoungPgSubcategoryPrices(category,subcategories){
+ const checkPrice=async sub=>{
+  const node=$("youngPgAppChooser")?.querySelector('[data-youngpg-price-for="'+CSS.escape(youngPgCategoryId(sub))+'"]');
+  if(!node)return;
+  try{
+   let lowest=Infinity;
+   for(let page=1;page<=30;page++){
+    const params=new URLSearchParams({per_page:"100",page:String(page),category_id:youngPgCategoryId(category),subcategory_id:youngPgCategoryId(sub)});
+    const result=await api("/v1/accounts/listings?"+params.toString());
+    const rows=youngPgList(result,"listings");
+    for(const item of rows){
+     const stock=item?.available_stock;
+     if(stock!==null&&stock!==undefined&&stock!==""&&Number(stock)<=0)continue;
+     const supplierPrice=Number(item?.price_ngn);
+     if(Number.isFinite(supplierPrice)&&supplierPrice>=0)lowest=Math.min(lowest,Math.ceil(supplierPrice*1.2*100)/100);
+    }
+    const meta=result?.meta??result?.data?.meta??{};
+    const lastPage=Number(meta?.last_page??meta?.lastPage??meta?.total_pages??meta?.totalPages);
+    if((Number.isFinite(lastPage)&&lastPage>0&&page>=lastPage)||rows.length<100)break;
+   }
+   if(node.isConnected)node.textContent=Number.isFinite(lowest)?"From "+money(lowest):"Price unavailable";
+  }catch(error){if(node.isConnected)node.textContent="Price unavailable";}
+ };
+ let next=0;
+ const workers=Array.from({length:Math.min(3,subcategories.length)},async()=>{
+  while(next<subcategories.length){const sub=subcategories[next++];await checkPrice(sub);}
+ });
+ await Promise.all(workers);
+}
 window.openYoungPgSubcategory=async(categoryId,subcategoryId)=>{
  const category=youngPgCategories.find(c=>youngPgCategoryId(c)===String(categoryId));
  try{
