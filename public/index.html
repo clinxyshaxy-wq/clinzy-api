@@ -1169,6 +1169,16 @@ var inboxResponses={};
   <section id="servicesPage" class="page">
    <div class="heading">Services</div>
    <div class="subheading">Choose a platform to find available numbers and live prices.</div>
+   <div class="card hidden" id="adminSocioStockChecker">
+    <strong>ADMIN · SOCIOSMS SUPPLIER CHECK</strong>
+    <div class="small muted" style="margin:7px 0 10px">Check the live SocioSMS services, country stock and server prices used for CLINZY numbers.</div>
+    <button class="btn btn-primary full" id="adminSocioLoadServices" type="button" onclick="loadSocioAdminServices()">Check supplier data</button>
+    <div class="field" style="margin-top:12px"><label for="adminSocioService">Supplier service</label><select id="adminSocioService"><option value="">Load services first</option></select></div>
+    <button class="btn btn-dark full" id="adminSocioCheckCountries" type="button" onclick="checkSocioAdminCountries()">2. Check all countries for this service</button>
+    <div class="field" style="margin-top:12px"><label for="adminSocioCountry">Country</label><select id="adminSocioCountry"><option value="">Check countries first</option></select></div>
+    <button class="btn btn-dark full" id="adminSocioCheckServers" type="button" onclick="checkSocioAdminServers()">3. Check all server offers for this country</button>
+    <div id="adminSocioStockResult" class="small muted" role="status" aria-live="polite" style="margin-top:12px;line-height:1.7;white-space:pre-wrap">No live check has been run yet.</div>
+   </div>
    <div class="field"><label>Search social app</label><input id="servicesSearch" type="search" placeholder="Search WhatsApp, TikTok, Telegram..." oninput="renderServices()"></div>
    <div class="platform-grid" id="servicesPlatforms"><div class="empty">Loading services...</div></div>
   </section>
@@ -1221,16 +1231,6 @@ var inboxResponses={};
     <div class="list-item"><span class="muted">First name</span><strong id="profileFirstName">—</strong></div>
     <div class="list-item"><span class="muted">Last name</span><strong id="profileLastName">—</strong></div>
     <div class="list-item"><span class="muted">Account status</span><strong style="color:#23d69a">Active</strong></div>
-   </div>
-   <div class="card hidden" id="adminSocioStockChecker">
-    <div class="section-head" style="margin-top:0"><strong>SOCIOSMS LIVE STOCK CHECKER</strong><span>ADMIN ONLY</span></div>
-    <p class="small muted" style="line-height:1.65">Inspect the live supplier catalogue, every country row and every server row, including zero stock, unknown stock and missing prices. This does not change customer prices or purchases.</p>
-    <button class="btn btn-primary full" id="adminSocioLoadServices" type="button" onclick="loadSocioAdminServices()">1. Load live services</button>
-    <div class="field" style="margin-top:12px"><label for="adminSocioService">Supplier service</label><select id="adminSocioService"><option value="">Load services first</option></select></div>
-    <button class="btn btn-dark full" id="adminSocioCheckCountries" type="button" onclick="checkSocioAdminCountries()">2. Check all countries for this service</button>
-    <div class="field" style="margin-top:12px"><label for="adminSocioCountry">Country</label><select id="adminSocioCountry"><option value="">Check countries first</option></select></div>
-    <button class="btn btn-dark full" id="adminSocioCheckServers" type="button" onclick="checkSocioAdminServers()">3. Check all server offers for this country</button>
-    <div id="adminSocioStockResult" class="small muted" role="status" aria-live="polite" style="margin-top:12px;line-height:1.7;white-space:pre-wrap">No live check has been run yet.</div>
    </div>
    <div class="card hidden" id="adminSupplierFunding">
     <div class="section-head" style="margin-top:0"><strong>CLINZY SMS SUPPLIER BALANCE</strong><span>ADMIN ONLY</span></div>
