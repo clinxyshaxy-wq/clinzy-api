@@ -29,6 +29,7 @@ import { boostTikTokPaymentsRouter } from './routes/boost-tiktok-payments';
 import { boostTikTokOAuthRouter } from './routes/boost-tiktok-oauth';
 import { promoterRouter } from './routes/promoters';
 import { youngPgRouter } from './routes/youngpg';
+import { youngPgPurchaseRouter } from './routes/youngpg-purchases';
 
 import { registerProvider } from './providers';
 import { smsPoolProvider } from './providers/smspool';
@@ -105,6 +106,7 @@ app.use('/v1/boost', boostPricingRouter);
 app.use('/v1/boost', boostTikTokPaymentsRouter);
 app.use('/v1/boost/tiktok', boostTikTokOAuthRouter);
 app.use('/v1/boost/promoters', promoterRouter);
+app.use('/v1/accounts', youngPgPurchaseRouter);
 app.use('/v1/accounts', youngPgRouter);
 
 app.use((req, res) => {
