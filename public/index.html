@@ -2413,7 +2413,7 @@ function startRefresh(){
  stopRefresh();
  marketTimer=setInterval(()=>{
   if($("sociosmsPage").classList.contains("active")&&$("marketService").value&&$("marketCountry").value&&!buying)loadPrices();
- },15000);
+ },60000);
 }
 
 function stopRefresh(){if(marketTimer){clearInterval(marketTimer);marketTimer=null}}
@@ -2972,7 +2972,9 @@ async function loadPrices(selectedCountry){
   ?flag(selectedCountryData)+" "+countryName(selectedCountryData)
   :country;
  $("marketStatus").textContent=selectedCountryLabel+" — checking live stock...";
- $("marketOffers").innerHTML='<div class="empty">Please wait, checking live stock...</div>';
+ // Keep the last successful stock snapshot visible during background refreshes.
+ // The purchase flow still performs a fresh supplier check before submitting.
+ if(!marketOffers.length)$("marketOffers").innerHTML='<div class="empty">Please wait, checking live stock...</div>';
  try{
   const d=await api("/v1/rentals/sociosms/marketplace/offers?service="+encodeURIComponent(service)+"&country="+encodeURIComponent(country));
   if(req!==marketRequest||service!==$("marketService").value||country!==$("marketCountry").value)return;
