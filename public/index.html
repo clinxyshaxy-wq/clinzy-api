@@ -987,7 +987,7 @@ var inboxResponses={};
    <div class="notice">Delivery standard: approved creators promote real content through authentic accounts. Likes, comments, followers and views are growth goals, not guaranteed quantities. No bots, fake engagement or automated activity. Checkout stays locked until each service has been tested.</div>
    <div class="card" id="youngPgAdminRefundReview">
     <div class="section-head" style="margin-top:0"><strong>YOUNGPG ORDER REFUNDS</strong><span>ADMIN ONLY</span></div>
-    <p class="small muted">Review customer refund and cancellation requests. Before approving, verify the supplier outcome in YoungPG. Approval credits the customer's CLINZY wallet.</p>
+    <p class="small muted">Refund requests are checked automatically against YoungPG order records. When YoungPG explicitly confirms a refund, CLINZY credits the customer's wallet once. No manual approval is required.</p>
     <button class="btn btn-primary full" type="button" onclick="loadYoungPgAdminRequests()">Refresh refund requests</button>
     <div id="youngPgAdminRequests" class="small muted" style="margin-top:12px">No requests loaded yet.</div>
    </div>
@@ -3876,37 +3876,19 @@ $("supportSend").onclick=async()=>{
 
 async function loadYoungPgAdminRequests(){
  const host=$("youngPgAdminRequests");if(!host)return;
- host.textContent="Loading customer requests...";
+ host.textContent="Loading customer refund requests...";
  try{
   const result=await api("/v1/accounts/admin/refund-requests");
   const requests=Array.isArray(result.requests)?result.requests:[];
-  if(!requests.length){host.textContent="No pending refund or cancellation requests.";return;}
+  if(!requests.length){host.textContent="No pending refund or cancellation requests. Automatic supplier checks are enabled.";return;}
   host.innerHTML=requests.map(order=>{
-   const id=String(order.id||""),kind=order.refundRequestStatus==="pending_review"?"refund":"cancellation";
-   const reason=kind==="refund"?order.refundReason:order.cancellationReason;
-   const amount=money(Number(order.amountNaira||0));
-   return '<div style="border-top:1px solid rgba(255,255,255,.1);padding:12px 0"><strong>'+esc(order.title||order.supplierSlug||"YoungPG order")+'</strong><div class="small muted" style="margin-top:4px">'+esc(kind)+' · '+amount+' · '+esc(order.status||"unknown")+'</div><div class="small" style="margin-top:6px;overflow-wrap:anywhere">'+esc(reason||"No reason supplied")+'</div><div class="small muted" style="margin-top:5px">Order: '+esc(id)+' · Supplier ref: '+esc(order.supplierOrderId||"not available")+'</div><div style="display:flex;gap:8px;margin-top:9px"><button class="btn btn-primary btn-small" data-ypg-approve="'+esc(id)+'" data-ypg-kind="'+kind+'">Confirm supplier outcome & refund</button><button class="btn btn-dark btn-small" data-ypg-reject="'+esc(id)+'" data-ypg-kind="'+kind+'">Reject</button></div></div>';
+   const id=String(order.id||"");
+   const kind=order.refundRequestStatus==="pending_review"?"Refund":"Cancellation";
+   const reason=kind==="Refund"?order.refundReason:order.cancellationReason;
+   const status=String(order.supplierStatus||"Awaiting supplier confirmation");
+   return '<div style="border-top:1px solid rgba(255,255,255,.1);padding:12px 0"><strong>'+esc(order.title||order.supplierSlug||"YoungPG order")+'</strong><div class="small muted" style="margin-top:4px">'+esc(kind)+' request · '+money(Number(order.amountNaira||0))+' · '+esc(order.status||"unknown")+'</div><div class="small" style="margin-top:6px;overflow-wrap:anywhere">'+esc(reason||"No reason supplied")+'</div><div class="small muted" style="margin-top:5px">Supplier status: '+esc(status)+' · Order: '+esc(id)+'</div><div class="small muted" style="margin-top:6px">CLINZY will credit the customer automatically when YoungPG explicitly confirms a refund.</div></div>';
   }).join("");
-  host.querySelectorAll("[data-ypg-approve]").forEach(button=>button.onclick=async()=>{
-   const kind=button.dataset.ypgKind;
-   const confirmation=window.confirm("Only continue after checking YoungPG and confirming that the supplier has cancelled/refunded the order or confirmed it was not fulfilled. This will credit "+money(Number(requests.find(x=>x.id===button.dataset.ypgApprove)?.amountNaira||0))+" to the customer's CLINZY wallet. Continue?");
-   if(!confirmation)return;
-   button.disabled=true;button.textContent="Approving...";
-   try{
-    const path=kind==="refund"?"refund/approve":"cancellation/approve";
-    const response=await api("/v1/accounts/admin/orders/"+encodeURIComponent(button.dataset.ypgApprove)+"/"+path,{method:"POST",body:JSON.stringify({supplierOutcomeConfirmed:true})});
-    toast(response.message||"Customer wallet refund completed.");await loadYoungPgAdminRequests();
-   }catch(error){toast(error?.details?.message||error?.message||"Could not approve request.");button.disabled=false;button.textContent="Confirm supplier outcome & refund";}
-  });
-  host.querySelectorAll("[data-ypg-reject]").forEach(button=>button.onclick=async()=>{
-   const note=window.prompt("Reason for rejecting this request (optional):");if(note===null)return;
-   button.disabled=true;button.textContent="Saving...";
-   try{
-    await api("/v1/accounts/admin/orders/"+encodeURIComponent(button.dataset.ypgReject)+"/request/reject",{method:"POST",body:JSON.stringify({type:button.dataset.ypgKind,note})});
-    toast("Request marked as rejected.");await loadYoungPgAdminRequests();
-   }catch(error){toast(error?.details?.message||error?.message||"Could not reject request.");button.disabled=false;button.textContent="Reject";}
-  });
- }catch(error){host.textContent=error?.details?.message||error?.message||"Could not load requests. Check that this account has admin access.";}
+ }catch(error){host.textContent=error?.details?.message||error?.message||"Could not load refund requests.";}
 }
 window.loadYoungPgAdminRequests=loadYoungPgAdminRequests;
 
