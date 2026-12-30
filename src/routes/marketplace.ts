@@ -314,9 +314,9 @@ sociosmsMarketplaceRouter.get(
           countryName: text(item?.country_name),
           flag: text(item?.flag) || flagFromCode(text(item?.country_code ?? item?.iso2 ?? country)),
           flagUrl: text(item?.flag_url),
-          server: text(item?.server),
+          server: text(item?.server ?? item?.server_id ?? item?.serverId ?? item?.id ?? item?.key),
           serverName: text(
-            item?.server_name ?? item?.server
+            item?.server_name ?? item?.serverName ?? item?.name ?? item?.title ?? item?.server ?? item?.server_id ?? item?.serverId ?? item?.id
           ),
           supplierPriceNaira: supplierPrice,
           customerPriceNaira: customerPrice,
