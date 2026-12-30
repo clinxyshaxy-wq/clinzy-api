@@ -28,6 +28,7 @@ import { boostPricingRouter } from './routes/boost-pricing';
 import { boostTikTokPaymentsRouter } from './routes/boost-tiktok-payments';
 import { boostTikTokOAuthRouter } from './routes/boost-tiktok-oauth';
 import { promoterRouter } from './routes/promoters';
+import { owletRouter } from './routes/owlet';
 
 import { registerProvider } from './providers';
 import { smsPoolProvider } from './providers/smspool';
@@ -104,6 +105,7 @@ app.use('/v1/boost', boostPricingRouter);
 app.use('/v1/boost', boostTikTokPaymentsRouter);
 app.use('/v1/boost/tiktok', boostTikTokOAuthRouter);
 app.use('/v1/boost/promoters', promoterRouter);
+app.use('/v1/boost', owletRouter);
 
 app.use((req, res) => {
   res.status(404).json({
