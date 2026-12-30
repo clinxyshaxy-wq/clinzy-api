@@ -92,6 +92,50 @@ youngPgRouter.get('/listings', async (req, res) => {
   }
 });
 
+
+youngPgRouter.get('/admin/catalog-diagnostics', requireAdmin, async (_req, res) => {
+  try {
+    const [categoryResult, listingResult] = await Promise.all([
+      youngPgRequest('/categories'),
+      youngPgRequest('/listings?per_page=100&page=1')
+    ]);
+    const categories = Array.isArray(categoryResult?.data) ? categoryResult.data : [];
+    const listings = Array.isArray(listingResult?.data) ? listingResult.data : [];
+    const samples = listings.slice(0, 12).map((item: any) => {
+      const safe: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(item ?? {})) {
+        if (/price|stock|quantity|available|count|amount/i.test(key) &&
+            (typeof value === 'number' || (typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value)))) {
+          safe[key] = value;
+        }
+      }
+      return {
+        title: String(item?.title ?? item?.name ?? item?.slug ?? 'Unnamed listing').slice(0, 120),
+        keys: Object.keys(item ?? {}).slice(0, 80),
+        numericCommercialFields: safe
+      };
+    });
+    return res.json({
+      success: true,
+      checkedAt: new Date().toISOString(),
+      categoryCount: categories.length,
+      categories: categories.slice(0, 100).map((item: any) => ({
+        id: item?.id ?? item?.category_id ?? item?.slug ?? null,
+        name: String(item?.name ?? item?.title ?? item?.slug ?? 'Unnamed category').slice(0, 120)
+      })),
+      listingPage: { page: 1, perPage: 100, returned: listings.length, meta: listingResult?.meta ?? null, samples },
+      note: 'Only field names, listing titles, and numeric price/stock-like values are returned. Account credentials and supplier secrets are excluded.'
+    });
+  } catch (error) {
+    const status = Number((error as any)?.status) || 502;
+    return res.status(status >= 400 && status <= 599 ? status : 502).json({
+      success: false,
+      error: status === 503 ? 'SUPPLIER_NOT_CONFIGURED' : 'SUPPLIER_UNAVAILABLE',
+      message: status === 503 ? 'The YoungPG supplier connection has not been configured.' : 'YoungPG catalogue diagnostics could not be completed.'
+    });
+  }
+});
+
 youngPgRouter.get('/admin/balance', requireAdmin, async (_req, res) => {
   try {
     const result = await youngPgRequest('/user/balance');
