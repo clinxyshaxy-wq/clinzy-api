@@ -948,6 +948,7 @@ var inboxResponses={};
     <button class="btn btn-dark btn-small" id="youngPgDiagnosticsButton" type="button" onclick="checkYoungPgDiagnostics()">Check supplier data</button>
     <div id="youngPgDiagnosticsResult" class="small muted" style="margin-top:10px;white-space:pre-wrap"></div>
    </div>
+   <div class="field"><label for="youngPgAppsSearch">Search social media apps</label><input id="youngPgAppsSearch" type="search" placeholder="Search Facebook, Instagram, TikTok, WhatsApp..." oninput="filterYoungPgApps()"></div>
    <div id="youngPgAppChooser" class="platform-grid" style="min-height:110px"><div class="empty">Loading available apps...</div></div>
    <div id="youngPgAppDetail" class="hidden">
     <button class="btn btn-dark btn-small" type="button" onclick="showYoungPgApps()">← All apps</button>
@@ -1374,16 +1375,26 @@ async function openYoungPgApp(category,subcategory=null){
  $("youngPgSearch").value="";
  await loadYoungPgListings();
 }
-function renderYoungPgApps(){
+function filterYoungPgApps(){
+ const query=String($("youngPgAppsSearch")?.value??"").trim().toLowerCase();
+ const apps=youngPgCategories.filter(c=>!youngPgIsVpn(c));
+ const filtered=apps.filter(c=>youngPgName(c).toLowerCase().includes(query));
+ renderYoungPgApps(filtered);
+}
+window.filterYoungPgApps=filterYoungPgApps;
+function renderYoungPgApps(filteredApps=null){
  const target=$("youngPgAppChooser");if(!target)return;
  const apps=youngPgCategories.filter(c=>!youngPgIsVpn(c));
+ const query=String($("youngPgAppsSearch")?.value??"").trim().toLowerCase();
+ const visible=filteredApps||apps.filter(c=>youngPgName(c).toLowerCase().includes(query));
  if(!apps.length){target.innerHTML='<div class="empty">YoungPG has not returned any social account apps yet.</div>';return;}
- target.innerHTML=apps.map(c=>{
+ if(!visible.length){target.innerHTML='<div class="empty">No social media apps match your search. Try another name.</div>';return;}
+ target.innerHTML=visible.map(c=>{
   const id=esc(youngPgCategoryId(c)),name=esc(youngPgName(c));
   return `<button class="service-card youngpg-app-card" type="button" data-youngpg-app="${id}">${logoHtml(youngPgName(c))}<span class="service-info"><strong>${name}</strong><small>Tap to see live stock</small><small class="youngpg-starting-price" data-youngpg-category-price="${id}">Checking available price...</small></span><span>›</span></button>`;
  }).join("");
  target.querySelectorAll("[data-youngpg-app]").forEach(button=>button.addEventListener("click",()=>window.openYoungPgAppById(button.dataset.youngpgApp)));
- loadYoungPgCategoryPrices(apps);
+ loadYoungPgCategoryPrices(visible);
 }
 async function loadYoungPgCategoryPrices(categories){
  let next=0;
