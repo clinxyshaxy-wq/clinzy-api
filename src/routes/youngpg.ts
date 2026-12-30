@@ -51,6 +51,22 @@ youngPgRouter.get('/categories', async (_req, res) => {
   }
 });
 
+youngPgRouter.get('/categories/:id/subcategories', async (req, res) => {
+  try {
+    const id = String(req.params.id ?? '').trim();
+    if (!id || id.length > 120) return res.status(400).json({ success: false, error: 'INVALID_CATEGORY_ID' });
+    const result = await youngPgRequest(`/categories/${encodeURIComponent(id)}/subcategories`);
+    return res.json({ success: true, data: result?.data ?? [] });
+  } catch (error) {
+    const status = Number((error as any)?.status) || 502;
+    return res.status(status >= 400 && status <= 599 ? status : 502).json({
+      success: false,
+      error: status === 503 ? 'SUPPLIER_NOT_CONFIGURED' : 'SUPPLIER_UNAVAILABLE',
+      message: status === 503 ? 'The YoungPG supplier connection has not been configured.' : 'YoungPG could not return app subcategories right now.'
+    });
+  }
+});
+
 youngPgRouter.get('/listings', async (req, res) => {
   try {
     const params = new URLSearchParams();
