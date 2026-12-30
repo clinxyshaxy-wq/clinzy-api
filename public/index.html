@@ -1238,6 +1238,7 @@ const clinzyPageWasReloaded=performance.getEntriesByType("navigation")[0]?.type=
 let currentUser=null,token=null,walletBalance=0,balanceVisible=true;
 let clinzySessionUid=null,clinzySessionPromise=null;
 let marketServices=[],marketCountries=[],marketOffers=[],myRentals=[];
+let marketServicesPromise=null;
 let inboxFilter="services";
 let marketTimer=null,marketRequest=0,buying=false,marketStaleRetries=0,marketRetryTimer=null;
 let pendingEmail="",resendTimer=null,resendSeconds=0;
@@ -1827,6 +1828,7 @@ window.go=page=>{
  target.classList.add("active");
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
  if(page==="inbox")loadNumbers();
+ if(page==="services"&&!marketServices.length)loadSocioServices();
  if(page==="accounts")loadYoungPgCatalog();
  if(page==="vpn")loadYoungPgVpnPlans();
  if(page==="boost"){
@@ -2525,10 +2527,10 @@ async function openClinzySession(user){
   // back to the sign-in screen when a secondary API/provider is unavailable.
   $("authScreen").classList.add("hidden");
   $("mainApp").classList.remove("hidden");
+  // Load only account essentials during sign-in. Supplier catalogues load on demand.
   const results = await Promise.allSettled([
    loadProfile(user),
-   loadWallet(),
-   loadSocioServices()
+   loadWallet()
   ]);
   results.forEach((result,index)=>{
    if(result.status==="rejected"){
@@ -2745,7 +2747,7 @@ function brand(name){
 function logoHtml(name){
  const b=brand(name);
  const fallback=esc(b.mark);
- const image=b.slug?'<img src="https://cdn.simpleicons.org/'+b.slug+'/'+b.color+'" alt="" aria-hidden="true" style="position:absolute;inset:6px;margin:auto;width:23px;height:23px;object-fit:contain;display:block;background:#111" onerror="this.style.display=\'none\'">':"";
+ const image=b.slug?'<img loading="lazy" decoding="async" fetchpriority="low" src="https://cdn.simpleicons.org/'+b.slug+'/'+b.color+'" alt="" aria-hidden="true" style="position:absolute;inset:6px;margin:auto;width:23px;height:23px;object-fit:contain;display:block;background:#111" onerror="this.style.display=\'none\'">':"";
  return '<span class="service-logo" style="position:relative;background:#111;color:#fff;-webkit-text-fill-color:#fff" aria-hidden="true">'+fallback+image+'</span>';
 }
 
@@ -2767,17 +2769,28 @@ function renderServices(){
 $("servicesSearch")?.addEventListener("input",renderServices);
 $("servicesSearch")?.addEventListener("search",renderServices);
 
-async function loadSocioServices(){
- try{
-  marketServices=getList(await api("/v1/rentals/sociosms/marketplace/services"),"services");
-  renderServices();
-  const select=$("marketService"),old=select.value;
-  select.innerHTML='<option value="">Select a service</option>'+marketServices.map(s=>`<option value="${esc(serviceId(s))}">${esc(serviceName(s))}</option>`).join("");
-  if(old&&marketServices.some(s=>serviceId(s)===old))select.value=old;
- }catch(e){
-  $("servicesPlatforms").innerHTML='<div class="empty">Could not load live services. Please refresh or try again.</div>';
-  console.error("Service loading error:",e);
- }
+async function loadSocioServices(force=false){
+ if(marketServicesPromise)return marketServicesPromise;
+ if(marketServices.length&&!force){renderServices();return marketServices}
+ const host=$("servicesPlatforms");
+ if(host)host.innerHTML='<div class="empty">Loading live services...</div>';
+ marketServicesPromise=(async()=>{
+  try{
+   marketServices=getList(await api("/v1/rentals/sociosms/marketplace/services"),"services");
+   renderServices();
+   const select=$("marketService"),old=select?.value||"";
+   if(select){
+    select.innerHTML='<option value="">Select a service</option>'+marketServices.map(s=>`<option value="${esc(serviceId(s))}">${esc(serviceName(s))}</option>`).join("");
+    if(old&&marketServices.some(s=>serviceId(s)===old))select.value=old;
+   }
+   return marketServices;
+  }catch(e){
+   if(host)host.innerHTML='<div class="empty">Could not load live services. Please refresh or try again.</div>';
+   console.error("Service loading error:",e);
+   throw e;
+  }finally{marketServicesPromise=null}
+ })();
+ return marketServicesPromise;
 }
 
 async function openMarketplace(id){
