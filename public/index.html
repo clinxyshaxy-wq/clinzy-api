@@ -1406,14 +1406,25 @@ function filterYoungPgListings(){
  renderYoungPgListings(youngPgAllListings.filter(item=>[item?.title,item?.name,item?.slug,item?.description].some(value=>String(value??"").toLowerCase().includes(query))));
 }
 async function loadYoungPgListings(){
- const target=$("youngPgListings");if(target)target.innerHTML='<div class="empty">Loading live listings...</div>';
+ const target=$("youngPgListings");if(target)target.innerHTML='<div class="empty">Loading live listings from YoungPG...</div>';
  try{
-  const params=new URLSearchParams({per_page:"100",page:"1"});
-  if(youngPgSelectedCategory)params.set("category_id",youngPgCategoryId(youngPgSelectedCategory));
-  if(youngPgSelectedSubcategory)params.set("subcategory_id",youngPgCategoryId(youngPgSelectedSubcategory));
-  const result=await api("/v1/accounts/listings?"+params.toString());
-  youngPgAllListings=youngPgList(result,"listings");filterYoungPgListings();
-  $("youngPgNotice").textContent="Showing supplier-reported listings for "+(youngPgSelectedSubcategory?youngPgName(youngPgSelectedSubcategory):youngPgName(youngPgSelectedCategory))+".";
+  const collected=[];
+  let totalPages=null;
+  for(let page=1;page<=30;page++){
+   const params=new URLSearchParams({per_page:"100",page:String(page)});
+   if(youngPgSelectedCategory)params.set("category_id",youngPgCategoryId(youngPgSelectedCategory));
+   if(youngPgSelectedSubcategory)params.set("subcategory_id",youngPgCategoryId(youngPgSelectedSubcategory));
+   const result=await api("/v1/accounts/listings?"+params.toString());
+   const rows=youngPgList(result,"listings");
+   collected.push(...rows);
+   const meta=result?.meta??result?.data?.meta??{};
+   const lastPage=Number(meta?.last_page??meta?.lastPage??meta?.total_pages??meta?.totalPages);
+   if(Number.isFinite(lastPage)&&lastPage>0)totalPages=lastPage;
+   if((totalPages!==null&&page>=totalPages)||rows.length<100)break;
+  }
+  youngPgAllListings=collected;
+  filterYoungPgListings();
+  $("youngPgNotice").textContent="Loaded "+collected.length.toLocaleString("en-NG")+" supplier listings across available pages for "+(youngPgSelectedSubcategory?youngPgName(youngPgSelectedSubcategory):youngPgName(youngPgSelectedCategory))+". Stock and prices shown are the fields returned by YoungPG.";
  }catch(error){console.error("YoungPG listings failed:",error);if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Could not load listings.")+'</div>';}
 }
 async function loadYoungPgCatalog(){
