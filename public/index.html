@@ -1889,9 +1889,8 @@ function renderOwletBoostCatalog(){
   }
   const rows=grouped[platform].map(item=>{
    const index=owletBoostServices.indexOf(item);
-   const stock=item.stock===null||item.stock===undefined||item.stock===""?"Stock not supplied":'Stock: '+String(item.stock);
    const bounds='Min '+(item.min??"—")+' · Max '+(item.max??"—");
-   return '<button class="owlet-live-service owlet-service-choice" type="button" onclick="selectOwletService('+index+')"><span class="owlet-service-choice-copy"><strong>'+esc(item.name||"Unnamed service")+'</strong><span class="owlet-live-meta">'+esc(String(item.category||item.type||"Social media service"))+' · '+esc(bounds)+'</span><span class="owlet-live-stock">'+esc(stock)+'</span></span><span class="owlet-live-rate">'+esc(owletRateText(item.rate))+'</span><span class="owlet-service-chevron">›</span></button>';
+   return '<button class="owlet-live-service owlet-service-choice" type="button" onclick="selectOwletService('+index+')"><span class="owlet-service-choice-copy"><strong>'+esc(item.name||"Unnamed service")+'</strong><span class="owlet-live-meta">'+esc(String(item.category||item.type||"Social media service"))+' · '+esc(bounds)+'</span></span><span class="owlet-live-rate">'+esc(owletRateText(item.rate))+'</span><span class="owlet-service-chevron">›</span></button>';
   }).join("");
   host.innerHTML='<div class="owlet-service-view"><div class="owlet-service-back"><button class="btn btn-dark btn-small" type="button" onclick="backToOwletApps()">‹ All apps</button><span class="owlet-service-platform-title">'+meta.label+' services</span></div><section class="owlet-live-platform"><div class="owlet-live-platform-head"><span class="owlet-live-logo">'+(meta.icon?'<img loading="lazy" alt="" src="https://cdn.simpleicons.org/'+meta.icon+'">':"＋")+'</span><span class="owlet-live-platform-name">'+meta.label+'</span><span class="owlet-live-count">'+grouped[platform].length+' services</span></div><div class="owlet-service-choice-list">'+rows+'</div></section><div class="owlet-live-note">Tap a service to view its supplier limits and rate.</div></div>';
   return;
