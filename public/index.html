@@ -1575,6 +1575,10 @@ function youngPgVpnProviderName(item){
   {test:/express\s*vpn|expressvpn/,name:"ExpressVPN"},
   {test:/surf\s*shark|surfshark/,name:"Surfshark"},
   {test:/hide\s*my\s*ass|hidemyass|\bhma\b/,name:"HMA"},
+  {test:/nord\s*vpn|nordvpn/,name:"NordVPN"},
+  {test:/astrill/,name:"Astrill"},
+  {test:/swiss\s*vpn|swissvpn/,name:"Swiss VPN"},
+  {test:/private\s*internet\s*access|privateinternetaccess|\bpia\s*vpn\b/,name:"PIA VPN"},
   {test:/ip\s*vanish|ipvanish/,name:"IPVanish"}
  ];
  const found=known.find(entry=>entry.test.test(text));
@@ -2811,6 +2815,10 @@ function brand(name){
   {keys:["expressvpn","express"],slug:"expressvpn",color:"DA3940",mark:"E"},
   {keys:["surfshark"],slug:"surfshark",color:"00AEEF",mark:"S"},
   {keys:["hidemyass","hma"],slug:"hidemyass",color:"FFCC00",mark:"H"},
+  {keys:["nordvpn","nord vpn"],slug:"nordvpn",color:"4687FF",mark:"N"},
+  {keys:["astrill"],slug:"astrill",color:"7D5FFF",mark:"A"},
+  {keys:["swissvpn","swiss vpn"],slug:"swisscows",color:"E6007E",mark:"S"},
+  {keys:["pia vpn","privateinternetaccess","private internet access","pia"],slug:"privateinternetaccess",color:"FFFFFF",mark:"P"},
   {keys:["ipvanish"],slug:"ipvanish",color:"6C4BFF",mark:"I"},
   {keys:["instagram"],slug:"instagram",color:"E4405F",mark:"◎"},
   {keys:["whatsapp"],slug:"whatsapp",color:"25D366",mark:"◉"},
