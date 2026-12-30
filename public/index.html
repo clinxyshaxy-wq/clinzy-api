@@ -2123,6 +2123,14 @@ window.resetPassword=async()=>{
 /* NAVIGATION */
 window.go=page=>{
  const target=$(page+"Page");if(!target){console.warn("Page not found:",page);return}
+ /* Leaving an opened rental conversation must remove its fixed overlay first.
+    Otherwise the chat remains above the newly selected page on mobile Safari. */
+ const inboxPage=$("inboxPage");
+ if(inboxPage?.classList.contains("chat-open")){
+  inboxPage.classList.remove("chat-open");
+  document.body.classList.remove("clinzy-chat-active");
+  if(typeof renderInboxList==="function")renderInboxList();
+ }
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
  target.classList.add("active");
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
