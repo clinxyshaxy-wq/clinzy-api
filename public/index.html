@@ -1811,6 +1811,10 @@ function renderOwletBoostCatalog(){
   return '<button class="owlet-app-tile" type="button" onclick="selectOwletPlatform(\''+platform+'\')"><span class="owlet-app-icon">'+(meta.icon?'<img loading="lazy" alt="" src="https://cdn.simpleicons.org/'+meta.icon+'">':"＋")+'</span><span class="owlet-app-name">'+meta.label+'</span><span class="owlet-app-count">'+grouped[platform].length+' services</span></button>';
  }).join("")+'</div><div class="owlet-live-note">Tap the social media app you want. Its services will open on the next screen.</div>';
 }
+// These handlers are called by inline buttons inside this module script.
+window.loadOwletBoostCatalog=loadOwletBoostCatalog;
+window.selectOwletPlatform=selectOwletPlatform;
+window.backToOwletApps=backToOwletApps;
 async function loadBoostCatalog(){
  loadOwletBoostCatalog();
  const host=$("boostCustomerServices");
