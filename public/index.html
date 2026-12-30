@@ -1989,15 +1989,29 @@ async function loadYoungPgVpnPlans(){
    for(const item of items){const name=youngPgVpnProviderName(item);providers.find(p=>p.name.toLowerCase()===name.toLowerCase())?.items.push(item);}
    target.innerHTML=providers.map(provider=>{
     const plans=provider.items.map(item=>{
-     const title=esc(item?.title??item?.name??item?.slug??provider.name+" subscription"),description=esc(item?.description??item?.details??"");
+     const supplierTitle=String(item?.title??item?.name??item?.slug??provider.name+" subscription");
+     const escapedSupplierTitle=esc(supplierTitle);
+     const description=String(item?.description??item?.details??"");
+     const durationMatch=supplierTitle.match(/\\(([^)]*(?:month|year|day)[^)]*)\\)/i);
+     const duration=durationMatch?durationMatch[1].replace(/\\s+/g," ").trim():"";
+     const detailText=description.trim();
      const supplierPrice=Number(item?.price_ngn),price=Number.isFinite(supplierPrice)&&supplierPrice>0?Math.ceil(supplierPrice*1.2*100)/100:NaN,raw=item?.available_stock,stock=raw==null||raw===""?NaN:Number(raw);
      const priceText=Number.isFinite(price)?money(price):"Price unavailable",stockText=Number.isFinite(stock)&&stock>=0?Math.floor(stock).toLocaleString("en-NG")+" in stock":"Stock not supplied";
      const canBuy=Number.isFinite(price)&&Number.isFinite(stock)&&stock>=1&&!!item?.slug;
      const index=youngPgVpnListings.indexOf(item);
-     return '<div class="market-offer" style="margin-top:9px"><div style="display:flex;justify-content:space-between;gap:9px"><strong>'+title+'</strong><strong class="price">'+priceText+'</strong></div>'+(description?'<div class="small muted">'+description+'</div>':'')+'<div class="small muted" style="margin-top:6px">'+stockText+'</div><button class="btn btn-dark full" type="button" data-youngpg-vpn-buy="'+index+'" '+(canBuy?'':'disabled')+' style="margin-top:10px">'+(canBuy?'Buy now':'Unavailable')+'</button></div>';
+     const detailsId="youngpg-vpn-details-"+index;
+     return '<div class="market-offer" style="margin-top:9px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:9px"><div style="min-width:0"><strong>'+esc(provider.name)+' Subscription</strong>'+(duration?'<div class="small muted" style="margin-top:5px">'+esc(duration)+'</div>':'<div class="small muted" style="margin-top:5px">Subscription plan</div>')+'</div><strong class="price">'+priceText+'</strong></div><div class="small muted" style="margin-top:7px">'+stockText+'</div><button class="btn btn-light full" type="button" data-youngpg-vpn-details="'+index+'" aria-expanded="false" aria-controls="'+detailsId+'" style="margin-top:10px">View product details</button><div id="'+detailsId+'" class="small muted" hidden style="margin-top:10px;padding:10px;border:1px solid #293750;border-radius:10px;line-height:1.65"><strong style="display:block;color:#f1f5ff;margin-bottom:5px">Supplier listing details</strong><div>'+escapedSupplierTitle+'</div>'+(detailText?'<div style="margin-top:7px">'+esc(detailText)+'</div>':'')+'</div><button class="btn btn-dark full" type="button" data-youngpg-vpn-buy="'+index+'" '+(canBuy?'':'disabled')+' style="margin-top:10px">'+(canBuy?'Buy now':'Unavailable')+'</button></div>';
     }).join("");
     return '<div class="card vpn-plan" style="grid-column:1/-1"><div style="display:flex;align-items:center;gap:11px">'+logoHtml(provider.name)+'<strong>'+esc(provider.name)+'</strong></div>'+plans+'</div>';
    }).join("");
+   target.querySelectorAll("[data-youngpg-vpn-details]").forEach(button=>button.addEventListener("click",()=>{
+    const panel=$( "youngpg-vpn-details-"+button.dataset.youngpgVpnDetails );
+    if(!panel)return;
+    const opening=panel.hidden;
+    panel.hidden=!opening;
+    button.setAttribute("aria-expanded",String(opening));
+    button.textContent=opening?"Hide product details":"View product details";
+   }));
    target.querySelectorAll("[data-youngpg-vpn-buy]").forEach(button=>button.addEventListener("click",()=>buyYoungPgListing(youngPgVpnListings[Number(button.dataset.youngpgVpnBuy)],button)));
    if(notice)notice.textContent=providers.length+" VPN app(s) found in YoungPG PREMIUM VPN. Live supplier stock and prices are shown.";
   }catch(error){console.error("YoungPG VPN listings:",error);target.innerHTML='<div class="empty">Could not load VPN products. Please wait before retrying.</div>';if(notice)notice.textContent=error?.status===429?"YoungPG is temporarily rate-limiting requests. Wait before retrying.":"Could not check VPN availability right now.";}
