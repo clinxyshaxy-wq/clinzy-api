@@ -1879,7 +1879,7 @@ function renderOwletBoostCatalog(){
       '<div class="owlet-live-stock">'+esc(stock)+'</div>'+
       '<button class="btn btn-dark btn-small" style="margin-top:10px" type="button" onclick="refreshOwletSelectedQuote()">Refresh live supplier price</button>'+
       '<div class="field owlet-quantity-field"><label for="owletSelectedQuantity">Quantity</label><input id="owletSelectedQuantity" type="number" inputmode="numeric" min="'+validMin+'" '+(validMax!==null?'max="'+validMax+'"':'')+' step="1" value="'+validMin+'" oninput="validateOwletQuantity();updateOwletQuote()"><small id="owletQuantityHint" class="owlet-quantity-hint">Enter a quantity between '+validMin+' and '+(validMax===null?"the supplier maximum":validMax)+'.</small></div>'+
-      '<div class="card" style="margin-top:12px;padding:12px;background:#101a2b;border-color:#3a315e"><div class="small muted">CLINZY customer rate · 20% above supplier rate</div><strong id="owletCustomerRate" style="display:block;font-size:17px;margin:5px 0">Calculating...</strong><div class="small muted">Estimated total for your quantity</div><strong id="owletCustomerTotal" style="display:block;font-size:21px;margin-top:5px">Calculating...</strong><div id="owletQuoteNote" class="small muted" style="margin-top:7px">Quote only · no payment has been taken.</div></div><div class="notice">Prices are calculated separately from each live supplier rate, using the standard per-1,000 rate calculation and CLINZY’s 20% markup. This is a quote preview only; checkout and supplier ordering remain disabled until payment, supplier-balance and refund safeguards are ready.</div>'+
+      '<div class="card" style="margin-top:12px;padding:14px;background:#101a2b;border-color:#3a315e"><div class="small muted" style="font-weight:800;letter-spacing:.5px">TOTAL PRICE</div><strong id="owletCustomerTotal" style="display:block;font-size:25px;margin-top:8px">Calculating...</strong><div id="owletQuoteNote" class="small muted" style="margin-top:8px">Quote only · no payment has been taken.</div></div><div class="notice">Each service uses its own live supplier rate plus CLINZY’s 20% markup. The supplier has not confirmed the API rate unit, so this is an estimate only. Checkout remains locked until pricing, supplier funding and refund safeguards are verified.</div>'+
      '</section>'+
      '<button class="btn btn-dark full" type="button" onclick="backToOwletServices()">Back to services</button>'+
     '</div>';
@@ -1917,24 +1917,24 @@ window.validateOwletQuantity=function(){
 };
 window.updateOwletQuote=function(){
  const item=selectedOwletServiceIndex===null?null:owletBoostServices[selectedOwletServiceIndex];
- const rateNode=$("owletCustomerRate"),totalNode=$("owletCustomerTotal"),note=$("owletQuoteNote");
- if(!rateNode||!totalNode)return;
+ const totalNode=$("owletCustomerTotal"),note=$("owletQuoteNote");
+ if(!totalNode)return;
  const currency=String(owletBoostCurrency||"").toUpperCase();
  const supplierRate=Number(item?.rate);
  const quantity=Number($("owletSelectedQuantity")?.value);
  const min=Number(item?.min||1),max=item?.max==null?null:Number(item.max);
  const validQuantity=Number.isInteger(quantity)&&quantity>=min&&(max===null||quantity<=max);
  if(currency!=="NGN"||!Number.isFinite(supplierRate)||supplierRate<=0){
-  rateNode.textContent="Price unavailable";totalNode.textContent="Cannot calculate";
+  totalNode.textContent="Price unavailable";
   if(note)note.textContent="Owlet has not confirmed an NGN rate for this service. No price is being invented.";
   return;
  }
  const customerRate=Math.round(supplierRate*1.2*100)/100;
- rateNode.textContent="₦"+customerRate.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" / 1,000";
+ 
  if(!validQuantity){totalNode.textContent="Enter a valid quantity";if(note)note.textContent="Quantity must be within the supplier minimum and maximum.";return;}
  const total=Math.round(customerRate*quantity/1000*100)/100;
  totalNode.textContent="₦"+total.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
- if(note)note.textContent="Live supplier rate × 1.20, using a per-1,000 assumption. Owlet has not documented the rate unit; this is a quote only and checkout is disabled.";
+ if(note)note.textContent="Includes CLINZY’s 20% markup. Owlet has not confirmed the API rate unit, so this is an estimate only; checkout is not active.";
 };
 window.refreshOwletSelectedQuote=async function(){
  const item=selectedOwletServiceIndex===null?null:owletBoostServices[selectedOwletServiceIndex];
