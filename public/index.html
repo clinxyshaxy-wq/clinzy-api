@@ -3265,6 +3265,19 @@ function rentalPhone(r){
  return r.phoneNumber||r.phone_number||r.number||r.phone||"Number unavailable";
 }
 
+function rentalCreatedTime(r){
+ const value=r.createdAt||r.created_at||r.purchasedAt||r.purchased_at||r.orderDate||r.order_date||r.timestamp||r.created||null;
+ if(!value)return 0;
+ if(typeof value==="number")return value<1e12?value*1000:value;
+ if(typeof value==="object"){
+  if(typeof value.toMillis==="function")return value.toMillis();
+  if(typeof value._seconds==="number")return value._seconds*1000;
+  if(typeof value.seconds==="number")return value.seconds*1000;
+ }
+ const parsed=Date.parse(value);
+ return Number.isFinite(parsed)?parsed:0;
+}
+
 function dateValue(v){
  if(!v)return "";
  if(v._seconds)return new Date(v._seconds*1000).toLocaleString();
@@ -3372,7 +3385,7 @@ function rentalListCard(r,response){
 function renderInboxList(){
  const inbox=$("inboxList"); if(!inbox)return;
  const q=String($("inboxSearch")?.value||"").trim().toLowerCase();
- const rows=myRentals.map((r,i)=>({r,response:inboxResponses[rentalId(r)]||{status:r.status}}));
+ const rows=myRentals.map((r,i)=>({r,response:inboxResponses[rentalId(r)]||{status:r.status},originalIndex:i})).sort((a,b)=>rentalCreatedTime(b.r)-rentalCreatedTime(a.r)||a.originalIndex-b.originalIndex);
  const filtered=rows.filter(({r,response})=>{
   const service=String(r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"").toLowerCase();
   const phone=String(rentalPhone(r)).toLowerCase();
@@ -3400,6 +3413,7 @@ async function loadNumbers(){
  try{
   const d=unwrap(await api("/v1/rentals/mine"));
   myRentals=Array.isArray(d)?d:(d.rentals||d.items||[]);
+  myRentals.sort((a,b)=>rentalCreatedTime(b)-rentalCreatedTime(a));
   inboxResponses={};
   if(!myRentals.length){
    inbox.innerHTML='<div class="empty">Your Inbox is empty. Purchase a number from Services to see it here.</div>';
