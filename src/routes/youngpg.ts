@@ -1,6 +1,8 @@
 import { Router } from 'express';
+import { requireAuth, requireAdmin } from '../middleware/auth';
 
 export const youngPgRouter = Router();
+youngPgRouter.use(requireAuth);
 
 const BASE_URL = 'https://youngpgmedia.com.ng/api/v1';
 
@@ -74,7 +76,7 @@ youngPgRouter.get('/listings', async (req, res) => {
   }
 });
 
-youngPgRouter.get('/admin/balance', async (_req, res) => {
+youngPgRouter.get('/admin/balance', requireAdmin, async (_req, res) => {
   try {
     const result = await youngPgRequest('/user/balance');
     return res.json({ success: true, data: result?.data ?? null });
