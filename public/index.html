@@ -1662,7 +1662,7 @@ async function buyYoungPgListing(item,button){
  const stock=item?.available_stock==null||item.available_stock===""?NaN:Number(item.available_stock);
  const customerPrice=Number.isFinite(supplierPrice)&&supplierPrice>0?Math.ceil(supplierPrice*1.2*100)/100:NaN;
  if(!slug||!Number.isFinite(customerPrice)||!Number.isFinite(stock)||stock<1)return toast("This listing has no confirmed live price or stock.");
- if(!window.confirm("Buy "+String(item?.title??item?.name??slug)+" for "+money(customerPrice)+" from your CLINZY wallet?"))return;
+ if(!window.confirm("Please review your order:\n\nProduct: "+String(item?.title??item?.name??slug)+"\nTotal payable: "+money(customerPrice)+"\nPayment method: CLINZY Wallet\n\nThe total will be deducted from your wallet when you confirm this purchase. Would you like to proceed?"))return;
  const original=button.textContent;button.disabled=true;button.textContent="Processing...";
  try{
   const key=window.crypto?.randomUUID?window.crypto.randomUUID():"clz-"+Date.now()+"-"+Math.random().toString(36).slice(2);
