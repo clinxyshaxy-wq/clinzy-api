@@ -2742,7 +2742,8 @@ function serviceName(s){return String(s.name??s.service_name??s.title??s.service
 
 function brand(name){
  const v=String(name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
- const brands=[\n  {keys:["at&t","att mails","att"],slug:"att",color:"009FDB",mark:"AT&T"},
+ const brands=[
+  {keys:["at&t","att mails","att"],slug:"att",color:"009FDB",mark:"AT&T"},
   {keys:["expressvpn","express"],slug:"expressvpn",color:"DA3940",mark:"E"},
   {keys:["surfshark"],slug:"surfshark",color:"00AEEF",mark:"S"},
   {keys:["hidemyass","hma"],slug:"hidemyass",color:"FFCC00",mark:"H"},
