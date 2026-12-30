@@ -97,6 +97,9 @@ function getArray(result: any, key: string): any[] {
   if (Array.isArray(result)) return result;
   if (Array.isArray(result?.[key])) return result[key];
   if (Array.isArray(result?.data?.[key])) return result.data[key];
+  if (Array.isArray(result?.data?.data?.[key])) return result.data.data[key];
+  if (Array.isArray(result?.data)) return result.data;
+  if (Array.isArray(result?.result?.[key])) return result.result[key];
   return [];
 }
 
@@ -138,12 +141,22 @@ sociosmsMarketplaceRouter.get(
       );
 
       const services = getArray(result, 'services')
-        .map(item => ({
-          id: text(item?.id ?? item?.service),
-          name: text(item?.name ?? item?.id),
-          logo: text(item?.logo ?? item?.logo_png ?? item?.logo_svg),
-          logoSlug: text(item?.logo_slug)
-        }))
+        .map(item => {
+          const id = text(
+            item?.serviceSlug ?? item?.service_slug ?? item?.slug ??
+            item?.service ?? item?.code ?? item?.id ?? item?.key
+          );
+          const name = text(
+            item?.name ?? item?.serviceName ?? item?.service_name ??
+            item?.title ?? item?.label ?? item?.service ?? item?.slug ?? id
+          );
+          return {
+            id,
+            name,
+            logo: text(item?.logo ?? item?.logo_png ?? item?.logo_svg ?? item?.icon),
+            logoSlug: text(item?.logo_slug ?? item?.logoSlug ?? item?.slug ?? item?.serviceSlug)
+          };
+        })
         .filter(item => item.id && item.name);
 
       return res.json({
@@ -184,30 +197,38 @@ sociosmsMarketplaceRouter.get(
 
       const countries = getArray(result, 'countries')
         .map(item => {
+          const id = text(
+            item?.countryId ?? item?.country_id ?? item?.id ??
+            item?.country_code ?? item?.code ?? item?.key ?? item?.country
+          );
           const code = text(
-            item?.country_code ?? item?.code
+            item?.country_code ?? item?.iso2 ?? item?.iso_code ?? item?.code
           ).toUpperCase();
-
-          const price = positiveNumber(item?.price_ngn);
+          const price = positiveNumber(item?.price_ngn ?? item?.price);
+          const rawStock =
+            item?.stock ?? item?.count ?? item?.available ??
+            item?.quantity ?? item?.available_count ?? item?.total_stock;
 
           return {
+            id,
             code,
             name: text(
-              item?.country_name ?? item?.name ?? code
+              item?.country_name ?? item?.countryName ?? item?.name ??
+              item?.title ?? item?.label ?? item?.country ?? id
             ),
-            flag: text(item?.flag) || flagFromCode(code),
-            flagUrl: text(item?.flag_url),
+            flag: text(item?.flag ?? item?.emoji) || flagFromCode(code),
+            flagUrl: text(item?.flag_url ?? item?.flagUrl),
             supplierPriceNaira: price,
-            stock: item?.stock === null || item?.stock === undefined || item?.stock === ''
+            stock: rawStock === null || rawStock === undefined || rawStock === ''
               ? null
-              : Number.isFinite(Number(item.stock))
-                ? Math.max(0, Number(item.stock))
+              : Number.isFinite(Number(rawStock))
+                ? Math.max(0, Number(rawStock))
                 : null
           };
         })
-        // SocioSMS country stock is a live availability hint. Hide countries
-        // with zero or unknown stock instead of presenting unavailable options.
-        .filter(item => item.code && item.name && item.stock !== null && item.stock > 0)
+        // Unknown stock is not the same as zero stock. Keep the country visible;
+        // the live server-price response decides whether a purchasable offer exists.
+        .filter(item => item.id && item.name && (item.stock === null || item.stock > 0))
         .sort((a, b) => a.name.localeCompare(b.name));
 
       return res.json({
@@ -233,9 +254,9 @@ sociosmsMarketplaceRouter.get(
   async (req, res, next) => {
     try {
       const service = text(req.query.service);
-      const country = text(req.query.country).toUpperCase();
+      const country = text(req.query.country);
 
-      if (!service || !/^[A-Z]{2}$/.test(country)) {
+      if (!service || !country || country.length > 100) {
         return res.status(400).json({
           success: false,
           error: 'INVALID_SERVICE_OR_COUNTRY'
@@ -273,7 +294,11 @@ sociosmsMarketplaceRouter.get(
           item?.stock ??
           item?.count ??
           item?.available ??
-          item?.quantity;
+          item?.quantity ??
+          item?.available_count ??
+          item?.availableCount ??
+          item?.total_stock ??
+          item?.totalStock;
         const stockValue = rawStock === null || rawStock === undefined || rawStock === ''
           ? NaN
           : Number(rawStock);
@@ -287,7 +312,7 @@ sociosmsMarketplaceRouter.get(
           service,
           country: text(item?.country_code ?? country),
           countryName: text(item?.country_name),
-          flag: text(item?.flag) || flagFromCode(country),
+          flag: text(item?.flag) || flagFromCode(text(item?.country_code ?? item?.iso2 ?? country)),
           flagUrl: text(item?.flag_url),
           server: text(item?.server),
           serverName: text(
@@ -305,8 +330,7 @@ sociosmsMarketplaceRouter.get(
         item.server &&
         item.supplierPriceNaira !== null &&
         item.customerPriceNaira !== null &&
-        item.stock !== null &&
-        item.stock > 0
+        (item.stock === null || item.stock > 0)
       ).sort((a, b) =>
         a.customerPriceNaira! - b.customerPriceNaira!
       );
