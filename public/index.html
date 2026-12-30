@@ -1654,7 +1654,7 @@ async function viewYoungPgOrder(id){
 }
 function isYoungPgVpnOrder(order){
  const label=[order?.category,order?.title,order?.supplierSlug].filter(Boolean).join(" ");
- return /\\bvpn\\b/i.test(label);
+ return /\bvpn\b/i.test(label);
 }
 async function openYoungPgOrderHistory(type="accounts"){
  const kind=type==="vpn"?"vpn":"accounts";
