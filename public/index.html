@@ -793,17 +793,12 @@ var inboxResponses={};
     <div class="small muted" id="owletSupplierBalanceResult" aria-live="polite" style="margin-top:10px">Not checked yet.</div>
    </div>
 
-   <div class="card hidden" id="adminSupplierFunding" style="margin-top:12px">
-    <div class="section-head" style="margin-top:0"><strong>CLINZY SMS SUPPLIER BALANCE</strong><span>ADMIN ONLY</span></div>
-    <div class="notice">Transfer directly from OPay to the SocioSMS supplier account below. After transferring, check the supplier wallet in SocioSMS to confirm the funds arrived. CLINZY will not mark a transfer as received just because this button was tapped.</div>
-    <div class="list-item"><span class="muted">Bank</span><strong>Moniepoint Microfinance Bank</strong></div>
-    <div class="list-item"><span class="muted">Account number</span><strong style="font-size:16px;letter-spacing:1px">1086268787</strong></div>
-    <div class="list-item"><span class="muted">Account name</span><strong>Validify SMS Socio SMS</strong></div>
-    <button class="btn btn-dark full" id="copySocioAccount" style="margin-top:12px">Copy account number</button>
-    <a class="btn btn-primary full" id="openOpayButton" href="https://apps.apple.com/ng/app/opay-beyond-banking/id1463776084" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:9px">Open OPay</a>
-    <div class="small muted" style="line-height:1.7;margin-top:10px">In OPay, choose Transfer → Bank account, select Moniepoint Microfinance Bank, enter the account number and confirm the recipient name before sending. Keep your transfer receipt.</div>
+
+      <div class="card hidden" id="adminSocioAccountShortcut" style="margin-top:12px">
+    <div class="section-head" style="margin-top:0"><strong>SOCIOSMS SUPPLIER</strong><span>ADMIN ONLY</span></div>
+    <button class="btn btn-dark full" type="button" onclick="go('profile')">View SocioSMS account →</button>
    </div>
-      <div class="dashboard-shortcuts">
+   <div class="dashboard-shortcuts">
     <button class="dashboard-shortcut get-number-shortcut" type="button" onclick="go('services')"><span class="shortcut-icon">＋</span><span>Get number</span><span class="shortcut-arrow">›</span></button>
     <button class="dashboard-shortcut boost-shortcut" type="button" onclick="go('boost')"><span class="shortcut-icon">↗</span><span>Boost Social Account</span><span class="shortcut-arrow">›</span></button>
    </div>
@@ -990,6 +985,16 @@ var inboxResponses={};
    </div>
    
 
+   <div class="card hidden" id="adminSupplierFunding" style="margin-top:12px">
+    <div class="section-head" style="margin-top:0"><strong>CLINZY SMS SUPPLIER BALANCE</strong><span>ADMIN ONLY</span></div>
+    <div class="notice">Transfer directly from OPay to the SocioSMS supplier account below. After transferring, check the supplier wallet in SocioSMS to confirm the funds arrived. CLINZY will not mark a transfer as received just because this button was tapped.</div>
+    <div class="list-item"><span class="muted">Bank</span><strong>Moniepoint Microfinance Bank</strong></div>
+    <div class="list-item"><span class="muted">Account number</span><strong style="font-size:16px;letter-spacing:1px">1086268787</strong></div>
+    <div class="list-item"><span class="muted">Account name</span><strong>Validify SMS Socio SMS</strong></div>
+    <button class="btn btn-dark full" id="copySocioAccount" style="margin-top:12px">Copy account number</button>
+    <a class="btn btn-primary full" id="openOpayButton" href="https://apps.apple.com/ng/app/opay-beyond-banking/id1463776084" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:9px">Open OPay</a>
+    <div class="small muted" style="line-height:1.7;margin-top:10px">In OPay, choose Transfer → Bank account, select Moniepoint Microfinance Bank, enter the account number and confirm the recipient name before sending. Keep your transfer receipt.</div>
+   </div>
    <div class="card hidden" id="adminAccountPanelShortcut">
     <div class="section-head" style="margin-top:0"><strong>CLINZY ACCOUNT INVENTORY</strong><span>ADMIN ONLY</span></div>
     <div class="small muted" style="line-height:1.7;margin:7px 0 11px">Add authorized listings, set supplier cost and selling price, and manage stock. Checkout stays disabled until supplier fulfilment is connected.</div>
@@ -2359,6 +2364,7 @@ async function loadProfile(user){
  $("profileAvatar").textContent=full[0]||"C";$("supportEmail").value=user.email||"";
  const admin=user.uid===ADMIN_UID;
  $("owletSupplierBalanceCard").classList.toggle("hidden",!admin);
+ $("adminSocioAccountShortcut").classList.toggle("hidden",!admin);
  $("adminSupplierFunding").classList.toggle("hidden",!admin);
  $("adminAccountPanelShortcut").classList.toggle("hidden",!admin);
 }
@@ -2470,7 +2476,7 @@ async function openClinzySession(user){
  clinzySessionPromise=(async()=>{
   currentUser=user;
   $("owletSupplierBalanceCard")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
-  $("adminSupplierFunding")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
+  $("adminSocioAccountShortcut")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
   $("adminSupplierFunding")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
   $("adminBoostShortcut")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
   token=await user.getIdToken();
