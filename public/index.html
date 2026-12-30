@@ -1453,15 +1453,15 @@ async function checkYoungPgDiagnostics(){
   const lines=[
    "Checked: "+(result.checkedAt||"just now"),
    "Categories returned: "+Number(result.categoryCount||0),
-   "Listings returned for test category: "+Number(result.listingPage?.returned||0),
-   "Listing request status: "+(result.listingPage?.error?.code||"OK"),
-   "Listing request HTTP status: "+(result.listingPage?.error?.status||"200"),
-   "Pagination metadata: "+JSON.stringify(result.listingPage?.meta??null),
+   "Facebook, Instagram and VPN stock checks are below.",
+   
+   
+   
    "",
    "Categories:",
    ...(result.categories||[]).map(x=>"• "+String(x.name)+" (ID: "+String(x.id)+")"),
    "",
-   "Sample listing fields:"
+   "Supplier stock and price samples:"
   ];
   for(const sample of (result.listingPage?.samples||[])){
    lines.push("• "+sample.title);
