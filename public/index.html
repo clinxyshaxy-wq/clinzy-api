@@ -1652,18 +1652,44 @@ async function viewYoungPgOrder(id){
   actions.append(refresh,close);panel.append(actions);overlay.append(panel);overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});document.body.append(overlay);
  }catch(error){toast(error?.message||"Could not open this order.");}
 }
+async function openYoungPgOrderHistory(){
+ const existing=$("youngPgOrderHistoryOverlay");existing?.remove();
+ const overlay=document.createElement("div");overlay.id="youngPgOrderHistoryOverlay";
+ overlay.style.cssText="position:fixed;inset:0;z-index:10040;background:rgba(2,6,18,.86);display:flex;align-items:center;justify-content:center;padding:16px";
+ const panel=document.createElement("div");panel.style.cssText="width:min(100%,460px);max-height:86vh;overflow:auto;background:#101a30;border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:18px;color:#fff";
+ const header=document.createElement("div");header.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px";
+ const heading=document.createElement("h3");heading.textContent="My purchases";heading.style.margin="0";
+ const close=document.createElement("button");close.className="btn btn-dark btn-small";close.type="button";close.textContent="Close";close.onclick=()=>overlay.remove();header.append(heading,close);
+ const content=document.createElement("div");content.className="small muted";content.textContent="Loading your purchases...";
+ panel.append(header,content);overlay.append(panel);overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});document.body.append(overlay);
+ try{
+  const result=await api("/v1/accounts/orders");
+  const orders=Array.isArray(result?.orders)?result.orders:[];
+  content.className="";
+  if(!orders.length){content.innerHTML='<div style="padding:22px 8px;text-align:center"><div style="font-size:28px;margin-bottom:10px">🛍️</div><strong>No purchases yet</strong><p class="small muted" style="line-height:1.6">When you buy a VPN or social media account, your order will appear here. Tap View on an order to see its status and delivery details.</p></div>';return;}
+  content.innerHTML=orders.map(order=>{
+   const id=String(order.id||""),title=esc(order.title||order.supplierSlug||"YoungPG purchase"),status=String(order.status||"processing").replace(/_/g," ");
+   return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid rgba(255,255,255,.09)"><div style="min-width:0;flex:1"><strong>'+title+'</strong><div class="small muted" style="margin-top:5px">'+money(Number(order.amountNaira||0))+' · '+esc(status)+'</div><div class="small muted">Order '+esc(id)+'</div></div><button class="btn btn-primary btn-small" type="button" data-history-order="'+esc(id)+'">View</button></div>';
+  }).join("");
+  content.querySelectorAll("[data-history-order]").forEach(button=>button.addEventListener("click",()=>{overlay.remove();viewYoungPgOrder(button.dataset.historyOrder);}));
+ }catch(error){content.className="small muted";content.textContent=error?.message||"Could not load your purchases. Please try again.";}
+}
 async function loadYoungPgOrderHistory(){
  const targets=[...document.querySelectorAll(".youngPgOrderHistory")];if(!targets.length)return;
  try{
   const result=await api("/v1/accounts/orders");
   const orders=Array.isArray(result?.orders)?result.orders:[];
-  const html='<strong>RECENT PURCHASES</strong>'+(orders.length?orders.map(order=>{
+  const html='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><strong>RECENT PURCHASES</strong><span class="small muted">Tap to open ›</span></div>'+(orders.length?orders.slice(0,3).map(order=>{
    const id=String(order.id||""),title=esc(order.title||order.supplierSlug||"YoungPG purchase");
    const status=String(order.status||"processing").replace(/_/g," ");
    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)"><div style="min-width:0"><strong>'+title+'</strong><div class="small muted">'+money(Number(order.amountNaira||0))+' · '+esc(status)+'</div></div><button class="btn btn-dark btn-small" type="button" data-youngpg-order="'+esc(id)+'">View</button></div>';
-  }).join(""):'<div class="small muted" style="margin-top:8px">Your completed and pending purchases will appear here.</div>');
-  targets.forEach(target=>{target.innerHTML=html;target.querySelectorAll("[data-youngpg-order]").forEach(button=>button.addEventListener("click",()=>viewYoungPgOrder(button.dataset.youngpgOrder)));});
- }catch(error){targets.forEach(target=>target.innerHTML='<strong>RECENT PURCHASES</strong><div class="small muted" style="margin-top:8px">Order history is temporarily unavailable.</div>');}
+  }).join(""):'<div class="small muted" style="margin-top:8px">Your completed and pending purchases will appear here. Tap to open your purchase history.</div>');
+  targets.forEach(target=>{
+   target.innerHTML=html;target.style.cursor="pointer";target.setAttribute("role","button");target.setAttribute("tabindex","0");target.setAttribute("aria-label","Open recent purchases");
+   if(!target.dataset.historyBound){target.dataset.historyBound="1";target.addEventListener("click",event=>{if(event.target.closest("[data-youngpg-order]"))return;openYoungPgOrderHistory();});target.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openYoungPgOrderHistory();}});}
+   target.querySelectorAll("[data-youngpg-order]").forEach(button=>button.addEventListener("click",event=>{event.stopPropagation();viewYoungPgOrder(button.dataset.youngpgOrder);}));
+  });
+ }catch(error){targets.forEach(target=>{target.innerHTML='<strong>RECENT PURCHASES</strong><div class="small muted" style="margin-top:8px">Order history is temporarily unavailable. Tap to retry.</div>';target.style.cursor="pointer";target.onclick=openYoungPgOrderHistory;});}
 }
 async function buyYoungPgListing(item,button){
  const slug=String(item?.slug??"").trim(),supplierPrice=Number(item?.price_ngn);
