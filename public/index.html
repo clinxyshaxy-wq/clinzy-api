@@ -1330,7 +1330,7 @@ function renderYoungPgApps(){
  if(!apps.length){target.innerHTML='<div class="empty">YoungPG has not returned any social account apps yet.</div>';return;}
  target.innerHTML=apps.map(c=>{
   const id=youngPgCategoryId(c),name=esc(youngPgName(c));
-  return '<button class="platform-card" type="button" onclick="openYoungPgAppById(\''+esc(id)+'\')"><span class="service-logo">'+name.charAt(0).toUpperCase()+'</span><span class="service-info"><strong>'+name+'</strong><small>View available accounts</small></span><span>›</span></button>';
+  return '<button class="service-card" type="button" onclick="openYoungPgAppById(\''+esc(id)+'\')"><span class="service-logo">'+name.charAt(0).toUpperCase()+'</span><span class="service-info"><strong>'+name+'</strong><small>View available accounts</small></span><span>›</span></button>';
  }).join("");
 }
 window.openYoungPgAppById=async id=>{
