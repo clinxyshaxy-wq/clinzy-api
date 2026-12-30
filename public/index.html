@@ -786,6 +786,12 @@ var inboxResponses={};
      <button class="btn btn-light" onclick="go('transactions')">Transactions ↗</button>
     </div>
    </div>
+   <div class="card hidden" id="owletSupplierBalanceCard" style="margin-top:12px">
+    <div class="section-head" style="margin-top:0"><strong>OWLET SUPPLIER BALANCE</strong><span>ADMIN ONLY · READ ONLY</span></div>
+    <div class="small muted" style="line-height:1.7;margin:7px 0 11px">Supplier funds held with The Owlet. Separate from your CLINZY customer wallet.</div>
+    <button class="btn btn-dark full" id="owletBalanceRefresh" type="button" onclick="loadOwletSupplierBalance()">Check Owlet balance</button>
+    <div class="small muted" id="owletSupplierBalanceResult" aria-live="polite" style="margin-top:10px">Not checked yet.</div>
+   </div>
    <div class="dashboard-shortcuts">
     <button class="dashboard-shortcut get-number-shortcut" type="button" onclick="go('services')"><span class="shortcut-icon">＋</span><span>Get number</span><span class="shortcut-arrow">›</span></button>
     <button class="dashboard-shortcut boost-shortcut" type="button" onclick="go('boost')"><span class="shortcut-icon">↗</span><span>Boost Social Account</span><span class="shortcut-arrow">›</span></button>
