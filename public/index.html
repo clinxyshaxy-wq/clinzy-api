@@ -27,7 +27,7 @@ button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}
 .hidden{display:none!important}
-.app{width:100%;max-width:1050px;margin:auto;padding:14px 13px calc(100px + env(safe-area-inset-bottom))}
+.app{width:100%;max-width:1050px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 13px calc(100px + env(safe-area-inset-bottom))}
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .brand{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:900;letter-spacing:.4px}
 .brand-mark{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--purple));display:grid;place-items:center;flex-shrink:0}
