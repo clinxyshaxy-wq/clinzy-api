@@ -906,7 +906,7 @@ var inboxResponses={};
    <div class="heading" style="margin-top:16px">CLINZY VPN</div>
    <div class="subheading">Choose a secure VPN subscription. Login details will be delivered to your CLINZY account after a supplier is connected.</div>
    <div class="notice" id="youngPgVpnNotice">Checking YoungPG Media for available VPN subscriptions and live NGN prices. No payment will be taken during catalogue checks.</div>
-   <div class="section-head"><strong>SUBSCRIPTION PLANS</strong><span>YoungPG supplier</span></div>
+   <div class="section-head"><strong>AVAILABLE VPN APPS</strong><span>YoungPG supplier</span></div>
    <div class="vpn-plan-grid" id="youngPgVpnPlans">
     <div class="card vpn-plan"><div class="vpn-plan-duration">1 MONTH</div><div class="vpn-plan-price">Checking availability...</div><div class="small muted">Monthly VPN access</div><button class="btn btn-dark full" type="button" disabled>Checking supplier</button></div>
     <div class="card vpn-plan"><div class="vpn-plan-duration">3 MONTHS</div><div class="vpn-plan-price">Checking availability...</div><div class="small muted">Quarterly VPN access</div><button class="btn btn-dark full" type="button" disabled>Checking supplier</button></div>
@@ -1393,20 +1393,40 @@ async function loadYoungPgCatalog(){
  }catch(error){console.error("YoungPG categories failed:",error);if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server.":"Could not connect to YoungPG. Please refresh.";const target=$("youngPgAppChooser");if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Catalogue unavailable.")+'</div>';}
 }
 async function loadYoungPgVpnPlans(){
- const notice=$("youngPgVpnNotice"),target=$("youngPgVpnPlans");if(notice)notice.textContent="Checking live VPN listings from YoungPG Media...";
+ const notice=$("youngPgVpnNotice"),target=$("youngPgVpnPlans");if(notice)notice.textContent="Checking live VPN apps and subscriptions from YoungPG Media...";
  try{
   const result=await api("/v1/accounts/listings?per_page=100&page=1");
   const listings=youngPgList(result,"listings");
   youngPgVpnListings=listings.filter(youngPgIsVpn);
-  const terms=[{months:1,label:"1 MONTH",desc:"Monthly VPN access"},{months:3,label:"3 MONTHS",desc:"Quarterly VPN access"},{months:6,label:"6 MONTHS",desc:"Six-month VPN access"},{months:12,label:"12 MONTHS",desc:"Annual VPN access"}];
   if(!target)return;
-  target.innerHTML=terms.map(term=>{
-   const match=youngPgVpnListings.find(item=>{const t=[item?.title,item?.name,item?.slug,item?.description].join(" ").toLowerCase();return t.includes(term.months+" month")||t.includes(term.months+"-month")||t.includes(term.months+" months");});
-   if(!match)return '<div class="card vpn-plan"><div class="vpn-plan-duration">'+term.label+'</div><div class="vpn-plan-price">Price coming soon</div><div class="small muted">'+term.desc+'</div><button class="btn btn-dark full" type="button" disabled>Not available yet</button></div>';
-   const price=Number(match.price_ngn),stock=Number(match.available_stock);
-   return '<div class="card vpn-plan"><div class="vpn-plan-duration">'+term.label+'</div><div class="vpn-plan-price">'+(Number.isFinite(price)?money(price):"Price unavailable")+'</div><div class="small muted">'+term.desc+(Number.isFinite(stock)?" · "+Math.max(0,stock).toLocaleString("en-NG")+" available":"")+'</div><button class="btn btn-dark full" type="button" disabled>Purchase setup in progress</button></div>';
+  if(!youngPgVpnListings.length){
+   target.innerHTML='<div class="empty" style="grid-column:1/-1">No VPN apps or subscription listings were returned by YoungPG yet.</div>';
+   if(notice)notice.textContent="No VPN subscriptions are currently listed by the supplier. No payment will be taken.";
+   return;
+  }
+  const providers=[...new Map(youngPgVpnListings.map(item=>{
+   const raw=String(item?.provider_name??item?.brand??item?.app_name??item?.name??item?.title??"VPN").trim();
+   const normalized=/express\s*vpn/i.test(raw+" "+String(item?.title??"")+" "+String(item?.description??""))?"ExpressVPN":raw;
+   return [normalized.toLowerCase(),{name:normalized,items:[]}];
+  })).values()];
+  for(const item of youngPgVpnListings){
+   const raw=String(item?.provider_name??item?.brand??item?.app_name??item?.name??item?.title??"VPN").trim();
+   const providerName=/express\s*vpn/i.test(raw+" "+String(item?.title??"")+" "+String(item?.description??""))?"ExpressVPN":raw;
+   const provider=providers.find(p=>p.name.toLowerCase()===providerName.toLowerCase());
+   if(provider)provider.items.push(item);
+  }
+  target.innerHTML=providers.map(provider=>{
+   const plans=provider.items.map(item=>{
+    const title=esc(item?.title??item?.name??item?.slug??provider.name+" subscription");
+    const description=esc(item?.description??item?.details??"");
+    const price=Number(item?.price_ngn),stock=Number(item?.available_stock);
+    const priceText=Number.isFinite(price)&&price>=0?money(price):"Price unavailable";
+    const stockText=Number.isFinite(stock)?Math.max(0,stock).toLocaleString("en-NG")+" available":"Stock not supplied";
+    return '<div class="market-offer" style="margin-top:9px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:9px"><strong style="font-size:12px">'+title+'</strong><strong class="price" style="white-space:nowrap">'+priceText+'</strong></div>'+(description?'<div class="small muted" style="margin-top:6px">'+description+'</div>':'')+'<div class="small muted" style="margin-top:6px">'+stockText+'</div><button class="btn btn-dark full" type="button" disabled style="margin-top:10px">Purchase setup in progress</button></div>';
+   }).join("");
+   return '<div class="card vpn-plan" style="grid-column:1/-1"><div style="display:flex;align-items:center;gap:11px">'+logoHtml(provider.name)+'<div><div class="vpn-plan-duration" style="font-size:13px">'+esc(provider.name)+'</div><div class="small muted">VPN app and supplier plans</div></div></div>'+plans+'</div>';
   }).join("");
-  if(notice)notice.textContent=youngPgVpnListings.length?"VPN listings found at YoungPG. Subscription checkout remains disabled pending delivery verification.":"No VPN subscription listings were returned by YoungPG. Plans remain unavailable until supplier listings are confirmed.";
+  if(notice)notice.textContent=providers.length+" VPN app"+(providers.length===1?"":"s")+" found. Live supplier prices and stock are shown where provided. Checkout remains disabled until delivery is verified.";
  }catch(error){console.error("YoungPG VPN listings:",error);if(notice)notice.textContent="Could not check VPN availability right now. No payments will be taken.";}
 }
 function setLoading(b,v,label){b.disabled=!!v;b.textContent=v?(label||"Please wait..."):(label||"Continue");}
@@ -2587,6 +2607,7 @@ function serviceName(s){return String(s.name??s.service_name??s.title??s.service
 function brand(name){
  const v=String(name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
  const brands=[
+  {keys:["expressvpn","express"],slug:"expressvpn",color:"DA3940",mark:"E"},
   {keys:["instagram"],slug:"instagram",color:"E4405F",mark:"◎"},
   {keys:["whatsapp"],slug:"whatsapp",color:"25D366",mark:"◉"},
   {keys:["telegram"],slug:"telegram",color:"26A5E4",mark:"➤"},
