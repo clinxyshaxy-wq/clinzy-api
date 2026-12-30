@@ -2814,12 +2814,12 @@ function brand(name){
   {keys:["at&t","att mails","att"],slug:"att",color:"009FDB",mark:"AT&T"},
   {keys:["expressvpn","express"],slug:"expressvpn",color:"DA3940",mark:"E"},
   {keys:["surfshark"],slug:"surfshark",color:"00AEEF",mark:"S"},
-  {keys:["hidemyass","hma"],slug:"hidemyass",color:"FFCC00",mark:"H"},
+  {keys:["hidemyass","hma"],domain:"hidemyass.com",mark:"H"},
   {keys:["nordvpn","nord vpn"],slug:"nordvpn",color:"4687FF",mark:"N"},
-  {keys:["astrill"],slug:"astrill",color:"7D5FFF",mark:"A"},
+  {keys:["astrill"],domain:"astrill.com",mark:"A"},
   {keys:["swissvpn","swiss vpn"],slug:"swisscows",color:"E6007E",mark:"S"},
-  {keys:["pia vpn","privateinternetaccess","private internet access","pia"],slug:"privateinternetaccess",color:"FFFFFF",mark:"P"},
-  {keys:["ipvanish"],slug:"ipvanish",color:"6C4BFF",mark:"I"},
+  {keys:["pia vpn","privateinternetaccess","private internet access","pia"],slug:"privateinternetaccess",color:"00A86B",mark:"P"},
+  {keys:["ipvanish"],domain:"ipvanish.com",mark:"I"},
   {keys:["instagram"],slug:"instagram",color:"E4405F",mark:"◎"},
   {keys:["whatsapp"],slug:"whatsapp",color:"25D366",mark:"◉"},
   {keys:["telegram"],slug:"telegram",color:"26A5E4",mark:"➤"},
@@ -2882,7 +2882,7 @@ function brand(name){
   {keys:["odnoklassniki","okru","ok.ru"],slug:"odnoklassniki",color:"EE8208",mark:"OK"},
   {keys:["vk"],slug:"vk",color:"0077FF",mark:"VK"},
   {keys:["weibo"],slug:"sinaweibo",color:"E6162D",mark:"W"},
-  {keys:["pia s5","private internet access","privateinternetaccess"],slug:"privateinternetaccess",color:"FFFFFF",mark:"P"},
+  {keys:["pia s5","private internet access","privateinternetaccess"],slug:"privateinternetaccess",color:"00A86B",mark:"P"},
   {keys:["quora"],slug:"quora",color:"B92B27",mark:"Q"},
   {keys:["medium"],slug:"medium",color:"FFFFFF",mark:"M"},
   {keys:["wordpress"],slug:"wordpress",color:"21759B",mark:"W"},
@@ -2934,7 +2934,8 @@ function brand(name){
 function logoHtml(name){
  const b=brand(name);
  const fallback=esc(b.mark);
- const image=b.slug?'<img loading="lazy" decoding="async" fetchpriority="low" src="https://cdn.simpleicons.org/'+b.slug+'/'+b.color+'" alt="" aria-hidden="true" style="position:absolute;inset:6px;margin:auto;width:23px;height:23px;object-fit:contain;display:block;background:#111" onerror="this.style.display=\'none\'">':"";
+ const logoUrl=b.domain?"https://www.google.com/s2/favicons?domain="+b.domain+"&sz=128":(b.slug?"https://cdn.simpleicons.org/"+b.slug+"/"+b.color:"");
+ const image=logoUrl?'<img loading="lazy" decoding="async" fetchpriority="low" src="'+logoUrl+'" alt="" aria-hidden="true" style="position:absolute;inset:6px;margin:auto;width:23px;height:23px;object-fit:contain;display:block;background:#111" onerror="this.style.display=\\'none\\'">':"";
  return '<span class="service-logo" style="position:relative;background:#111;color:#fff;-webkit-text-fill-color:#fff" aria-hidden="true">'+fallback+image+'</span>';
 }
 
