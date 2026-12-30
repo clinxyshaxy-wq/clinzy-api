@@ -1364,6 +1364,7 @@ function showYoungPgApps(){
  $("youngPgAppChooser")?.classList.remove("hidden");
  youngPgSelectedCategory=null;youngPgSelectedSubcategory=null;
 }
+window.showYoungPgApps=showYoungPgApps;
 async function openYoungPgApp(category,subcategory=null){
  youngPgSelectedCategory=category;youngPgSelectedSubcategory=subcategory;
  const appName=subcategory?youngPgName(subcategory):youngPgName(category);
@@ -1458,6 +1459,8 @@ async function loadYoungPgListings(){
   $("youngPgNotice").textContent="Loaded "+collected.length.toLocaleString("en-NG")+" supplier listings for "+(youngPgSelectedSubcategory?youngPgName(youngPgSelectedSubcategory):youngPgName(youngPgSelectedCategory))+(usedParentFallback?" (showing the parent category because YoungPG returned no subcategory-specific rows)":"")+". Supplier stock is live; CLINZY prices include a 20% markup.";
  }catch(error){console.error("YoungPG listings failed:",error);if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Could not load listings.")+'</div>';}
 }
+window.loadYoungPgListings=loadYoungPgListings;
+window.filterYoungPgListings=filterYoungPgListings;
 async function loadYoungPgCatalog(){
  const notice=$("youngPgNotice");if(notice)notice.textContent="Loading apps from YoungPG Media...";
  try{
