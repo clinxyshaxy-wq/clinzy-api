@@ -1059,6 +1059,7 @@ var inboxResponses={};
    <div class="heading" style="margin-top:16px">CLINZY VPN</div>
    <div class="subheading">Browse VPN apps and subscriptions currently listed by YoungPG. Only supplier-returned products, prices and stock will be displayed.</div>
    <div class="notice" id="youngPgVpnNotice">Loading the live VPN catalogue from YoungPG...</div>
+   <div class="card" id="youngPgOrderHistory" style="margin-top:12px"><strong>RECENT PURCHASES</strong><div class="small muted" style="margin-top:8px">Loading your orders...</div></div>
    <div class="section-head"><strong>AVAILABLE VPN APPS</strong><span>YoungPG supplier</span></div>
    <div class="vpn-plan-grid" id="youngPgVpnPlans">
     <div class="empty" style="grid-column:1/-1">Loading live VPN products from YoungPG...</div>
@@ -1091,6 +1092,7 @@ var inboxResponses={};
     <div id="youngPgListings" style="min-height:180px"><div class="empty">Choose an app to see available accounts.</div></div>
    </div>
    <div class="notice">Live YoungPG stock and prices are shown. Buy available listings securely from your CLINZY NGN wallet and receive supplier-delivered details after confirmation.</div>
+   <div class="card" id="youngPgOrderHistory" style="margin-top:12px"><strong>RECENT PURCHASES</strong><div class="small muted" style="margin-top:8px">Loading your orders...</div></div>
    <div class="card">
     <strong>HOW BUYING WILL WORK</strong>
     <div class="list-item"><span>1. Select an available account</span><span>✓</span></div>
@@ -1634,6 +1636,27 @@ function showYoungPgPurchaseReceipt(order){
  overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});
  document.body.append(overlay);
 }
+async function viewYoungPgOrder(id){
+ try{
+  const result=await api("/v1/accounts/orders/"+encodeURIComponent(id));
+  const order=result.order||{};
+  if(order.status==="delivered"){showYoungPgPurchaseReceipt(order);return;}
+  toast(order.status==="pending_review"?"This order is still being checked. Please do not purchase it again.":"Order status: "+String(order.status||"processing"));
+ }catch(error){toast(error?.message||"Could not open this order.");}
+}
+async function loadYoungPgOrderHistory(){
+ const target=$("youngPgOrderHistory");if(!target)return;
+ try{
+  const result=await api("/v1/accounts/orders");
+  const orders=Array.isArray(result?.orders)?result.orders:[];
+  target.innerHTML='<strong>RECENT PURCHASES</strong>'+(orders.length?orders.map(order=>{
+   const id=String(order.id||""),title=esc(order.title||order.supplierSlug||"YoungPG purchase");
+   const status=String(order.status||"processing").replace(/_/g," ");
+   return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)"><div style="min-width:0"><strong>'+title+'</strong><div class="small muted">'+money(Number(order.amountNaira||0))+' · '+esc(status)+'</div></div><button class="btn btn-dark btn-small" type="button" data-youngpg-order="'+esc(id)+'">View</button></div>';
+  }).join(""):'<div class="small muted" style="margin-top:8px">Your completed and pending purchases will appear here.</div>');
+  target.querySelectorAll("[data-youngpg-order]").forEach(button=>button.addEventListener("click",()=>viewYoungPgOrder(button.dataset.youngpgOrder)));
+ }catch(error){target.innerHTML='<strong>RECENT PURCHASES</strong><div class="small muted" style="margin-top:8px">Order history is temporarily unavailable.</div>';}
+}
 async function buyYoungPgListing(item,button){
  const slug=String(item?.slug??"").trim(),supplierPrice=Number(item?.price_ngn);
  const stock=item?.available_stock==null||item.available_stock===""?NaN:Number(item.available_stock);
@@ -1717,7 +1740,8 @@ async function loadYoungPgCatalog(){
   renderYoungPgApps();showYoungPgApps();
   if(notice)notice.textContent="Choose an app to see its own available account listings and live supplier stock.";
   await loadYoungPgVpnPlans();
- }catch(error){console.error("YoungPG categories failed:",error);if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server.":"Could not connect to YoungPG. Please refresh.";const target=$("youngPgAppChooser");if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Catalogue unavailable.")+'</div>';await loadYoungPgVpnPlans();}
+  await loadYoungPgOrderHistory();
+ }catch(error){console.error("YoungPG categories failed:",error);if(notice)notice.textContent=error?.status===503?"YoungPG API key is not configured on the server.":"Could not connect to YoungPG. Please refresh.";const target=$("youngPgAppChooser");if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Catalogue unavailable.")+'</div>';await loadYoungPgVpnPlans();await loadYoungPgOrderHistory();}
 }
 let youngPgVpnLoadPromise=null;
 async function checkYoungPgDiagnostics(){
