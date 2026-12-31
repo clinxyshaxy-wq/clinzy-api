@@ -118,7 +118,8 @@ const PLATFORM_ALIASES: Record<string, string[]> = {
   Discord: ['discord'],
   Microsoft: ['microsoft'],
   Apple: ['apple'],
-  Pinterest: ['pinterest']
+  Pinterest: ['pinterest'],
+  Audiomack: ['audiomack', 'audio mack']
 };
 
 function platformMentions(value: unknown): string[] {
