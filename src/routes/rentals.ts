@@ -875,7 +875,7 @@ rentalsRouter.get(
         ? (rental.messageFreshness || null)
         : staleSms ? 'stale' : smsReceivedAt ? 'verified' : 'unverified';
       const status = staleSms
-        ? String(rental.status || 'waiting')
+        ? 'waiting'
         : code || message
           ? (supplierStatus === 'waiting' || supplierStatus === 'cancelling' ? 'received' : supplierStatus)
           : supplierStatus;
@@ -908,9 +908,9 @@ rentalsRouter.get(
         provider: 'SocioSMS',
         status,
         phoneNumber,
-        code: staleSms ? (rental.code || null) : (code || rental.code || null),
-        message: staleSms ? (rental.message || null) : (message || rental.message || null),
-        sms: staleSms ? (rental.message || null) : (message || rental.message || null),
+        code: staleSms ? null : (code || rental.code || null),
+        message: staleSms ? null : (message || rental.message || null),
+        sms: staleSms ? null : (message || rental.message || null),
         messageFreshness,
         messageReceivedAt: smsReceivedAt ? smsReceivedAt.toISOString() : null,
         expiresAt: current?.expires_at || null
