@@ -4486,6 +4486,7 @@ async function loadAdminSupportInbox(){
   host.textContent="Could not load support messages: "+(error.message||"Please try again.");
  }
 }
+window.loadAdminSupportInbox=loadAdminSupportInbox;
 
 /* SUPPORT ISSUE REPORTING */
 $("supportSend").onclick=async()=>{
