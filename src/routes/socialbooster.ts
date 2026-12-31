@@ -112,7 +112,13 @@ const PLATFORM_ALIASES: Record<string, string[]> = {
   X: ['twitter', 'x twitter', 'twitter x'],
   Snapchat: ['snapchat', 'snap'],
   LinkedIn: ['linkedin', 'linked in'],
-  Reddit: ['reddit']
+  Reddit: ['reddit'],
+  WhatsApp: ['whatsapp', 'whats app'],
+  Google: ['google'],
+  Discord: ['discord'],
+  Microsoft: ['microsoft'],
+  Apple: ['apple'],
+  Pinterest: ['pinterest']
 };
 
 function platformMentions(value: unknown): string[] {
@@ -132,6 +138,11 @@ function platformMentions(value: unknown): string[] {
 }
 
 function resolveSupplierPlatform(item: any): string | null {
+  const explicitValue = normalizePlatformToken(item?.platform);
+  const exactPlatform = Object.keys(PLATFORM_ALIASES).find(key =>
+    key.toLowerCase() === explicitValue || PLATFORM_ALIASES[key].includes(explicitValue)
+  );
+  if (exactPlatform) return exactPlatform;
   const explicit = platformMentions(item?.platform);
   if (explicit.length === 1) return explicit[0];
   if (explicit.length > 1) return null;
