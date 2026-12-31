@@ -2654,7 +2654,7 @@ window.go=page=>{
  window.scrollTo({top:0,behavior:"smooth"});
 };
 
-let boostPlatform="",boostService="",boostCatalog=[],boostSupplierCatalog=[],boostSelectedServiceId="",boostSelectedPackageId="",boostSavedTargetLink="";
+let boostPlatform="",boostService="",boostCatalog=[],boostSupplierCatalog=[],boostSupplierCatalogError="",boostSelectedServiceId="",boostSelectedPackageId="",boostSavedTargetLink="";
 async function loadBoostCatalog(){
  const host=$("boostCustomerServices");
  if(host)host.innerHTML='<div class="empty">Checking available services...</div>';
@@ -2668,11 +2668,13 @@ async function loadBoostCatalog(){
 }
 async function loadSupplierBoostCatalogue(platform){
  const host=$("boostCustomerServices");
- boostSupplierCatalog=[];
+ boostSupplierCatalog=[];boostSupplierCatalogError="";
+ if(host)host.innerHTML='<div class="empty">Connecting to live supplier catalogue...</div>';
  try{
   const data=await api("/v1/boost/socialbooster/catalog?platform="+encodeURIComponent(platform)+"&limit=60");
   boostSupplierCatalog=Array.isArray(data.services)?data.services:[];
  }catch(error){
+  boostSupplierCatalogError=String(error?.message||"Could not connect to supplier catalogue.");
   console.warn("Social Booster customer catalogue unavailable:",error);
  }
  renderBoostCustomerServices();
