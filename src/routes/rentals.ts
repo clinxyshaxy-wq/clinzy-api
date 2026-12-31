@@ -38,31 +38,39 @@ function customerPriceKobo(providerPriceNgn: number): number {
   return Math.ceil(providerPriceNgn * 100 * (1 + MARKUP_PERCENT / 100));
 }
 
+function getRentalObjects(result: any): any[] {
+  const found: any[] = [];
+  const seen = new Set<any>();
+
+  const visit = (value: any, depth = 0) => {
+    if (!value || typeof value !== 'object' || depth > 7 || seen.has(value)) return;
+    seen.add(value);
+    if (!Array.isArray(value)) found.push(value);
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, depth + 1);
+    } else {
+      for (const [key, child] of Object.entries(value)) {
+        // Avoid traversing unrelated bulky metadata while covering all
+        // common SocioSMS data, rental, result, message and SMS envelopes.
+        if (['data', 'rental', 'result', 'payload', 'response', 'message',
+             'messages', 'sms', 'items', 'results'].includes(key.toLowerCase())) {
+          visit(child, depth + 1);
+        }
+      }
+    }
+  };
+
+  visit(result);
+  return found;
+}
+
 function getRentalObject(result: any): any {
-  // SocioSMS normally returns { rental: {...} }. Accept common API
-  // envelope variants as well, while keeping the original response intact.
-  const candidates = [
-    result?.rental,
-    result?.data?.rental,
-    result?.data?.data?.rental,
-    result?.result?.rental,
-    result?.payload?.rental,
-    result?.response?.rental,
-    result?.data?.result?.rental,
-    result?.data?.data,
-    result?.data,
-    result?.result,
-    result
-  ];
-  return candidates.find(value =>
-    value && typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (
-      'status' in value || 'code' in value || 'otp' in value ||
-      'sms_code' in value || 'verification_code' in value ||
-      'message' in value || 'phone' in value || 'phone_number' in value
-    )
-  ) || {};
+  const objects = getRentalObjects(result);
+  return objects.find(value =>
+    'status' in value || 'code' in value || 'otp' in value ||
+    'sms_code' in value || 'verification_code' in value ||
+    'phone' in value || 'phone_number' in value
+  ) || objects[0] || {};
 }
 
 function getRentalId(result: any): string | null {
@@ -75,50 +83,57 @@ function getRentalId(result: any): string | null {
 }
 
 function getPhone(result: any): string | null {
-  const rental = getRentalObject(result);
-  const value =
-    rental?.phone ??
-    rental?.phone_number ??
-    rental?.phoneNumber ??
-    rental?.number ??
-    rental?.msisdn;
-
-  return value == null || !String(value).trim()
-    ? null
-    : String(value).trim();
+  const keys = ['phone', 'phone_number', 'phoneNumber', 'number', 'msisdn'];
+  for (const rental of getRentalObjects(result)) {
+    for (const key of keys) {
+      const value = rental?.[key];
+      if (value != null && String(value).trim()) return String(value).trim();
+    }
+  }
+  return null;
 }
 
 function getStatus(result: any): string {
-  return String(getRentalObject(result)?.status || 'waiting').toLowerCase();
+  for (const rental of getRentalObjects(result)) {
+    if (rental?.status != null && String(rental.status).trim()) {
+      return String(rental.status).toLowerCase();
+    }
+  }
+  return 'waiting';
 }
 
 function getCode(result: any): string | null {
-  const rental = getRentalObject(result);
-  const value =
-    rental?.code ??
-    rental?.otp ??
-    rental?.sms_code ??
-    rental?.verification_code ??
-    rental?.verificationCode ??
-    rental?.otp_code ??
-    rental?.otpCode;
-  return value == null || !String(value).trim() ? null : String(value).trim();
+  const keys = [
+    'code', 'otp', 'sms_code', 'smsCode', 'verification_code',
+    'verificationCode', 'otp_code', 'otpCode'
+  ];
+  for (const rental of getRentalObjects(result)) {
+    for (const key of keys) {
+      const value = rental?.[key];
+      if (value != null && String(value).trim()) return String(value).trim();
+    }
+  }
+  return null;
 }
 
 function getMessage(result: any): string | null {
-  const rental = getRentalObject(result);
-  const value =
-    rental?.message ??
-    rental?.sms ??
-    rental?.sms_text ??
-    rental?.sms_message ??
-    rental?.text;
-  if (value == null) return null;
-  if (typeof value === 'object') {
-    const nested = value.text ?? value.body ?? value.message ?? value.content;
-    return nested == null ? null : String(nested);
+  const keys = ['sms', 'sms_text', 'sms_message', 'text', 'body', 'content'];
+  for (const rental of getRentalObjects(result)) {
+    for (const key of keys) {
+      const value = rental?.[key];
+      if (value == null) continue;
+      if (typeof value === 'object') {
+        const nested = value.text ?? value.body ?? value.message ?? value.content;
+        if (nested != null && String(nested).trim()) return String(nested).trim();
+      } else if (String(value).trim()) {
+        return String(value).trim();
+      }
+    }
+    // Some supplier responses put the SMS text in a generic message field.
+    const generic = rental?.message;
+    if (typeof generic === 'string' && generic.trim()) return generic.trim();
   }
-  return String(value).trim() || null;
+  return null;
 }
 
 function getSocioErrorDetails(error: unknown): any | null {
