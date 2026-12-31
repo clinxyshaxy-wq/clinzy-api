@@ -3969,7 +3969,7 @@ function statusLabel(status,message){
  if(hasMessage)return "SUCCESSFUL";
  if(v.includes("expire"))return "EXPIRED";
  if(v.includes("complete")||v.includes("deliver")||v.includes("success"))return "SUCCESSFUL";
- if(v.includes("cancel"))return "CANCELLED";
+ if(v.includes("cancel"))return (v.includes("pending")||v.includes("process")||v.includes("queue")||v==="cancelling")?"CANCELLATION PENDING":"CANCELLED";
  if(v.includes("fail"))return "FAILED";
  return "WAITING";
 }
@@ -4012,8 +4012,8 @@ function chatRentalCard(r,response){
    </section>
    <div class="im-thread">
     <div class="im-day-divider"><span></span><small>CONVERSATION</small><span></span></div>
-    <div class="im-system-note"><span class="im-system-check">✓</span><div><strong>Number is ready</strong><small>Your ${esc(service)} number has been activated for receiving SMS.</small></div></div>
-    ${received?`<div class="im-message-label"><span>INCOMING MESSAGE</span><small>Received</small></div><div class="im-incoming im-message-row">${logoHtml(service)}<div class="im-message-content"><div class="im-sender">${esc(service)} <span>SMS</span></div><div class="sms-box im-sms-card" style="margin:0;min-width:0">${code?`<div class="im-code-heading">VERIFICATION CODE</div><div class="otp-code im-otp-code">${esc(code)}</div><button class="im-copy im-copy-code" data-copy="${esc(code)}"><span>▢</span> Copy code</button>`:''}${sms?`<div class="sms-message im-sms-message">${esc(sms)}</div><button class="im-copy im-copy-sms" type="button" data-copy="${esc(sms)}"><span>▢</span> Copy message</button>`:''}</div><small class="im-message-time">SMS received by CLINZY</small></div></div>`: `<div class="im-message-label"><span>INCOMING MESSAGE</span><small>Waiting for SMS</small></div><div class="im-incoming im-message-row">${logoHtml(service)}<div class="im-typing-wrap"><div class="im-typing"><i></i><i></i><i></i></div><small>Waiting for a verification message…</small></div></div>`}
+    <div class="im-system-note"><span class="im-system-check">${status==="CANCELLED"?"✓":"✓"}</span><div><strong>${status==="CANCELLED"?"Number cancelled":status==="CANCELLATION PENDING"?"Cancellation pending":"Number is ready"}</strong><small>${status==="CANCELLED"?"This number has been cancelled. It is no longer waiting for SMS. Check your wallet for the refund status.":status==="CANCELLATION PENDING"?"Your cancellation request is being processed. This number is no longer waiting for SMS.":"Your "+esc(service)+" number has been activated for receiving SMS."}</small></div></div>
+    ${received?`<div class="im-message-label"><span>INCOMING MESSAGE</span><small>Received</small></div><div class="im-incoming im-message-row">${logoHtml(service)}<div class="im-message-content"><div class="im-sender">${esc(service)} <span>SMS</span></div><div class="sms-box im-sms-card" style="margin:0;min-width:0">${code?`<div class="im-code-heading">VERIFICATION CODE</div><div class="otp-code im-otp-code">${esc(code)}</div><button class="im-copy im-copy-code" data-copy="${esc(code)}"><span>▢</span> Copy code</button>`:''}${sms?`<div class="sms-message im-sms-message">${esc(sms)}</div><button class="im-copy im-copy-sms" type="button" data-copy="${esc(sms)}"><span>▢</span> Copy message</button>`:''}</div><small class="im-message-time">SMS received by CLINZY</small></div></div>`: (status==="CANCELLED"||status==="CANCELLATION PENDING") ? `<div class="im-message-label"><span>INCOMING MESSAGE</span><small>Closed</small></div><div class="im-incoming im-message-row"><div class="im-typing-wrap"><small>${status==="CANCELLED"?"This number was cancelled. No more SMS will be checked.":"Cancellation is being processed. SMS waiting has stopped."}</small></div></div>` : `<div class="im-message-label"><span>INCOMING MESSAGE</span><small>Waiting for SMS</small></div><div class="im-incoming im-message-row">${logoHtml(service)}<div class="im-typing-wrap"><div class="im-typing"><i></i><i></i><i></i></div><small>Waiting for a verification message…</small></div></div>`}
    </div>
    ${waiting?`<div class="im-refund"><strong>No code yet?</strong>If no SMS is coming to this number, you can cancel and request a refund.<button type="button" data-cancel="${esc(id)}">Cancel &amp; refund number</button></div>`:status==="CANCELLED"?`<div class="im-refund"><strong>Number cancelled</strong>Check your wallet transactions for the confirmed refund status.</div>`:""}
    <div class="im-controls">
@@ -4136,7 +4136,7 @@ async function refreshOne(id,silent){
   inboxResponses[id]=response||inboxResponses[id]||{};
   const polledStatus=String(response?.status||"").toLowerCase();
   const codeArrived=!!(response?.code||response?.otp||response?.verificationCode||response?.sms||response?.message);
-  if((codeArrived||(["received","completed","cancelled","expired","refunded","failed"].includes(polledStatus)))&&clinzyInboxPollTimer){
+  if((codeArrived||(["received","completed","cancelled","cancelling","cancellation pending","expired","refunded","failed"].includes(polledStatus)))&&clinzyInboxPollTimer){
    clearInterval(clinzyInboxPollTimer);clinzyInboxPollTimer=null;
   }
   const rental=myRentals.find(x=>rentalId(x)===id);
