@@ -55,6 +55,33 @@ async function submitSupportIssue(req: Request, res: Response): Promise<void> {
 }
 
 // Admin-only inbox: never return internal user IDs or document IDs to the browser.
+supportRouter.get('/my/issues', requireAuth, async (req, res) => {
+  try {
+    const snap = await db.collection('support_tickets')
+      .where('userId', '==', req.user!.uid)
+      .limit(100)
+      .get();
+    const tickets = snap.docs.map(doc => {
+      const data = doc.data();
+      const iso = (value: any) => value?.toDate ? value.toDate().toISOString() : null;
+      return {
+        id: doc.id,
+        category: data.category ?? 'other',
+        message: data.message ?? '',
+        status: data.status ?? 'open',
+        reply: data.adminReply ?? '',
+        createdAt: iso(data.createdAt),
+        repliedAt: iso(data.repliedAt),
+        updatedAt: iso(data.updatedAt)
+      };
+    }).sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime());
+    return res.json({ success: true, tickets });
+  } catch (error) {
+    console.error('Customer support reports load failed:', error);
+    return res.status(500).json({ error: 'MY_SUPPORT_REPORTS_FAILED' });
+  }
+});
+
 supportRouter.get('/admin/issues', requireAuth, requireAdmin, async (_req, res) => {
   try {
     const snap = await db.collection('support_tickets')
