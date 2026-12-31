@@ -2654,10 +2654,19 @@ async function loadBoostCatalog(){
 async function loadSupplierBoostCatalogue(platform){
  const host=$("boostCustomerServices");
  boostSupplierCatalog=[];boostSupplierCatalogError="";
- if(host)host.innerHTML='<div class="empty">Connecting to live supplier catalogue...</div>';
+ if(host)host.innerHTML='<div class="empty">Loading all live supplier services...</div>';
  try{
-  const data=await api("/v1/boost/socialbooster/catalog?platform="+encodeURIComponent(platform)+"&limit=60");
-  boostSupplierCatalog=Array.isArray(data.services)?data.services:[];
+  const first=await api("/v1/boost/socialbooster/catalog?platform="+encodeURIComponent(platform)+"&page=1&limit=60");
+  if(!first||first.success!==true)throw new Error(first?.message||"Supplier catalogue did not return a successful response.");
+  const allServices=Array.isArray(first.services)?first.services.slice():[];
+  const pageCount=Math.max(1,Number(first.pageCount)||1);
+  for(let page=2;page<=pageCount;page++){
+   if(host)host.innerHTML='<div class="empty">Loading supplier services… page '+page+' of '+pageCount+'</div>';
+   const next=await api("/v1/boost/socialbooster/catalog?platform="+encodeURIComponent(platform)+"&page="+page+"&limit=60");
+   if(!next||next.success!==true)throw new Error(next?.message||("Could not load supplier catalogue page "+page+"."));
+   if(Array.isArray(next.services))allServices.push(...next.services);
+  }
+  boostSupplierCatalog=allServices;
  }catch(error){
   boostSupplierCatalogError=String(error?.message||"Could not connect to supplier catalogue.");
   console.warn("Social Booster customer catalogue unavailable:",error);
