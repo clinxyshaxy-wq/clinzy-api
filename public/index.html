@@ -2188,6 +2188,17 @@ window.openPolicy=page=>{
 .youngpg-all-action{display:flex;align-items:center;gap:5px;flex:0 0 auto;padding:7px 9px;border:1px solid #42648f;border-radius:9px;background:#1b3554;color:#d8e8ff;font-size:10px;font-weight:750}
 .youngpg-all-action b{font-size:15px;line-height:10px}
 .youngpg-all-category:active{transform:scale(.99);border-color:#6da5ed}
+
+/* Inbox usability refinements */
+#inboxPage.chat-open .clinzy-chat .im-header{flex-basis:48px;height:48px;min-height:48px;padding-top:0;padding-bottom:0}
+#inboxPage.chat-open .clinzy-chat .im-title .service-logo{width:29px;height:29px;min-width:29px;max-width:29px;flex-basis:29px}
+#inboxPage.chat-open .clinzy-chat .im-title-copy strong{font-size:11px}
+#inboxPage.chat-open .clinzy-chat .im-title-copy small{font-size:9px}
+.clinzy-chat .im-refund{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;margin:0 10px 5px;padding:6px 8px;border-radius:9px;font-size:9px;line-height:1.25}
+.clinzy-chat .im-refund strong{display:inline;margin:0;font-size:10px}
+.clinzy-chat .im-refund button{margin:2px 0 0 auto;padding:5px 8px;font-size:9px}
+.clinzy-chat .im-check:disabled,.clinzy-chat .im-copy:disabled{opacity:.65}
+.clinzy-chat .im-copy.is-copied{border-color:#287a55;background:#123326;color:#a9f4cf}
 </style></head><body><div class="box"><h2>${title}</h2>${text}</div>
 <script>
 (function(){
@@ -3897,24 +3908,31 @@ async function purchase(i,button){
 }
 
 async function copyText(value){
- const textValue=String(value??"");
- if(!textValue){toast("Nothing to copy yet.");return;}
+ const textValue=String(value??"").trim();
+ if(!textValue){toast("Nothing to copy yet.");return false;}
  try{
   if(navigator.clipboard&&window.isSecureContext){
    await navigator.clipboard.writeText(textValue);
-   toast("Copied.");
-   return;
+   toast("Copied to clipboard.");
+   return true;
   }
  }catch(e){}
+ let field;
  try{
-  const field=document.createElement("textarea");
-  field.value=textValue;field.setAttribute("readonly","");
-  field.style.position="fixed";field.style.opacity="0";field.style.pointerEvents="none";
-  document.body.appendChild(field);field.focus();field.select();field.setSelectionRange(0,field.value.length);
-  const copied=document.execCommand("copy");document.body.removeChild(field);
-  if(copied){toast("Copied.");return;}
- }catch(e){}
- toast("Copy failed. Press and hold the text to copy it.");
+  field=document.createElement("textarea");
+  field.value=textValue;
+  field.setAttribute("readonly","");
+  field.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;padding:0;border:0;opacity:.01;font-size:16px;z-index:99999";
+  document.body.appendChild(field);
+  field.focus({preventScroll:true});
+  field.select();
+  field.setSelectionRange(0,field.value.length);
+  const copied=document.execCommand("copy");
+  field.remove();
+  if(copied){toast("Copied to clipboard.");return true;}
+ }catch(e){field?.remove();}
+ toast("Copy was blocked by the browser. Press and hold the number to copy it.");
+ return false;
 }
 
 /* RENTALS AND INBOX */
@@ -4018,7 +4036,7 @@ function chatRentalCard(r,response){
     <div class="im-system-note"><span class="im-system-check">${status==="CANCELLED"?"✓":"✓"}</span><div><strong>${status==="CANCELLED"?"Number cancelled":status==="CANCELLATION PENDING"?"Cancellation pending":"Number is ready"}</strong><small>${status==="CANCELLED"?"This number has been cancelled. It is no longer waiting for SMS. Check your wallet for the refund status.":status==="CANCELLATION PENDING"?"Your cancellation request is being processed. This number is no longer waiting for SMS.":"Your "+esc(service)+" number has been activated for receiving SMS."}</small></div></div>
     ${received?`<div class="im-message-label"><span>INCOMING MESSAGE</span><small>Received</small></div><div class="im-incoming im-message-row">${logoHtml(service)}<div class="im-message-content"><div class="im-sender">${esc(service)} <span>SMS</span></div><div class="sms-box im-sms-card" style="margin:0;min-width:0">${code?`<div class="im-code-heading">VERIFICATION CODE</div><div class="otp-code im-otp-code">${esc(code)}</div><button class="im-copy im-copy-code" data-copy="${esc(code)}"><span>▢</span> Copy code</button>`:''}${sms?`<div class="sms-message im-sms-message">${esc(sms)}</div><button class="im-copy im-copy-sms" type="button" data-copy="${esc(sms)}"><span>▢</span> Copy message</button>`:''}</div><small class="im-message-time">SMS received by CLINZY</small></div></div>`: (status==="CANCELLED"||status==="CANCELLATION PENDING") ? `<div class="im-message-label"><span>INCOMING MESSAGE</span><small>Closed</small></div><div class="im-incoming im-message-row"><div class="im-typing-wrap"><small>${status==="CANCELLED"?"This number was cancelled. No more SMS will be checked.":"Cancellation is being processed. SMS waiting has stopped."}</small></div></div>` : `<div class="im-message-label"><span>INCOMING MESSAGE</span><small>Waiting for SMS</small></div><div class="im-incoming im-message-row">${logoHtml(service)}<div class="im-typing-wrap"><div class="im-typing"><i></i><i></i><i></i></div><small>Waiting for a verification message…</small></div></div>`}
    </div>
-   ${waiting?`<div class="im-refund"><strong>No code yet?</strong>If no SMS is coming to this number, you can cancel and request a refund.<button type="button" data-cancel="${esc(id)}">Cancel &amp; refund number</button></div>`:status==="CANCELLED"?`<div class="im-refund"><strong>Number cancelled</strong>Check your wallet transactions for the confirmed refund status.</div>`:""}
+   ${waiting?`<div class="im-refund"><strong>No code yet?</strong>SMS not arriving? Cancel this number and request a refund.<button type="button" data-cancel="${esc(id)}">Cancel &amp; refund number</button></div>`:status==="CANCELLED"?`<div class="im-refund"><strong>Number cancelled</strong>Check your wallet transactions for the confirmed refund status.</div>`:""}
    <div class="im-controls">
     <div class="im-control-top"><div class="im-expiry"><span>NUMBER VALIDITY</span><strong>${esc(expiryText)}</strong></div><button class="im-check" type="button" data-check="${esc(id)}">↻ Refresh messages</button></div>
     ${waiting?`<button class="im-cancel" type="button" data-cancel="${esc(id)}">Cancel &amp; Refund</button>`:""}
@@ -4083,7 +4101,7 @@ function renderActiveRental(id){
  const r=myRentals.find(x=>rentalId(x)===id);if(!r)return;
  const inbox=$("inboxList");if(!inbox)return;
  inbox.innerHTML=chatRentalCard(r,inboxResponses[id]||{status:r.status});
- inbox.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
+ inbox.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{const original=b.innerHTML;const ok=await copyText(b.dataset.copy);if(ok){b.innerHTML="<span>✓</span> Copied!";b.classList.add("is-copied");setTimeout(()=>{if(b.isConnected){b.innerHTML=original;b.classList.remove("is-copied")}},1800);}});
  inbox.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>refreshOne(b.dataset.check));
  inbox.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelRental(b.dataset.cancel,b));
 }
@@ -4131,9 +4149,11 @@ async function loadNumbers(){
 window.loadNumbers=loadNumbers;
 
 async function refreshOne(id,silent){
- if(!id)return toast("Rental ID unavailable.");
- if(clinzyInboxPollBusy)return;
+ if(!id){if(!silent)toast("Rental ID unavailable.");return;}
+ if(clinzyInboxPollBusy){if(!silent)toast("A refresh is already running. Please wait.");return;}
  clinzyInboxPollBusy=true;
+ const clickedButton=!silent?document.querySelector('.clinzy-chat [data-check="'+CSS.escape(id)+'"]'):null;
+ if(clickedButton){clickedButton.disabled=true;clickedButton.textContent="Refreshing…";}
  try{
   const response=unwrap(await api("/v1/rentals/"+encodeURIComponent(id)+"/messages"));
   inboxResponses[id]=response||inboxResponses[id]||{};
@@ -4145,15 +4165,15 @@ async function refreshOne(id,silent){
   const rental=myRentals.find(x=>rentalId(x)===id);
   if(rental&&response){
    if(response.status){const saved=String(rental.status||"").toLowerCase();const incoming=String(response.status).toLowerCase();const savedTerminal=["cancelling","cancelled","refunded","expired","failed"].includes(saved);if(!savedTerminal||["cancelled","refunded","expired","failed"].includes(incoming))rental.status=response.status;}
-   if(response.code)rental.code=response.code;
+   if(response.code||response.otp||response.verificationCode)rental.code=response.code||response.otp||response.verificationCode;
    if(response.message||response.sms)rental.message=response.message||response.sms;
   }
-  if(clinzyActiveRentalId===id&&$("inboxPage")?.classList.contains("chat-open")){
-   renderActiveRental(id);
-  }
+  if(clinzyActiveRentalId===id&&$("inboxPage")?.classList.contains("chat-open"))renderActiveRental(id);
   if(!silent)toast("Inbox refreshed.");
- }catch(e){if(!silent)toast(e.message);}
- finally{clinzyInboxPollBusy=false;}
+ }catch(e){
+  if(!silent)toast(e.message||"Could not refresh messages. Try again.");
+  if(clickedButton){clickedButton.disabled=false;clickedButton.textContent="↻ Refresh messages";}
+ }finally{clinzyInboxPollBusy=false;}
 }
 
 async function cancelRental(id,button){
