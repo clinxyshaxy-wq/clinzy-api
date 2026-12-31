@@ -4177,11 +4177,11 @@ function rentalListStatus(r,response){
  const expiryPassed=!!(expiryDate&&!isNaN(expiryDate.getTime())&&expiryDate.getTime()<=Date.now());
  const refunded=!!(r.refundedAt||r.refundAt||r.refundStatus==="refunded"||response?.refundedAt||response?.refundStatus==="refunded"||raw==="refunded");
  if(refunded)return {label:"Cancelled — refunded to wallet",kind:"refunded"};
+ const msg=latestRentalMessage(response);
+ if(msg?.code||msg?.otp||msg?.verificationCode||msg?.sms||msg?.text)return {label:"Code received",kind:"success"};
  if(raw.includes("cancel"))return {label:raw.includes("pending")||raw.includes("process")||raw.includes("queue")?"Cancellation pending":"Cancelled",kind:"cancelled"};
  if(raw.includes("expire")||expiryPassed)return {label:"Expired",kind:"cancelled"};
  if(raw.includes("fail"))return {label:"Failed",kind:"cancelled"};
- const msg=latestRentalMessage(response);
- if(msg?.code||msg?.otp||msg?.verificationCode||msg?.sms||msg?.text)return {label:"Code received",kind:"success"};
  if(["waiting","pending","created","active","processing"].includes(raw))return {label:"••• typing...",kind:"typing"};
  return {label:"Waiting for SMS",kind:"typing"};
 }
@@ -4299,25 +4299,26 @@ async function refreshOne(id,silent){
    response?.smsCode||response?.sms_code||response?.otpCode||
    response?.otp_code||response?.verification_code
   );
-  const rentalEnded=["cancelled","canceled","expired","refunded","failed"].includes(polledStatus);
+  // Expired/cancelled rentals may still have a recoverable SMS at SocioSMS.
+  // Stop only after a code arrives or the rental is refunded/failed.
+  const rentalEnded=["refunded","failed"].includes(polledStatus);
   if((codeArrived||rentalEnded)&&clinzyInboxPollTimer){
    clearInterval(clinzyInboxPollTimer);clinzyInboxPollTimer=null;
   }
   const rental=myRentals.find(x=>rentalId(x)===id);
   if(rental&&response){
    if(response.status){const saved=String(rental.status||"").toLowerCase();const incoming=String(response.status).toLowerCase();const savedTerminal=["cancelled","canceled","refunded","expired","failed"].includes(saved);if(!savedTerminal||["cancelled","canceled","refunded","expired","failed"].includes(incoming))rental.status=response.status;}
+   const freshCode=response.code||response.otp||response.verificationCode||response.smsCode||response.sms_code||null;
+   const freshMessage=response.message||response.sms||null;
    const terminal=["cancelled","canceled","refunded","expired","failed"].includes(String(response.status||"").toLowerCase());
-   if(terminal){
-    // Keep an already verified OTP as read-only history after expiry/cancellation.
-    if(rental.messageFreshness!=="verified"){rental.code=null;rental.message=null;rental.otp=null;rental.sms=null;}
-   }
-   else{
-    const freshCode=response.code||response.otp||response.verificationCode||response.smsCode||response.sms_code||null;
-    const freshMessage=response.message||response.sms||null;
-    if(freshCode!==null)rental.code=freshCode;
-    else if(Object.prototype.hasOwnProperty.call(response,"code"))rental.code=null;
-    if(freshMessage!==null)rental.message=freshMessage;
-    else if(Object.prototype.hasOwnProperty.call(response,"message"))rental.message=null;
+   // A code returned by the authenticated rental lookup takes priority over
+   // a terminal status; never erase a newly recovered OTP.
+   if(freshCode!==null){rental.code=freshCode;rental.otp=freshCode;}
+   else if(!terminal&&Object.prototype.hasOwnProperty.call(response,"code")){rental.code=null;rental.otp=null;}
+   if(freshMessage!==null){rental.message=freshMessage;rental.sms=freshMessage;}
+   else if(!terminal&&Object.prototype.hasOwnProperty.call(response,"message")){rental.message=null;rental.sms=null;}
+   if(terminal&&rental.messageFreshness!=="verified"&&!freshCode&&!freshMessage){
+    rental.code=null;rental.message=null;rental.otp=null;rental.sms=null;
    }
    if(response.messageFreshness)rental.messageFreshness=response.messageFreshness;
    if(response.messageReceivedAt)rental.messageReceivedAt=response.messageReceivedAt;
