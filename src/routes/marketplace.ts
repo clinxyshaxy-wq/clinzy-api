@@ -1,6 +1,7 @@
 
 import { Router } from 'express';
 import { requireAuth, requireAdmin } from '../middleware/auth';
+import { db } from '../firebase';
 
 import {
   getSocioServices,
@@ -9,6 +10,70 @@ import {
 } from '../providers/sociosms';
 
 export const sociosmsMarketplaceRouter = Router();
+
+/* Admin-only report of real SocioSMS rentals and saved SMS outcomes. */
+sociosmsMarketplaceRouter.get(
+  '/sociosms/marketplace/admin/otp-delivery',
+  requireAuth,
+  requireAdmin,
+  async (_req, res) => {
+    try {
+      const snapshot = await db.collection('rentals')
+        .where('provider', '==', 'sociosms')
+        .limit(500)
+        .get();
+      const records = snapshot.docs.map(doc => {
+        const data = doc.data();
+        const received = Boolean(
+          (typeof data.code === 'string' && data.code.trim()) ||
+          (typeof data.message === 'string' && data.message.trim())
+        );
+        const createdAt = data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : null;
+        const updatedAt = data.updatedAt?.toDate ? data.updatedAt.toDate().toISOString() : null;
+        return {
+          rentalId: doc.id,
+          phoneNumber: text(data.phoneNumber) || null,
+          service: text(data.serviceSlug) || 'Unknown service',
+          country: text(data.countryId).toUpperCase() || 'Unknown',
+          server: text(data.server) || 'Unknown',
+          status: text(data.status) || 'unknown',
+          otpReceived: received,
+          receivedAt: received ? (updatedAt || createdAt) : null,
+          createdAt
+        };
+      }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      const groups = new Map<string, any>();
+      for (const item of records) {
+        const key = [item.service, item.country, item.server].join('|');
+        const group = groups.get(key) || {
+          service: item.service, country: item.country, server: item.server,
+          total: 0, received: 0, waiting: 0
+        };
+        group.total++;
+        if (item.otpReceived) group.received++;
+        else group.waiting++;
+        groups.set(key, group);
+      }
+      const summary = Array.from(groups.values()).map(group => ({
+        ...group,
+        successRatePercent: group.total ? Math.round(group.received / group.total * 1000) / 10 : 0
+      })).sort((a, b) => b.successRatePercent - a.successRatePercent || b.total - a.total);
+      return res.json({
+        success: true, provider: 'SocioSMS', checkedAt: new Date().toISOString(),
+        recordsReturned: records.length, recordLimit: 500,
+        total: records.length,
+        received: records.filter(item => item.otpReceived).length,
+        waiting: records.filter(item => !item.otpReceived).length,
+        summary, records
+      });
+    } catch (error) {
+      console.error('SOCIOSMS OTP DELIVERY HISTORY ERROR:', error);
+      return res.status(500).json({ success: false, error: 'OTP_DELIVERY_HISTORY_FAILED' });
+    }
+  }
+);
+
+
 
 const MARKUP_PERCENT = 20;
 
