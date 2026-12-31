@@ -26,6 +26,7 @@ type NitroService = {
   pick?: boolean;
   tier?: string;
   refill_window?: string;
+  stock?: number | string;
 };
 
 const clean = (value: unknown, max = 200) => String(value ?? '').trim().slice(0, max);
@@ -88,6 +89,7 @@ function mapService(item: NitroService) {
     featured: item.pick === true,
     tier: clean(item.tier, 60),
     refillWindow: clean(item.refill_window, 80),
+    stock: item.stock !== undefined && item.stock !== null && Number.isFinite(Number(item.stock)) ? Math.max(0, Number(item.stock)) : null,
     availableForCheckout: valid && clean(item.type, 80).toLowerCase() === 'default'
   };
 }
