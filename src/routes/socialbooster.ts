@@ -82,7 +82,26 @@ function classifySupplierService(item: any) {
   };
 }
 
+function resolveRateUnit(item: any): { divisor: number; label: string } | null {
+  const candidates = [item?.rate_unit, item?.rateUnit, item?.quantity_unit, item?.quantityUnit, item?.rate_per, item?.ratePer, item?.unit];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate > 0) {
+      return { divisor: candidate, label: 'per ' + candidate.toLocaleString('en-US') };
+    }
+    if (typeof candidate !== 'string') continue;
+    const value = candidate.toLowerCase().replace(/,/g, '').trim();
+    const match = new RegExp('(?:per|each|/)\\s*(\\d+(?:\\.\\d+)?)').exec(value);
+    if (match) {
+      const divisor = Number(match[1]);
+      if (Number.isFinite(divisor) && divisor > 0) return { divisor, label: 'per ' + divisor.toLocaleString('en-US') };
+    }
+    if (value === 'unit' || value === 'each' || value === 'per unit' || value === 'per 1') return { divisor: 1, label: 'per 1' };
+  }
+  return null;
+}
+
 function safeService(item: any) {
+  const rateUnit = resolveRateUnit(item);
   return {
     service: item?.service ?? item?.id ?? null,
     name: String(item?.name ?? 'Unnamed service').slice(0, 180),
@@ -93,6 +112,7 @@ function safeService(item: any) {
     rate: item?.rate ?? null,
     // Trust only a currency explicitly attached to this individual service rate.
     rateCurrency: item?.currency ?? item?.rate_currency ?? item?.rateCurrency ?? null,
+    rateUnit,
     min: item?.min ?? null,
     max: item?.max ?? null,
     refill: item?.refill ?? null,
@@ -254,10 +274,12 @@ socialBoosterRouter.get('/socialbooster/catalog', requireAuth, async (req, res) 
         type: safe.type,
         category: safe.category,
         description: safe.description,
-        supplierRatePerThousand: Number.isFinite(Number(safe.rate)) ? Number(safe.rate) : null,
+        supplierRate: Number.isFinite(Number(safe.rate)) ? Number(safe.rate) : null,
         supplierRateCurrency: safe.rateCurrency ? String(safe.rateCurrency).toUpperCase() : null,
         supplierRateCurrencyConfirmed: Boolean(safe.rateCurrency),
-        supplierRateUnit: 'per 1,000',
+        supplierRateDivisor: safe.rateUnit?.divisor ?? null,
+        supplierRateUnit: safe.rateUnit?.label ?? null,
+        supplierRateUnitConfirmed: Boolean(safe.rateUnit),
         minimum: safe.min,
         maximum: safe.max,
         refill: safe.refill,
