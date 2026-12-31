@@ -99,26 +99,63 @@ function safeService(item: any) {
   };
 }
 
+function normalizePlatformToken(value: unknown): string {
+  return String(value ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+const PLATFORM_ALIASES: Record<string, string[]> = {
+  Instagram: ['instagram', 'insta', 'ig'],
+  TikTok: ['tiktok', 'tik tok'],
+  Facebook: ['facebook', 'fb'],
+  YouTube: ['youtube', 'you tube', 'yt'],
+  Telegram: ['telegram', 'tg'],
+  X: ['twitter', 'x twitter', 'twitter x'],
+  Snapchat: ['snapchat', 'snap'],
+  LinkedIn: ['linkedin', 'linked in'],
+  Reddit: ['reddit']
+};
+
+function platformMentions(value: unknown): string[] {
+  const normalized = normalizePlatformToken(value);
+  if (!normalized) return [];
+  const words = new Set(normalized.split(/\s+/));
+  const matches: string[] = [];
+  for (const [platform, aliases] of Object.entries(PLATFORM_ALIASES)) {
+    const found = aliases.some(alias => {
+      const aliasWords = alias.split(' ');
+      if (aliasWords.length === 1) return words.has(aliasWords[0]);
+      return (' ' + normalized + ' ').includes(' ' + alias + ' ');
+    });
+    if (found) matches.push(platform);
+  }
+  return matches;
+}
+
+function resolveSupplierPlatform(item: any): string | null {
+  const explicit = platformMentions(item?.platform);
+  if (explicit.length === 1) return explicit[0];
+  if (explicit.length > 1) return null;
+  const identityMatches = [
+    ...platformMentions(item?.name),
+    ...platformMentions(item?.type),
+    ...platformMentions(item?.category)
+  ];
+  const uniqueIdentity = [...new Set(identityMatches)];
+  if (uniqueIdentity.length === 1) return uniqueIdentity[0];
+  if (uniqueIdentity.length > 1) return null;
+  const descriptionMatches = [...new Set(platformMentions(item?.description))];
+  return descriptionMatches.length === 1 ? descriptionMatches[0] : null;
+}
+
 function serviceMatchesPlatform(item: any, platform: string): boolean {
-  if (!platform || platform.toLowerCase() === 'all') return true;
   const target = platform.trim().toLowerCase();
-  const aliases: Record<string, string[]> = {
-    x: ['x', 'twitter'],
-    twitter: ['x', 'twitter'],
-    youtube: ['youtube', 'yt'],
-    facebook: ['facebook', 'fb'],
-    instagram: ['instagram', 'ig'],
-    tiktok: ['tiktok', 'tik tok']
-  };
-  const terms = aliases[target] || [target];
-  // Supplier catalogues often put values such as "TikTok Likes" or
-  // "Instagram - Followers" in the platform field. Match all descriptive
-  // fields instead of requiring an exact platform-field equality.
-  const values = [item?.platform, item?.name, item?.category, item?.description, item?.type]
-    .filter(Boolean).map(value => String(value).toLowerCase());
-  return values.some(value => terms.some(term =>
-    value === term || value.includes(term)
-  ));
+  const resolved = resolveSupplierPlatform(item);
+  if (target === 'all') return true;
+  if (target === 'other' || target === 'more') return resolved === null;
+  const canonical = Object.keys(PLATFORM_ALIASES).find(key =>
+    key.toLowerCase() === target || PLATFORM_ALIASES[key].includes(target)
+  );
+  return Boolean(canonical && resolved === canonical);
 }
 
 function getApiKey(res: any): string | null {
