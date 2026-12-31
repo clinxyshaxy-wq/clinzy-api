@@ -767,14 +767,11 @@ rentalsRouter.get(
         });
       }
 
-      const result = await getSocioRental(
-        String(rental.providerRentalId)
-      );
-
-      // Do not let a stale supplier "waiting" response undo a cancellation
-      // already requested or confirmed in CLINZY.
       const savedStatus = String(rental.status || '').toLowerCase();
-      if (['cancelling', 'cancelled', 'refunded'].includes(savedStatus)) {
+
+      // A queued cancellation is not terminal: keep checking SocioSMS because
+      // an SMS may already be in flight. Only confirmed terminal states stop.
+      if (['cancelled', 'canceled', 'refunded', 'expired', 'failed'].includes(savedStatus)) {
         return res.json({
           success: true,
           provider: 'SocioSMS',
@@ -787,19 +784,65 @@ rentalsRouter.get(
         });
       }
 
+      let result: any;
+      try {
+        result = await getSocioRental(String(rental.providerRentalId));
+      } catch (providerError) {
+        const details = getSocioErrorDetails(providerError);
+        const providerStatus = Number(details?.status);
+        const providerCode = String(
+          details?.response?.error?.code ||
+          details?.response?.code ||
+          (providerStatus ? 'HTTP_' + providerStatus : 'SUPPLIER_REQUEST_FAILED')
+        ).slice(0, 80);
+        const diagnostic = {
+          providerLastCheckAt: FieldValue.serverTimestamp(),
+          providerLastCheckError: providerCode,
+          providerLastHttpStatus: Number.isFinite(providerStatus) ? providerStatus : null,
+          providerLastCheckTimedOut: /timed out/i.test(errorMessage(providerError))
+        };
+        await rentalRef.update({
+          ...diagnostic,
+          updatedAt: FieldValue.serverTimestamp()
+        });
+        console.error('CLINZY SOCIOSMS RENTAL POLL FAILED:', {
+          rentalId: rentalRef.id,
+          providerHttpStatus: diagnostic.providerLastHttpStatus,
+          providerErrorCode: providerCode,
+          timedOut: diagnostic.providerLastCheckTimedOut
+        });
+        return res.status(502).json({
+          success: false,
+          provider: 'SocioSMS',
+          error: 'SOCIOSMS_RENTAL_CHECK_FAILED',
+          message: 'Could not check this number with SocioSMS. CLINZY will keep the rental status unchanged; try again shortly.'
+        });
+      }
+
       const current = getRentalObject(result);
       const code = getCode(result);
       const message = getMessage(result);
-      const status = getStatus(result);
+      const supplierStatus = getStatus(result);
       const phoneNumber = getPhone(result) || rental.phoneNumber;
+      // If an SMS arrives while cancellation is queued, preserve the OTP and
+      // surface it instead of allowing the pending cancellation to hide it.
+      const status = code || message
+        ? (supplierStatus === 'waiting' || supplierStatus === 'cancelling' ? 'received' : supplierStatus)
+        : supplierStatus;
 
       const update: Record<string, any> = {
         status,
+        providerLastCheckAt: FieldValue.serverTimestamp(),
+        providerLastCheckError: null,
+        providerLastHttpStatus: 200,
+        providerLastSupplierStatus: supplierStatus,
+        providerLastResponseFields: Object.keys(current || {}).slice(0, 30),
         updatedAt: FieldValue.serverTimestamp()
       };
 
       if (code) update.code = code;
       if (message) update.message = message;
+      if (phoneNumber) update.phoneNumber = phoneNumber;
 
       await rentalRef.update(update);
 
@@ -808,9 +851,9 @@ rentalsRouter.get(
         provider: 'SocioSMS',
         status,
         phoneNumber,
-        code,
-        message,
-        sms: message,
+        code: code || rental.code || null,
+        message: message || rental.message || null,
+        sms: message || rental.message || null,
         expiresAt: current?.expires_at || null
       });
     } catch (error) {
