@@ -2680,12 +2680,22 @@ async function loadSupplierBoostCatalogue(platform){
  }
  renderBoostCustomerServices();
 }
+function boostSupplierIcon(platform){
+ const icons={Instagram:["instagram","E4405F"],TikTok:["tiktok","FFFFFF"],Facebook:["facebook","1877F2"],YouTube:["youtube","FF0033"],Telegram:["telegram","26A5E4"],X:["x","FFFFFF"],Snapchat:["snapchat","FFFC00"],LinkedIn:["linkedin","0A66C2"],Reddit:["reddit","FF4500"],WhatsApp:["whatsapp","25D366"],Google:["google","4285F4"],Discord:["discord","5865F2"],Microsoft:["microsoft","FFFFFF"],Apple:["apple","FFFFFF"],Pinterest:["pinterest","E60023"],Audiomack:["audiomack","FFA200"]};
+ const icon=icons[platform];return icon?'<span class="boost-service-icon brand-logo"><img src="https://cdn.simpleicons.org/'+icon[0]+'/'+icon[1]+'" alt="" loading="lazy"></span>':'<span class="boost-service-icon">✦</span>';
+}
 function renderBoostCustomerServices(){
  const host=$("boostCustomerServices");if(!host)return;
  const query=String($("boostSupplierSearch")?.value||"").trim().toLowerCase();
  const supplierItems=boostSupplierCatalog.filter(item=>!query||[item.name,item.platform,item.type,item.category,item.description,item.id,item.minimum,item.maximum].some(value=>String(value??"").toLowerCase().includes(query)));
-  const supplierHtml=supplierItems.map(item=>'<button class="boost-service" type="button" onclick="showSupplierBoostDetails(\''+esc(item.id)+'\')"><span class="boost-service-icon">✦</span><span><strong>'+esc(item.name)+'</strong><small>Customer price: Awaiting supplier rate-currency confirmation and CLINZY approval · '+esc(item.reviewCategory||'Review required')+'</small><small>Min '+esc(item.minimum)+' · Max '+esc(item.maximum)+' · Not orderable yet</small></span><span class="boost-service-arrow">›</span></button>').join("");
- host.innerHTML=supplierHtml?'<div class="section-head" style="margin-top:0"><strong>LIVE SUPPLIER LISTINGS</strong><span>'+supplierItems.length+(query?' matching':'')+' of '+boostSupplierCatalog.length+' services</span></div>'+supplierHtml:query?'<div class="boost-package-empty"><strong>No matching services</strong><p class="small muted">Try another service name or clear your search.</p><button class="btn btn-dark btn-small" type="button" onclick="clearBoostSupplierSearch()">Clear search</button></div>':boostSupplierCatalogError?'<div class="boost-package-empty"><strong>Supplier catalogue unavailable</strong><p class="small muted">'+esc(boostSupplierCatalogError)+'</p><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(\''+esc(boostPlatform)+'\')">Try again</button></div>':'<div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>No supplier services returned</strong><p class="small muted">The live supplier returned no '+esc(boostPlatform)+' listings. Try refreshing or choose another platform.</p><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(\''+esc(boostPlatform)+'\')">Try again</button></div>';
+ const supplierHtml=supplierItems.map(item=>{
+  const hasRate=Number.isFinite(Number(item.supplierRatePerThousand))&&item.supplierRatePerThousand!==null;
+  const currency=String(item.supplierRateCurrency||"").toUpperCase();
+  const confirmed=Boolean(item.supplierRateCurrencyConfirmed)&&currency==="NGN";
+  const priceLabel=hasRate?(confirmed?"Supplier rate confirmed · NGN / 1,000":"Indicative estimate only · NGN assumption / 1,000"):"Price unavailable · supplier rate not returned";
+  return '<button class="boost-service" type="button" onclick="showSupplierBoostDetails(\\''+esc(item.id)+'\\')">'+boostSupplierIcon(item.platform||boostPlatform)+'<span><strong>'+esc(item.name)+'</strong><small>'+esc(priceLabel)+'</small><small>Min '+esc(item.minimum)+' · Max '+esc(item.maximum)+' · '+esc(item.reviewCategory||"Review required")+'</small></span><span class="boost-service-arrow">›</span></button>';
+ }).join("");
+ host.innerHTML=supplierHtml?'<div class="section-head" style="margin-top:0"><strong>LIVE SUPPLIER SERVICES</strong><span>'+supplierItems.length+(query?' matching':'')+' of '+boostSupplierCatalog.length+'</span></div>'+supplierHtml:query?'<div class="boost-package-empty"><strong>No matching services</strong><p class="small muted">Try another service name or clear your search.</p><button class="btn btn-dark btn-small" type="button" onclick="clearBoostSupplierSearch()">Clear search</button></div>':boostSupplierCatalogError?'<div class="boost-package-empty"><strong>Supplier catalogue unavailable</strong><p class="small muted">'+esc(boostSupplierCatalogError)+'</p><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(\\''+esc(boostPlatform)+'\\')">Try again</button></div>':'<div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>No supplier services returned</strong><p class="small muted">The live supplier returned no '+esc(boostPlatform)+' listings. Try refreshing or choose another platform.</p><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(\\''+esc(boostPlatform)+'\\')">Try again</button></div>';
 }
 window.filterBoostSupplierServices=value=>renderBoostCustomerServices();
 window.clearBoostSupplierSearch=()=>{
@@ -2693,12 +2703,30 @@ window.clearBoostSupplierSearch=()=>{
  renderBoostCustomerServices();
 };
 window.showSupplierBoostDetails=id=>{
- const item=boostSupplierCatalog.find(entry=>entry.id===id);if(!item)return;
+ const item=boostSupplierCatalog.find(entry=>String(entry.id)===String(id));if(!item)return;
+ window.boostSelectedSupplierServiceId=String(id);
  $("boostServiceStep")?.classList.add("hidden");
  $("boostPackageStep")?.classList.remove("hidden");
  const heading=$("boostPackageHeading");if(heading)heading.textContent=String(item.name||"SUPPLIER SERVICE").toUpperCase();
- const host=$("boostCustomerPackages");
-  if(host)host.innerHTML='<div class="boost-package-empty"><strong>'+esc(item.name)+'</strong><p class="small muted">'+esc(item.description||item.category||item.type||"Supplier-listed service")+'</p><p class="small">Customer price: Awaiting supplier rate-currency confirmation and CLINZY approval.</p><p class="small">Minimum: '+esc(item.minimum)+' · Maximum: '+esc(item.maximum)+'</p><p class="small">Refill: '+(item.refill===true?"Yes":item.refill===false?"No":"Not stated")+' · Cancellation: '+(item.cancel===true?"Yes":item.cancel===false?"No":"Not stated")+'</p><p class="small muted">The supplier rate is hidden until its currency is explicitly confirmed. This listing is not approved or orderable; no payment or supplier order will be made.</p></div>';
+ const host=$("boostCustomerPackages");if(!host)return;
+ const rate=Number(item.supplierRatePerThousand);
+ const hasRate=Number.isFinite(rate)&&item.supplierRatePerThousand!==null;
+ const currency=String(item.supplierRateCurrency||"").toUpperCase();
+ const confirmedNgn=Boolean(item.supplierRateCurrencyConfirmed)&&currency==="NGN";
+ const provisional=hasRate&&!confirmedNgn&&(!currency||currency==="NGN");
+ const min=Math.max(1,Number(item.minimum)||1),max=Math.max(min,Number(item.maximum)||min);
+ const priceNote=confirmedNgn?"Supplier API explicitly identifies this rate as NGN per 1,000.":"Indicative only: the API does not explicitly confirm this service rate's currency. Estimate assumes NGN per 1,000 and is not a checkout price.";
+ const estimate=hasRate&&(confirmedNgn||provisional)?'<div class="field"><label for="boostSupplierQuantity">Quantity</label><input id="boostSupplierQuantity" type="number" inputmode="numeric" min="'+min+'" max="'+max+'" step="1" value="'+Math.min(Math.max(1000,min),max)+'" oninput="updateSupplierBoostEstimate()"></div><div class="boost-selection-card"><div><small class="muted">ESTIMATED CUSTOMER TOTAL · 20% MARKUP</small><strong id="boostSupplierEstimate" style="display:block;font-size:22px;margin-top:5px">Calculating…</strong></div></div><p class="small muted">'+priceNote+'</p>':'<p class="small">Customer price cannot be calculated safely because the supplier did not return a usable rate and supported currency.</p>';
+ host.innerHTML='<div class="boost-package-empty" style="align-items:stretch;text-align:left"><strong>'+esc(item.name)+'</strong><p class="small muted">'+esc(item.description||item.category||item.type||"Supplier-listed service")+'</p><p class="small">Supplier rate: '+(hasRate?esc(String(item.supplierRatePerThousand))+' per 1,000'+(currency?' '+esc(currency):' · currency not stated'):"Not returned")+'</p>'+estimate+'<p class="small">Minimum: '+esc(item.minimum)+' · Maximum: '+esc(item.maximum)+'</p><p class="small">Refill: '+(item.refill===true?"Yes":item.refill===false?"No":"Not stated")+' · Cancellation: '+(item.cancel===true?"Yes":item.cancel===false?"No":"Not stated")+'</p><div class="notice">ORDER STATUS: NOT AVAILABLE YET. Supplier order submission and fulfilment are not connected for this catalogue. No wallet debit or supplier order will occur.</div><button class="btn btn-dark full" type="button" disabled style="opacity:.55;margin-top:10px">Checkout unavailable pending supplier verification</button></div>';
+ if(hasRate&&(confirmedNgn||provisional))window.updateSupplierBoostEstimate();
+};
+window.updateSupplierBoostEstimate=()=>{
+ const item=boostSupplierCatalog.find(entry=>String(entry.id)===String(window.boostSelectedSupplierServiceId));
+ const input=$("boostSupplierQuantity"),output=$("boostSupplierEstimate");if(!item||!input||!output)return;
+ const quantity=Number(input.value),min=Math.max(1,Number(item.minimum)||1),max=Math.max(min,Number(item.maximum)||min);
+ if(!Number.isInteger(quantity)||quantity<min||quantity>max){output.textContent="Enter "+min.toLocaleString("en-NG")+"–"+max.toLocaleString("en-NG");return;}
+ const total=Math.ceil(Number(item.supplierRatePerThousand)*1.2*quantity/1000*100)/100;
+ output.textContent="₦"+total.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
 };
 window.selectBoostServiceById=id=>{
  const item=boostCatalog.find(service=>service.id===id);
