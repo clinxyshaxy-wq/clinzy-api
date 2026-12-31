@@ -1005,15 +1005,6 @@ var clinzyInboxPollBusy=false;
     <div class="boost-intro-top"><div><div class="boost-eyebrow">YOUR SOCIAL GROWTH MARKETPLACE</div><strong>Grow your social presence with CLINZY</strong></div><span class="boost-status">BUILDING</span></div>
     <p class="small muted" style="line-height:1.65;margin:9px 0 0">Choose Likes, Comments, Followers or Views and submit your public link. Genuine creators carry out the promotion. Growth goals are not guaranteed quantities; CLINZY does not use bots or fake engagement. TikTok Ads remains a separate service.</p>
    </div>
-   <div class="card" id="boostLiveSupplierCatalogue">
-    <div class="section-head" style="margin-top:0"><strong>AVAILABLE SUPPLIER SERVICES</strong><span id="boostSupplierCount">LIVE</span></div>
-    <p class="small muted" style="line-height:1.6">Live services returned by Social Booster, grouped by the platform you select below. Listings are visible for availability checking; checkout remains disabled until pricing and delivery are verified.</p>
-    <div id="boostSupplierServiceList"><div class="empty">Loading live supplier services...</div></div>
-    <div style="display:flex;gap:8px;margin-top:10px">
-     <button class="btn btn-dark" id="boostSupplierPrev" type="button" disabled onclick="loadBoostSupplierCatalogue(boostSupplierPage-1)">Previous</button>
-     <button class="btn btn-dark" id="boostSupplierNext" type="button" disabled onclick="loadBoostSupplierCatalogue(boostSupplierPage+1)">Next</button>
-    </div>
-   </div>
    <div class="section-head"><strong>YOUR BOOST REQUESTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadBoostCustomerOrders()">Refresh</button></div>
    <div id="boostCustomerOrders" class="card"><div class="empty">Loading your Boost requests...</div></div>
    <div class="card" id="boostTikTokAdsCheckout">
@@ -2664,27 +2655,6 @@ window.go=page=>{
 };
 
 let boostPlatform="",boostService="",boostCatalog=[],boostSelectedServiceId="",boostSelectedPackageId="",boostSavedTargetLink="";
-let boostSupplierPage=1,boostSupplierPages=1,boostSupplierPlatform="all";
-async function loadBoostSupplierCatalogue(page=1){
- const host=$("boostSupplierServiceList");if(!host)return;
- boostSupplierPage=Math.max(1,page);
- const badge=$("boostSupplierCount");if(badge)badge.textContent="LOADING";
- host.innerHTML='<div class="empty">Loading live supplier services...</div>';
- try{
-  const qs=new URLSearchParams({page:String(boostSupplierPage),limit:"40",platform:boostSupplierPlatform});
-  const data=await api("/v1/boost/socialbooster/catalog?"+qs.toString());
-  const items=Array.isArray(data.services)?data.services:[];
-  boostSupplierPages=Number(data.pageCount||1);
-  if(badge)badge.textContent=Number(data.filteredCount||0).toLocaleString("en-NG")+" LISTED";
-  host.innerHTML=items.length?items.map(item=>'<div class="boost-service" style="cursor:default;opacity:.96"><span class="boost-service-icon">✦</span><span style="min-width:0"><strong>'+esc(item.name||"Supplier service")+'</strong><small>'+esc(item.platform||item.category||"Other")+(item.type?" · "+esc(item.type):"")+(item.minimum!=null||item.maximum!=null?" · Min "+esc(item.minimum??"—")+" / Max "+esc(item.maximum??"—"):"")+'</small><small style="color:var(--muted)">Supplier-listed · checkout not enabled</small></span><span class="boost-service-arrow">·</span></div>').join(""):'<div class="boost-package-empty"><strong>No supplier services returned</strong><p class="small muted">The supplier returned no entries for this filter.</p></div>';
-  const prev=$("boostSupplierPrev"),next=$("boostSupplierNext");
-  if(prev)prev.disabled=boostSupplierPage<=1;
-  if(next)next.disabled=boostSupplierPage>=boostSupplierPages;
- }catch(error){
-  host.innerHTML='<div class="boost-package-empty"><strong>Could not load supplier services</strong><p class="small muted">'+esc(error.message||"Please try again.")+'</p><button class="btn btn-dark btn-small" type="button" onclick="loadBoostSupplierCatalogue()">Try again</button></div>';
-  if(badge)badge.textContent="UNAVAILABLE";
- }
-}
 async function loadBoostCatalog(){
  const host=$("boostCustomerServices");
  if(host)host.innerHTML='<div class="empty">Checking available services...</div>';
@@ -2695,7 +2665,6 @@ async function loadBoostCatalog(){
  }catch(error){
   if(host)host.innerHTML='<div class="boost-package-empty"><strong>Could not load Boost services</strong><p class="small muted">'+esc(error.message||"Please try again.")+'</p><button class="btn btn-dark btn-small" type="button" onclick="loadBoostCatalog()">Try again</button></div>';
  }
- loadBoostSupplierCatalogue(1);
 }
 function renderBoostCustomerServices(){
  const host=$("boostCustomerServices");if(!host)return;
@@ -2776,8 +2745,6 @@ window.saveBoostTargetLink=async()=>{
 };
 window.selectBoostPlatform=platform=>{
  boostPlatform=platform;
- boostSupplierPlatform=platform;
- loadBoostSupplierCatalogue(1);
  document.querySelectorAll(".boost-platform").forEach(button=>button.classList.toggle("is-selected",button.dataset.platform===platform));
  const heading=$("boostServiceHeading");if(heading)heading.textContent=platform.toUpperCase()+" — SELECT SERVICE";
  renderBoostCustomerServices();
