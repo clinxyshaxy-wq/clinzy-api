@@ -756,8 +756,9 @@ rentalsRouter.get('/mine', requireAuth, async (req, res, next) => {
             : null,
 
         status: data.status || 'waiting',
-        code: data.messageFreshness === 'verified' ? (data.code || null) : null,
-        message: data.messageFreshness === 'verified' ? (data.message || null) : null,
+        // Expired/failed/cancelled rentals must never appear as incoming SMS.
+        code: !['expired', 'failed', 'cancelled', 'canceled', 'refunded'].includes(String(data.status || '').toLowerCase()) && data.messageFreshness === 'verified' ? (data.code || null) : null,
+        message: !['expired', 'failed', 'cancelled', 'canceled', 'refunded'].includes(String(data.status || '').toLowerCase()) && data.messageFreshness === 'verified' ? (data.message || null) : null,
         messageFreshness: data.messageFreshness || null,
         messageReceivedAt: data.messageReceivedAt || null,
         createdAt: data.createdAt || null,
@@ -818,9 +819,11 @@ rentalsRouter.get(
           provider: 'SocioSMS',
           status: savedStatus,
           phoneNumber: rental.phoneNumber || null,
-          code: rental.code || null,
-          message: rental.message || null,
-          sms: rental.message || null,
+          // A terminal rental can retain its historical SMS in Firestore,
+          // but it must not be presented as a current incoming message.
+          code: null,
+          message: null,
+          sms: null,
           expiresAt: rental.expiresAt || null
         });
       }
