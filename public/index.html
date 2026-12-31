@@ -1052,34 +1052,7 @@ var clinzyInboxPollBusy=false;
    <button class="btn btn-dark btn-small" type="button" onclick="go('profile')">← Back to Profile</button>
    <div class="boost-admin-hero"><div class="boost-admin-hero-top"><div><div class="boost-admin-eyebrow">CONTROL CENTRE · SOCIAL GROWTH</div><h2>CLINZY BOOST</h2><div class="subheading" style="margin:0">Manage services, packages and customer orders.</div></div><span class="boost-admin-state is-active">ADMIN</span></div><p>Build your catalogue with transparent NGN pricing. Publish only services with a genuine, tested fulfilment process.</p></div>
    <div class="notice">Delivery standard: approved creators promote real content through authentic accounts. Likes, comments, followers and views are growth goals, not guaranteed quantities. No bots, fake engagement or automated activity. Checkout stays locked until each service has been tested.</div>
-   <div class="card" id="socialBoosterDiagnosticsPanel">
-    <div class="section-head" style="margin-top:0"><strong>SOCIAL BOOSTER · SUPPLIER CHECK</strong><span>ADMIN ONLY · READ ONLY</span></div>
-    <p class="small muted">Check the supplier API connection, wallet currency and live service catalogue. This check does not place orders or spend supplier funds.</p>
-    <button class="btn btn-primary full" id="socialBoosterDiagnosticsButton" type="button" onclick="checkSocialBoosterDiagnostics()">Check Social Booster connection</button>
-    <div id="socialBoosterDiagnosticsResult" class="small muted" role="status" aria-live="polite" style="margin-top:12px;line-height:1.7;white-space:pre-wrap">No supplier check has been run yet.</div>
-   </div>
-
-   <div class="card" id="socialBoosterRawInspectorPanel">
-    <div class="section-head" style="margin-top:0"><strong>RAW SUPPLIER SERVICE INSPECTOR</strong><span>ADMIN ONLY · READ ONLY</span></div>
-    <p class="small muted">Inspect the exact fields returned by Social Booster for selected supplier IDs. This reveals the actual rate fields without exposing your API key. It does not change prices or place orders.</p>
-    <div class="field"><label for="socialBoosterRawServiceIds">Supplier service IDs (comma-separated)</label><textarea id="socialBoosterRawServiceIds" rows="3" style="width:100%;min-height:74px" placeholder="SB-708E4AE9A9B9AC6C, SB-4A87C3AF14237508, SB-5AB4A7261567DD2C">SB-708E4AE9A9B9AC6C, SB-4A87C3AF14237508, SB-5AB4A7261567DD2C</textarea></div>
-    <button class="btn btn-primary full" id="socialBoosterRawInspectButton" type="button" onclick="inspectSocialBoosterRawServices()">Inspect supplier response</button>
-    <pre id="socialBoosterRawInspectorResult" class="small muted" role="status" aria-live="polite" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto">No raw supplier response inspected yet.</pre>
-   </div>
-
-   <div class="card" id="socialBoosterCataloguePanel">
-    <div class="section-head" style="margin-top:0"><strong>LIVE SUPPLIER CATALOGUE</strong><span>ADMIN ONLY · READ ONLY</span></div>
-    <p class="small muted">Browse every service returned by Social Booster. CLINZY groups each service for compliance review. Engagement-metric delivery (likes, followers, views, plays, streams, members, comments and reactions) is not automatically publishable. Other services still require manual checks. Supplier rates are not customer prices until units and delivery are verified. This is read-only; no orders are placed.</p>
-    <div class="field"><label for="socialBoosterPlatformFilter">Platform filter</label><select id="socialBoosterPlatformFilter"><option value="all">All supplier services</option><option>TikTok</option><option>Instagram</option><option>Facebook</option><option>YouTube</option><option>Telegram</option><option>X</option><option>Snapchat</option><option>LinkedIn</option><option>Reddit</option></select></div>
-    <button class="btn btn-primary full" id="socialBoosterLoadCatalogue" type="button" onclick="loadSocialBoosterCatalogue(1)">Load live catalogue</button>
-    <button class="btn btn-dark full" id="socialBoosterSyncCatalogue" type="button" onclick="syncSocialBoosterCatalogue()" style="margin-top:8px">Sync supplier services into CLINZY review catalogue</button>
-    <div id="socialBoosterCatalogueSummary" class="small muted" role="status" aria-live="polite" style="margin-top:12px">Catalogue has not been loaded yet.</div>
-    <div id="socialBoosterCatalogueItems" style="margin-top:10px"></div>
-    <div id="socialBoosterCataloguePager" style="display:flex;gap:8px;margin-top:10px">
-     <button class="btn btn-dark" id="socialBoosterCataloguePrev" type="button" disabled onclick="loadSocialBoosterCatalogue(socialBoosterCataloguePage-1)">Previous</button>
-     <button class="btn btn-dark" id="socialBoosterCatalogueNext" type="button" disabled onclick="loadSocialBoosterCatalogue(socialBoosterCataloguePage+1)">Next</button>
-    </div>
-   </div>
+   <div class="notice">The external supplier connection has been removed. CLINZY BOOST will show only services and packages configured directly in CLINZY.</div>
    <div class="card" id="youngPgAdminRefundReview">
     <div class="section-head" style="margin-top:0"><strong>YOUNGPG ORDER REFUNDS</strong><span>ADMIN ONLY</span></div>
     <p class="small muted">Refund requests are checked automatically against YoungPG order records. When YoungPG explicitly confirms a refund, CLINZY credits the customer's wallet once. No manual approval is required.</p>
@@ -2666,80 +2639,14 @@ async function loadBoostCatalog(){
   if(host)host.innerHTML='<div class="boost-package-empty"><strong>Could not load Boost services</strong><p class="small muted">'+esc(error.message||"Please try again.")+'</p><button class="btn btn-dark btn-small" type="button" onclick="loadBoostCatalog()">Try again</button></div>';
  }
 }
-async function loadSupplierBoostCatalogue(platform){
- const host=$("boostCustomerServices");
- boostSupplierCatalog=[];boostSupplierCatalogError="";
- if(host)host.innerHTML='<div class="empty">Loading all live supplier services...</div>';
- try{
-  const first=await api("/v1/boost/socialbooster/catalog?platform="+encodeURIComponent(platform)+"&page=1&limit=60");
-  if(!first||first.success!==true)throw new Error(first?.message||"Supplier catalogue did not return a successful response.");
-  const allServices=Array.isArray(first.services)?first.services.slice():[];
-  const pageCount=Math.max(1,Number(first.pageCount)||1);
-  for(let page=2;page<=pageCount;page++){
-   if(host)host.innerHTML='<div class="empty">Loading supplier services… page '+page+' of '+pageCount+'</div>';
-   const next=await api("/v1/boost/socialbooster/catalog?platform="+encodeURIComponent(platform)+"&page="+page+"&limit=60");
-   if(!next||next.success!==true)throw new Error(next?.message||("Could not load supplier catalogue page "+page+"."));
-   if(Array.isArray(next.services))allServices.push(...next.services);
-  }
-  boostSupplierCatalog=allServices;
- }catch(error){
-  boostSupplierCatalogError=String(error?.message||"Could not connect to supplier catalogue.");
-  console.warn("Social Booster customer catalogue unavailable:",error);
- }
- renderBoostCustomerServices();
-}
-function boostSupplierIcon(platform){
- const icons={Instagram:["instagram","E4405F"],TikTok:["tiktok","FFFFFF"],Facebook:["facebook","1877F2"],YouTube:["youtube","FF0033"],Telegram:["telegram","26A5E4"],X:["x","FFFFFF"],Snapchat:["snapchat","FFFC00"],LinkedIn:["linkedin","0A66C2"],Reddit:["reddit","FF4500"],WhatsApp:["whatsapp","25D366"],Google:["google","4285F4"],Discord:["discord","5865F2"],Microsoft:["microsoft","FFFFFF"],Apple:["apple","FFFFFF"],Pinterest:["pinterest","E60023"],Audiomack:["audiomack","FFA200"]};
- const icon=icons[platform];return icon?'<span class="boost-service-icon brand-logo"><img src="https://cdn.simpleicons.org/'+icon[0]+'/'+icon[1]+'" alt="" loading="lazy"></span>':'<span class="boost-service-icon">✦</span>';
-}
 function renderBoostCustomerServices(){
  const host=$("boostCustomerServices");if(!host)return;
  const query=String($("boostSupplierSearch")?.value||"").trim().toLowerCase();
- const supplierItems=boostSupplierCatalog.filter(item=>!query||[item.name,item.platform,item.type,item.category,item.description,item.id,item.minimum,item.maximum].some(value=>String(value??"").toLowerCase().includes(query)));
- const supplierHtml=supplierItems.map(item=>{
-  const hasRate=Number.isFinite(Number(item.supplierRate))&&item.supplierRate!==null&&Number.isFinite(Number(item.supplierRateDivisor))&&Number(item.supplierRateDivisor)>0;
-  const currency=String(item.supplierRateCurrency||"").toUpperCase();
-  const confirmed=Boolean(item.supplierRateCurrencyConfirmed)&&currency==="NGN";
-  const unit=String(item.supplierRateUnit||"");
-  const priceLabel=hasRate&&confirmed?"Supplier rate confirmed · NGN "+unit:"Price unavailable · rate unit or NGN currency not confirmed";
-  return '<button class="boost-service" type="button" onclick="showSupplierBoostDetails(\''+esc(item.id)+'\')">'+boostSupplierIcon(item.platform||boostPlatform)+'<span><strong>'+esc(item.name)+'</strong><small>'+esc(priceLabel)+'</small><small>Min '+esc(item.minimum)+' · Max '+esc(item.maximum)+' · '+esc(item.reviewCategory||"Review required")+'</small></span><span class="boost-service-arrow">›</span></button>';
- }).join("");
- host.innerHTML=supplierHtml?'<div class="section-head" style="margin-top:0"><strong>LIVE SUPPLIER SERVICES</strong><span>'+supplierItems.length+(query?' matching':'')+' of '+boostSupplierCatalog.length+'</span></div>'+supplierHtml:query?'<div class="boost-package-empty"><strong>No matching services</strong><p class="small muted">Try another service name or clear your search.</p><button class="btn btn-dark btn-small" type="button" onclick="clearBoostSupplierSearch()">Clear search</button></div>':boostSupplierCatalogError?'<div class="boost-package-empty"><strong>Supplier catalogue unavailable</strong><p class="small muted">'+esc(boostSupplierCatalogError)+'</p><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(\''+esc(boostPlatform)+'\')">Try again</button></div>':'<div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>No supplier services returned</strong><p class="small muted">The live supplier returned no '+esc(boostPlatform)+' listings. Try refreshing or choose another platform.</p><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(\''+esc(boostPlatform)+'\')">Try again</button></div>';
+ const services=boostCatalog.filter(item=>String(item.platform||"").toLowerCase()===String(boostPlatform).toLowerCase()&&(!query||[item.title,item.serviceType,item.description].some(value=>String(value??"").toLowerCase().includes(query))));
+ host.innerHTML=services.length?'<div class="section-head" style="margin-top:0"><strong>CLINZY SERVICES</strong><span>'+services.length+' available</span></div>'+services.map(item=>'<button class="boost-service" type="button" data-service-id="'+esc(item.id)+'" onclick="selectBoostServiceById(\''+esc(item.id)+'\')"><span class="boost-service-icon">✦</span><span><strong>'+esc(item.title||item.serviceType||"Social service")+'</strong><small>CLINZY-managed package</small></span><span class="boost-service-arrow">›</span></button>').join(""):query?'<div class="boost-package-empty"><strong>No matching CLINZY services</strong><p class="small muted">Try another search or clear it.</p></div>':'<div class="boost-package-empty"><strong>No CLINZY packages available yet</strong><p class="small muted">This platform has no services configured in CLINZY at the moment.</p></div>';
 }
-window.filterBoostSupplierServices=value=>renderBoostCustomerServices();
-window.clearBoostSupplierSearch=()=>{
- const input=$("boostSupplierSearch");if(input)input.value="";
- renderBoostCustomerServices();
-};
-window.showSupplierBoostDetails=id=>{
- const item=boostSupplierCatalog.find(entry=>String(entry.id)===String(id));if(!item)return;
- window.boostSelectedSupplierServiceId=String(id);
- $("boostServiceStep")?.classList.add("hidden");
- $("boostPackageStep")?.classList.remove("hidden");
- const heading=$("boostPackageHeading");if(heading)heading.textContent=String(item.name||"SUPPLIER SERVICE").toUpperCase();
- const host=$("boostCustomerPackages");if(!host)return;
- const rate=Number(item.supplierRate);
-  const divisor=Number(item.supplierRateDivisor);
- const hasRate=Number.isFinite(rate)&&item.supplierRate!==null&&Number.isFinite(divisor)&&divisor>0;
- const currency=String(item.supplierRateCurrency||"").toUpperCase();
- const confirmedNgn=Boolean(item.supplierRateCurrencyConfirmed)&&currency==="NGN";
- const provisional=false;
- const min=Math.max(1,Number(item.minimum)||1),max=Math.max(min,Number(item.maximum)||min);
- const priceNote=confirmedNgn?"Supplier API confirms NGN and "+String(item.supplierRateUnit||"the rate unit")+".":"No estimate shown because the supplier unit or NGN currency is not explicitly confirmed.";
- const estimate=hasRate&&(confirmedNgn||provisional)?'<div class="field"><label for="boostSupplierQuantity">Quantity</label><input id="boostSupplierQuantity" type="number" inputmode="numeric" min="'+min+'" max="'+max+'" step="1" value="'+Math.min(Math.max(1000,min),max)+'" oninput="updateSupplierBoostEstimate()"></div><div class="boost-selection-card"><div><small class="muted">ESTIMATED CUSTOMER TOTAL · 20% MARKUP</small><strong id="boostSupplierEstimate" style="display:block;font-size:22px;margin-top:5px">Calculating…</strong></div></div><p class="small muted">'+priceNote+'</p>':'<p class="small">Customer price cannot be calculated safely because the supplier did not return a usable rate and supported currency.</p>';
- host.innerHTML='<div class="boost-package-empty" style="align-items:stretch;text-align:left"><strong>'+esc(item.name)+'</strong><p class="small muted">'+esc(item.description||item.category||item.type||"Supplier-listed service")+'</p><p class="small">Supplier rate: '+(hasRate?esc(String(item.supplierRate))+' '+esc(String(item.supplierRateUnit||''))+(currency?' '+esc(currency):' · currency not stated'):"Not returned")+'</p>'+estimate+'<p class="small">Minimum: '+esc(item.minimum)+' · Maximum: '+esc(item.maximum)+'</p><p class="small">Refill: '+(item.refill===true?"Yes":item.refill===false?"No":"Not stated")+' · Cancellation: '+(item.cancel===true?"Yes":item.cancel===false?"No":"Not stated")+'</p><div class="notice">ORDER STATUS: NOT AVAILABLE YET. Supplier order submission and fulfilment are not connected for this catalogue. No wallet debit or supplier order will occur.</div><button class="btn btn-dark full" type="button" disabled style="opacity:.55;margin-top:10px">Checkout unavailable pending supplier verification</button></div>';
- if(hasRate&&(confirmedNgn||provisional))window.updateSupplierBoostEstimate();
-};
-window.updateSupplierBoostEstimate=()=>{
- const item=boostSupplierCatalog.find(entry=>String(entry.id)===String(window.boostSelectedSupplierServiceId));
- const input=$("boostSupplierQuantity"),output=$("boostSupplierEstimate");if(!item||!input||!output)return;
- const quantity=Number(input.value),min=Math.max(1,Number(item.minimum)||1),max=Math.max(min,Number(item.maximum)||min);
- if(!Number.isInteger(quantity)||quantity<min||quantity>max){output.textContent="Enter "+min.toLocaleString("en-NG")+"–"+max.toLocaleString("en-NG");return;}
- const divisor=Number(item.supplierRateDivisor);
-  if(!Number.isFinite(divisor)||divisor<=0||String(item.supplierRateCurrency||"").toUpperCase()!=="NGN"||!item.supplierRateCurrencyConfirmed){output.textContent="Price unavailable · supplier unit or NGN currency not confirmed";return;}
-  const total=Math.ceil(Number(item.supplierRate)*1.2*quantity/divisor*100)/100;
- output.textContent="₦"+total.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
-};
+window.filterBoostSupplierServices=()=>renderBoostCustomerServices();
+window.clearBoostSupplierSearch=()=>{const input=$("boostSupplierSearch");if(input)input.value="";renderBoostCustomerServices();};
 window.selectBoostServiceById=id=>{
  const item=boostCatalog.find(service=>service.id===id);
  if(!item)return;
@@ -2811,9 +2718,7 @@ window.selectBoostPlatform=platform=>{
  boostPlatform=platform;
  document.querySelectorAll(".boost-platform").forEach(button=>button.classList.toggle("is-selected",button.dataset.platform===platform));
  const heading=$("boostServiceHeading");if(heading)heading.textContent=platform.toUpperCase()+" — SELECT SERVICE";
- boostSupplierCatalog=[];
  renderBoostCustomerServices();
- loadSupplierBoostCatalogue(platform);
  $("boostPlatformStep")?.classList.add("hidden");
  $("boostServiceStep")?.classList.remove("hidden");
  $("boostPackageStep")?.classList.add("hidden");
@@ -3107,147 +3012,6 @@ window.submitPromoterApplication=async()=>{
  }catch(e){toast(e.message||"Could not submit application.")}
  finally{button.disabled=false;button.textContent="Submit promoter application"}
 };
-async function checkSocialBoosterDiagnostics(){
- const button=$("socialBoosterDiagnosticsButton"),host=$("socialBoosterDiagnosticsResult");
- if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
- if(button){button.disabled=true;button.textContent="Checking supplier...";}
- if(host)host.textContent="Reading the Social Booster service catalogue and wallet balance. No order will be placed.";
- try{
-  const result=await api("/v1/boost/admin/socialbooster/diagnostics");
-  const balance=result.supplierBalance===null||result.supplierBalance===undefined?"Not returned":String(result.supplierBalance);
-  const currency=String(result.supplierCurrency||"NOT_RETURNED");
-  const services=Array.isArray(result.tiktokServices)?result.tiktokServices:[];
-  const lines=[
-   "Checked: "+(result.checkedAt||"just now"),
-   "API endpoint: "+(result.endpoint||"Social Booster API"),
-   "Service catalogue: "+(result.serviceCatalogueLoaded?"connected":"not available"),
-   "Total services returned: "+Number(result.serviceCount||0),
-   "TikTok services found: "+Number(result.tiktokServiceCount||0),
-   "Supplier balance: "+balance+" "+currency,
-   "NGN balance confirmed: "+(result.isNairaBalance?"YES":"NO — API did not return NGN"),
-   "",
-   "TIKTOK SERVICES"
-  ];
-  if(services.length){
-   services.forEach(item=>{
-    lines.push(
-     "ID "+String(item.service??"—")+" · "+String(item.name||"Unnamed")+
-     (item.category?" · "+item.category:"")+
-     " · rate: "+String(item.rate??"not listed")+
-     " · min: "+String(item.min??"—")+" · max: "+String(item.max??"—")+
-     " · refill: "+String(item.refill??"not stated")
-    );
-   });
-  }else{
-   lines.push("No TikTok-labelled services were returned by the live catalogue.");
-  }
-  if(Array.isArray(result.errors)&&result.errors.length)lines.push("API notices: "+result.errors.join(" | "));
-  lines.push("Note: the service catalogue does not state a currency per service rate unless the supplier confirms it.");
-  if(host)host.textContent=lines.join("\n");
-  toast(result.success?"Social Booster read-only check completed.":"Social Booster check completed with errors.");
- }catch(error){
-  if(host)host.textContent="Supplier check failed: "+(error.message||"Unknown error");
-  toast(error.message||"Could not check Social Booster.");
- }finally{
-  if(button){button.disabled=false;button.textContent="Check Social Booster connection";}
- }
-}
-window.checkSocialBoosterDiagnostics=checkSocialBoosterDiagnostics;
-
-async function inspectSocialBoosterRawServices(){
- const button=$("socialBoosterRawInspectButton"),input=$("socialBoosterRawServiceIds"),host=$("socialBoosterRawInspectorResult");
- if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
- const ids=String(input?.value||"").split(",").map(value=>value.trim()).filter(Boolean);
- if(!ids.length){if(host)host.textContent="Enter at least one supplier service ID.";return;}
- if(button){button.disabled=true;button.textContent="Inspecting supplier...";}
- if(host)host.textContent="Fetching the live Social Booster services response. No order or wallet action will occur.";
- try{
-  const result=await api("/v1/boost/admin/socialbooster/raw-services?ids="+encodeURIComponent(ids.join(",")));
-  if(host)host.textContent=JSON.stringify(result,null,2);
-  toast("Raw supplier response loaded for "+Number(result.matchedCount||0)+" matching service(s).");
- }catch(error){
-  if(host)host.textContent="Supplier inspection failed: "+(error.message||"Unknown error");
-  toast(error.message||"Could not inspect supplier services.");
- }finally{
-  if(button){button.disabled=false;button.textContent="Inspect supplier response";}
- }
-}
-window.inspectSocialBoosterRawServices=inspectSocialBoosterRawServices;
-
- 
-let socialBoosterCataloguePage=1;
-let socialBoosterCataloguePageCount=1;
-async function syncSocialBoosterCatalogue(){
- const button=$("socialBoosterSyncCatalogue"),summary=$("socialBoosterCatalogueSummary");
- if(!currentUser||currentUser.uid!==ADMIN_UID){if(summary)summary.textContent="Admin access required.";return;}
- if(button){button.disabled=true;button.textContent="Syncing supplier services...";}
- if(summary)summary.textContent="Importing the live supplier catalogue into the private CLINZY admin review area...";
- try{
-  const result=await api("/v1/boost/admin/socialbooster/sync",{method:"POST",body:{}});
-  if(summary)summary.textContent="Sync complete: "+Number(result.imported||0)+" supplier services imported. They remain private for admin review; customer-visible: 0; ordering enabled: no.";
-  await loadSocialBoosterCatalogue(1);
- }catch(error){if(summary)summary.textContent="Sync failed: "+(error.message||"Please try again.");}
- finally{if(button){button.disabled=false;button.textContent="Sync supplier services into CLINZY review catalogue";}}
-}
-window.syncSocialBoosterCatalogue=syncSocialBoosterCatalogue;
-
-async function loadSocialBoosterCatalogue(page){
- const button=$("socialBoosterLoadCatalogue"),summary=$("socialBoosterCatalogueSummary"),host=$("socialBoosterCatalogueItems");
- if(!currentUser||currentUser.uid!==ADMIN_UID){if(summary)summary.textContent="Admin access required.";return;}
- const filter=$("socialBoosterPlatformFilter");
- const platform=filter?filter.value:"all";
- const requested=Math.max(1,Number(page)||1);
- if(button){button.disabled=true;button.textContent="Loading live catalogue...";}
- if(summary)summary.textContent="Contacting Social Booster and loading supplier services...";
- if(host)host.innerHTML="";
- try{
-  const result=await api("/v1/boost/admin/socialbooster/services?platform="+encodeURIComponent(platform)+"&page="+requested+"&limit=50");
-  const items=Array.isArray(result.services)?result.services:[];
-  socialBoosterCataloguePage=Number(result.page)||1;
-  socialBoosterCataloguePageCount=Number(result.pageCount)||1;
-  if(summary)summary.textContent="Showing "+items.length+" of "+Number(result.filteredCount||0)+" matching services · "+Number(result.totalServices||0)+" total supplier services · Page "+socialBoosterCataloguePage+" of "+socialBoosterCataloguePageCount+".";
-  if(host){
-   host.innerHTML=items.length?items.map(item=>{
-    const rate=item.rate===null||item.rate===undefined?"Not supplied":String(item.rate);
-    const rateNumber=Number(item.rate);
-    const hasRate=item.rate!==null&&item.rate!==undefined&&String(item.rate).trim()!==""&&Number.isFinite(rateNumber)&&rateNumber>=0;
-    const perThousandEstimate=hasRate?Math.ceil(rateNumber*1.2*100)/100:null;
-    const estimateText=hasRate?"₦"+perThousandEstimate.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2}):"No supplier rate returned";
-    return '<article class="boost-admin-service"><div class="boost-admin-service-head"><div class="boost-admin-service-title"><div><div class="boost-admin-kicker">'+esc(item.platform||item.category||item.type||"Uncategorised")+'</div><strong>'+esc(item.name||"Unnamed service")+'</strong></div></div><span class="boost-admin-state">SUPPLIER LISTED</span></div><div class="boost-admin-package-meta">Supplier ID: '+esc(item.service??"—")+'<br>Type: '+esc(item.type||"Not stated")+' · Category: '+esc(item.category||"Not stated")+'<br>Supplier rate: '+esc(rate)+' per 1,000 · '+esc(item.rateCurrency?String(item.rateCurrency).toUpperCase():'currency not stated by service API')+'<br>Minimum: '+esc(item.min??"—")+' · Maximum: '+esc(item.max??"—")+'<br>Refill: '+esc(item.refill??"Not stated")+' · Cancel: '+esc(item.cancel??"Not stated")+'<br>CLINZY category: '+esc(item.reviewCategory||"Other / unclassified")+'<br>Listing decision: '+esc(item.listingDecision==="excluded_pending_compliance_review"?"NOT ELIGIBLE — REVIEW REQUIRED":"MANUAL REVIEW REQUIRED")+'</div>'+(item.description?'<p class="boost-admin-description">'+esc(item.description)+'</p>':'')+(item.reviewReason?'<p class="small muted">'+esc(item.reviewReason)+'</p>':'')+'<div class="boost-admin-package-builder"><div class="boost-admin-builder-heading"><strong>CLINZY price estimate</strong><span>20% MARKUP · PROVISIONAL NGN</span></div><div class="field"><label>Order quantity</label><input type="number" min="1" step="1" value="1000" '+(hasRate?'':'disabled')+' data-sb-rate="'+(hasRate?String(rateNumber):'')+'" oninput="updateSocialBoosterEstimate(this)" placeholder="Enter quantity"></div><div class="boost-admin-package-meta">Estimated customer total: <strong class="sb-price-output">'+estimateText+'</strong></div><p class="boost-admin-helper">CLINZY pricing uses the supplier rate per 1,000 units with a 20% markup. Formula: rate × 1.20 × quantity ÷ 1,000. Estimate only; no checkout or supplier order.</p></div></article>';
-   }).join(""):'<div class="boost-admin-empty">No services were returned for this filter.</div>';
-  }
-  const prev=$("socialBoosterCataloguePrev"),next=$("socialBoosterCatalogueNext");
-  // Bind pagination directly here; this avoids inline-handler scope issues on mobile browsers.
-  if(prev){
-   prev.onclick=()=>loadSocialBoosterCatalogue(Math.max(1,socialBoosterCataloguePage-1));
-   prev.disabled=socialBoosterCataloguePage<=1;
-  }
-  if(next){
-   next.onclick=()=>loadSocialBoosterCatalogue(Math.min(socialBoosterCataloguePageCount,socialBoosterCataloguePage+1));
-   next.disabled=socialBoosterCataloguePage>=socialBoosterCataloguePageCount;
-  }
- }catch(error){
-  if(summary)summary.textContent="Could not load catalogue: "+(error.message||"Unknown error");
-  if(host)host.innerHTML='<div class="boost-admin-empty">The live catalogue could not be loaded. Check the supplier connection above.</div>';
- }finally{
-  if(button){button.disabled=false;button.textContent="Load live catalogue";}
- }
-}
-window.updateSocialBoosterEstimate=function(input){
- const rate=Number(input?.dataset?.sbRate);
- const quantity=Number(input?.value);
- const output=input?.closest(".boost-admin-service")?.querySelector(".sb-price-output");
- if(!output)return;
- if(!Number.isFinite(rate)||rate<0||!Number.isSafeInteger(quantity)||quantity<1){
-  output.textContent="Enter a valid whole-number quantity";
-  return;
- }
- const total=Math.ceil((rate*1.2*quantity/1000)*100)/100;
- output.textContent="₦"+total.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
-};
-window.loadSocialBoosterCatalogue=loadSocialBoosterCatalogue;
-
-
 async function loadPromoterAdmin(){
  loadPromoterTaskAdmin();
  loadPromoterPayouts();
