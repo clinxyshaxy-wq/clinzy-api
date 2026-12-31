@@ -1,0 +1,412 @@
+import { Router } from 'express';
+import { randomUUID } from 'crypto';
+import { FieldValue } from 'firebase-admin/firestore';
+import { db } from '../firebase';
+import { requireAuth } from '../middleware/auth';
+
+export const nitroCheckoutRouter = Router();
+
+const NITRO_API_URL = 'https://nitro.ng/api/v2';
+const MARKUP_PERCENT = 20;
+const orders = db.collection('boost_nitro_orders');
+const revenue = db.collection('boost_nitro_revenue');
+
+type NitroService = {
+  service: number | string;
+  name?: string;
+  type?: string;
+  category?: string;
+  rate?: string | number;
+  min?: number | string;
+  max?: number | string;
+  description?: string;
+  refill?: boolean;
+  cancel?: boolean;
+  country?: string | null;
+  pick?: boolean;
+  tier?: string;
+  refill_window?: string;
+};
+
+const clean = (value: unknown, max = 200) => String(value ?? '').trim().slice(0, max);
+const toKobo = (amount: number) => {
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('INVALID_AMOUNT');
+  const value = Math.round(amount * 100);
+  if (!Number.isSafeInteger(value)) throw new Error('INVALID_AMOUNT');
+  return value;
+};
+const fromKobo = (value: number) => Math.round(value) / 100;
+
+function getSecret() {
+  return process.env.FLUTTERWAVE_SECRET_KEY?.trim();
+}
+
+async function nitroRequest(params: Record<string, string>) {
+  const key = process.env.NITRO_API_KEY?.trim();
+  if (!key) throw new Error('NITRO_API_KEY_MISSING');
+  const body = new URLSearchParams({ key, ...params });
+  const response = await fetch(NITRO_API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+    signal: AbortSignal.timeout(20_000)
+  });
+  const raw = await response.text();
+  let data: any;
+  try { data = JSON.parse(raw); } catch { throw new Error('NITRO_INVALID_RESPONSE'); }
+  if (!response.ok) throw new Error('NITRO_HTTP_' + response.status);
+  return data;
+}
+
+async function getLiveServices(): Promise<NitroService[]> {
+  const data = await nitroRequest({ action: 'services' });
+  if (!Array.isArray(data)) throw new Error(clean(data?.error || data?.message, 180) || 'NITRO_CATALOGUE_FAILED');
+  return data as NitroService[];
+}
+
+function mapService(item: NitroService) {
+  const rate = Number(item.rate);
+  const min = Number(item.min);
+  const max = Number(item.max);
+  const valid = Number.isFinite(rate) && rate > 0 &&
+    Number.isInteger(min) && min > 0 && Number.isInteger(max) && max >= min;
+  const supplierRateKobo = valid ? Math.ceil(rate * 100) : 0;
+  const customerRateKobo = valid ? Math.ceil(supplierRateKobo * (1 + MARKUP_PERCENT / 100)) : 0;
+  return {
+    supplierServiceId: clean(item.service, 40),
+    name: clean(item.name, 220),
+    platform: clean(item.category, 80),
+    type: clean(item.type, 80),
+    supplierRatePer1000Naira: valid ? rate : null,
+    customerRatePer1000Naira: valid ? fromKobo(customerRateKobo) : null,
+    min: valid ? min : null,
+    max: valid ? max : null,
+    description: clean(item.description, 2000),
+    refill: item.refill === true,
+    cancel: item.cancel === true,
+    country: clean(item.country, 12) || null,
+    featured: item.pick === true,
+    tier: clean(item.tier, 60),
+    refillWindow: clean(item.refill_window, 80),
+    availableForCheckout: valid && clean(item.type, 80).toLowerCase() === 'default'
+  };
+}
+
+function validateLink(value: unknown) {
+  const raw = clean(value, 2000);
+  let url: URL;
+  try { url = new URL(raw); } catch { throw new Error('INVALID_NITRO_LINK'); }
+  if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) {
+    throw new Error('INVALID_NITRO_LINK');
+  }
+  return url.toString();
+}
+
+async function submitPaidOrder(orderId: string) {
+  const orderRef = orders.doc(orderId);
+  const claimed = await db.runTransaction(async transaction => {
+    const snap = await transaction.get(orderRef);
+    if (!snap.exists) throw new Error('NITRO_ORDER_NOT_FOUND');
+    const order = snap.data()!;
+    if (order.supplierOrderId) return { submit: false, order };
+    if (order.supplierStatus === 'submitting' || order.supplierStatus === 'pending_review' ||
+        order.supplierStatus === 'submitted' || order.supplierStatus === 'refund_required') {
+      return { submit: false, order };
+    }
+    if (order.paymentStatus !== 'paid') throw new Error('NITRO_PAYMENT_NOT_CONFIRMED');
+    if (order.supplierStatus !== 'not_submitted') return { submit: false, order };
+    transaction.update(orderRef, {
+      supplierStatus: 'submitting',
+      supplierSubmissionStartedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return { submit: true, order };
+  });
+
+  if (!claimed.submit) return claimed.order;
+
+  const order = claimed.order;
+  let providerResult: any;
+  try {
+    providerResult = await nitroRequest({
+      action: 'add',
+      service: String(order.supplierServiceId),
+      link: String(order.link),
+      quantity: String(order.quantity)
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'NITRO_SUBMISSION_UNCERTAIN';
+    await orderRef.update({
+      supplierStatus: 'pending_review',
+      supplierError: message.slice(0, 180),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return { ...order, supplierStatus: 'pending_review', message: 'Payment verified. Nitro submission needs a safety check; do not pay again.' };
+  }
+
+  const supplierOrderId = providerResult?.order;
+  if (supplierOrderId !== undefined && supplierOrderId !== null && String(supplierOrderId).trim()) {
+    const ledgerRef = revenue.doc(orderId);
+    await db.runTransaction(async transaction => {
+      const current = await transaction.get(orderRef);
+      const existingLedger = await transaction.get(ledgerRef);
+      if (current.data()?.supplierOrderId) return;
+      transaction.update(orderRef, {
+        supplierOrderId: String(supplierOrderId),
+        supplierStatus: 'submitted',
+        status: 'processing',
+        supplierResponse: providerResult,
+        supplierSubmittedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      if (!existingLedger.exists) {
+        transaction.create(ledgerRef, {
+          orderId,
+          userId: order.userId,
+          currency: 'NGN',
+          customerPaidKobo: order.customerAmountKobo,
+          supplierCostKobo: order.supplierCostKobo,
+          grossMarginKobo: order.grossMarginKobo,
+          markupPercent: MARKUP_PERCENT,
+          supplier: 'Nitro',
+          createdAt: FieldValue.serverTimestamp()
+        });
+      }
+    });
+    return { ...order, supplierOrderId: String(supplierOrderId), supplierStatus: 'submitted', status: 'processing' };
+  }
+
+  const providerError = clean(providerResult?.error || providerResult?.message, 240);
+  const isDefinitiveRejection = !!providerError;
+  const nextStatus = isDefinitiveRejection ? 'refund_required' : 'pending_review';
+  await orderRef.update({
+    supplierStatus: nextStatus,
+    supplierError: providerError || 'Nitro response did not include an order ID.',
+    supplierResponse: providerResult,
+    status: isDefinitiveRejection ? 'supplier_rejected' : 'pending_review',
+    updatedAt: FieldValue.serverTimestamp()
+  });
+  return { ...order, supplierStatus: nextStatus, status: isDefinitiveRejection ? 'supplier_rejected' : 'pending_review' };
+}
+
+/** Public customer catalogue. Only ordinary link + quantity services can be checked out. */
+nitroCheckoutRouter.get('/customer-catalog', requireAuth, async (_req, res) => {
+  try {
+    const raw = await getLiveServices();
+    const services = raw.map(mapService).filter(item => item.supplierServiceId && item.name);
+    return res.json({
+      success: true,
+      provider: 'Nitro',
+      currency: 'NGN',
+      rateUnit: 'per_1000',
+      markupPercent: MARKUP_PERCENT,
+      services
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'NITRO_CATALOGUE_FAILED';
+    console.error('CLINZY Nitro customer catalogue error:', message);
+    return res.status(502).json({ error: 'NITRO_CATALOGUE_UNAVAILABLE', message: message.slice(0, 180) });
+  }
+});
+
+/** Create a priced order and initialize a dedicated Flutterwave checkout. */
+nitroCheckoutRouter.post('/orders/initialize', requireAuth, async (req, res) => {
+  const secret = getSecret();
+  if (!secret) return res.status(503).json({ error: 'BOOST_PAYMENT_NOT_CONFIGURED' });
+  const email = clean(req.user?.email, 200).toLowerCase();
+  if (!email) return res.status(400).json({ error: 'ACCOUNT_EMAIL_REQUIRED' });
+
+  try {
+    const serviceId = clean(req.body?.serviceId, 40);
+    const quantity = Number(req.body?.quantity);
+    const link = validateLink(req.body?.link);
+    if (!serviceId || !Number.isSafeInteger(quantity) || quantity < 1) {
+      return res.status(400).json({ error: 'INVALID_NITRO_ORDER_DETAILS' });
+    }
+
+    const services = await getLiveServices();
+    const rawService = services.find(item => String(item.service) === serviceId);
+    if (!rawService) return res.status(404).json({ error: 'NITRO_SERVICE_NOT_FOUND' });
+    const service = mapService(rawService);
+    if (!service.availableForCheckout || !service.min || !service.max || !service.supplierRatePer1000Naira) {
+      return res.status(409).json({ error: 'NITRO_SERVICE_NOT_AVAILABLE_FOR_CHECKOUT', message: 'This service needs extra order fields or has no verified live price.' });
+    }
+    if (quantity < service.min || quantity > service.max) {
+      return res.status(400).json({ error: 'NITRO_QUANTITY_OUT_OF_RANGE', min: service.min, max: service.max });
+    }
+
+    const supplierCostKobo = Math.ceil(service.supplierRatePer1000Naira * quantity / 10);
+    const customerAmountKobo = Math.ceil(supplierCostKobo * (1 + MARKUP_PERCENT / 100));
+    if (!Number.isSafeInteger(customerAmountKobo) || customerAmountKobo < 100) {
+      return res.status(400).json({ error: 'NITRO_ORDER_AMOUNT_INVALID' });
+    }
+    const grossMarginKobo = customerAmountKobo - supplierCostKobo;
+    const reference = 'CLZ-NITRO-' + Date.now() + '-' + randomUUID().replace(/-/g, '');
+    const orderRef = orders.doc();
+    const amountNaira = fromKobo(customerAmountKobo);
+
+    await orderRef.create({
+      userId: req.user!.uid,
+      email,
+      supplier: 'Nitro',
+      supplierServiceId: serviceId,
+      serviceName: service.name,
+      platform: service.platform,
+      serviceType: service.type,
+      link,
+      quantity,
+      currency: 'NGN',
+      supplierRatePer1000Naira: service.supplierRatePer1000Naira,
+      supplierCostKobo,
+      supplierCostNaira: fromKobo(supplierCostKobo),
+      customerRatePer1000Naira: service.customerRatePer1000Naira,
+      customerAmountKobo,
+      customerAmountNaira: amountNaira,
+      grossMarginKobo,
+      grossMarginNaira: fromKobo(grossMarginKobo),
+      markupPercent: MARKUP_PERCENT,
+      paymentProvider: 'flutterwave',
+      paymentReference: reference,
+      paymentStatus: 'initializing',
+      supplierStatus: 'not_submitted',
+      status: 'awaiting_payment',
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+
+    const redirectUrl = 'https://clinzy-api.onrender.com/?boost_nitro_payment=1&boostOrderId=' + encodeURIComponent(orderRef.id);
+    const response = await fetch('https://api.flutterwave.com/v3/payments', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tx_ref: reference,
+        amount: amountNaira,
+        currency: 'NGN',
+        redirect_url: redirectUrl,
+        customer: { email },
+        customizations: {
+          title: 'CLINZY BOOST',
+          description: 'Nitro social growth service'
+        },
+        meta: { uid: req.user!.uid, orderId: orderRef.id, purpose: 'boost_nitro_order' }
+      }),
+      signal: AbortSignal.timeout(20_000)
+    });
+    const result: any = await response.json();
+    if (!response.ok || result.status !== 'success' || !result.data?.link) {
+      await orderRef.update({
+        paymentStatus: 'initialization_failed',
+        status: 'payment_initialization_failed',
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      console.error('CLINZY Nitro Flutterwave initialization response:', result);
+      return res.status(502).json({ error: 'NITRO_PAYMENT_INITIALIZATION_FAILED' });
+    }
+
+    await orderRef.update({
+      paymentStatus: 'pending',
+      authorizationUrl: result.data.link,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return res.status(201).json({
+      success: true,
+      orderId: orderRef.id,
+      paymentReference: reference,
+      amountNaira,
+      supplierCostNaira: fromKobo(supplierCostKobo),
+      grossMarginNaira: fromKobo(grossMarginKobo),
+      markupPercent: MARKUP_PERCENT,
+      authorizationUrl: result.data.link
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'NITRO_ORDER_INITIALIZATION_FAILED';
+    console.error('CLINZY Nitro order initialization error:', message);
+    if (message === 'INVALID_NITRO_LINK') return res.status(400).json({ error: message });
+    return res.status(500).json({ error: 'NITRO_ORDER_INITIALIZATION_FAILED', message: message.slice(0, 160) });
+  }
+});
+
+/** Verify payment against Flutterwave, then submit to Nitro exactly once. */
+nitroCheckoutRouter.get('/orders/verify/:orderId', requireAuth, async (req, res) => {
+  const secret = getSecret();
+  if (!secret) return res.status(503).json({ error: 'BOOST_PAYMENT_NOT_CONFIGURED' });
+  const orderId = clean(req.params.orderId, 128);
+  const transactionId = clean(req.query.transaction_id, 100);
+  if (!orderId || !transactionId) return res.status(400).json({ error: 'NITRO_PAYMENT_REFERENCE_OR_TRANSACTION_ID_MISSING' });
+
+  try {
+    const orderRef = orders.doc(orderId);
+    const snap = await orderRef.get();
+    if (!snap.exists || snap.data()?.userId !== req.user!.uid) return res.status(404).json({ error: 'NITRO_ORDER_NOT_FOUND' });
+    const order = snap.data()!;
+    if (order.paymentStatus !== 'paid') {
+      const response = await fetch('https://api.flutterwave.com/v3/transactions/' + encodeURIComponent(transactionId) + '/verify', {
+        headers: { Authorization: 'Bearer ' + secret },
+        signal: AbortSignal.timeout(20_000)
+      });
+      const result: any = await response.json();
+      if (!response.ok || result.status !== 'success' || !result.data) return res.status(502).json({ error: 'NITRO_PAYMENT_VERIFICATION_FAILED' });
+      const payment = result.data;
+      if (String(payment.id) !== transactionId ||
+          payment.tx_ref !== order.paymentReference ||
+          payment.currency !== 'NGN' ||
+          toKobo(Number(payment.amount)) !== Number(order.customerAmountKobo) ||
+          String(payment.customer?.email || '').toLowerCase() !== String(order.email).toLowerCase() ||
+          payment.meta?.uid !== req.user!.uid ||
+          payment.meta?.orderId !== orderId ||
+          payment.meta?.purpose !== 'boost_nitro_order') {
+        return res.status(400).json({ error: 'NITRO_PAYMENT_DETAILS_MISMATCH' });
+      }
+      if (payment.status !== 'successful') {
+        return res.json({ success: true, paymentStatus: String(payment.status || 'pending'), supplierStatus: order.supplierStatus });
+      }
+      await db.runTransaction(async transaction => {
+        const current = await transaction.get(orderRef);
+        if (!current.exists || current.data()?.userId !== req.user!.uid) throw new Error('NITRO_ORDER_NOT_FOUND');
+        if (current.data()?.paymentStatus === 'paid') return;
+        transaction.update(orderRef, {
+          paymentStatus: 'paid',
+          paymentTransactionId: transactionId,
+          paidAt: FieldValue.serverTimestamp(),
+          status: 'paid_awaiting_supplier',
+          updatedAt: FieldValue.serverTimestamp()
+        });
+      });
+    }
+
+    const submitted = await submitPaidOrder(orderId);
+    return res.json({
+      success: true,
+      paymentStatus: 'paid',
+      supplierStatus: submitted.supplierStatus,
+      status: submitted.status,
+      supplierOrderId: submitted.supplierOrderId || null,
+      message: submitted.supplierStatus === 'submitted'
+        ? 'Payment verified and your order has been submitted to Nitro.'
+        : submitted.supplierStatus === 'refund_required'
+          ? 'Payment was verified, but Nitro rejected the order. Your order is flagged for refund handling; do not pay again.'
+          : submitted.supplierStatus === 'pending_review'
+            ? 'Payment verified. Nitro submission needs a safety check; do not pay again.'
+            : 'Payment verified. Your order is being processed.'
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'NITRO_PAYMENT_VERIFICATION_FAILED';
+    console.error('CLINZY Nitro payment verification error:', message);
+    return res.status(500).json({ error: 'NITRO_PAYMENT_VERIFICATION_FAILED' });
+  }
+});
+
+nitroCheckoutRouter.get('/orders/mine', requireAuth, async (req, res) => {
+  try {
+    const snapshot = await orders.where('userId', '==', req.user!.uid).limit(50).get();
+    const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+      .sort((a: any, b: any) => {
+        const time = (value: any) => value?.toMillis ? value.toMillis() : 0;
+        return time(b.createdAt) - time(a.createdAt);
+      });
+    return res.json({ success: true, orders: items });
+  } catch (error) {
+    console.error('CLINZY Nitro order list error:', error);
+    return res.status(500).json({ error: 'NITRO_ORDERS_LOAD_FAILED' });
+  }
+});
