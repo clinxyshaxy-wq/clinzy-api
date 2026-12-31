@@ -134,20 +134,27 @@ socialBoosterRouter.post('/admin/socialbooster/sync', requireAuth, requireAdmin,
     const collection = db.collection('socialbooster_imports');
     let imported = 0;
     let skipped = 0;
-    for (const item of items) {
-      try {
+    // Use bounded Firestore batches for large supplier catalogues.
+    for (let offset = 0; offset < items.length; offset += 250) {
+      const batch = db.batch();
+      let batchWrites = 0;
+      for (const item of items.slice(offset, offset + 250)) {
         const safe = safeService(item);
         const supplierId = String(safe.service ?? '').trim();
         if (!supplierId) { skipped++; continue; }
         const docId = supplierId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
         if (!docId) { skipped++; continue; }
-        await collection.doc(docId).set({
+        batch.set(collection.doc(docId), {
           ...safe, supplierId, source: 'socialbooster',
           importedAt: FieldValue.serverTimestamp(),
           customerVisible: false, orderingEnabled: false
         }, { merge: true });
-        imported++;
-      } catch (_writeError) { skipped++; }
+        batchWrites++;
+      }
+      if (batchWrites) {
+        await batch.commit();
+        imported += batchWrites;
+      }
     }
     return res.json({ success: true, supplierServices: items.length, imported, skipped, customerVisible: 0, orderingEnabled: false,
       message: 'Supplier services synced to the private admin review catalogue. Nothing was published or ordered.' });
