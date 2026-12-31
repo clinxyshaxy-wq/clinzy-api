@@ -85,6 +85,11 @@ async function request(
   }
 }
 
+// Register CLINZY's signed rental webhook with SocioSMS.
+export async function configureSocioWebhook(url: string) {
+  return request('/webhook', 'PUT', { url });
+}
+
 // Check SocioSMS supplier wallet balance
 export async function getSocioWallet() {
   return request('/wallet');
