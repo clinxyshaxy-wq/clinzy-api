@@ -875,10 +875,18 @@ rentalsRouter.get(
         (code || message) && smsReceivedAt && rentalCreatedAt !== null &&
         smsReceivedAt.getTime() < rentalCreatedAt - 5000
       );
+      // SocioSMS documents status="received" as authoritative confirmation
+      // that an SMS arrived. Its rental GET response does not guarantee a
+      // dedicated SMS timestamp, so do not hide a supplier-confirmed OTP
+      // merely because received_at is absent.
+      const supplierConfirmsSms = Boolean(
+        (code || message) && ['received', 'completed'].includes(supplierStatus)
+      );
       const messageFreshness = !(code || message)
         ? (rental.messageFreshness || null)
-        : staleSms ? 'stale' : smsReceivedAt ? 'verified' : 'unverified';
-      const unverifiedSms = Boolean((code || message) && !smsReceivedAt);
+        : staleSms ? 'stale'
+          : (supplierConfirmsSms || smsReceivedAt) ? 'verified' : 'unverified';
+      const unverifiedSms = Boolean((code || message) && !staleSms && !supplierConfirmsSms && !smsReceivedAt);
       const status = staleSms || unverifiedSms
         ? 'waiting'
         : code || message
@@ -971,9 +979,67 @@ rentalsRouter.post(
         });
       }
 
-      const result = await cancelSocioRental(
-        String(rental.providerRentalId)
-      );
+      // Never ask SocioSMS to cancel a rental after a code is known.
+      if (
+        ['received', 'completed'].includes(String(rental.status || '').toLowerCase()) ||
+        rental.messageFreshness === 'verified' ||
+        Boolean(rental.code || rental.message)
+      ) {
+        return res.status(409).json({
+          success: false,
+          refunded: false,
+          status: 'received',
+          error: 'CODE_ALREADY_RECEIVED',
+          message: 'A verification message has already arrived. This rental cannot be cancelled or refunded.'
+        });
+      }
+
+      let result: any;
+      try {
+        result = await cancelSocioRental(String(rental.providerRentalId));
+      } catch (cancelError) {
+        const details = getSocioErrorDetails(cancelError);
+        const providerCode = String(details?.response?.error?.code || '').toLowerCase();
+        if (Number(details?.status) === 409 && providerCode === 'code_received') {
+          // Supplier's 409 is definitive proof that a code exists. Retrieve
+          // it immediately and preserve it as verified if SocioSMS returns it.
+          let recovered: any = null;
+          try {
+            recovered = await getSocioRental(String(rental.providerRentalId));
+          } catch (recoveryError) {
+            console.error('CLINZY SOCIOSMS CODE RECOVERY FAILED:', errorMessage(recoveryError));
+          }
+          const recoveredCode = recovered ? getCode(recovered) : null;
+          const recoveredMessage = recovered ? getMessage(recovered) : null;
+          const recoveredStatus = recovered ? getStatus(recovered) : 'received';
+          const hasRecoveredSms = Boolean(recoveredCode || recoveredMessage);
+          await rentalRef.update({
+            status: 'received',
+            ...(hasRecoveredSms ? {
+              code: recoveredCode || null,
+              message: recoveredMessage || null,
+              messageFreshness: 'verified',
+              messageReceivedAt: getSmsReceivedAt(recovered) || null,
+              messageFreshnessCheckedAt: FieldValue.serverTimestamp()
+            } : {}),
+            providerLastSupplierStatus: recoveredStatus,
+            providerLastCheckAt: FieldValue.serverTimestamp(),
+            providerLastCheckError: null,
+            updatedAt: FieldValue.serverTimestamp()
+          });
+          return res.status(409).json({
+            success: false,
+            refunded: false,
+            status: 'received',
+            error: 'CODE_ALREADY_RECEIVED',
+            codeRecovered: hasRecoveredSms,
+            message: hasRecoveredSms
+              ? 'SocioSMS confirmed that a code arrived. The message has been saved to your rental.'
+              : 'SocioSMS confirmed that a code arrived. Cancellation was stopped; refresh the inbox to retrieve the message.'
+          });
+        }
+        throw cancelError;
+      }
 
       const current = getRentalObject(result);
 
