@@ -874,7 +874,8 @@ rentalsRouter.get(
       const messageFreshness = !(code || message)
         ? (rental.messageFreshness || null)
         : staleSms ? 'stale' : smsReceivedAt ? 'verified' : 'unverified';
-      const status = staleSms
+      const unverifiedSms = Boolean((code || message) && !smsReceivedAt);
+      const status = staleSms || unverifiedSms
         ? 'waiting'
         : code || message
           ? (supplierStatus === 'waiting' || supplierStatus === 'cancelling' ? 'received' : supplierStatus)
@@ -894,7 +895,8 @@ rentalsRouter.get(
         update.messageFreshness = messageFreshness;
         update.messageReceivedAt = smsReceivedAt || null;
         update.messageFreshnessCheckedAt = FieldValue.serverTimestamp();
-        if (!staleSms) {
+        // Never store or expose an OTP unless its SMS arrival time is verifiable.
+        if (!staleSms && !unverifiedSms) {
           if (code) update.code = code;
           if (message) update.message = message;
         }
@@ -908,9 +910,9 @@ rentalsRouter.get(
         provider: 'SocioSMS',
         status,
         phoneNumber,
-        code: staleSms ? null : (code || rental.code || null),
-        message: staleSms ? null : (message || rental.message || null),
-        sms: staleSms ? null : (message || rental.message || null),
+        code: (staleSms || unverifiedSms) ? null : (code || rental.code || null),
+        message: (staleSms || unverifiedSms) ? null : (message || rental.message || null),
+        sms: (staleSms || unverifiedSms) ? null : (message || rental.message || null),
         messageFreshness,
         messageReceivedAt: smsReceivedAt ? smsReceivedAt.toISOString() : null,
         expiresAt: current?.expires_at || null
