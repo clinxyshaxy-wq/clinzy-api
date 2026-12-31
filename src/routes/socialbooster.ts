@@ -4,6 +4,7 @@ import { requireAuth, requireAdmin } from '../middleware/auth';
 export const socialBoosterRouter = Router();
 
 const API_URL = 'https://www.socialbooster.net.ng/api/v2';
+const MAX_PAGE_SIZE = 100;
 
 async function callSocialBooster(action: 'services' | 'balance', apiKey: string) {
   const response = await fetch(API_URL, {
@@ -14,7 +15,7 @@ async function callSocialBooster(action: 'services' | 'balance', apiKey: string)
       Accept: 'application/json'
     },
     body: JSON.stringify({ action }),
-    signal: AbortSignal.timeout(15000)
+    signal: AbortSignal.timeout(20000)
   });
 
   const responseText = await response.text();
@@ -38,15 +39,93 @@ async function callSocialBooster(action: 'services' | 'balance', apiKey: string)
   return data;
 }
 
-socialBoosterRouter.get('/admin/socialbooster/diagnostics', requireAuth, requireAdmin, async (_req, res) => {
+function extractServices(raw: any): any[] {
+  if (Array.isArray(raw)) return raw;
+  if (Array.isArray(raw?.services)) return raw.services;
+  if (Array.isArray(raw?.data)) return raw.data;
+  return [];
+}
+
+function safeService(item: any) {
+  return {
+    service: item?.service ?? item?.id ?? null,
+    name: String(item?.name ?? 'Unnamed service').slice(0, 180),
+    type: String(item?.type ?? '').slice(0, 100),
+    category: String(item?.category ?? '').slice(0, 160),
+    platform: String(item?.platform ?? '').slice(0, 80),
+    description: String(item?.description ?? '').slice(0, 500),
+    rate: item?.rate ?? null,
+    min: item?.min ?? null,
+    max: item?.max ?? null,
+    refill: item?.refill ?? null,
+    cancel: item?.cancel ?? null
+  };
+}
+
+function serviceMatchesPlatform(item: any, platform: string): boolean {
+  if (!platform || platform.toLowerCase() === 'all') return true;
+  const target = platform.toLowerCase();
+  const explicitPlatform = String(item?.platform ?? '').trim().toLowerCase();
+  // Prefer the supplier's explicit platform field where it is present. This avoids
+  // classifying a service as TikTok merely because its description mentions TikTok.
+  if (explicitPlatform) return explicitPlatform === target;
+  return [item?.name, item?.category, item?.description, item?.type]
+    .filter(Boolean).some(value => String(value).toLowerCase().includes(target));
+}
+
+function getApiKey(res: any): string | null {
   const apiKey = String(process.env.SOCIALBOOSTER_API_KEY || '').trim();
   if (!apiKey) {
-    return res.status(503).json({
+    res.status(503).json({
       success: false,
       error: 'SOCIALBOOSTER_NOT_CONFIGURED',
       message: 'SOCIALBOOSTER_API_KEY is not configured on the API service.'
     });
+    return null;
   }
+  return apiKey;
+}
+
+// Read-only, paginated supplier catalogue for admin review. No orders are placed.
+socialBoosterRouter.get('/admin/socialbooster/services', requireAuth, requireAdmin, async (req, res) => {
+  const apiKey = getApiKey(res);
+  if (!apiKey) return;
+  try {
+    const raw = await callSocialBooster('services', apiKey);
+    const allServices = extractServices(raw);
+    const platform = String(req.query.platform || 'all').trim().slice(0, 40);
+    const filtered = allServices.filter(item => serviceMatchesPlatform(item, platform));
+    const requestedPage = Math.max(1, Number.parseInt(String(req.query.page || '1'), 10) || 1);
+    const requestedLimit = Number.parseInt(String(req.query.limit || '50'), 10) || 50;
+    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, requestedLimit));
+    const pageCount = Math.max(1, Math.ceil(filtered.length / limit));
+    const page = Math.min(requestedPage, pageCount);
+    const start = (page - 1) * limit;
+    return res.json({
+      success: true,
+      checkedAt: new Date().toISOString(),
+      platform,
+      totalServices: allServices.length,
+      filteredCount: filtered.length,
+      page,
+      pageSize: limit,
+      pageCount,
+      services: filtered.slice(start, start + limit).map(safeService),
+      orderingEnabled: false,
+      message: 'Live supplier catalogue only. This endpoint does not place orders or charge customers.'
+    });
+  } catch (error) {
+    return res.status(502).json({
+      success: false,
+      error: 'SOCIALBOOSTER_CATALOGUE_FAILED',
+      message: error instanceof Error ? error.message : 'Could not load the supplier catalogue.'
+    });
+  }
+});
+
+socialBoosterRouter.get('/admin/socialbooster/diagnostics', requireAuth, requireAdmin, async (_req, res) => {
+  const apiKey = getApiKey(res);
+  if (!apiKey) return;
 
   const [servicesResult, balanceResult] = await Promise.allSettled([
     callSocialBooster('services', apiKey),
@@ -64,28 +143,9 @@ socialBoosterRouter.get('/admin/socialbooster/diagnostics', requireAuth, require
     errors.push(balanceResult.reason instanceof Error ? balanceResult.reason.message : 'Wallet balance request failed.');
   }
 
-  const list = Array.isArray(rawServices)
-    ? rawServices
-    : Array.isArray(rawServices?.services)
-      ? rawServices.services
-      : [];
-
-  const tiktokServices = list
-    .filter((item: any) => /tiktok/i.test([
-      item?.name, item?.category, item?.platform, item?.description
-    ].filter(Boolean).join(' ')))
-    .slice(0, 300)
-    .map((item: any) => ({
-      service: item?.service ?? item?.id ?? null,
-      name: String(item?.name ?? 'Unnamed service').slice(0, 180),
-      type: String(item?.type ?? '').slice(0, 100),
-      category: String(item?.category ?? '').slice(0, 160),
-      rate: item?.rate ?? null,
-      min: item?.min ?? null,
-      max: item?.max ?? null,
-      refill: item?.refill ?? null,
-      cancel: item?.cancel ?? null
-    }));
+  const list = extractServices(rawServices);
+  const tiktokMatches = list.filter((item: any) => serviceMatchesPlatform(item, 'TikTok'));
+  const tiktokServices = tiktokMatches.slice(0, 100).map(safeService);
 
   const balanceValue = balance && typeof balance === 'object' ? balance.balance ?? null : null;
   const balanceCurrency = balance && typeof balance === 'object'
@@ -98,7 +158,8 @@ socialBoosterRouter.get('/admin/socialbooster/diagnostics', requireAuth, require
     endpoint: API_URL,
     serviceCatalogueLoaded: servicesResult.status === 'fulfilled',
     serviceCount: list.length,
-    tiktokServiceCount: tiktokServices.length,
+    tiktokServiceCount: tiktokMatches.length,
+    tiktokServicesReturned: tiktokServices.length,
     tiktokServices,
     balanceLoaded: balanceResult.status === 'fulfilled',
     supplierBalance: balanceValue,
