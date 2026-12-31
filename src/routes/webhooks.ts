@@ -16,6 +16,28 @@ import { clinzyGateway } from '../providers/clinzy-gateway';
 
 export const webhooksRouter = Router();
 
+function getSocioSmsReceivedAt(value: any): Date | null {
+  const keys = new Set(['received_at','sms_received_at','message_received_at','code_received_at','otp_received_at','delivered_at']);
+  const seen = new Set<any>();
+  const visit = (node: any, depth = 0): Date | null => {
+    if (!node || typeof node !== 'object' || depth > 8 || seen.has(node)) return null;
+    seen.add(node);
+    for (const [key, child] of Object.entries(node)) {
+      if (keys.has(key.toLowerCase()) && child != null) {
+        const date = new Date(typeof child === 'number' && child < 100000000000 ? child * 1000 : String(child));
+        if (Number.isFinite(date.getTime())) return date;
+      }
+    }
+    for (const child of Object.values(node)) {
+      const found = visit(child, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  };
+  return visit(value);
+}
+
+
 function verifyFlutterwaveSignature(
   header: string | undefined,
   secretHash: string
@@ -307,8 +329,28 @@ webhooksRouter.post('/sociosms', async (req, res) => {
     const code = supplierRental.code == null ? '' : String(supplierRental.code).trim();
     const message = supplierRental.message == null ? '' : String(supplierRental.message);
     const hasSms = Boolean(code || message);
+    const smsReceivedAt = getSocioSmsReceivedAt(supplierRental);
+    const rentalCreatedAt = rental.createdAt && typeof rental.createdAt.toMillis === 'function'
+      ? rental.createdAt.toMillis()
+      : (rental.createdAt ? new Date(rental.createdAt).getTime() : null);
+    const staleSms = Boolean(
+      hasSms && smsReceivedAt && rentalCreatedAt !== null &&
+      Number.isFinite(rentalCreatedAt) && smsReceivedAt.getTime() < rentalCreatedAt - 5000
+    );
+    const messageFreshness = !hasSms ? null : staleSms ? 'stale' : smsReceivedAt ? 'verified' : 'unverified';
     const patch: Record<string, any> = { providerLastWebhookEvent: eventName, providerLastWebhookAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() };
-    if (hasSms || eventName === 'rental.code_received') { if (code) patch.code = code; if (message) patch.message = message; patch.status = 'received'; }
+    if (hasSms || eventName === 'rental.code_received') {
+      if (hasSms) {
+        patch.messageFreshness = messageFreshness;
+        patch.messageReceivedAt = smsReceivedAt || null;
+        patch.messageFreshnessCheckedAt = FieldValue.serverTimestamp();
+      }
+      if (!staleSms) {
+        if (code) patch.code = code;
+        if (message) patch.message = message;
+        patch.status = 'received';
+      }
+    }
     else if (eventName === 'rental.cancelled') patch.status = 'cancelled';
     else if (eventName === 'rental.expired' || eventName === 'rental.expired_refunded') patch.status = 'expired';
     else if (eventName === 'rental.created') patch.status = String(supplierRental.status || 'waiting').toLowerCase();
