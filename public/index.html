@@ -1061,7 +1061,7 @@ var clinzyInboxPollBusy=false;
      <div class="field"><label for="nitroCataloguePlatform">Platform</label><select id="nitroCataloguePlatform"><option value="">All platforms</option></select></div>
     </div>
     <div class="small muted" id="nitroCatalogueSummary" style="margin:8px 0">Catalogue has not been loaded yet.</div>
-    <button class="btn btn-primary full" id="nitroCatalogueRefresh" type="button">Load / refresh Nitro catalogue</button>
+    <button class="btn btn-primary full" id="nitroCatalogueRefresh" type="button" onclick="window.loadNitroAdminCatalogue && window.loadNitroAdminCatalogue()">Load / refresh Nitro catalogue</button>
     <div id="nitroCatalogueStatus" class="notice" style="margin-top:10px">Tap refresh to retrieve the live catalogue from Nitro.</div>
     <div id="nitroCatalogueResults" style="margin-top:10px"></div>
    </div>
@@ -2632,7 +2632,7 @@ window.go=page=>{
  }
  if(page==="transactions")loadTransactions();
  if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
- if(page==="boostadmin"){loadBoostAdmin();loadPromoterAdmin();loadNitroAdminCatalogue()}
+ if(page==="boostadmin"){loadBoostAdmin();loadPromoterAdmin()}
  if(page==="boost")loadPromoterStatus();
  if(page==="seller")loadSellerDashboard();
  if(page==="sociosms"){loadSocioServices();startRefresh()}else stopRefresh();
@@ -3139,7 +3139,7 @@ async function loadNitroAdminCatalogue(){
   const host=$("nitroCatalogueResults");if(host)host.innerHTML='<div class="empty">Nitro catalogue could not be loaded. Tap refresh to try again.</div>';
  }finally{button.disabled=false;button.textContent="Load / refresh Nitro catalogue"}
 }
-$("nitroCatalogueRefresh")?.addEventListener("click",loadNitroAdminCatalogue);
+window.loadNitroAdminCatalogue=loadNitroAdminCatalogue;
 $("nitroCatalogueSearch")?.addEventListener("input",renderNitroAdminCatalogue);
 $("nitroCataloguePlatform")?.addEventListener("change",renderNitroAdminCatalogue);
 
