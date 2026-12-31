@@ -101,13 +101,24 @@ function safeService(item: any) {
 
 function serviceMatchesPlatform(item: any, platform: string): boolean {
   if (!platform || platform.toLowerCase() === 'all') return true;
-  const target = platform.toLowerCase();
-  const explicitPlatform = String(item?.platform ?? '').trim().toLowerCase();
-  // Prefer the supplier's explicit platform field where it is present. This avoids
-  // classifying a service as TikTok merely because its description mentions TikTok.
-  if (explicitPlatform) return explicitPlatform === target;
-  return [item?.name, item?.category, item?.description, item?.type]
-    .filter(Boolean).some(value => String(value).toLowerCase().includes(target));
+  const target = platform.trim().toLowerCase();
+  const aliases: Record<string, string[]> = {
+    x: ['x', 'twitter'],
+    twitter: ['x', 'twitter'],
+    youtube: ['youtube', 'yt'],
+    facebook: ['facebook', 'fb'],
+    instagram: ['instagram', 'ig'],
+    tiktok: ['tiktok', 'tik tok']
+  };
+  const terms = aliases[target] || [target];
+  // Supplier catalogues often put values such as "TikTok Likes" or
+  // "Instagram - Followers" in the platform field. Match all descriptive
+  // fields instead of requiring an exact platform-field equality.
+  const values = [item?.platform, item?.name, item?.category, item?.description, item?.type]
+    .filter(Boolean).map(value => String(value).toLowerCase());
+  return values.some(value => terms.some(term =>
+    value === term || value.includes(term)
+  ));
 }
 
 function getApiKey(res: any): string | null {
