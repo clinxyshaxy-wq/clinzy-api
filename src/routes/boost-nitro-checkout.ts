@@ -463,7 +463,7 @@ nitroCheckoutRouter.get('/orders/verify/:orderId', requireAuth, async (req, res)
           payment.tx_ref !== order.paymentReference ||
           payment.currency !== 'NGN' ||
           toKobo(Number(payment.amount)) !== Number(order.customerAmountKobo) ||
-          String(payment.customer?.email || '').toLowerCase() !== String(order.email).toLowerCase() ||
+          (payment.customer?.email && String(payment.customer.email).toLowerCase() !== String(order.email).toLowerCase()) ||
           payment.meta?.uid !== req.user!.uid ||
           payment.meta?.orderId !== orderId ||
           payment.meta?.purpose !== 'boost_nitro_order') {
