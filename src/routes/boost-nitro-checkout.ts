@@ -102,6 +102,81 @@ function validateLink(value: unknown) {
   return url.toString();
 }
 
+async function requestNitroCustomerRefund(orderId: string, order: any) {
+  const orderRef = orders.doc(orderId);
+  const claim = await db.runTransaction(async transaction => {
+    const snap = await transaction.get(orderRef);
+    if (!snap.exists) throw new Error('NITRO_ORDER_NOT_FOUND');
+    const current = snap.data()!;
+    if (current.refundId || current.refundStatus === 'initiating' ||
+        current.refundStatus === 'initiated' || current.refundStatus === 'pending_review') {
+      return { shouldRequest: false, current };
+    }
+    if (current.paymentStatus !== 'paid' || !current.paymentTransactionId) {
+      throw new Error('NITRO_REFUND_PAYMENT_NOT_VERIFIED');
+    }
+    transaction.update(orderRef, {
+      refundStatus: 'initiating',
+      refundStartedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return { shouldRequest: true, current };
+  });
+  if (!claim.shouldRequest) return claim.current;
+
+  const secret = process.env.FLUTTERWAVE_SECRET_KEY?.trim();
+  if (!secret) {
+    await orderRef.update({ refundStatus: 'pending_review', supplierStatus: 'refund_required', updatedAt: FieldValue.serverTimestamp() });
+    return { ...order, refundStatus: 'pending_review', supplierStatus: 'refund_required' };
+  }
+
+  try {
+    const response = await fetch(
+      'https://api.flutterwave.com/v3/transactions/' + encodeURIComponent(String(order.paymentTransactionId)) + '/refund',
+      {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: Number(order.customerAmountNaira),
+          comments: 'CLINZY BOOST Nitro supplier rejected the order ' + orderId
+        }),
+        signal: AbortSignal.timeout(20_000)
+      }
+    );
+    const result: any = await response.json();
+    if (response.ok && result.status === 'success' && result.data?.id) {
+      await orderRef.update({
+        refundStatus: 'initiated',
+        refundId: String(result.data.id),
+        refundReference: clean(result.data.flw_ref, 120),
+        refundProviderStatus: clean(result.data.status, 60),
+        refundResponse: result.data,
+        supplierStatus: 'refund_initiated',
+        status: 'refund_initiated',
+        refundInitiatedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      return { ...order, refundStatus: 'initiated', supplierStatus: 'refund_initiated', status: 'refund_initiated' };
+    }
+    await orderRef.update({
+      refundStatus: 'pending_review',
+      refundError: clean(result?.message || result?.data, 220) || 'Flutterwave did not confirm refund initiation.',
+      supplierStatus: 'refund_required',
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return { ...order, refundStatus: 'pending_review', supplierStatus: 'refund_required' };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'FLUTTERWAVE_REFUND_UNCERTAIN';
+    await orderRef.update({
+      refundStatus: 'pending_review',
+      refundError: message.slice(0, 180),
+      supplierStatus: 'refund_required',
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return { ...order, refundStatus: 'pending_review', supplierStatus: 'refund_required' };
+  }
+}
+
 async function submitPaidOrder(orderId: string) {
   const orderRef = orders.doc(orderId);
   const claimed = await db.runTransaction(async transaction => {
@@ -186,7 +261,11 @@ async function submitPaidOrder(orderId: string) {
     status: isDefinitiveRejection ? 'supplier_rejected' : 'pending_review',
     updatedAt: FieldValue.serverTimestamp()
   });
-  return { ...order, supplierStatus: nextStatus, status: isDefinitiveRejection ? 'supplier_rejected' : 'pending_review' };
+  if (isDefinitiveRejection) {
+    const refund = await requestNitroCustomerRefund(orderId, order);
+    return { ...order, supplierStatus: refund.supplierStatus, status: refund.status || 'refund_required', refundStatus: refund.refundStatus };
+  }
+  return { ...order, supplierStatus: nextStatus, status: 'pending_review' };
 }
 
 /** Public customer catalogue. Only ordinary link + quantity services can be checked out. */
@@ -383,9 +462,11 @@ nitroCheckoutRouter.get('/orders/verify/:orderId', requireAuth, async (req, res)
       supplierOrderId: submitted.supplierOrderId || null,
       message: submitted.supplierStatus === 'submitted'
         ? 'Payment verified and your order has been submitted to Nitro.'
-        : submitted.supplierStatus === 'refund_required'
-          ? 'Payment was verified, but Nitro rejected the order. Your order is flagged for refund handling; do not pay again.'
-          : submitted.supplierStatus === 'pending_review'
+        : submitted.supplierStatus === 'refund_initiated'
+          ? 'Nitro rejected the order and Flutterwave refund was initiated. Refunds can take 3–15 working days; do not pay again.'
+          : submitted.supplierStatus === 'refund_required'
+            ? 'Nitro rejected the order. CLINZY could not confirm refund initiation, so it is flagged for refund review. Do not pay again.'
+            : submitted.supplierStatus === 'pending_review'
             ? 'Payment verified. Nitro submission needs a safety check; do not pay again.'
             : 'Payment verified. Your order is being processed.'
     });
