@@ -155,8 +155,10 @@ function resolveSupplierPlatform(item: any): string | null {
   const uniqueIdentity = [...new Set(identityMatches)];
   if (uniqueIdentity.length === 1) return uniqueIdentity[0];
   if (uniqueIdentity.length > 1) return null;
-  // Do not classify from free-form descriptions: they can mention other
-  // platforms incidentally and cause cross-platform catalogue contamination.
+  // Use the description only as a last resort, and only when it names
+  // exactly one supported platform. Conflicting mentions stay in More.
+  const descriptionMatches = [...new Set(platformMentions(item?.description))];
+  if (descriptionMatches.length === 1) return descriptionMatches[0];
   return null;
 }
 
