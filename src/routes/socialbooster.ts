@@ -189,11 +189,16 @@ socialBoosterRouter.get('/socialbooster/catalog', requireAuth, async (req, res) 
         type: safe.type,
         category: safe.category,
         description: safe.description,
+        supplierRatePerThousand: Number.isFinite(Number(safe.rate)) ? Number(safe.rate) : null,
+        supplierCurrency: 'NGN',
         minimum: safe.min,
         maximum: safe.max,
+        refill: safe.refill,
+        cancel: safe.cancel,
         reviewCategory: safe.reviewCategory,
         listingDecision: safe.listingDecision,
-        orderingEnabled: false
+        orderingEnabled: false,
+        checkoutMessage: 'Supplier listing only. Customer checkout is locked until the service is independently verified and approved.'
       };
     });
     return res.json({
