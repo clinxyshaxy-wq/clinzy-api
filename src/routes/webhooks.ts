@@ -353,9 +353,13 @@ webhooksRouter.post('/sociosms', async (req, res) => {
         patch.messageReceivedAt = smsReceivedAt || null;
         patch.messageFreshnessCheckedAt = FieldValue.serverTimestamp();
       }
+      // Clear any previous SMS fields first so a new code can never be
+      // paired with an older message body (or vice versa).
+      patch.code = null;
+      patch.message = null;
       if (!staleSms && smsReceivedAt) {
-        if (code) patch.code = code;
-        if (message) patch.message = message;
+        patch.code = code || null;
+        patch.message = message || null;
         patch.status = 'received';
       } else {
         // An event without a trustworthy delivery time must not surface as a usable OTP.
