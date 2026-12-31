@@ -155,8 +155,9 @@ function resolveSupplierPlatform(item: any): string | null {
   const uniqueIdentity = [...new Set(identityMatches)];
   if (uniqueIdentity.length === 1) return uniqueIdentity[0];
   if (uniqueIdentity.length > 1) return null;
-  const descriptionMatches = [...new Set(platformMentions(item?.description))];
-  return descriptionMatches.length === 1 ? descriptionMatches[0] : null;
+  // Do not classify from free-form descriptions: they can mention other
+  // platforms incidentally and cause cross-platform catalogue contamination.
+  return null;
 }
 
 function serviceMatchesPlatform(item: any, platform: string): boolean {
