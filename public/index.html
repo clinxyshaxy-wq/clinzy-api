@@ -4279,7 +4279,7 @@ async function refreshOne(id,silent){
    response?.smsCode||response?.sms_code||response?.otpCode||
    response?.otp_code||response?.verification_code
   );
-  const rentalEnded=["cancelled","cancelling","cancellation pending","expired","refunded","failed"].includes(polledStatus);
+  const rentalEnded=["cancelled","canceled","expired","refunded","failed"].includes(polledStatus);
   if((codeArrived||rentalEnded)&&clinzyInboxPollTimer){
    clearInterval(clinzyInboxPollTimer);clinzyInboxPollTimer=null;
   }
