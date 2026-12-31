@@ -4055,7 +4055,7 @@ function chatRentalCard(r,response){
  const savedRentalStatus=String(r.status||"").toLowerCase();
  const liveRentalStatus=String(response?.status||"").toLowerCase();
  const terminalSavedStatus=["cancelling","cancelled","refunded","expired","failed"].includes(savedRentalStatus);
- const status=statusLabel(terminalSavedStatus?savedRentalStatus:(liveRentalStatus||savedRentalStatus),message);
+ let status=statusLabel(terminalSavedStatus?savedRentalStatus:(liveRentalStatus||savedRentalStatus),message);
  const amount=r.amountKobo!=null?Number(r.amountKobo)/100:r.amountNaira!=null?Number(r.amountNaira):null;
  const id=rentalId(r),flag=countryFlag(country);
  const expires=response?.expiresAt||response?.expires_at||r.expiresAt||r.expires_at||null;
