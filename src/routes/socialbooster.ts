@@ -144,7 +144,12 @@ socialBoosterRouter.get('/admin/socialbooster/services', requireAuth, requireAdm
       page,
       pageSize: limit,
       pageCount,
-      services: filtered.slice(start, start + limit).map(safeService),\n      reviewSummary: {\n        excludedPendingReview: filtered.filter(item => classifySupplierService(item).listingDecision === 'excluded_pending_compliance_review').length,\n        manualReviewRequired: filtered.filter(item => classifySupplierService(item).listingDecision === 'manual_review_required').length,\n        customerPublishable: 0\n      },
+      services: filtered.slice(start, start + limit).map(safeService),
+      reviewSummary: {
+        excludedPendingReview: filtered.filter(item => classifySupplierService(item).listingDecision === 'excluded_pending_compliance_review').length,
+        manualReviewRequired: filtered.filter(item => classifySupplierService(item).listingDecision === 'manual_review_required').length,
+        customerPublishable: 0
+      },
       orderingEnabled: false,
       message: 'Live supplier catalogue only. This endpoint does not place orders or charge customers.'
     });
