@@ -1005,7 +1005,22 @@ var clinzyInboxPollBusy=false;
     <div class="boost-intro-top"><div><div class="boost-eyebrow">CLINZY BOOST</div><strong>Grow Your Social Presence</strong></div><span class="boost-status">SUPPLIER CATALOGUE</span></div>
     <p class="small muted" style="line-height:1.65;margin:9px 0 0">Choose a platform to explore services currently listed by our connected supplier. Service details and order limits come from the supplier catalogue. Availability and your final price must be verified before an order can be placed. Checkout is not available yet.</p>
    </div>
-   <div id="boostPlatformStep">
+   <div class="card" id="nitroCustomerShop" style="border-color:#3c4770;background:linear-gradient(145deg,#111a31,#0b1222)">
+ <div class="section-head" style="margin-top:0"><strong>LIVE NITRO SERVICES</strong><span>20% INCLUDED</span></div>
+ <p class="small muted" style="line-height:1.6">Browse live Nitro services. The price shown already includes CLINZY's 20% markup. Pay once through Flutterwave; successful payment is submitted to Nitro automatically.</p>
+ <input id="nitroCustomerSearch" type="search" placeholder="Search TikTok, Instagram, followers..." autocomplete="off" style="width:100%;margin:5px 0 10px">
+ <div id="nitroCustomerStatus" class="small muted" style="margin-bottom:8px">Loading Nitro's live catalogue...</div>
+ <div id="nitroCustomerServices" style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto"></div>
+ <div id="nitroCustomerOrderForm" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid #293750">
+  <strong id="nitroCustomerSelectedName">Selected service</strong><div id="nitroCustomerSelectedInfo" class="small muted" style="margin:5px 0 10px"></div>
+  <div class="field"><label for="nitroCustomerLink">Public social media link</label><input id="nitroCustomerLink" type="url" inputmode="url" placeholder="https://..." autocomplete="url"></div>
+  <div class="field"><label for="nitroCustomerQuantity">Quantity</label><input id="nitroCustomerQuantity" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter quantity"></div>
+  <div class="notice" id="nitroCustomerQuote" style="margin:9px 0">Choose a quantity to calculate your total.</div>
+  <button class="btn btn-primary full" id="nitroCustomerPay" type="button" onclick="startNitroCustomerPayment()">Continue to secure payment</button>
+  <div id="nitroCustomerOrderStatus" class="small muted" style="margin-top:9px" aria-live="polite"></div>
+ </div><div id="nitroCustomerOrders" class="small muted" style="margin-top:12px"></div>
+</div>
+<div id="boostPlatformStep">
     <div class="section-head"><strong>CHOOSE A PLATFORM</strong><span>Browse supplier services</span></div>
     <div class="boost-platform-grid" id="boostPlatformGrid">
      <button class="boost-platform" type="button" data-platform="Instagram" onclick="selectBoostPlatform('Instagram')"><span class="boost-platform-mark brand-logo instagram-logo"><img src="https://cdn.simpleicons.org/instagram/E4405F" alt="Instagram logo" loading="lazy"></span><span>Instagram</span><span class="boost-platform-arrow">›</span></button>
@@ -2624,7 +2639,7 @@ window.go=page=>{
  if(page==="accounts")loadYoungPgCatalog();
  if(page==="vpn")loadYoungPgVpnPlans();
  if(page==="boost"){
-  loadBoostCatalog();loadBoostCustomerOrders();
+  loadBoostCatalog();loadBoostCustomerOrders();loadNitroCustomerCatalog();handleNitroPaymentReturn();
   if(window.boostOrderRefreshTimer)clearInterval(window.boostOrderRefreshTimer);
   window.boostOrderRefreshTimer=setInterval(loadBoostCustomerOrders,15000);
  }else if(window.boostOrderRefreshTimer){
@@ -2639,6 +2654,54 @@ window.go=page=>{
  window.scrollTo({top:0,behavior:"smooth"});
 };
 
+let nitroCustomerServices=[],nitroCustomerSelected=null;
+function nitroCustomerMoney(value){return "₦"+(Number(value)||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});}
+window.loadNitroCustomerCatalog=async function(){
+ const host=$("nitroCustomerServices"),status=$("nitroCustomerStatus");if(host)host.innerHTML='<div class="empty">Loading live supplier services...</div>';if(status)status.textContent="Checking live Nitro prices and order limits...";
+ try{const data=await api("/v1/boost/nitro/customer-catalog");nitroCustomerServices=Array.isArray(data.services)?data.services:[];renderNitroCustomerServices();if(status)status.textContent=nitroCustomerServices.length+" live services returned by Nitro. Standard link-and-quantity services are purchasable.";loadNitroCustomerOrders();}
+ catch(error){if(host)host.innerHTML='<div class="empty">Nitro catalogue is temporarily unavailable. No prices have been guessed.</div>';if(status)status.textContent=error.message||"Could not load Nitro services.";}
+};
+function renderNitroCustomerServices(){
+ const host=$("nitroCustomerServices");if(!host)return;const query=String($("nitroCustomerSearch")?.value||"").trim().toLowerCase();
+ const rows=nitroCustomerServices.filter(item=>!query||[item.name,item.platform,item.description,item.supplierServiceId].some(v=>String(v||"").toLowerCase().includes(query)));
+ host.innerHTML=rows.slice(0,100).map(item=>{const usable=item.availableForCheckout===true&&Number(item.customerRatePer1000Naira)>0;const rate=usable?nitroCustomerMoney(item.customerRatePer1000Naira)+" / 1,000":"Not available for checkout";return '<button type="button" data-nitro-service="'+esc(item.supplierServiceId)+'" class="boost-package-option" style="text-align:left" '+(usable?'':'disabled')+'><span style="min-width:0"><strong>'+esc(item.name)+'</strong><small>'+esc(item.platform||"Other")+' · ID '+esc(item.supplierServiceId)+' · '+esc(item.type||"")+'</small><small>'+rate+' · Min '+(item.min??"—")+' / Max '+(item.max??"—")+'</small></span><span class="boost-package-price">'+(usable?'Select':'Unavailable')+'</span></button>';}).join("")||'<div class="empty">No matching Nitro services. Try another search.</div>';
+ host.querySelectorAll("[data-nitro-service]").forEach(button=>button.addEventListener("click",()=>selectNitroCustomerService(button.dataset.nitroService)));
+}
+function selectNitroCustomerService(id){
+ nitroCustomerSelected=nitroCustomerServices.find(item=>String(item.supplierServiceId)===String(id));if(!nitroCustomerSelected)return;
+ $("nitroCustomerOrderForm")?.classList.remove("hidden");$("nitroCustomerSelectedName").textContent=nitroCustomerSelected.name;
+ $("nitroCustomerSelectedInfo").textContent=(nitroCustomerSelected.platform||"Social service")+" · "+nitroCustomerMoney(nitroCustomerSelected.customerRatePer1000Naira)+" per 1,000 · Quantity "+nitroCustomerSelected.min+"–"+Number(nitroCustomerSelected.max).toLocaleString("en-NG");
+ $("nitroCustomerQuantity").min=String(nitroCustomerSelected.min);$("nitroCustomerQuantity").max=String(nitroCustomerSelected.max);$("nitroCustomerQuantity").value=String(nitroCustomerSelected.min);$("nitroCustomerLink").value="";$("nitroCustomerOrderStatus").textContent="";updateNitroCustomerQuote();$("nitroCustomerOrderForm").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function updateNitroCustomerQuote(){
+ const s=nitroCustomerSelected,input=$("nitroCustomerQuantity"),quote=$("nitroCustomerQuote"),pay=$("nitroCustomerPay");if(!s||!input||!quote)return;
+ const qty=Number(input.value),valid=Number.isSafeInteger(qty)&&qty>=s.min&&qty<=s.max;
+ if(!valid){quote.textContent="Enter a whole quantity from "+s.min+" to "+Number(s.max).toLocaleString("en-NG")+". Checkout stays disabled until valid.";if(pay)pay.disabled=true;return;}
+ const supplierKobo=Math.ceil(Number(s.supplierRatePer1000Naira)*qty/10),customerKobo=Math.ceil(supplierKobo*1.2);
+ quote.innerHTML='<div style="display:flex;justify-content:space-between"><span>Supplier cost</span><strong>'+nitroCustomerMoney(supplierKobo/100)+'</strong></div><div style="display:flex;justify-content:space-between;margin-top:5px"><span>CLINZY 20% margin</span><strong>'+nitroCustomerMoney((customerKobo-supplierKobo)/100)+'</strong></div><div style="display:flex;justify-content:space-between;margin-top:7px;padding-top:7px;border-top:1px solid #33435f"><strong>You pay</strong><strong>'+nitroCustomerMoney(customerKobo/100)+'</strong></div>';if(pay)pay.disabled=false;
+}
+$("nitroCustomerSearch")?.addEventListener("input",renderNitroCustomerServices);$("nitroCustomerQuantity")?.addEventListener("input",updateNitroCustomerQuote);
+window.startNitroCustomerPayment=async function(){
+ const s=nitroCustomerSelected,link=String($("nitroCustomerLink")?.value||"").trim(),quantity=Number($("nitroCustomerQuantity")?.value),button=$("nitroCustomerPay"),status=$("nitroCustomerOrderStatus");
+ if(!s||!Number.isSafeInteger(quantity)||quantity<s.min||quantity>s.max){toast("Choose a valid service quantity.");return;}
+ try{const url=new URL(link);if(url.protocol!=="https:"||url.username||url.password)throw new Error();}catch(_){toast("Enter a valid public HTTPS link.");return;}
+ if(button){button.disabled=true;button.textContent="Preparing payment...";}if(status)status.textContent="Rechecking the live supplier price and preparing Flutterwave...";
+ try{const result=await api("/v1/boost/nitro/orders/initialize",{method:"POST",body:JSON.stringify({serviceId:s.supplierServiceId,quantity,link})});if(status)status.textContent="Your total is "+nitroCustomerMoney(result.amountNaira)+". Opening secure checkout...";window.location.href=result.authorizationUrl;}
+ catch(error){if(status)status.textContent=error.message||"Could not start payment.";toast(error.message||"Could not start payment.");if(button){button.disabled=false;button.textContent="Continue to secure payment";}}
+};
+async function handleNitroPaymentReturn(){
+ const params=new URLSearchParams(window.location.search);if(params.get("boost_nitro_payment")!=="1")return;
+ const orderId=params.get("boostOrderId"),transactionId=params.get("transaction_id"),status=$("nitroCustomerOrderStatus");
+ if(status)status.textContent="Verifying Flutterwave payment and submitting your Nitro order...";
+ if(!orderId||!transactionId){if(status)status.textContent="Payment return details are incomplete. Check My Nitro orders; do not pay again.";return;}
+ try{const result=await api("/v1/boost/nitro/orders/verify/"+encodeURIComponent(orderId)+"?transaction_id="+encodeURIComponent(transactionId));if(status)status.textContent=result.message||("Payment: "+result.paymentStatus+" · Supplier: "+result.supplierStatus);toast(result.message||"Nitro order status updated.");await loadNitroCustomerOrders();["boost_nitro_payment","boostOrderId","transaction_id","tx_ref","status"].forEach(k=>params.delete(k));history.replaceState({},document.title,window.location.pathname+(params.toString()?"?"+params.toString():"")+window.location.hash);}
+ catch(error){if(status)status.textContent=error.message||"Could not verify payment. Check My Nitro orders and do not pay again.";toast(error.message||"Payment verification needs a retry.");}
+}
+async function loadNitroCustomerOrders(){
+ const host=$("nitroCustomerOrders");if(!host)return;try{const data=await api("/v1/boost/nitro/orders/mine"),rows=Array.isArray(data.orders)?data.orders:[];
+ host.innerHTML=rows.length?'<div class="section-head"><strong>MY NITRO ORDERS</strong><span>'+rows.length+' recent</span></div>'+rows.slice(0,8).map(item=>'<div style="padding:9px 0;border-top:1px solid #293750"><strong>'+esc(item.serviceName||"Nitro service")+'</strong><div class="small muted" style="margin-top:4px">'+Number(item.quantity||0).toLocaleString("en-NG")+' · '+nitroCustomerMoney(item.customerAmountNaira)+' · '+esc(String(item.status||"pending").replace(/_/g," "))+'</div>'+(item.supplierStatus==="pending_review"||item.supplierStatus==="refund_required"?'<div class="small" style="color:#ffbd78;margin-top:4px">CLINZY is reviewing this supplier response. Do not pay again.</div>':"")+'</div>').join(""):'<div class="small muted">Your Nitro orders will appear here after checkout.</div>';
+ }catch(error){host.textContent="Could not load Nitro orders right now.";}
+}
 let boostPlatform="",boostService="",boostCatalog=[],boostSupplierCatalog=[],boostSupplierCatalogError="",boostSelectedServiceId="",boostSelectedPackageId="",boostSavedTargetLink="";
 async function loadBoostCatalog(){
  const host=$("boostCustomerServices");
