@@ -1053,6 +1053,18 @@ var clinzyInboxPollBusy=false;
    <div class="boost-admin-hero"><div class="boost-admin-hero-top"><div><div class="boost-admin-eyebrow">CONTROL CENTRE · SOCIAL GROWTH</div><h2>CLINZY BOOST</h2><div class="subheading" style="margin:0">Manage services, packages and customer orders.</div></div><span class="boost-admin-state is-active">ADMIN</span></div><p>Build your catalogue with transparent NGN pricing. Publish only services with a genuine, tested fulfilment process.</p></div>
    <div class="notice">Delivery standard: approved creators promote real content through authentic accounts. Likes, comments, followers and views are growth goals, not guaranteed quantities. No bots, fake engagement or automated activity. Checkout stays locked until each service has been tested.</div>
    <div class="notice">The external supplier connection has been removed. CLINZY BOOST will show only services and packages configured directly in CLINZY.</div>
+   <div class="card" id="nitroSupplierCatalogueAdmin">
+    <div class="section-head" style="margin-top:0"><strong>NITRO SUPPLIER CATALOGUE</strong><span>ADMIN ONLY · READ ONLY</span></div>
+    <p class="small muted">Live services and NGN rates returned by your Nitro API account. Customer rates include CLINZY's 20% markup. This panel does not place orders or debit wallets.</p>
+    <div class="form-grid">
+     <div class="field"><label for="nitroCatalogueSearch">Search services</label><input id="nitroCatalogueSearch" type="search" placeholder="Search service, platform or ID" autocomplete="off"></div>
+     <div class="field"><label for="nitroCataloguePlatform">Platform</label><select id="nitroCataloguePlatform"><option value="">All platforms</option></select></div>
+    </div>
+    <div class="small muted" id="nitroCatalogueSummary" style="margin:8px 0">Catalogue has not been loaded yet.</div>
+    <button class="btn btn-primary full" id="nitroCatalogueRefresh" type="button">Load / refresh Nitro catalogue</button>
+    <div id="nitroCatalogueStatus" class="notice" style="margin-top:10px">Tap refresh to retrieve the live catalogue from Nitro.</div>
+    <div id="nitroCatalogueResults" style="margin-top:10px"></div>
+   </div>
    <div class="card" id="youngPgAdminRefundReview">
     <div class="section-head" style="margin-top:0"><strong>YOUNGPG ORDER REFUNDS</strong><span>ADMIN ONLY</span></div>
     <p class="small muted">Refund requests are checked automatically against YoungPG order records. When YoungPG explicitly confirms a refund, CLINZY credits the customer's wallet once. No manual approval is required.</p>
@@ -2620,7 +2632,7 @@ window.go=page=>{
  }
  if(page==="transactions")loadTransactions();
  if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
- if(page==="boostadmin"){loadBoostAdmin();loadPromoterAdmin()}
+ if(page==="boostadmin"){loadBoostAdmin();loadPromoterAdmin();loadNitroAdminCatalogue()}
  if(page==="boost")loadPromoterStatus();
  if(page==="seller")loadSellerDashboard();
  if(page==="sociosms"){loadSocioServices();startRefresh()}else stopRefresh();
@@ -3078,6 +3090,58 @@ $("boostAdminCreateService")?.addEventListener("click",async()=>{
  try{await api('/v1/boost/admin/services',{method:'POST',body:JSON.stringify(payload)});$("boostAdminTitle").value='';$("boostAdminDescription").value='';toast('Service created inactive. Add a package before enabling it.');await loadBoostAdmin()}
  catch(e){toast(e.message)}finally{button.disabled=false;button.textContent='Create service'}
 });
+
+let nitroAdminServices=[];
+let nitroAdminLoadedAt="";
+function formatNitroNaira(value){
+ const n=Number(value);
+ return Number.isFinite(n)?"₦"+n.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2}):"Rate unavailable";
+}
+function renderNitroAdminCatalogue(){
+ const host=$("nitroCatalogueResults");
+ const search=String($("nitroCatalogueSearch")?.value||"").trim().toLowerCase();
+ const platform=String($("nitroCataloguePlatform")?.value||"");
+ if(!host)return;
+ const filtered=nitroAdminServices.filter(item=>{
+  const matchesPlatform=!platform||String(item.platform||"").toLowerCase()===platform.toLowerCase();
+  const haystack=[item.name,item.platform,item.type,item.supplierServiceId,item.description].join(" ").toLowerCase();
+  return matchesPlatform&&(!search||haystack.includes(search));
+ });
+ const shown=filtered.slice(0,100);
+ host.innerHTML=shown.length?shown.map(item=>{
+  const price=item.priceStatus==="available"&&Number.isFinite(Number(item.customerRatePer1000Naira));
+  return '<article class="boost-admin-service" style="margin-bottom:9px"><div class="boost-admin-service-head"><div><div class="boost-admin-kicker">'+esc(item.platform||item.category||"Other")+' · '+esc(item.type||"Service")+' · ID '+esc(item.supplierServiceId)+'</div><strong>'+esc(item.name||"Unnamed service")+'</strong></div><span class="boost-admin-state '+(price?'is-active':'is-inactive')+'">'+(price?'RATE AVAILABLE':'RATE MISSING')+'</span></div><div class="boost-admin-package-meta" style="margin-top:8px">Supplier rate / 1,000: <strong>'+formatNitroNaira(item.supplierRatePer1000Naira)+'</strong></div><div class="boost-admin-package-meta">Customer rate / 1,000 (20% markup): <strong>'+formatNitroNaira(item.customerRatePer1000Naira)+'</strong></div><div class="boost-admin-package-meta">Order limits: '+(item.min??"—")+' to '+(item.max??"—")+' · Refill: '+(item.refill?"Yes":"No")+' · Cancel: '+(item.cancel?"Yes":"No")+'</div>'+(item.description?'<p class="boost-admin-description">'+esc(item.description)+'</p>':"")+'</article>';
+ }).join(""):'<div class="empty">No Nitro services match this search.</div>';
+ if(filtered.length>shown.length)host.insertAdjacentHTML("beforeend",'<div class="small muted" style="text-align:center;padding:10px">Showing the first 100 of '+filtered.length+' matching services. Refine your search to see others.</div>');
+ const summary=$("nitroCatalogueSummary");
+ if(summary)summary.textContent=nitroAdminServices.length.toLocaleString("en-NG")+" services loaded · "+filtered.length.toLocaleString("en-NG")+" match · "+nitroAdminServices.filter(x=>x.priceStatus==="missing").length.toLocaleString("en-NG")+" without a returned rate"+(nitroAdminLoadedAt?" · Updated "+new Date(nitroAdminLoadedAt).toLocaleString("en-NG"):"");
+}
+async function loadNitroAdminCatalogue(){
+ const status=$("nitroCatalogueStatus"),button=$("nitroCatalogueRefresh");
+ if(!status||!button)return;
+ button.disabled=true;button.textContent="Loading Nitro catalogue...";
+ status.textContent="Connecting securely to Nitro...";
+ try{
+  const data=await api("/v1/boost/nitro/catalog");
+  nitroAdminServices=Array.isArray(data.services)?data.services:[];
+  nitroAdminLoadedAt=data.checkedAt||new Date().toISOString();
+  const select=$("nitroCataloguePlatform");
+  if(select){
+   const current=select.value;
+   const platforms=[...new Set(nitroAdminServices.map(x=>String(x.platform||x.category||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+   select.innerHTML='<option value="">All platforms</option>'+platforms.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+   if(platforms.includes(current))select.value=current;
+  }
+  renderNitroAdminCatalogue();
+  status.textContent="Nitro catalogue loaded successfully. These are supplier-returned rates; no orders have been placed.";
+ }catch(error){
+  status.textContent=(error.message||"Could not load Nitro catalogue.")+" Check that NITRO_API_KEY is set in Render and your account has admin access.";
+  const host=$("nitroCatalogueResults");if(host)host.innerHTML='<div class="empty">Nitro catalogue could not be loaded. Tap refresh to try again.</div>';
+ }finally{button.disabled=false;button.textContent="Load / refresh Nitro catalogue"}
+}
+$("nitroCatalogueRefresh")?.addEventListener("click",loadNitroAdminCatalogue);
+$("nitroCatalogueSearch")?.addEventListener("input",renderNitroAdminCatalogue);
+$("nitroCataloguePlatform")?.addEventListener("change",renderNitroAdminCatalogue);
 
 function startRefresh(){
  stopRefresh();
