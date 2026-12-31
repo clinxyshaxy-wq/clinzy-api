@@ -754,6 +754,26 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
 #clinzyInstallHelp button{margin-top:10px;border:1px solid #40516d;border-radius:9px;padding:7px 12px;background:#1c2b43;color:#fff;font-weight:750}
 @media(max-width:520px){#clinzyInstallButton{right:12px;bottom:calc(82px + env(safe-area-inset-bottom))}}
 
+
+/* Clean presentation for the Nitro order note and selected-app server browser.
+   Scoped to the requested section; all existing content and actions remain. */
+#nitroCustomerOrders{margin:14px 0 18px!important;padding:0!important;color:#9eabc0!important;font-size:12px!important;line-height:1.55}
+#boostServiceStep{padding-top:2px}
+#boostServiceStep>.btn{min-height:42px;padding:10px 15px;border:1px solid #34425a;border-radius:12px;background:#121c2e;color:#e8eef9;font-size:12px;font-weight:700;box-shadow:none}
+#boostServiceStep>.section-head{margin:17px 1px 11px;align-items:center}
+#boostServiceStep>.section-head strong,#boostCustomerServices>.section-head strong{color:#e7edf8;font-size:11px;letter-spacing:.8px;line-height:1.35}
+#boostServiceStep>.section-head .btn{min-height:40px;padding:9px 14px;border-radius:12px}
+#boostServiceStep .boost-search-wrap{min-height:48px;margin:10px 0 16px;padding:0 13px;border:1px solid #293951;border-radius:14px;background:#0c1423;box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
+#boostServiceStep .boost-search-wrap input{font-size:13px!important}
+#boostServiceStep .boost-service-list{gap:10px;margin:12px 0 20px}
+#boostCustomerServices>.section-head{margin:17px 1px 12px}
+#boostCustomerServices .boost-package-option{min-height:90px;margin:0!important;padding:15px;gap:12px;border:1px solid #293951;border-radius:16px;background:linear-gradient(145deg,#121d30,#0d1626);box-shadow:0 5px 16px rgba(0,0,0,.14)}
+#boostCustomerServices .boost-package-option strong{color:#edf2fc;font-size:13px;line-height:1.4}
+#boostCustomerServices .boost-package-option small{color:#9baac0;font-size:11px;line-height:1.5}
+#boostCustomerServices .boost-package-option .btn{min-width:68px;min-height:42px;border-radius:12px;font-weight:750}
+#boostCustomerServices .boost-package-empty{padding:17px;border-radius:14px}
+@media(max-width:420px){#boostServiceStep>.section-head strong{font-size:10px;letter-spacing:.65px}#boostCustomerServices .boost-package-option{padding:13px;min-height:86px}#boostCustomerServices .boost-package-option strong{font-size:12px}}
+
 </style>
 <style>
 /* CLINZY cinematic welcome intro */
@@ -2348,99 +2368,6 @@ window.openPolicy=page=>{
 /* Nitro checkout opens as a centered modal, never as a page-top section. */
 #nitroCustomerOrderForm.nitro-checkout-modal{display:block!important;position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:calc(100vw - 28px)!important;max-width:480px!important;max-height:86dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;z-index:10050!important;margin:0!important;padding:18px!important;box-sizing:border-box!important;background:#101a2d!important;border:1px solid #435574!important;border-radius:18px!important;box-shadow:0 0 0 100vmax rgba(0,0,0,.78),0 18px 60px rgba(0,0,0,.55)!important}
 body.nitro-checkout-lock{overflow:hidden!important;touch-action:none!important}
-
-/* Clean presentation for the Nitro order note and selected-app server browser.
-   Intentionally scoped: preserve all existing page content and behaviour. */
-#nitroCustomerOrders{
-  margin:14px 0 18px!important;
-  padding:0!important;
-  color:#9eabc0!important;
-  font-size:12px!important;
-  line-height:1.55;
-}
-#boostServiceStep{padding-top:2px}
-#boostServiceStep>.btn{
-  min-height:42px;
-  padding:10px 15px;
-  border:1px solid #34425a;
-  border-radius:12px;
-  background:#121c2e;
-  color:#e8eef9;
-  font-size:12px;
-  font-weight:700;
-  box-shadow:none;
-}
-#boostServiceStep>.section-head{
-  margin:17px 1px 11px;
-  align-items:center;
-}
-#boostServiceStep>.section-head strong,
-#boostCustomerServices>.section-head strong{
-  color:#e7edf8;
-  font-size:11px;
-  letter-spacing:.8px;
-  line-height:1.35;
-}
-#boostServiceStep>.section-head .btn{
-  min-height:40px;
-  padding:9px 14px;
-  border-radius:12px;
-}
-#boostServiceStep .boost-search-wrap{
-  min-height:48px;
-  margin:10px 0 16px;
-  padding:0 13px;
-  border:1px solid #293951;
-  border-radius:14px;
-  background:#0c1423;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
-}
-#boostServiceStep .boost-search-wrap input{
-  font-size:13px!important;
-}
-#boostServiceStep .boost-service-list{
-  gap:10px;
-  margin:12px 0 20px;
-}
-#boostCustomerServices>.section-head{
-  margin:17px 1px 12px;
-}
-#boostCustomerServices .boost-package-option{
-  min-height:90px;
-  margin:0!important;
-  padding:15px;
-  gap:12px;
-  border:1px solid #293951;
-  border-radius:16px;
-  background:linear-gradient(145deg,#121d30,#0d1626);
-  box-shadow:0 5px 16px rgba(0,0,0,.14);
-}
-#boostCustomerServices .boost-package-option strong{
-  color:#edf2fc;
-  font-size:13px;
-  line-height:1.4;
-}
-#boostCustomerServices .boost-package-option small{
-  color:#9baac0;
-  font-size:11px;
-  line-height:1.5;
-}
-#boostCustomerServices .boost-package-option .btn{
-  min-width:68px;
-  min-height:42px;
-  border-radius:12px;
-  font-weight:750;
-}
-#boostCustomerServices .boost-package-empty{
-  padding:17px;
-  border-radius:14px;
-}
-@media(max-width:420px){
-  #boostServiceStep>.section-head strong{font-size:10px;letter-spacing:.65px}
-  #boostCustomerServices .boost-package-option{padding:13px;min-height:86px}
-  #boostCustomerServices .boost-package-option strong{font-size:12px}
-}
-
 </style></head><body><div class="box"><h2>${title}</h2>${text}</div>
 <script>
 (function(){
