@@ -136,6 +136,45 @@ function getMessage(result: any): string | null {
   return null;
 }
 
+
+/** Only explicit SMS-delivery timestamps count as proof of message freshness.
+ * Rental/event created_at values are deliberately not treated as SMS arrival times.
+ */
+function getSmsReceivedAt(value: any): Date | null {
+  const timestampKeys = new Set([
+    'received_at', 'sms_received_at', 'message_received_at',
+    'code_received_at', 'otp_received_at', 'delivered_at'
+  ]);
+  const seen = new Set<any>();
+  const visit = (node: any, depth = 0): Date | null => {
+    if (!node || typeof node !== 'object' || depth > 8 || seen.has(node)) return null;
+    seen.add(node);
+    for (const [key, child] of Object.entries(node)) {
+      if (timestampKeys.has(key.toLowerCase()) && child != null) {
+        const date = child instanceof Date ? child : new Date(
+          typeof child === 'number' && child < 100000000000
+            ? child * 1000
+            : String(child)
+        );
+        if (Number.isFinite(date.getTime())) return date;
+      }
+    }
+    for (const child of Object.values(node)) {
+      const found = visit(child, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  };
+  return visit(value);
+}
+
+function getRentalCreatedAtMillis(value: any): number | null {
+  const createdAt = value?.createdAt;
+  if (createdAt && typeof createdAt.toMillis === 'function') return createdAt.toMillis();
+  const parsed = createdAt instanceof Date ? createdAt : new Date(createdAt);
+  return Number.isFinite(parsed.getTime()) ? parsed.getTime() : null;
+}
+
 function getSocioErrorDetails(error: unknown): any | null {
   if (!(error instanceof Error)) return null;
 
@@ -719,6 +758,8 @@ rentalsRouter.get('/mine', requireAuth, async (req, res, next) => {
         status: data.status || 'waiting',
         code: data.code || null,
         message: data.message || null,
+        messageFreshness: data.messageFreshness || null,
+        messageReceivedAt: data.messageReceivedAt || null,
         createdAt: data.createdAt || null,
         updatedAt: data.updatedAt || null
       };
@@ -824,11 +865,20 @@ rentalsRouter.get(
       const message = getMessage(result);
       const supplierStatus = getStatus(result);
       const phoneNumber = getPhone(result) || rental.phoneNumber;
-      // If an SMS arrives while cancellation is queued, preserve the OTP and
-      // surface it instead of allowing the pending cancellation to hide it.
-      const status = code || message
-        ? (supplierStatus === 'waiting' || supplierStatus === 'cancelling' ? 'received' : supplierStatus)
-        : supplierStatus;
+      const smsReceivedAt = getSmsReceivedAt(result);
+      const rentalCreatedAt = getRentalCreatedAtMillis(rental);
+      const staleSms = Boolean(
+        (code || message) && smsReceivedAt && rentalCreatedAt !== null &&
+        smsReceivedAt.getTime() < rentalCreatedAt - 5000
+      );
+      const messageFreshness = !(code || message)
+        ? (rental.messageFreshness || null)
+        : staleSms ? 'stale' : smsReceivedAt ? 'verified' : 'unverified';
+      const status = staleSms
+        ? String(rental.status || 'waiting')
+        : code || message
+          ? (supplierStatus === 'waiting' || supplierStatus === 'cancelling' ? 'received' : supplierStatus)
+          : supplierStatus;
 
       const update: Record<string, any> = {
         status,
@@ -840,8 +890,15 @@ rentalsRouter.get(
         updatedAt: FieldValue.serverTimestamp()
       };
 
-      if (code) update.code = code;
-      if (message) update.message = message;
+      if (code || message) {
+        update.messageFreshness = messageFreshness;
+        update.messageReceivedAt = smsReceivedAt || null;
+        update.messageFreshnessCheckedAt = FieldValue.serverTimestamp();
+        if (!staleSms) {
+          if (code) update.code = code;
+          if (message) update.message = message;
+        }
+      }
       if (phoneNumber) update.phoneNumber = phoneNumber;
 
       await rentalRef.update(update);
@@ -851,9 +908,11 @@ rentalsRouter.get(
         provider: 'SocioSMS',
         status,
         phoneNumber,
-        code: code || rental.code || null,
-        message: message || rental.message || null,
-        sms: message || rental.message || null,
+        code: staleSms ? (rental.code || null) : (code || rental.code || null),
+        message: staleSms ? (rental.message || null) : (message || rental.message || null),
+        sms: staleSms ? (rental.message || null) : (message || rental.message || null),
+        messageFreshness,
+        messageReceivedAt: smsReceivedAt ? smsReceivedAt.toISOString() : null,
         expiresAt: current?.expires_at || null
       });
     } catch (error) {
