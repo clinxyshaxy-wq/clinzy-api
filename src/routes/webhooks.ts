@@ -329,7 +329,7 @@ webhooksRouter.post('/sociosms', async (req, res) => {
     const code = supplierRental.code == null ? '' : String(supplierRental.code).trim();
     const message = supplierRental.message == null ? '' : String(supplierRental.message);
     const hasSms = Boolean(code || message);
-    const smsReceivedAt = getSocioSmsReceivedAt(supplierRental);
+    const smsReceivedAt = getSocioSmsReceivedAt(event);
     const rentalCreatedAt = rental.createdAt && typeof rental.createdAt.toMillis === 'function'
       ? rental.createdAt.toMillis()
       : (rental.createdAt ? new Date(rental.createdAt).getTime() : null);
