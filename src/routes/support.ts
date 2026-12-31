@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireAdmin } from '../middleware/auth';
 import { db } from '../firebase';
 
 export const supportRouter = Router();
@@ -53,6 +53,60 @@ async function submitSupportIssue(req: Request, res: Response): Promise<void> {
     res.status(500).json({ error: 'SUPPORT_SUBMISSION_FAILED' });
   }
 }
+
+// Admin-only inbox: never return internal user IDs or document IDs to the browser.
+supportRouter.get('/admin/issues', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const snap = await db.collection('support_tickets')
+      .orderBy('createdAt', 'desc')
+      .limit(200)
+      .get();
+    const tickets = snap.docs.map(doc => {
+      const data = doc.data();
+      const dateValue = data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : null;
+      const updatedValue = data.updatedAt?.toDate ? data.updatedAt.toDate().toISOString() : null;
+      return {
+        id: doc.id,
+        email: data.email ?? 'Email unavailable',
+        category: data.category ?? 'other',
+        message: data.message ?? '',
+        status: data.status ?? 'open',
+        reply: data.adminReply ?? '',
+        createdAt: dateValue,
+        updatedAt: updatedValue
+      };
+    });
+    return res.json({ success: true, tickets });
+  } catch (error) {
+    console.error('Support inbox load failed:', error);
+    return res.status(500).json({ error: 'SUPPORT_INBOX_FAILED' });
+  }
+});
+
+supportRouter.patch('/admin/issues/:id/reply', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const id = String(req.params.id ?? '').trim().slice(0, 160);
+    const reply = String(req.body?.reply ?? '').trim();
+    const status = String(req.body?.status ?? 'answered').trim().toLowerCase();
+    if (!id || reply.length < 2 || reply.length > 3000 || !['answered', 'open', 'resolved'].includes(status)) {
+      return res.status(400).json({ error: 'INVALID_SUPPORT_REPLY' });
+    }
+    const ref = db.collection('support_tickets').doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ error: 'SUPPORT_TICKET_NOT_FOUND' });
+    await ref.update({
+      adminReply: reply,
+      status,
+      repliedAt: new Date(),
+      repliedBy: req.user!.uid,
+      updatedAt: new Date()
+    });
+    return res.json({ success: true, status });
+  } catch (error) {
+    console.error('Support reply failed:', error);
+    return res.status(500).json({ error: 'SUPPORT_REPLY_FAILED' });
+  }
+});
 
 supportRouter.post('/issues', requireAuth, (req, res) => {
   void submitSupportIssue(req, res);
