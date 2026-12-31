@@ -3985,7 +3985,10 @@ function chatRentalCard(r,response){
  const country=r.countryName||r.country_name||r.countryId||r.country_id||"";
  const phone=rentalPhone(r),code=message?.code||message?.otp||message?.verificationCode||"";
  const sms=message?.sms||message?.text||(typeof message?.message==="string"?message.message:"");
- const status=statusLabel(response?.status||r.status,message);
+ const savedRentalStatus=String(r.status||"").toLowerCase();
+ const liveRentalStatus=String(response?.status||"").toLowerCase();
+ const terminalSavedStatus=["cancelling","cancelled","refunded","expired","failed"].includes(savedRentalStatus);
+ const status=statusLabel(terminalSavedStatus?savedRentalStatus:(liveRentalStatus||savedRentalStatus),message);
  const amount=r.amountKobo!=null?Number(r.amountKobo)/100:r.amountNaira!=null?Number(r.amountNaira):null;
  const id=rentalId(r),flag=countryFlag(country);
  const expires=response?.expiresAt||response?.expires_at||r.expiresAt||r.expires_at||null;
@@ -4141,7 +4144,7 @@ async function refreshOne(id,silent){
   }
   const rental=myRentals.find(x=>rentalId(x)===id);
   if(rental&&response){
-   if(response.status)rental.status=response.status;
+   if(response.status){const saved=String(rental.status||"").toLowerCase();const incoming=String(response.status).toLowerCase();const savedTerminal=["cancelling","cancelled","refunded","expired","failed"].includes(saved);if(!savedTerminal||["cancelled","refunded","expired","failed"].includes(incoming))rental.status=response.status;}
    if(response.code)rental.code=response.code;
    if(response.message||response.sms)rental.message=response.message||response.sms;
   }
