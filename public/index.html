@@ -3211,12 +3211,9 @@ async function loadSocialBoosterCatalogue(page){
     const rate=item.rate===null||item.rate===undefined?"Not supplied":String(item.rate);
     const rateNumber=Number(item.rate);
     const hasRate=item.rate!==null&&item.rate!==undefined&&String(item.rate).trim()!==""&&Number.isFinite(rateNumber)&&rateNumber>=0;
-    const rateDivisor=Number(item.rateUnit?.divisor);
-    const confirmedNgn=String(item.rateCurrency||"").toUpperCase()==="NGN";
-    const canEstimate=hasRate&&Number.isFinite(rateDivisor)&&rateDivisor>0&&confirmedNgn;
-    const perThousandEstimate=canEstimate?Math.ceil(rateNumber*1.2*1000/rateDivisor*100)/100:null;
-    const estimateText=canEstimate?"₦"+perThousandEstimate.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" per "+rateDivisor.toLocaleString("en-NG"):"Price unavailable · unit or NGN currency not confirmed";
-    return '<article class="boost-admin-service"><div class="boost-admin-service-head"><div class="boost-admin-service-title"><div><div class="boost-admin-kicker">'+esc(item.platform||item.category||item.type||"Uncategorised")+'</div><strong>'+esc(item.name||"Unnamed service")+'</strong></div></div><span class="boost-admin-state">SUPPLIER LISTED</span></div><div class="boost-admin-package-meta">Supplier ID: '+esc(item.service??"—")+'<br>Type: '+esc(item.type||"Not stated")+' · Category: '+esc(item.category||"Not stated")+'<br>Supplier rate: '+esc(rate)+' '+esc(item.rateUnit?.label||'unit not confirmed')+' · '+esc(item.rateCurrency?String(item.rateCurrency).toUpperCase():'currency not stated by service API')+'<br>Minimum: '+esc(item.min??"—")+' · Maximum: '+esc(item.max??"—")+'<br>Refill: '+esc(item.refill??"Not stated")+' · Cancel: '+esc(item.cancel??"Not stated")+'<br>CLINZY category: '+esc(item.reviewCategory||"Other / unclassified")+'<br>Listing decision: '+esc(item.listingDecision==="excluded_pending_compliance_review"?"NOT ELIGIBLE — REVIEW REQUIRED":"MANUAL REVIEW REQUIRED")+'</div>'+(item.description?'<p class="boost-admin-description">'+esc(item.description)+'</p>':'')+(item.reviewReason?'<p class="small muted">'+esc(item.reviewReason)+'</p>':'')+'<div class="boost-admin-package-builder"><div class="boost-admin-builder-heading"><strong>CLINZY price estimate</strong><span>20% MARKUP · PROVISIONAL NGN</span></div><div class="field"><label>Order quantity</label><input type="number" min="1" step="1" value="1000" '+(canEstimate?'':'disabled')+' data-sb-rate="'+(canEstimate?String(rateNumber):'')+'" data-sb-divisor="'+(canEstimate?String(rateDivisor):'')+'" oninput="updateSocialBoosterEstimate(this)" placeholder="Enter quantity"></div><div class="boost-admin-package-meta">Estimated customer total: <strong class="sb-price-output">'+estimateText+'</strong></div><p class="boost-admin-helper">Only calculated when the supplier explicitly confirms NGN and the rate unit. Formula: rate × 1.20 × quantity ÷ confirmed unit divisor. Estimate only; no checkout or supplier order.</p></div></article>';
+    const perThousandEstimate=hasRate?Math.ceil(rateNumber*1.2*100)/100:null;
+    const estimateText=hasRate?"₦"+perThousandEstimate.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2}):"No supplier rate returned";
+    return '<article class="boost-admin-service"><div class="boost-admin-service-head"><div class="boost-admin-service-title"><div><div class="boost-admin-kicker">'+esc(item.platform||item.category||item.type||"Uncategorised")+'</div><strong>'+esc(item.name||"Unnamed service")+'</strong></div></div><span class="boost-admin-state">SUPPLIER LISTED</span></div><div class="boost-admin-package-meta">Supplier ID: '+esc(item.service??"—")+'<br>Type: '+esc(item.type||"Not stated")+' · Category: '+esc(item.category||"Not stated")+'<br>Supplier rate: '+esc(rate)+' per 1,000 · '+esc(item.rateCurrency?String(item.rateCurrency).toUpperCase():'currency not stated by service API')+'<br>Minimum: '+esc(item.min??"—")+' · Maximum: '+esc(item.max??"—")+'<br>Refill: '+esc(item.refill??"Not stated")+' · Cancel: '+esc(item.cancel??"Not stated")+'<br>CLINZY category: '+esc(item.reviewCategory||"Other / unclassified")+'<br>Listing decision: '+esc(item.listingDecision==="excluded_pending_compliance_review"?"NOT ELIGIBLE — REVIEW REQUIRED":"MANUAL REVIEW REQUIRED")+'</div>'+(item.description?'<p class="boost-admin-description">'+esc(item.description)+'</p>':'')+(item.reviewReason?'<p class="small muted">'+esc(item.reviewReason)+'</p>':'')+'<div class="boost-admin-package-builder"><div class="boost-admin-builder-heading"><strong>CLINZY price estimate</strong><span>20% MARKUP · PROVISIONAL NGN</span></div><div class="field"><label>Order quantity</label><input type="number" min="1" step="1" value="1000" '+(hasRate?'':'disabled')+' data-sb-rate="'+(hasRate?String(rateNumber):'')+'" oninput="updateSocialBoosterEstimate(this)" placeholder="Enter quantity"></div><div class="boost-admin-package-meta">Estimated customer total: <strong class="sb-price-output">'+estimateText+'</strong></div><p class="boost-admin-helper">CLINZY pricing uses the supplier rate per 1,000 units with a 20% markup. Formula: rate × 1.20 × quantity ÷ 1,000. Estimate only; no checkout or supplier order.</p></div></article>';
    }).join(""):'<div class="boost-admin-empty">No services were returned for this filter.</div>';
   }
   const prev=$("socialBoosterCataloguePrev"),next=$("socialBoosterCatalogueNext");
@@ -3239,14 +3236,13 @@ async function loadSocialBoosterCatalogue(page){
 window.updateSocialBoosterEstimate=function(input){
  const rate=Number(input?.dataset?.sbRate);
  const quantity=Number(input?.value);
- const divisor=Number(input?.dataset?.sbDivisor);
  const output=input?.closest(".boost-admin-service")?.querySelector(".sb-price-output");
  if(!output)return;
- if(!Number.isFinite(rate)||rate<0||!Number.isFinite(divisor)||divisor<=0||!Number.isSafeInteger(quantity)||quantity<1){
+ if(!Number.isFinite(rate)||rate<0||!Number.isSafeInteger(quantity)||quantity<1){
   output.textContent="Enter a valid whole-number quantity";
   return;
  }
- const total=Math.ceil((rate*1.2*quantity/divisor)*100)/100;
+ const total=Math.ceil((rate*1.2*quantity/1000)*100)/100;
  output.textContent="₦"+total.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
 };
 window.loadSocialBoosterCatalogue=loadSocialBoosterCatalogue;
