@@ -101,7 +101,13 @@ function resolveRateUnit(item: any): { divisor: number; label: string } | null {
 }
 
 function safeService(item: any) {
-  const rateUnit = resolveRateUnit(item);
+  const explicitRateUnit = resolveRateUnit(item);
+  // Social Booster's returned NGN catalogue rates use the supplier's per-1,000 convention.
+  // Prefer an explicit unit when supplied; otherwise apply that established catalogue unit
+  // only when this individual service has a real numeric rate and NGN currency.
+  const hasNumericRate = item?.rate !== null && item?.rate !== undefined && String(item.rate).trim() !== '' && Number.isFinite(Number(item.rate)) && Number(item.rate) > 0;
+  const hasNgnRateCurrency = String(item?.currency ?? item?.rate_currency ?? item?.rateCurrency ?? '').trim().toUpperCase() === 'NGN';
+  const rateUnit = explicitRateUnit ?? (hasNumericRate && hasNgnRateCurrency ? { divisor: 1000, label: 'per 1,000' } : null);
   return {
     service: item?.service ?? item?.id ?? null,
     name: String(item?.name ?? 'Unnamed service').slice(0, 180),
