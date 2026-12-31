@@ -1320,7 +1320,6 @@ var clinzyInboxPollBusy=false;
       <option value="other">Something else</option>
      </select>
     </div>
-    <div class="field"><label>Rental or order ID (optional)</label><input id="supportRentalId" placeholder="Enter the ID if this concerns a number"></div>
     <div class="field"><label>Describe the issue</label><textarea id="supportMessage" maxlength="3000" placeholder="Explain what happened and what you need help with..."></textarea></div>
     <button class="btn btn-primary full" id="supportSend">Submit issue report</button>
     <div class="notice">Your report is saved to CLINZY support. Please do not include your password or one-time login codes.</div>
@@ -4410,7 +4409,6 @@ window.loadTransactions=loadTransactions;
 /* SUPPORT ISSUE REPORTING */
 $("supportSend").onclick=async()=>{
  const category=$("supportCategory").value;
- const rentalId=$("supportRentalId").value.trim();
  const message=$("supportMessage").value.trim();
  if(message.length<10)return toast("Please describe the issue in at least 10 characters.");
  const button=$("supportSend");
@@ -4419,10 +4417,9 @@ $("supportSend").onclick=async()=>{
  try{
   const result=unwrap(await api("/v1/support/issues",{
    method:"POST",
-   body:JSON.stringify({category,rentalId,message})
+   body:JSON.stringify({category,message})
   }))||{};
   $("supportMessage").value="";
-  $("supportRentalId").value="";
   toast("Report submitted"+(result.ticketId?" · "+result.ticketId:"")+".");
  }catch(error){
   toast("Could not submit report: "+error.message);
