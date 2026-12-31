@@ -345,7 +345,11 @@ webhooksRouter.post('/sociosms', async (req, res) => {
       hasSms && smsReceivedAt && rentalCreatedAt !== null &&
       Number.isFinite(rentalCreatedAt) && smsReceivedAt.getTime() < rentalCreatedAt - 5000
     );
-    const messageFreshness = !hasSms ? null : staleSms ? 'stale' : smsReceivedAt ? 'verified' : 'unverified';
+    // The signed rental.code_received event itself is authoritative proof of
+    // delivery. Some valid events omit a dedicated SMS timestamp.
+    const supplierConfirmsSms = eventName === 'rental.code_received' && hasSms;
+    const messageFreshness = !hasSms ? null : staleSms ? 'stale'
+      : (supplierConfirmsSms || smsReceivedAt) ? 'verified' : 'unverified';
     const patch: Record<string, any> = { providerLastWebhookEvent: eventName, providerLastWebhookAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() };
     if (hasSms || eventName === 'rental.code_received') {
       if (hasSms) {
@@ -357,12 +361,12 @@ webhooksRouter.post('/sociosms', async (req, res) => {
       // paired with an older message body (or vice versa).
       patch.code = null;
       patch.message = null;
-      if (!staleSms && smsReceivedAt) {
+      if (!staleSms && (supplierConfirmsSms || smsReceivedAt)) {
         patch.code = code || null;
         patch.message = message || null;
         patch.status = 'received';
       } else {
-        // An event without a trustworthy delivery time must not surface as a usable OTP.
+        // Do not expose payloads without a signed delivery event or timestamp.
         patch.status = 'waiting';
       }
     }
