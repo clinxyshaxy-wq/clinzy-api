@@ -1331,6 +1331,8 @@ var clinzyInboxPollBusy=false;
     <button class="btn btn-primary full" id="supportSend">Submit issue report</button>
     <div class="notice">Your report is saved to CLINZY support. Please do not include your password or one-time login codes.</div>
    </div>
+   <div class="section-head"><strong>MY SUPPORT REPORTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadMySupportReports()">Refresh</button></div>
+   <div id="mySupportReports" class="card"><div class="empty">Loading your reports...</div></div>
    <button class="btn btn-dark full" onclick="go('profile')">Back</button>
   </section>
 
@@ -1584,12 +1586,50 @@ function notificationDate(value){if(!value)return 0;if(value.toMillis)return val
 function updateNotificationBadge(count){const badge=$("notificationCount");if(!badge)return;const n=Math.max(0,Number(count)||0);badge.textContent=n>9?"9+":String(n);badge.classList.toggle("show",n>0);badge.setAttribute("aria-label",n+" unread notifications")}
 let clinzyNotificationRows=[],clinzyNotificationTimer=null;
 async function fetchClinzyNotifications(){
- const results=await Promise.allSettled([api("/v1/rentals/mine"),api("/v1/accounts/orders")]);const rows=[];
- if(results[0].status==="fulfilled"){const data=results[0].value;const rentals=Array.isArray(data)?data:(data.rentals||data.items||[]);rentals.forEach(item=>{const id=String(item.id||item.rentalId||"");if(!id)return;const status=String(item.status||"waiting").toLowerCase();const service=String(item.serviceName||item.service_name||item.serviceSlug||item.service||"Phone number");const country=String(item.countryName||item.country_name||item.countryId||"");const phone=String(item.phoneNumber||item.phone_number||"");rows.push({id:"number:"+id,title:/fail|reject|cancel|refund/.test(status)?"Number order update":"Phone number purchased",detail:[service,country,phone].filter(Boolean).join(" · ")||"Your number order has been recorded.",status,createdAt:item.createdAt||item.created_at})})}else console.warn("CLINZY number notifications unavailable:",results[0].reason);
- if(results[1].status==="fulfilled"){const data=results[1].value;const orders=Array.isArray(data)?data:(data.orders||data.items||[]);orders.forEach(item=>{const id=String(item.id||item.orderId||"");if(!id)return;const status=String(item.status||"pending").toLowerCase();const title=String(item.title||item.productName||item.supplierSlug||"Purchase");rows.push({id:"account:"+id,title:/deliver|complete|success/.test(status)?"Purchase successful":/fail|reject|refund|cancel/.test(status)?"Purchase update":"Purchase order update",detail:title+" · "+status.replace(/_/g," "),status,createdAt:item.createdAt||item.created_at||item.deliveredAt})})}else console.warn("CLINZY account notifications unavailable:",results[1].reason);
+ const results=await Promise.allSettled([
+  api("/v1/rentals/mine"),
+  api("/v1/accounts/orders"),
+  api("/v1/support/my/issues"),
+  api("/v1/support/admin/issues")
+ ]);
+ const rows=[];
+ if(results[0].status==="fulfilled"){const data=results[0].value;const rentals=Array.isArray(data)?data:(data.rentals||data.items||[]);rentals.forEach(item=>{const id=String(item.id||item.rentalId||"");if(!id)return;const status=String(item.status||"waiting").toLowerCase();const service=String(item.serviceName||item.service_name||item.serviceSlug||item.service||"Phone number");const country=String(item.countryName||item.country_name||item.countryId||"");const phone=String(item.phoneNumber||item.phone_number||"");rows.push({id:"number:"+id,title:/fail|reject|cancel|refund/.test(status)?"Number order update":"Phone number purchased",detail:[service,country,phone].filter(Boolean).join(" · ")||"Your number order has been recorded.",status,createdAt:item.createdAt||item.created_at,kind:"rental"})})}else console.warn("CLINZY number notifications unavailable:",results[0].reason);
+ if(results[1].status==="fulfilled"){const data=results[1].value;const orders=Array.isArray(data)?data:(data.orders||data.items||[]);orders.forEach(item=>{const id=String(item.id||item.orderId||"");if(!id)return;const status=String(item.status||"pending").toLowerCase();const title=String(item.title||item.productName||item.supplierSlug||"Purchase");rows.push({id:"account:"+id,title:/deliver|complete|success/.test(status)?"Purchase successful":/fail|reject|refund|cancel/.test(status)?"Purchase update":"Purchase order update",detail:title+" · "+status.replace(/_/g," "),status,createdAt:item.createdAt||item.created_at||item.deliveredAt,kind:"account"})})}else console.warn("CLINZY account notifications unavailable:",results[1].reason);
+ if(results[2].status==="fulfilled"){
+  const data=results[2].value;const tickets=Array.isArray(data?.tickets)?data.tickets:[];
+  tickets.filter(t=>t.reply&&t.repliedAt).forEach(t=>rows.push({id:"support-reply:"+String(t.id)+":"+String(t.repliedAt),title:"CLINZY Support replied",detail:(t.category||"Support").toUpperCase()+" · "+String(t.reply).slice(0,130),status:t.status||"answered",createdAt:t.repliedAt,kind:"support"}));
+ }else console.warn("CLINZY customer support notifications unavailable:",results[2].reason);
+ if(results[3].status==="fulfilled"){
+  const data=results[3].value;const tickets=Array.isArray(data?.tickets)?data.tickets:[];
+  tickets.filter(t=>String(t.status||"open")==="open").forEach(t=>rows.push({id:"support-new:"+String(t.id)+":"+String(t.createdAt||""),title:"New customer support report",detail:(t.email||"Customer")+" · "+(t.category||"other").toUpperCase()+" · "+String(t.message||"").slice(0,100),status:"open",createdAt:t.createdAt,kind:"admin-support"}));
+ }else if(results[3].reason?.status!==403)console.warn("CLINZY admin support notifications unavailable:",results[3].reason);
  rows.sort((a,b)=>notificationDate(b.createdAt)-notificationDate(a.createdAt));return rows;
 }
-function renderClinzyNotifications(){const host=$("notificationsList");if(!host)return;const read=readNotificationIds();if(!clinzyNotificationRows.length){host.innerHTML='<div class="empty">No purchase notifications yet. Your number and account purchases will appear here.</div>';return}host.innerHTML=clinzyNotificationRows.map(item=>{const isRead=read.has(item.id);const stamp=notificationDate(item.createdAt);return '<div class="notification-row '+(isRead?"read":"")+'"><span class="notification-dot"></span><div class="notification-copy"><strong>'+esc(item.title)+'</strong><small>'+esc(item.detail)+'</small><small>'+esc(item.status.replace(/_/g," "))+'</small></div><span class="notification-time">'+(stamp?esc(new Date(stamp).toLocaleDateString()):"")+'</span></div>'}).join("")}
+function openClinzyNotification(item){
+ const read=readNotificationIds();read.add(item.id);saveReadNotificationIds(read);
+ if(item.kind==="support"){window.go("support");loadMySupportReports();}
+ else if(item.kind==="admin-support"){window.go("boostadmin");loadAdminSupportInbox();}
+ else if(item.kind==="rental"){window.go("inbox");}
+ else if(item.kind==="account"){window.go("transactions");}
+}
+function renderClinzyNotifications(){
+ const host=$("notificationsList");if(!host)return;const read=readNotificationIds();
+ if(!clinzyNotificationRows.length){host.innerHTML='<div class="empty">No new notifications yet. Updates from your numbers, purchases and support will appear here.</div>';return}
+ host.replaceChildren();
+ clinzyNotificationRows.forEach(item=>{
+  const isRead=read.has(item.id);const stamp=notificationDate(item.createdAt);
+  const row=document.createElement("button");row.type="button";row.className="notification-row "+(isRead?"read":"");
+  row.style.cssText="width:100%;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer";
+  const dot=document.createElement("span");dot.className="notification-dot";
+  const copy=document.createElement("span");copy.className="notification-copy";
+  const title=document.createElement("strong");title.textContent=item.title;
+  const detail=document.createElement("small");detail.textContent=item.detail;
+  const status=document.createElement("small");status.textContent=String(item.status||"").replace(/_/g," ")+" · Tap to open";
+  copy.append(title,detail,status);
+  const time=document.createElement("span");time.className="notification-time";time.textContent=stamp?new Date(stamp).toLocaleDateString():"";
+  row.append(dot,copy,time);row.addEventListener("click",()=>openClinzyNotification(item));host.append(row);
+ });
+}
 async function loadClinzyNotifications(markRead=false){if(!currentUser||!token){updateNotificationBadge(0);return}try{clinzyNotificationRows=await fetchClinzyNotifications();const read=readNotificationIds();if(markRead){clinzyNotificationRows.forEach(item=>read.add(item.id));saveReadNotificationIds(read)}updateNotificationBadge(clinzyNotificationRows.filter(item=>!read.has(item.id)).length);renderClinzyNotifications()}catch(error){console.warn("CLINZY notifications could not be refreshed:",error)}}
 function startClinzyNotificationRefresh(){if(clinzyNotificationTimer)clearInterval(clinzyNotificationTimer);loadClinzyNotifications(false);clinzyNotificationTimer=setInterval(()=>loadClinzyNotifications(false),20000)}
 
@@ -2573,6 +2613,7 @@ window.go=page=>{
  target.classList.add("active");
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
  if(page==="notifications")loadClinzyNotifications(true);
+ if(page==="support")loadMySupportReports();
  if(page==="inbox")loadNumbers();
  if(page==="services"&&!marketServices.length)loadSocioServices();
  if(page==="accounts")loadYoungPgCatalog();
@@ -4488,6 +4529,29 @@ async function loadAdminSupportInbox(){
 }
 window.loadAdminSupportInbox=loadAdminSupportInbox;
 
+/* CUSTOMER SUPPORT REPORTS */
+async function loadMySupportReports(){
+ const host=$("mySupportReports");if(!host)return;
+ host.textContent="Loading your support reports...";
+ try{
+  const result=unwrap(await api("/v1/support/my/issues"));
+  const tickets=Array.isArray(result?.tickets)?result.tickets:[];
+  host.replaceChildren();
+  if(!tickets.length){host.textContent="You haven't submitted any support reports yet.";return;}
+  tickets.forEach(ticket=>{
+   const card=document.createElement("div");card.style.cssText="padding:12px 0;border-bottom:1px solid #292929";
+   const heading=document.createElement("strong");heading.textContent=(ticket.category||"other").toUpperCase()+" · "+String(ticket.status||"open").toUpperCase();
+   const date=document.createElement("div");date.className="small muted";date.textContent=ticket.createdAt?new Date(ticket.createdAt).toLocaleString():"Date unavailable";
+   const message=document.createElement("p");message.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55";message.textContent=ticket.message||"";
+   card.append(heading,date,message);
+   const reply=document.createElement("div");reply.className="notice";reply.style.marginTop="8px";
+   if(ticket.reply){reply.textContent="CLINZY Support: "+ticket.reply;}else{reply.textContent="Waiting for a reply from CLINZY Support.";}
+   card.append(reply);host.append(card);
+  });
+ }catch(error){host.textContent="Could not load your support reports: "+(error.message||"Please try again.");}
+}
+window.loadMySupportReports=loadMySupportReports;
+
 /* SUPPORT ISSUE REPORTING */
 $("supportSend").onclick=async()=>{
  const category=$("supportCategory").value;
@@ -4503,6 +4567,8 @@ $("supportSend").onclick=async()=>{
   }))||{};
   $("supportMessage").value="";
   toast("Your report has been submitted to CLINZY Support.");
+  await loadMySupportReports();
+  await loadClinzyNotifications(false);
  }catch(error){
   toast("Could not submit report: "+error.message);
  }finally{
