@@ -301,7 +301,7 @@ webhooksRouter.post('/sociosms', async (req, res) => {
     if (!providerRentalId) return res.status(400).json({ error: 'SOCIOSMS_RENTAL_ID_REQUIRED' });
     const supported = ['rental.created','rental.code_received','rental.cancelled','rental.expired','rental.expired_refunded'];
     if (!supported.includes(eventName)) return res.status(200).json({ ok: true, ignored: true });
-    const found = await db.collection('rentals').where('provider','==','sociosms').where('providerRentalId','==',providerRentalId).limit(1).get();
+    const found = await db.collection('rentals').where('providerRentalId','==',providerRentalId).limit(1).get();
     if (found.empty) return res.status(200).json({ ok: true, ignored: true, reason: 'RENTAL_NOT_FOUND' });
     const rentalDoc = found.docs[0]; const rental = rentalDoc.data();
     const code = supplierRental.code == null ? '' : String(supplierRental.code).trim();
