@@ -1178,6 +1178,8 @@ var clinzyInboxPollBusy=false;
     <div class="small muted" style="margin:7px 0 10px">Safely inspect the live API fields used for number stock and prices.</div>
     <button class="btn btn-dark btn-small" id="adminSocioLoadServices" type="button" onclick="loadSocioAdminServices()">Check supplier data</button>
     <div id="adminSocioStockResult" class="small muted" role="status" aria-live="polite" style="margin-top:12px;line-height:1.7;white-space:pre-wrap">No live check has been run yet.</div>
+    <button class="btn btn-dark btn-small" id="adminSocioOtpDeliveryButton" type="button" onclick="loadSocioOtpDeliveryHistory()" style="margin-top:10px">Check OTP delivery history</button>
+    <div id="adminSocioOtpDeliveryResult" class="small muted" role="status" aria-live="polite" style="margin-top:10px;line-height:1.7;white-space:pre-wrap"></div>
    </div>
    <div class="field"><label>Search social app</label><input id="servicesSearch" type="search" placeholder="Search WhatsApp, TikTok, Telegram..." oninput="renderServices()"></div>
    <div class="platform-grid" id="servicesPlatforms"><div class="empty">Loading services...</div></div>
@@ -3333,6 +3335,46 @@ authPersistenceReady.then(()=>{
 
 /* CLINZY admin-only SocioSMS live stock diagnostics.
    This reads the provider directly and never modifies customer marketplace or orders. */
+
+async function loadSocioOtpDeliveryHistory(){
+ const button=$("adminSocioOtpDeliveryButton"),host=$("adminSocioOtpDeliveryResult");
+ if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
+ if(button){button.disabled=true;button.textContent="Checking saved OTP results...";}
+ if(host)host.textContent="Reading real CLINZY SocioSMS rental records...";
+ try{
+  const result=await api("/v1/rentals/sociosms/marketplace/admin/otp-delivery");
+  const summary=Array.isArray(result.summary)?result.summary:[];
+  const records=Array.isArray(result.records)?result.records:[];
+  const lines=[
+   "Checked: "+(result.checkedAt||"just now"),
+   "Saved rentals checked: "+Number(result.total||0)+" (maximum "+Number(result.recordLimit||500)+")",
+   "OTP/SMS received: "+Number(result.received||0),
+   "No OTP/SMS saved yet: "+Number(result.waiting||0),
+   "",
+   "DELIVERY BY SERVICE / COUNTRY / SERVER"
+  ];
+  if(!summary.length)lines.push("No SocioSMS rental history is available yet.");
+  for(const group of summary){
+   lines.push(group.service+" · "+group.country+" · Server "+group.server);
+   lines.push("  Received: "+group.received+"/"+group.total+" ("+group.successRatePercent+"%) · Waiting: "+group.waiting);
+  }
+  lines.push("","INDIVIDUAL NUMBERS");
+  if(!records.length)lines.push("No purchased SocioSMS numbers found.");
+  for(const item of records){
+   lines.push((item.otpReceived?"✓ OTP RECEIVED":"○ NO OTP SAVED")+" · "+(item.phoneNumber||"Number unavailable"));
+   lines.push("  "+item.service+" · "+item.country+" · Server "+item.server+" · "+item.status);
+   if(item.receivedAt)lines.push("  Recorded: "+new Date(item.receivedAt).toLocaleString());
+  }
+  lines.push("","Note: 'OTP received' means CLINZY has saved an actual SMS body or code. Waiting does not prove the supplier never delivered it; the rental may not have been checked yet.");
+  if(host)host.textContent=lines.join("\n");
+ }catch(error){
+  if(host)host.textContent="Could not load OTP delivery history: "+(error?.message||"Request failed");
+ }finally{
+  if(button){button.disabled=false;button.textContent="Check OTP delivery history";}
+ }
+}
+window.loadSocioOtpDeliveryHistory=loadSocioOtpDeliveryHistory;
+
 async function loadSocioAdminServices(){
  const button=$("adminSocioLoadServices"),host=$("adminSocioStockResult");
  if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
