@@ -813,6 +813,9 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
 
 <script>
 var inboxResponses={};
+var clinzyActiveRentalId=null;
+var clinzyInboxPollTimer=null;
+var clinzyInboxPollBusy=false;
 /* Independent snowfall: start before the main app script, so unrelated app errors cannot disable it. */
 (function(){
  try{
@@ -4066,20 +4069,33 @@ function renderInboxList(){
  inbox.querySelectorAll("[data-open-rental]").forEach(btn=>btn.addEventListener("click",()=>openRental(btn.dataset.openRental)));
 }
 function closeRentalChat(){
+ if(clinzyInboxPollTimer){clearInterval(clinzyInboxPollTimer);clinzyInboxPollTimer=null;}
+ clinzyActiveRentalId=null;
  $("inboxPage")?.classList.remove("chat-open");
  document.body.classList.remove("clinzy-chat-active");
  renderInboxList();
 }
 window.closeRentalChat=closeRentalChat;
-function openRental(id){
- const r=myRentals.find(x=>rentalId(x)===id); if(!r)return;
- const inbox=$("inboxList");
- $("inboxPage").classList.add("chat-open");
- document.body.classList.add("clinzy-chat-active");
+function renderActiveRental(id){
+ const r=myRentals.find(x=>rentalId(x)===id);if(!r)return;
+ const inbox=$("inboxList");if(!inbox)return;
  inbox.innerHTML=chatRentalCard(r,inboxResponses[id]||{status:r.status});
  inbox.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
  inbox.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>refreshOne(b.dataset.check));
  inbox.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelRental(b.dataset.cancel,b));
+}
+function openRental(id){
+ const r=myRentals.find(x=>rentalId(x)===id); if(!r)return;
+ clinzyActiveRentalId=id;
+ const inbox=$("inboxList");
+ $("inboxPage").classList.add("chat-open");
+ document.body.classList.add("clinzy-chat-active");
+ renderActiveRental(id);
+ if(clinzyInboxPollTimer)clearInterval(clinzyInboxPollTimer);
+ refreshOne(id,true);
+ clinzyInboxPollTimer=setInterval(()=>{
+  if(clinzyActiveRentalId===id&&!clinzyInboxPollBusy)refreshOne(id,true);
+ },5000);
 }
 
 async function loadNumbers(){
@@ -4111,13 +4127,25 @@ async function loadNumbers(){
 
 window.loadNumbers=loadNumbers;
 
-async function refreshOne(id){
+async function refreshOne(id,silent){
  if(!id)return toast("Rental ID unavailable.");
+ if(clinzyInboxPollBusy)return;
+ clinzyInboxPollBusy=true;
  try{
-  await api("/v1/rentals/"+encodeURIComponent(id)+"/messages");
-  await loadNumbers();
-  toast("Inbox refreshed.");
- }catch(e){toast(e.message);}
+  const response=unwrap(await api("/v1/rentals/"+encodeURIComponent(id)+"/messages"));
+  inboxResponses[id]=response||inboxResponses[id]||{};
+  const rental=myRentals.find(x=>rentalId(x)===id);
+  if(rental&&response){
+   if(response.status)rental.status=response.status;
+   if(response.code)rental.code=response.code;
+   if(response.message||response.sms)rental.message=response.message||response.sms;
+  }
+  if(clinzyActiveRentalId===id&&$("inboxPage")?.classList.contains("chat-open")){
+   renderActiveRental(id);
+  }
+  if(!silent)toast("Inbox refreshed.");
+ }catch(e){if(!silent)toast(e.message);}
+ finally{clinzyInboxPollBusy=false;}
 }
 
 async function cancelRental(id,button){
