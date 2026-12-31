@@ -10,6 +10,7 @@ const NITRO_API_URL = 'https://nitro.ng/api/v2';
 const MARKUP_PERCENT = 20;
 const orders = db.collection('boost_nitro_orders');
 const revenue = db.collection('boost_nitro_revenue');
+const serviceHealth = db.collection('boost_nitro_service_health');
 
 type NitroService = {
   service: number | string;
@@ -65,7 +66,14 @@ async function getLiveServices(): Promise<NitroService[]> {
   return data as NitroService[];
 }
 
-function mapService(item: NitroService) {
+function classifyNitroAvailability(message: unknown): 'temporarily_unavailable' | 'discontinued' | 'rejected' {
+  const value = clean(message, 300).toLowerCase();
+  if (value.includes('service discontinued')) return 'discontinued';
+  if (value.includes('service not available') || value.includes('temporarily unavailable')) return 'temporarily_unavailable';
+  return 'rejected';
+}
+
+function mapService(item: NitroService, health?: any) {
   const rate = Number(item.rate);
   const min = Number(item.min);
   const max = Number(item.max);
@@ -90,7 +98,10 @@ function mapService(item: NitroService) {
     tier: clean(item.tier, 60),
     refillWindow: clean(item.refill_window, 80),
     stock: item.stock !== undefined && item.stock !== null && Number.isFinite(Number(item.stock)) ? Math.max(0, Number(item.stock)) : null,
-    availableForCheckout: valid && clean(item.type, 80).toLowerCase() === 'default'
+    availabilityStatus: health?.status || 'unconfirmed',
+    availabilityLabel: health?.status === 'temporarily_unavailable' ? 'Temporarily unavailable' : health?.status === 'discontinued' ? 'Discontinued by Nitro' : health?.status === 'accepted' ? 'Recently accepted by Nitro' : 'Availability unconfirmed',
+    availabilityCheckedAt: health?.checkedAt || null,
+    availableForCheckout: valid && clean(item.type, 80).toLowerCase() === 'default' && !['temporarily_unavailable', 'discontinued'].includes(health?.status)
   };
 }
 
@@ -223,6 +234,13 @@ async function submitPaidOrder(orderId: string) {
 
   const supplierOrderId = providerResult?.order;
   if (supplierOrderId !== undefined && supplierOrderId !== null && String(supplierOrderId).trim()) {
+    await serviceHealth.doc(String(order.supplierServiceId)).set({
+      serviceId: String(order.supplierServiceId),
+      status: 'accepted',
+      checkedAt: FieldValue.serverTimestamp(),
+      lastAcceptedAt: FieldValue.serverTimestamp(),
+      lastError: FieldValue.delete()
+    }, { merge: true });
     const ledgerRef = revenue.doc(orderId);
     await db.runTransaction(async transaction => {
       const current = await transaction.get(orderRef);
@@ -255,6 +273,15 @@ async function submitPaidOrder(orderId: string) {
 
   const providerError = clean(providerResult?.error || providerResult?.message, 240);
   const isDefinitiveRejection = !!providerError;
+  if (isDefinitiveRejection) {
+    const availability = classifyNitroAvailability(providerError);
+    await serviceHealth.doc(String(order.supplierServiceId)).set({
+      serviceId: String(order.supplierServiceId),
+      status: availability === 'rejected' ? 'rejected' : availability,
+      checkedAt: FieldValue.serverTimestamp(),
+      lastError: providerError.slice(0, 240)
+    }, { merge: true });
+  }
   const nextStatus = isDefinitiveRejection ? 'refund_required' : 'pending_review';
   await orderRef.update({
     supplierStatus: nextStatus,
@@ -274,7 +301,9 @@ async function submitPaidOrder(orderId: string) {
 nitroCheckoutRouter.get('/customer-catalog', requireAuth, async (_req, res) => {
   try {
     const raw = await getLiveServices();
-    const services = raw.map(mapService).filter(item => item.supplierServiceId && item.name);
+    const healthSnapshot = await serviceHealth.get();
+    const healthById = new Map(healthSnapshot.docs.map(doc => [doc.id, doc.data()]));
+    const services = raw.map(item => mapService(item, healthById.get(String(item.service)))).filter(item => item.supplierServiceId && item.name);
     return res.json({
       success: true,
       provider: 'Nitro',
@@ -308,7 +337,8 @@ nitroCheckoutRouter.post('/orders/initialize', requireAuth, async (req, res) => 
     const services = await getLiveServices();
     const rawService = services.find(item => String(item.service) === serviceId);
     if (!rawService) return res.status(404).json({ error: 'NITRO_SERVICE_NOT_FOUND' });
-    const service = mapService(rawService);
+    const healthSnap = await serviceHealth.doc(serviceId).get();
+    const service = mapService(rawService, healthSnap.exists ? healthSnap.data() : undefined);
     if (!service.availableForCheckout || !service.min || !service.max || !service.supplierRatePer1000Naira) {
       return res.status(409).json({ error: 'NITRO_SERVICE_NOT_AVAILABLE_FOR_CHECKOUT', message: 'This service needs extra order fields or has no verified live price.' });
     }
