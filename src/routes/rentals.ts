@@ -812,9 +812,10 @@ rentalsRouter.get(
 
       const savedStatus = String(rental.status || '').toLowerCase();
 
-      // A queued cancellation is not terminal: keep checking SocioSMS because
-      // an SMS may already be in flight. Only confirmed terminal states stop.
-      if (['cancelled', 'canceled', 'refunded', 'expired', 'failed'].includes(savedStatus)) {
+      // Even after expiry/cancellation, check this exact supplier rental once
+      // more: an SMS may have arrived just before the terminal transition.
+      // Only refunded/failed records stop polling completely.
+      if (['refunded', 'failed'].includes(savedStatus)) {
         return res.json({
           success: true,
           provider: 'SocioSMS',
@@ -879,9 +880,10 @@ rentalsRouter.get(
       // that an SMS arrived. Its rental GET response does not guarantee a
       // dedicated SMS timestamp, so do not hide a supplier-confirmed OTP
       // merely because received_at is absent.
-      const supplierConfirmsSms = Boolean(
-        (code || message) && ['received', 'completed'].includes(supplierStatus)
-      );
+      // This response is fetched by this exact SocioSMS rental ID. If it
+      // contains an OTP/SMS body, it is authoritative for this rental even
+      // when the supplier has already moved its status to expired/cancelled.
+      const supplierConfirmsSms = Boolean(code || message);
       const messageFreshness = !(code || message)
         ? (rental.messageFreshness || null)
         : staleSms ? 'stale'
