@@ -796,11 +796,8 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
  border-radius:18px!important;
  box-shadow:0 0 0 100vmax rgba(0,0,0,.82),0 18px 60px rgba(0,0,0,.65)!important;
 }
-body.nitro-checkout-lock{
- overflow:hidden!important;
- position:fixed!important;
- width:100%!important;
-}
+html:has(body.nitro-checkout-lock){overflow:hidden!important}
+body.nitro-checkout-lock{overflow:hidden!important;touch-action:none!important}
 #nitroCustomerOrderForm.nitro-checkout-modal .field{margin:12px 0}
 #nitroCustomerOrderForm.nitro-checkout-modal input{width:100%;min-height:48px}
 #nitroCustomerOrderForm.nitro-checkout-modal #nitroCustomerPay{min-height:52px}
