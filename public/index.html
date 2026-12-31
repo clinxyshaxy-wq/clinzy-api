@@ -1005,7 +1005,7 @@ var clinzyInboxPollBusy=false;
     <div class="boost-intro-top"><div><div class="boost-eyebrow">CLINZY BOOST</div><strong>Grow Your Social Presence</strong></div><span class="boost-status">SUPPLIER CATALOGUE</span></div>
     <p class="small muted" style="line-height:1.65;margin:9px 0 0">Customers can buy eligible Nitro services directly here: choose a service, enter the public post or profile link and quantity, review the final NGN total, then pay securely. The separate CLINZY-managed catalogue below remains a request-only workflow.</p>
    </div>
-   <div id="nitroCustomerOrderForm" class="card hidden" style="margin:12px 0;padding:14px">
+   <div id="nitroCustomerOrderForm" class="card hidden" style="margin:12px 0;padding:14px"><button class="btn btn-small" type="button" onclick="closeNitroCustomerCheckout()" style="float:right;margin:-3px 0 8px 8px">Close ✕</button>
  <strong style="display:block;margin-bottom:7px">COMPLETE YOUR PURCHASE</strong><strong id="nitroCustomerSelectedName">Selected service</strong><div id="nitroCustomerSelectedInfo" class="small muted" style="margin:5px 0 10px"></div>
  <div class="field"><label for="nitroCustomerLink">Public social media link</label><input id="nitroCustomerLink" type="url" inputmode="url" placeholder="https://..." autocomplete="url"></div>
  <div class="field"><label for="nitroCustomerQuantity">Quantity</label><input id="nitroCustomerQuantity" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter quantity"></div>
@@ -2344,6 +2344,10 @@ window.openPolicy=page=>{
 .boost-search-wrap input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:#f4f6ff!important;padding:11px 0!important;font-size:14px!important;box-shadow:none!important}
 .boost-search-wrap input::placeholder{color:#8493aa}
 .boost-search-clear{border:0;background:transparent;color:#aebbd0;font-size:22px;padding:4px 2px;cursor:pointer}
+
+/* Nitro checkout opens as a centered modal, never as a page-top section. */
+#nitroCustomerOrderForm.nitro-checkout-modal{display:block!important;position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:calc(100vw - 28px)!important;max-width:480px!important;max-height:86dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;z-index:10050!important;margin:0!important;padding:18px!important;box-sizing:border-box!important;background:#101a2d!important;border:1px solid #435574!important;border-radius:18px!important;box-shadow:0 0 0 100vmax rgba(0,0,0,.78),0 18px 60px rgba(0,0,0,.55)!important}
+body.nitro-checkout-lock{overflow:hidden!important;touch-action:none!important}
 </style></head><body><div class="box"><h2>${title}</h2>${text}</div>
 <script>
 (function(){
@@ -2676,12 +2680,19 @@ function renderNitroCustomerServices(){
  const active=String(boostPlatform||"");
  if(active&&$("boostServiceStep")&&!$("boostServiceStep").classList.contains("hidden"))renderBoostCustomerServices();
 }
+function closeNitroCustomerCheckout(){
+ const form=$("nitroCustomerOrderForm");if(form){form.classList.remove("nitro-checkout-modal");form.classList.add("hidden");}
+ document.body.classList.remove("nitro-checkout-lock");
+}
 function selectNitroCustomerService(id){
  nitroCustomerSelected=nitroCustomerServices.find(item=>String(item.supplierServiceId)===String(id));if(!nitroCustomerSelected)return;
- $("nitroCustomerOrderForm")?.classList.remove("hidden");$("nitroCustomerSelectedName").textContent=nitroCustomerSelected.name;
+ const form=$("nitroCustomerOrderForm");form?.classList.remove("hidden");form?.classList.add("nitro-checkout-modal");document.body.classList.add("nitro-checkout-lock");
+ $("nitroCustomerSelectedName").textContent=nitroCustomerSelected.name;
  $("nitroCustomerSelectedInfo").textContent=(nitroCustomerSelected.platform||"Social service")+" · "+nitroCustomerMoney(nitroCustomerSelected.customerRatePer1000Naira)+" per 1,000 · Quantity "+nitroCustomerSelected.min+"–"+Number(nitroCustomerSelected.max).toLocaleString("en-NG")+(nitroCustomerSelected.description?" · "+nitroCustomerSelected.description:"");
- $("nitroCustomerQuantity").min=String(nitroCustomerSelected.min);$("nitroCustomerQuantity").max=String(nitroCustomerSelected.max);$("nitroCustomerQuantity").value=String(nitroCustomerSelected.min);$("nitroCustomerLink").value="";$("nitroCustomerOrderStatus").textContent="";updateNitroCustomerQuote();$("nitroCustomerOrderForm").scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>{$("nitroCustomerLink")?.focus({preventScroll:true});},350);
+ $("nitroCustomerQuantity").min=String(nitroCustomerSelected.min);$("nitroCustomerQuantity").max=String(nitroCustomerSelected.max);$("nitroCustomerQuantity").value=String(nitroCustomerSelected.min);$("nitroCustomerLink").value="";$("nitroCustomerOrderStatus").textContent="";updateNitroCustomerQuote();
+ setTimeout(()=>{$("nitroCustomerLink")?.focus({preventScroll:true});},120);
 }
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("nitroCustomerOrderForm")?.classList.contains("nitro-checkout-modal"))closeNitroCustomerCheckout();});
 function updateNitroCustomerQuote(){
  const s=nitroCustomerSelected,input=$("nitroCustomerQuantity"),quote=$("nitroCustomerQuote"),pay=$("nitroCustomerPay");if(!s||!input||!quote)return;
  const qty=Number(input.value),valid=Number.isSafeInteger(qty)&&qty>=s.min&&qty<=s.max;
