@@ -4207,8 +4207,15 @@ async function refreshOne(id,silent){
   const response=unwrap(await api("/v1/rentals/"+encodeURIComponent(id)+"/messages"));
   inboxResponses[id]=response||inboxResponses[id]||{};
   const polledStatus=String(response?.status||"").toLowerCase();
-  const codeArrived=!!(response?.code||response?.otp||response?.verificationCode||response?.sms||response?.message);
-  if((codeArrived||(["received","completed","cancelled","cancelling","cancellation pending","expired","refunded","failed"].includes(polledStatus)))&&clinzyInboxPollTimer){
+  // Keep checking while the supplier says "completed"/"received" but has
+  // not actually returned an OTP or SMS body. Some supplier responses update
+  // status before the message fields become available.
+  const codeArrived=!!(
+   response?.code||response?.otp||response?.verificationCode||
+   response?.sms||response?.message
+  );
+  const rentalEnded=["cancelled","cancelling","cancellation pending","expired","refunded","failed"].includes(polledStatus);
+  if((codeArrived||rentalEnded)&&clinzyInboxPollTimer){
    clearInterval(clinzyInboxPollTimer);clinzyInboxPollTimer=null;
   }
   const rental=myRentals.find(x=>rentalId(x)===id);
