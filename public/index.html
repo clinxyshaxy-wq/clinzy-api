@@ -2676,7 +2676,7 @@ function renderNitroCustomerServices(){
 function selectNitroCustomerService(id){
  nitroCustomerSelected=nitroCustomerServices.find(item=>String(item.supplierServiceId)===String(id));if(!nitroCustomerSelected)return;
  $("nitroCustomerOrderForm")?.classList.remove("hidden");$("nitroCustomerSelectedName").textContent=nitroCustomerSelected.name;
- $("nitroCustomerSelectedInfo").textContent=(nitroCustomerSelected.platform||"Social service")+" · "+nitroCustomerMoney(nitroCustomerSelected.customerRatePer1000Naira)+" per 1,000 · Quantity "+nitroCustomerSelected.min+"–"+Number(nitroCustomerSelected.max).toLocaleString("en-NG");
+ $("nitroCustomerSelectedInfo").textContent=(nitroCustomerSelected.platform||"Social service")+" · "+nitroCustomerMoney(nitroCustomerSelected.customerRatePer1000Naira)+" per 1,000 · Quantity "+nitroCustomerSelected.min+"–"+Number(nitroCustomerSelected.max).toLocaleString("en-NG")+(nitroCustomerSelected.description?" · "+nitroCustomerSelected.description:"");
  $("nitroCustomerQuantity").min=String(nitroCustomerSelected.min);$("nitroCustomerQuantity").max=String(nitroCustomerSelected.max);$("nitroCustomerQuantity").value=String(nitroCustomerSelected.min);$("nitroCustomerLink").value="";$("nitroCustomerOrderStatus").textContent="";updateNitroCustomerQuote();$("nitroCustomerOrderForm").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function updateNitroCustomerQuote(){
