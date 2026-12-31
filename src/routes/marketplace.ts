@@ -11,7 +11,7 @@ import {
 
 export const sociosmsMarketplaceRouter = Router();
 
-/* Admin-only report of real SocioSMS rentals and saved SMS outcomes. */
+/* Admin-only report. Terminal cancellations/refunds are never counted as active waiting. */
 sociosmsMarketplaceRouter.get(
   '/sociosms/marketplace/admin/otp-delivery',
   requireAuth,
@@ -24,10 +24,17 @@ sociosmsMarketplaceRouter.get(
         .get();
       const records = snapshot.docs.map(doc => {
         const data = doc.data();
-        const received = Boolean(
+        const otpReceived = Boolean(
           (typeof data.code === 'string' && data.code.trim()) ||
           (typeof data.message === 'string' && data.message.trim())
         );
+        const status = text(data.status).toLowerCase() || 'unknown';
+        let outcome: string;
+        if (otpReceived) outcome = 'otp_received';
+        else if (['cancelled', 'canceled', 'cancelling', 'canceling', 'cancellation pending'].includes(status)) outcome = 'cancelled_no_otp';
+        else if (status === 'refunded' || status.includes('refund')) outcome = 'refunded_no_otp';
+        else if (['expired', 'failed', 'finished', 'completed', 'complete', 'closed'].includes(status)) outcome = 'terminal_no_otp';
+        else outcome = 'waiting_no_otp';
         const createdAt = data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : null;
         const updatedAt = data.updatedAt?.toDate ? data.updatedAt.toDate().toISOString() : null;
         return {
@@ -36,9 +43,10 @@ sociosmsMarketplaceRouter.get(
           service: text(data.serviceSlug) || 'Unknown service',
           country: text(data.countryId).toUpperCase() || 'Unknown',
           server: text(data.server) || 'Unknown',
-          status: text(data.status) || 'unknown',
-          otpReceived: received,
-          receivedAt: received ? (updatedAt || createdAt) : null,
+          status,
+          outcome,
+          otpReceived,
+          receivedAt: otpReceived ? (updatedAt || createdAt) : null,
           createdAt
         };
       }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
@@ -47,23 +55,28 @@ sociosmsMarketplaceRouter.get(
         const key = [item.service, item.country, item.server].join('|');
         const group = groups.get(key) || {
           service: item.service, country: item.country, server: item.server,
-          total: 0, received: 0, waiting: 0
+          total: 0, received: 0, cancelledNoOtp: 0, refundedNoOtp: 0,
+          terminalNoOtp: 0, activeWaiting: 0
         };
         group.total++;
-        if (item.otpReceived) group.received++;
-        else group.waiting++;
+        if (item.outcome === 'otp_received') group.received++;
+        else if (item.outcome === 'cancelled_no_otp') group.cancelledNoOtp++;
+        else if (item.outcome === 'refunded_no_otp') group.refundedNoOtp++;
+        else if (item.outcome === 'terminal_no_otp') group.terminalNoOtp++;
+        else group.activeWaiting++;
         groups.set(key, group);
       }
-      const summary = Array.from(groups.values()).map(group => ({
-        ...group,
-        successRatePercent: group.total ? Math.round(group.received / group.total * 1000) / 10 : 0
-      })).sort((a, b) => b.successRatePercent - a.successRatePercent || b.total - a.total);
+      const summary = Array.from(groups.values())
+        .sort((a, b) => b.total - a.total || a.service.localeCompare(b.service));
+      const count = (outcome: string) => records.filter(item => item.outcome === outcome).length;
       return res.json({
         success: true, provider: 'SocioSMS', checkedAt: new Date().toISOString(),
-        recordsReturned: records.length, recordLimit: 500,
-        total: records.length,
-        received: records.filter(item => item.otpReceived).length,
-        waiting: records.filter(item => !item.otpReceived).length,
+        recordsReturned: records.length, recordLimit: 500, total: records.length,
+        received: count('otp_received'),
+        cancelledNoOtp: count('cancelled_no_otp'),
+        refundedNoOtp: count('refunded_no_otp'),
+        terminalNoOtp: count('terminal_no_otp'),
+        activeWaiting: count('waiting_no_otp'),
         summary, records
       });
     } catch (error) {
@@ -72,7 +85,6 @@ sociosmsMarketplaceRouter.get(
     }
   }
 );
-
 
 
 const MARKUP_PERCENT = 20;
