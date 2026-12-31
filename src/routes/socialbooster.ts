@@ -51,9 +51,9 @@ function extractServices(raw: any): any[] {
 function classifySupplierService(item: any) {
   const text = [item?.name, item?.type, item?.category, item?.description]
     .filter(Boolean).join(' ').toLowerCase();
-  const metricTerms = /\\b(likes?|followers?|views?|plays?|streams?|members?|subscribers?|comments?|reactions?|watch[ -]?time|impressions?)\\b/i;
-  const creativeTerms = /\\b(content creation|video editing|graphic design|thumbnail|ugc|user generated content|creator|influencer|campaign feedback|content review)\\b/i;
-  const sharingTerms = /\\b(sharing|share|promotion|promotional|shoutout|sponsored post)\\b/i;
+  const metricTerms = /\b(likes?|followers?|views?|plays?|streams?|members?|subscribers?|comments?|reactions?|watch[ -]?time|impressions?)\b/i;
+  const creativeTerms = /\b(content creation|video editing|graphic design|thumbnail|ugc|user generated content|creator|influencer|campaign feedback|content review)\b/i;
+  const sharingTerms = /\b(sharing|share|promotion|promotional|shoutout|sponsored post)\b/i;
   if (metricTerms.test(text)) {
     return {
       reviewCategory: 'Engagement metrics',
