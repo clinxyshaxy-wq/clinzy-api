@@ -1059,6 +1059,14 @@ var clinzyInboxPollBusy=false;
     <div id="socialBoosterDiagnosticsResult" class="small muted" role="status" aria-live="polite" style="margin-top:12px;line-height:1.7;white-space:pre-wrap">No supplier check has been run yet.</div>
    </div>
 
+   <div class="card" id="socialBoosterRawInspectorPanel">
+    <div class="section-head" style="margin-top:0"><strong>RAW SUPPLIER SERVICE INSPECTOR</strong><span>ADMIN ONLY · READ ONLY</span></div>
+    <p class="small muted">Inspect the exact fields returned by Social Booster for selected supplier IDs. This reveals the actual rate fields without exposing your API key. It does not change prices or place orders.</p>
+    <div class="field"><label for="socialBoosterRawServiceIds">Supplier service IDs (comma-separated)</label><textarea id="socialBoosterRawServiceIds" rows="3" style="width:100%;min-height:74px" placeholder="SB-708E4AE9A9B9AC6C, SB-4A87C3AF14237508, SB-5AB4A7261567DD2C">SB-708E4AE9A9B9AC6C, SB-4A87C3AF14237508, SB-5AB4A7261567DD2C</textarea></div>
+    <button class="btn btn-primary full" id="socialBoosterRawInspectButton" type="button" onclick="inspectSocialBoosterRawServices()">Inspect supplier response</button>
+    <pre id="socialBoosterRawInspectorResult" class="small muted" role="status" aria-live="polite" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto">No raw supplier response inspected yet.</pre>
+   </div>
+
    <div class="card" id="socialBoosterCataloguePanel">
     <div class="section-head" style="margin-top:0"><strong>LIVE SUPPLIER CATALOGUE</strong><span>ADMIN ONLY · READ ONLY</span></div>
     <p class="small muted">Browse every service returned by Social Booster. CLINZY groups each service for compliance review. Engagement-metric delivery (likes, followers, views, plays, streams, members, comments and reactions) is not automatically publishable. Other services still require manual checks. Supplier rates are not customer prices until units and delivery are verified. This is read-only; no orders are placed.</p>
@@ -3145,6 +3153,27 @@ async function checkSocialBoosterDiagnostics(){
  }
 }
 window.checkSocialBoosterDiagnostics=checkSocialBoosterDiagnostics;
+
+async function inspectSocialBoosterRawServices(){
+ const button=$("socialBoosterRawInspectButton"),input=$("socialBoosterRawServiceIds"),host=$("socialBoosterRawInspectorResult");
+ if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
+ const ids=String(input?.value||"").split(",").map(value=>value.trim()).filter(Boolean);
+ if(!ids.length){if(host)host.textContent="Enter at least one supplier service ID.";return;}
+ if(button){button.disabled=true;button.textContent="Inspecting supplier...";}
+ if(host)host.textContent="Fetching the live Social Booster services response. No order or wallet action will occur.";
+ try{
+  const result=await api("/v1/boost/admin/socialbooster/raw-services?ids="+encodeURIComponent(ids.join(",")));
+  if(host)host.textContent=JSON.stringify(result,null,2);
+  toast("Raw supplier response loaded for "+Number(result.matchedCount||0)+" matching service(s).");
+ }catch(error){
+  if(host)host.textContent="Supplier inspection failed: "+(error.message||"Unknown error");
+  toast(error.message||"Could not inspect supplier services.");
+ }finally{
+  if(button){button.disabled=false;button.textContent="Inspect supplier response";}
+ }
+}
+window.inspectSocialBoosterRawServices=inspectSocialBoosterRawServices;
+
  
 let socialBoosterCataloguePage=1;
 let socialBoosterCataloguePageCount=1;
