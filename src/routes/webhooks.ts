@@ -353,10 +353,13 @@ webhooksRouter.post('/sociosms', async (req, res) => {
         patch.messageReceivedAt = smsReceivedAt || null;
         patch.messageFreshnessCheckedAt = FieldValue.serverTimestamp();
       }
-      if (!staleSms) {
+      if (!staleSms && smsReceivedAt) {
         if (code) patch.code = code;
         if (message) patch.message = message;
         patch.status = 'received';
+      } else {
+        // An event without a trustworthy delivery time must not surface as a usable OTP.
+        patch.status = 'waiting';
       }
     }
     else if (eventName === 'rental.cancelled') patch.status = 'cancelled';
