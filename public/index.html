@@ -4123,7 +4123,10 @@ function chatRentalCard(r,response){
  const failedRental=effectiveTerminal==="failed";
  const expiredRental=effectiveTerminal==="expired"||expiryPassed;
  const closedRental=cancelledRental||refundedRental||failedRental||expiredRental;
- if(closedRental){code="";sms="";status=refundedRental?"REFUNDED":cancelledRental?"CANCELLED":failedRental?"FAILED":"EXPIRED";}
+ if(closedRental){
+  if(message?.messageFreshness!=="verified"&&response?.messageFreshness!=="verified"&&r.messageFreshness!=="verified"){code="";sms="";}
+  status=refundedRental?"REFUNDED":cancelledRental?"CANCELLED":failedRental?"FAILED":"EXPIRED";
+ }
  const received=!!(code||sms);
  const freshness=message?.messageFreshness||response?.messageFreshness||r.messageFreshness||null;
  const freshnessNote=freshness==="verified"?"Timestamp verified":freshness==="stale"?"Old SMS blocked — not shown":freshness==="unverified"?"Timestamp unavailable — freshness unverified":"";
@@ -4304,7 +4307,10 @@ async function refreshOne(id,silent){
   if(rental&&response){
    if(response.status){const saved=String(rental.status||"").toLowerCase();const incoming=String(response.status).toLowerCase();const savedTerminal=["cancelled","canceled","refunded","expired","failed"].includes(saved);if(!savedTerminal||["cancelled","canceled","refunded","expired","failed"].includes(incoming))rental.status=response.status;}
    const terminal=["cancelled","canceled","refunded","expired","failed"].includes(String(response.status||"").toLowerCase());
-   if(terminal){rental.code=null;rental.message=null;rental.otp=null;rental.sms=null;}
+   if(terminal){
+    // Keep an already verified OTP as read-only history after expiry/cancellation.
+    if(rental.messageFreshness!=="verified"){rental.code=null;rental.message=null;rental.otp=null;rental.sms=null;}
+   }
    else{
     const freshCode=response.code||response.otp||response.verificationCode||response.smsCode||response.sms_code||null;
     const freshMessage=response.message||response.sms||null;
