@@ -4070,9 +4070,9 @@ function chatRentalCard(r,response){
  const expiryPassed=!!(expiryDate&&!isNaN(expiryDate.getTime())&&expiryDate.getTime()<=Date.now());
  let expiryText="Provider expiry unavailable";
  if(expiryDate&&!isNaN(expiryDate.getTime())){const seconds=Math.max(0,Math.floor((expiryDate.getTime()-Date.now())/1000));expiryText=seconds?`Expires in ${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m`:"Expiry time reached";}
+ const received=!!(code||sms);
  const waiting=(status==="WAITING"||status==="PENDING")&&!expiryPassed&&!received;
  if(expiryPassed&&!received&&!["CANCELLED","REFUNDED","FAILED"].includes(status))status="EXPIRED";
- const received=!!(code||sms);
  const state=received?"SUCCESSFUL":waiting?"WAITING":status;
  return `
   <article class="inbox-shell clinzy-chat">
