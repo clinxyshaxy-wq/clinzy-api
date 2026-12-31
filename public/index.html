@@ -1066,6 +1066,12 @@ var clinzyInboxPollBusy=false;
    <button class="btn btn-dark btn-small" type="button" onclick="go('profile')">← Back to Profile</button>
    <div class="boost-admin-hero"><div class="boost-admin-hero-top"><div><div class="boost-admin-eyebrow">CONTROL CENTRE · SOCIAL GROWTH</div><h2>CLINZY BOOST</h2><div class="subheading" style="margin:0">Manage services, packages and customer orders.</div></div><span class="boost-admin-state is-active">ADMIN</span></div><p>Build your catalogue with transparent NGN pricing. Publish only services with a genuine, tested fulfilment process.</p></div>
    <div class="notice">Delivery standard: approved creators promote real content through authentic accounts. Likes, comments, followers and views are growth goals, not guaranteed quantities. No bots, fake engagement or automated activity. Checkout stays locked until each service has been tested.</div>
+   <div class="card" id="socialBoosterDiagnosticsPanel">
+    <div class="section-head" style="margin-top:0"><strong>SOCIAL BOOSTER · SUPPLIER CHECK</strong><span>ADMIN ONLY · READ ONLY</span></div>
+    <p class="small muted">Check the supplier API connection, wallet currency and live service catalogue. This check does not place orders or spend supplier funds.</p>
+    <button class="btn btn-primary full" id="socialBoosterDiagnosticsButton" type="button" onclick="checkSocialBoosterDiagnostics()">Check Social Booster connection</button>
+    <div id="socialBoosterDiagnosticsResult" class="small muted" role="status" aria-live="polite" style="margin-top:12px;line-height:1.7;white-space:pre-wrap">No supplier check has been run yet.</div>
+   </div>
    <div class="card" id="youngPgAdminRefundReview">
     <div class="section-head" style="margin-top:0"><strong>YOUNGPG ORDER REFUNDS</strong><span>ADMIN ONLY</span></div>
     <p class="small muted">Refund requests are checked automatically against YoungPG order records. When YoungPG explicitly confirms a refund, CLINZY credits the customer's wallet once. No manual approval is required.</p>
@@ -3021,6 +3027,53 @@ window.submitPromoterApplication=async()=>{
  }catch(e){toast(e.message||"Could not submit application.")}
  finally{button.disabled=false;button.textContent="Submit promoter application"}
 };
+async function checkSocialBoosterDiagnostics(){
+ const button=$("socialBoosterDiagnosticsButton"),host=$("socialBoosterDiagnosticsResult");
+ if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
+ if(button){button.disabled=true;button.textContent="Checking supplier...";}
+ if(host)host.textContent="Reading the Social Booster service catalogue and wallet balance. No order will be placed.";
+ try{
+  const result=await api("/v1/boost/admin/socialbooster/diagnostics");
+  const balance=result.supplierBalance===null||result.supplierBalance===undefined?"Not returned":String(result.supplierBalance);
+  const currency=String(result.supplierCurrency||"NOT_RETURNED");
+  const services=Array.isArray(result.tiktokServices)?result.tiktokServices:[];
+  const lines=[
+   "Checked: "+(result.checkedAt||"just now"),
+   "API endpoint: "+(result.endpoint||"Social Booster API"),
+   "Service catalogue: "+(result.serviceCatalogueLoaded?"connected":"not available"),
+   "Total services returned: "+Number(result.serviceCount||0),
+   "TikTok services found: "+Number(result.tiktokServiceCount||0),
+   "Supplier balance: "+balance+" "+currency,
+   "NGN balance confirmed: "+(result.isNairaBalance?"YES":"NO — API did not return NGN"),
+   "",
+   "TIKTOK SERVICES"
+  ];
+  if(services.length){
+   services.forEach(item=>{
+    lines.push(
+     "ID "+String(item.service??"—")+" · "+String(item.name||"Unnamed")+
+     (item.category?" · "+item.category:"")+
+     " · rate: "+String(item.rate??"not listed")+
+     " · min: "+String(item.min??"—")+" · max: "+String(item.max??"—")+
+     " · refill: "+String(item.refill??"not stated")
+    );
+   });
+  }else{
+   lines.push("No TikTok-labelled services were returned by the live catalogue.");
+  }
+  if(Array.isArray(result.errors)&&result.errors.length)lines.push("API notices: "+result.errors.join(" | "));
+  lines.push("Note: the service catalogue does not state a currency per service rate unless the supplier confirms it.");
+  if(host)host.textContent=lines.join("\n");
+  toast(result.success?"Social Booster read-only check completed.":"Social Booster check completed with errors.");
+ }catch(error){
+  if(host)host.textContent="Supplier check failed: "+(error.message||"Unknown error");
+  toast(error.message||"Could not check Social Booster.");
+ }finally{
+  if(button){button.disabled=false;button.textContent="Check Social Booster connection";}
+ }
+}
+window.checkSocialBoosterDiagnostics=checkSocialBoosterDiagnostics;
+
 async function loadPromoterAdmin(){
  loadPromoterTaskAdmin();
  loadPromoterPayouts();
