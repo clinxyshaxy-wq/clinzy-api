@@ -3349,23 +3349,27 @@ async function loadSocioOtpDeliveryHistory(){
    "Checked: "+(result.checkedAt||"just now"),
    "Saved rentals checked: "+Number(result.total||0)+" (maximum "+Number(result.recordLimit||500)+")",
    "OTP/SMS received: "+Number(result.received||0),
-   "No OTP/SMS saved yet: "+Number(result.waiting||0),
+   "Still actively waiting: "+Number(result.activeWaiting||0),
+   "Cancelled without OTP: "+Number(result.cancelledNoOtp||0),
+   "Refunded without OTP: "+Number(result.refundedNoOtp||0),
+   "Other ended rentals without OTP: "+Number(result.terminalNoOtp||0),
    "",
-   "DELIVERY BY SERVICE / COUNTRY / SERVER"
+   "BY SERVICE / COUNTRY / SERVER"
   ];
   if(!summary.length)lines.push("No SocioSMS rental history is available yet.");
   for(const group of summary){
    lines.push(group.service+" · "+group.country+" · Server "+group.server);
-   lines.push("  Received: "+group.received+"/"+group.total+" ("+group.successRatePercent+"%) · Waiting: "+group.waiting);
+   lines.push("  OTP received: "+group.received+" · Active waiting: "+group.activeWaiting+" · Cancelled: "+group.cancelledNoOtp+" · Refunded: "+group.refundedNoOtp+" · Other ended: "+group.terminalNoOtp);
   }
   lines.push("","INDIVIDUAL NUMBERS");
   if(!records.length)lines.push("No purchased SocioSMS numbers found.");
   for(const item of records){
-   lines.push((item.otpReceived?"✓ OTP RECEIVED":"○ NO OTP SAVED")+" · "+(item.phoneNumber||"Number unavailable"));
+   const labels={otp_received:"✓ OTP RECEIVED",cancelled_no_otp:"— CANCELLED · NO OTP",refunded_no_otp:"— REFUNDED · NO OTP",terminal_no_otp:"— ENDED · NO OTP",waiting_no_otp:"○ STILL WAITING"};
+   lines.push((labels[item.outcome]||"○ "+item.status.toUpperCase())+" · "+(item.phoneNumber||"Number unavailable"));
    lines.push("  "+item.service+" · "+item.country+" · Server "+item.server+" · "+item.status);
    if(item.receivedAt)lines.push("  Recorded: "+new Date(item.receivedAt).toLocaleString());
   }
-  lines.push("","Note: 'OTP received' means CLINZY has saved an actual SMS body or code. Waiting does not prove the supplier never delivered it; the rental may not have been checked yet.");
+  lines.push("","Important: cancelled/refunded/ended rentals are not counted as still waiting. This report shows CLINZY-saved SMS outcomes; it cannot prove why a supplier did not deliver an OTP.");
   if(host)host.textContent=lines.join("\n");
  }catch(error){
   if(host)host.textContent="Could not load OTP delivery history: "+(error?.message||"Request failed");
