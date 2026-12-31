@@ -4102,7 +4102,9 @@ function chatRentalCard(r,response){
  let sms=message?.sms||message?.text||(typeof message?.message==="string"?message.message:"");
  const savedRentalStatus=String(r.status||"").toLowerCase();
  const liveRentalStatus=String(response?.status||"").toLowerCase();
- const terminalStatus=["cancelled","canceled","refunded","expired","failed"].includes(savedRentalStatus)?savedRentalStatus:liveRentalStatus;
+ // Live SocioSMS status overrides a stale locally-saved expiry.
+ // Keep polling old rentals so a late OTP can still be recovered.
+ const terminalStatus=liveRentalStatus||savedRentalStatus;
  let status=statusLabel(terminalStatus||savedRentalStatus,message);
  const amount=r.amountKobo!=null?Number(r.amountKobo)/100:r.amountNaira!=null?Number(r.amountNaira):null;
  const id=rentalId(r),flag=countryFlag(country);
