@@ -2670,7 +2670,7 @@ async function loadSupplierBoostCatalogue(platform){
  const host=$("boostCustomerServices");
  boostSupplierCatalog=[];
  try{
-  const data=await api("/v1/socialbooster/catalog?platform="+encodeURIComponent(platform)+"&limit=60");
+  const data=await api("/v1/boost/socialbooster/catalog?platform="+encodeURIComponent(platform)+"&limit=60");
   boostSupplierCatalog=Array.isArray(data.services)?data.services:[];
  }catch(error){
   console.warn("Social Booster customer catalogue unavailable:",error);
