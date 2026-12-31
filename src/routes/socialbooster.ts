@@ -3,7 +3,7 @@ import { requireAuth, requireAdmin } from '../middleware/auth';
 
 export const socialBoosterRouter = Router();
 
-const API_URL = 'https://socialbooster.net.ng/api/v2';
+const API_URL = 'https://www.socialbooster.net.ng/api/v2';
 
 async function callSocialBooster(action: 'services' | 'balance', apiKey: string) {
   const response = await fetch(API_URL, {
@@ -17,9 +17,16 @@ async function callSocialBooster(action: 'services' | 'balance', apiKey: string)
     signal: AbortSignal.timeout(15000)
   });
 
-  const data: any = await response.json().catch(() => null);
+  const responseText = await response.text();
+  let data: any = null;
+  try { data = responseText ? JSON.parse(responseText) : null; } catch { data = null; }
   if (!response.ok) {
-    throw new Error(`Social Booster ${action} request failed (HTTP ${response.status}).`);
+    const providerCode = typeof data?.code === 'string' ? data.code : '';
+    const providerMessage = typeof data?.message === 'string'
+      ? data.message
+      : typeof data?.error === 'string' ? data.error : '';
+    const detail = [providerCode, providerMessage].filter(Boolean).join(': ').slice(0, 240);
+    throw new Error(`Social Booster ${action} request failed (HTTP ${response.status})${detail ? ` — ${detail}` : ''}.`);
   }
   if (!data || (typeof data === 'object' && !Array.isArray(data) && data.error)) {
     throw new Error(
