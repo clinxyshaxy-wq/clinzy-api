@@ -284,6 +284,57 @@ webhooksRouter.post('/clinzy-gateway', async (req, res) => {
   }
 });
 
+/** SOCIOSMS RENTAL WEBHOOK — signed raw-body HMAC verification. */
+webhooksRouter.post('/sociosms', async (req, res) => {
+  try {
+    const secret = process.env.SOCIOSMS_WEBHOOK_SECRET;
+    const signature = req.header('x-sociosms-signature') || '';
+    if (!secret || !Buffer.isBuffer(req.body)) return res.status(503).json({ error: 'SOCIOSMS_WEBHOOK_NOT_CONFIGURED' });
+    const expected = 'sha256=' + createHmac('sha256', secret).update(req.body).digest('hex');
+    const a = Buffer.from(signature, 'utf8'); const b = Buffer.from(expected, 'utf8');
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return res.status(401).json({ error: 'INVALID_SOCIOSMS_SIGNATURE' });
+    let event: any;
+    try { event = JSON.parse(req.body.toString('utf8')); } catch { return res.status(400).json({ error: 'INVALID_JSON' }); }
+    const eventName = String(event?.event || req.header('x-sociosms-event') || '');
+    const supplierRental = event?.rental || {};
+    const providerRentalId = String(supplierRental.id || '').trim();
+    if (!providerRentalId) return res.status(400).json({ error: 'SOCIOSMS_RENTAL_ID_REQUIRED' });
+    const supported = ['rental.created','rental.code_received','rental.cancelled','rental.expired','rental.expired_refunded'];
+    if (!supported.includes(eventName)) return res.status(200).json({ ok: true, ignored: true });
+    const found = await db.collection('rentals').where('provider','==','sociosms').where('providerRentalId','==',providerRentalId).limit(1).get();
+    if (found.empty) return res.status(200).json({ ok: true, ignored: true, reason: 'RENTAL_NOT_FOUND' });
+    const rentalDoc = found.docs[0]; const rental = rentalDoc.data();
+    const code = supplierRental.code == null ? '' : String(supplierRental.code).trim();
+    const message = supplierRental.message == null ? '' : String(supplierRental.message);
+    const hasSms = Boolean(code || message);
+    const patch: Record<string, any> = { providerLastWebhookEvent: eventName, providerLastWebhookAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() };
+    if (hasSms || eventName === 'rental.code_received') { if (code) patch.code = code; if (message) patch.message = message; patch.status = 'received'; }
+    else if (eventName === 'rental.cancelled') patch.status = 'cancelled';
+    else if (eventName === 'rental.expired' || eventName === 'rental.expired_refunded') patch.status = 'expired';
+    else if (eventName === 'rental.created') patch.status = String(supplierRental.status || 'waiting').toLowerCase();
+    const refundNgn = Number(supplierRental.refunded_ngn || 0);
+    const confirmedRefund = (eventName === 'rental.cancelled' || eventName === 'rental.expired_refunded') && Number.isFinite(refundNgn) && refundNgn > 0;
+    const amountKobo = Number(rental.amountKobo);
+    if (confirmedRefund && Number.isFinite(amountKobo) && amountKobo > 0 && rental.userId) {
+      const uid = String(rental.userId); const orderId = String(rental.orderId || rentalDoc.id);
+      const walletRef = db.collection('wallets').doc(uid);
+      const refundRef = db.collection('wallet_transactions').doc(orderId + '_refund');
+      const orderRef = db.collection('rental_orders').doc(orderId);
+      await db.runTransaction(async transaction => {
+        const latest = await transaction.get(rentalDoc.ref); const existing = await transaction.get(refundRef);
+        const wallet = await transaction.get(walletRef); const order = await transaction.get(orderRef);
+        if (!latest.exists || existing.exists || latest.data()?.status === 'refunded') return;
+        const balance = Number(wallet.data()?.balanceKobo ?? 0);
+        if (!Number.isFinite(balance) || balance < 0) throw new Error('INVALID_WALLET_BALANCE');
+        transaction.set(walletRef, { balanceKobo: balance + amountKobo, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        transaction.create(refundRef, { userId: uid, type: 'otp_refund', provider: 'sociosms', amountKobo, providerRefundNgn: refundNgn, status: 'completed', orderId, rentalId: rentalDoc.id, source: 'sociosms_webhook', createdAt: FieldValue.serverTimestamp() });
+        transaction.update(rentalDoc.ref, { ...patch, status: 'refunded', refundedAt: FieldValue.serverTimestamp() });
+        if (order.exists) transaction.update(orderRef, { status: 'refunded', refundedAt: FieldValue.serverTimestamp() });
+      });
+    } else { await rentalDoc.ref.update(patch); }
+    return res.status(200).json({ ok: true, delivered: hasSms, event: eventName });
+  } catch (error) { console.error('CLINZY SocioSMS webhook error:', error); return res.status(500).json({ error: 'SOCIOSMS_WEBHOOK_PROCESSING_FAILED' }); }
+});
 /**
  * EXISTING SMS PROVIDER WEBHOOK
  * POST /v1/webhooks/:provider
