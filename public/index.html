@@ -490,7 +490,9 @@ body{background:radial-gradient(ellipse at 50% -18%,#14223b 0%,#080d18 48%,#060a
 .boost-tracker-step.done{color:#d8f7eb}
 .boost-tracker-step.current .boost-tracker-dot:after{content:"";position:absolute;inset:3px;border-radius:50%;background:#081b18}
 .boost-tracker-rejected{margin:12px 0 5px;padding:9px 11px;border:1px solid #713b46;border-radius:11px;background:#251117;color:#ff9baa;font-size:11px;font-weight:800}
-/* Decorative snowfall removed for a calmer, cleaner interface. */
+/* Visible continuous snowfall across sign-in and the customer app */
+#clinzySnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998;opacity:.92}
+/* Snow remains visible even when the device requests reduced motion. */
 
 /* Refined, mobile-first authentication screen */
 #authScreen{
@@ -752,110 +754,6 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
 #clinzyInstallHelp button{margin-top:10px;border:1px solid #40516d;border-radius:9px;padding:7px 12px;background:#1c2b43;color:#fff;font-weight:750}
 @media(max-width:520px){#clinzyInstallButton{right:12px;bottom:calc(82px + env(safe-area-inset-bottom))}}
 
-
-/* CLINZY BOOST — clean mobile visual refresh */
-:root{
- --bg:#080d18;--panel:#101827;--panel2:#151f31;--line:#293750;
- --text:#f3f6fc;--muted:#9aa8bd;--blue:#5b9cff;--purple:#8068e8;
-}
-html,body{background:#080d18!important}
-body{color:#f3f6fc}
-#boostPage{padding-top:4px}
-#boostPage .boost-back-button{margin:0 0 14px!important;border-radius:12px;padding:10px 13px}
-#boostPage .boost-intro{
- margin:0 0 18px!important;padding:17px!important;border:1px solid #2b3b56;
- border-radius:18px;background:linear-gradient(145deg,#15233a,#101827 72%);
- box-shadow:0 10px 28px rgba(0,0,0,.18)
-}
-#boostPage .boost-eyebrow{font-size:10px;letter-spacing:1.3px;color:#a9c8ff}
-#boostPage .boost-intro strong{font-size:16px;letter-spacing:-.2px}
-#boostPage .boost-intro p{font-size:11px;line-height:1.65;color:#aab6c8}
-#boostPage .boost-status{border-color:#344c70;background:#1a2b45;color:#b9d3ff}
-#boostPage .section-head{margin:20px 2px 11px;align-items:center}
-#boostPage .section-head strong{font-size:10px;letter-spacing:1px;color:#dce6f5}
-#boostPage .section-head span{font-size:10px;color:#8e9db3}
-#boostPage .boost-platform-grid{gap:9px;margin:10px 0 18px}
-#boostPage .boost-platform{
- min-height:66px;padding:11px 12px;border:1px solid #2b3b53;border-radius:15px;
- background:linear-gradient(145deg,#151f30,#111a29);box-shadow:0 3px 10px #0002
-}
-#boostPage .boost-platform.is-selected{border-color:#7baeff;background:#192d49;box-shadow:0 0 0 2px #5b9cff22}
-#boostPage .boost-platform-mark{width:36px;height:36px;flex-basis:36px;border-radius:11px}
-#boostPage .boost-platform>span:nth-child(2){font-size:12px;font-weight:750}
-#boostPage .boost-service-step,#boostPage .boost-package-step{margin-top:8px}
-#boostPage .boost-search-wrap{
- min-height:48px;margin:12px 0 16px;padding:0 14px;border:1px solid #30415a;
- border-radius:14px;background:#111b2b;box-shadow:inset 0 1px 0 #ffffff08
-}
-#boostPage .boost-search-wrap input{font-size:13px!important}
-#boostPage .boost-search-wrap input::placeholder{color:#77879f}
-#boostPage .boost-package-option{
- min-height:84px;margin:9px 0!important;padding:14px!important;gap:12px;
- border:1px solid #2b3b54;border-radius:16px;
- background:linear-gradient(145deg,#151f30,#111a29);
- box-shadow:0 5px 15px rgba(0,0,0,.16)
-}
-#boostPage .boost-package-option strong{font-size:12px;line-height:1.4;color:#f1f5fc}
-#boostPage .boost-package-option small{font-size:10px;line-height:1.5;color:#9aa9bd}
-#boostPage .boost-package-option .btn{min-width:72px;min-height:42px;border-radius:12px;font-size:11px}
-#boostPage .boost-package-empty{border:1px dashed #34445e;border-radius:15px;background:#111b2b}
-#boostPage .card{border-color:#293750;background:#101827;border-radius:17px}
-#boostPage .field{margin:12px 0}
-#boostPage .field label{font-size:11px;color:#aebbd0;font-weight:650}
-#boostPage input,#boostPage select,#boostPage textarea{
- min-height:48px;border:1px solid #34445e!important;border-radius:13px!important;
- background:#0c1422!important;color:#f4f7ff!important;padding:12px 14px!important;
- font-size:14px!important;box-shadow:none!important
-}
-#boostPage input::placeholder{color:#71819a}
-#boostPage .btn{min-height:42px;border-radius:12px;font-size:12px}
-#boostPage .btn-primary{background:linear-gradient(110deg,#397fe5,#6657d9);box-shadow:0 5px 14px #345bc333}
-#boostPage .notice{border:1px solid #34445e;border-radius:14px;background:#121f32;color:#c3d0e3;padding:13px}
-#boostPage #nitroCustomerQuote{
- display:grid;gap:10px;margin:14px 0!important;padding:15px!important;
- border:1px solid #344762;border-radius:15px;background:#0c1524;color:#b9c8dc;
- font-size:12px;line-height:1.5
-}
-#boostPage #nitroCustomerQuote>div{align-items:center;gap:12px}
-#boostPage #nitroCustomerQuote strong{color:#f1f5fc;font-variant-numeric:tabular-nums}
-#boostPage #nitroCustomerQuote>div:last-child{padding-top:11px!important;margin-top:2px!important;border-top:1px solid #2b3b53!important}
-#boostPage #nitroCustomerQuote>div:last-child strong{font-size:15px}
-#boostPage #nitroCustomerPay{min-height:52px;border-radius:14px;font-size:13px;font-weight:800}
-#nitroCustomerOrderForm.nitro-checkout-modal{
- display:block!important;position:fixed!important;left:50%!important;top:50%!important;
- right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;
- width:calc(100vw - 30px)!important;max-width:460px!important;max-height:84dvh!important;
- overflow-y:auto!important;overscroll-behavior:contain!important;z-index:10050!important;
- margin:0!important;padding:19px!important;box-sizing:border-box!important;
- background:#111c2d!important;border:1px solid #425777!important;border-radius:20px!important;
- box-shadow:0 0 0 100vmax rgba(2,6,14,.82),0 24px 70px rgba(0,0,0,.65)!important
-}
-#nitroCustomerOrderForm.nitro-checkout-modal>button:first-child{
- float:right!important;margin:-4px -4px 10px 10px!important;
- border:1px solid #3b4c65!important;border-radius:10px!important;background:#1a2940!important;
- color:#dce7f7!important;padding:8px 11px!important
-}
-#nitroCustomerOrderForm.nitro-checkout-modal>strong:first-of-type{
- display:block;margin:3px 0 12px!important;font-size:11px;letter-spacing:1px;color:#a9c8ff
-}
-#nitroCustomerOrderForm.nitro-checkout-modal #nitroCustomerSelectedName{
- display:block;font-size:16px;line-height:1.4;color:#f5f7fc
-}
-#nitroCustomerOrderForm.nitro-checkout-modal #nitroCustomerSelectedInfo{
- line-height:1.6;color:#9eacc1
-}
-body.nitro-checkout-lock{overflow:hidden!important;touch-action:none!important}
-body:has(#boostPage.active) #clinzyInstallButton{display:none!important}
-@media(max-width:380px){
- #boostPage .boost-platform-grid{gap:7px}
- #boostPage .boost-platform{padding:9px;gap:8px}
- #boostPage .boost-platform>span:nth-child(2){font-size:11px}
- #boostPage .boost-package-option{padding:12px!important}
-}
-@media(prefers-reduced-motion:reduce){
- #boostPage *,#nitroCustomerOrderForm *{scroll-behavior:auto!important;animation:none!important;transition:none!important}
-}
-
 </style>
 <style>
 /* CLINZY cinematic welcome intro */
@@ -921,7 +819,45 @@ var inboxResponses={};
 var clinzyActiveRentalId=null;
 var clinzyInboxPollTimer=null;
 var clinzyInboxPollBusy=false;
-
+/* Independent snowfall: start before the main app script, so unrelated app errors cannot disable it. */
+(function(){
+ try{
+  const canvas=document.createElement("canvas");
+  canvas.id="clinzySnow";
+  canvas.setAttribute("aria-hidden","true");
+  canvas.style.cssText="position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;pointer-events:none!important;z-index:9998!important;opacity:1!important;display:block!important;";
+  document.body.appendChild(canvas);
+  const ctx=canvas.getContext("2d",{alpha:true});
+  if(!ctx)return;
+  let w=0,h=0,dpr=1,raf=0,running=false;
+  const flakes=Array.from({length:35},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1.7+Math.random()*1.5,vy:.55+Math.random()*1.1,vx:-.35+Math.random()*.7,p:Math.random()*6.28,a:.7+Math.random()*.3}));
+  function resize(){
+   dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;
+   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+   ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function draw(){
+   if(!running)return;
+   ctx.clearRect(0,0,w,h);
+   for(const f of flakes){
+    f.y+=f.vy;f.x+=f.vx+Math.sin(f.p)*.18;f.p+=.025;
+    if(f.y>h+8){f.y=-8;f.x=Math.random()*w;}
+    if(f.x>w+8)f.x=-8;if(f.x< -8)f.x=w+8;
+    const glow=.72+.28*Math.sin(f.p*2);
+    ctx.beginPath();ctx.fillStyle="rgba(255,255,255,"+(f.a*glow)+")";
+    ctx.shadowColor="#fff";ctx.shadowBlur=7;
+    ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();
+   }
+   ctx.shadowBlur=0;raf=requestAnimationFrame(draw);
+  }
+  function start(){if(running)return;running=true;raf=requestAnimationFrame(draw);}
+  function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0;}
+  resize();addEventListener("resize",resize,{passive:true});
+  document.addEventListener("visibilitychange",()=>document.hidden?stop():start());
+  addEventListener("pageshow",start);addEventListener("pagehide",stop);start();
+ }catch(e){console.warn("CLINZY snowfall could not start:",e);}
+})();
+</script>
 
 <div id="authScreen">
  <div class="auth-wrap-inner">
@@ -2412,6 +2348,99 @@ window.openPolicy=page=>{
 /* Nitro checkout opens as a centered modal, never as a page-top section. */
 #nitroCustomerOrderForm.nitro-checkout-modal{display:block!important;position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:calc(100vw - 28px)!important;max-width:480px!important;max-height:86dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;z-index:10050!important;margin:0!important;padding:18px!important;box-sizing:border-box!important;background:#101a2d!important;border:1px solid #435574!important;border-radius:18px!important;box-shadow:0 0 0 100vmax rgba(0,0,0,.78),0 18px 60px rgba(0,0,0,.55)!important}
 body.nitro-checkout-lock{overflow:hidden!important;touch-action:none!important}
+
+/* Clean presentation for the Nitro order note and selected-app server browser.
+   Intentionally scoped: preserve all existing page content and behaviour. */
+#nitroCustomerOrders{
+  margin:14px 0 18px!important;
+  padding:0!important;
+  color:#9eabc0!important;
+  font-size:12px!important;
+  line-height:1.55;
+}
+#boostServiceStep{padding-top:2px}
+#boostServiceStep>.btn{
+  min-height:42px;
+  padding:10px 15px;
+  border:1px solid #34425a;
+  border-radius:12px;
+  background:#121c2e;
+  color:#e8eef9;
+  font-size:12px;
+  font-weight:700;
+  box-shadow:none;
+}
+#boostServiceStep>.section-head{
+  margin:17px 1px 11px;
+  align-items:center;
+}
+#boostServiceStep>.section-head strong,
+#boostCustomerServices>.section-head strong{
+  color:#e7edf8;
+  font-size:11px;
+  letter-spacing:.8px;
+  line-height:1.35;
+}
+#boostServiceStep>.section-head .btn{
+  min-height:40px;
+  padding:9px 14px;
+  border-radius:12px;
+}
+#boostServiceStep .boost-search-wrap{
+  min-height:48px;
+  margin:10px 0 16px;
+  padding:0 13px;
+  border:1px solid #293951;
+  border-radius:14px;
+  background:#0c1423;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+}
+#boostServiceStep .boost-search-wrap input{
+  font-size:13px!important;
+}
+#boostServiceStep .boost-service-list{
+  gap:10px;
+  margin:12px 0 20px;
+}
+#boostCustomerServices>.section-head{
+  margin:17px 1px 12px;
+}
+#boostCustomerServices .boost-package-option{
+  min-height:90px;
+  margin:0!important;
+  padding:15px;
+  gap:12px;
+  border:1px solid #293951;
+  border-radius:16px;
+  background:linear-gradient(145deg,#121d30,#0d1626);
+  box-shadow:0 5px 16px rgba(0,0,0,.14);
+}
+#boostCustomerServices .boost-package-option strong{
+  color:#edf2fc;
+  font-size:13px;
+  line-height:1.4;
+}
+#boostCustomerServices .boost-package-option small{
+  color:#9baac0;
+  font-size:11px;
+  line-height:1.5;
+}
+#boostCustomerServices .boost-package-option .btn{
+  min-width:68px;
+  min-height:42px;
+  border-radius:12px;
+  font-weight:750;
+}
+#boostCustomerServices .boost-package-empty{
+  padding:17px;
+  border-radius:14px;
+}
+@media(max-width:420px){
+  #boostServiceStep>.section-head strong{font-size:10px;letter-spacing:.65px}
+  #boostCustomerServices .boost-package-option{padding:13px;min-height:86px}
+  #boostCustomerServices .boost-package-option strong{font-size:12px}
+}
+
 </style></head><body><div class="box"><h2>${title}</h2>${text}</div>
 <script>
 (function(){
