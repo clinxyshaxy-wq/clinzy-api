@@ -1056,6 +1056,13 @@ var clinzyInboxPollBusy=false;
   </section>
 
   <section id="boostadminPage" class="page">
+   <div class="card" id="adminSupportInbox">
+    <div class="section-head" style="margin-top:0"><strong>SUPPORT MESSAGES</strong><span>ADMIN ONLY</span></div>
+    <p class="small muted">Customer reports submitted through Help and Support appear here. Reply to the customer or mark a report resolved.</p>
+    <button class="btn btn-primary full" type="button" onclick="loadAdminSupportInbox()">Refresh support messages</button>
+    <div id="adminSupportTickets" class="small muted" style="margin-top:12px">Tap refresh to load customer reports.</div>
+   </div>
+
    <button class="btn btn-dark btn-small" type="button" onclick="go('profile')">← Back to Profile</button>
    <div class="boost-admin-hero"><div class="boost-admin-hero-top"><div><div class="boost-admin-eyebrow">CONTROL CENTRE · SOCIAL GROWTH</div><h2>CLINZY BOOST</h2><div class="subheading" style="margin:0">Manage services, packages and customer orders.</div></div><span class="boost-admin-state is-active">ADMIN</span></div><p>Build your catalogue with transparent NGN pricing. Publish only services with a genuine, tested fulfilment process.</p></div>
    <div class="notice">Delivery standard: approved creators promote real content through authentic accounts. Likes, comments, followers and views are growth goals, not guaranteed quantities. No bots, fake engagement or automated activity. Checkout stays locked until each service has been tested.</div>
@@ -4405,6 +4412,80 @@ async function loadTransactions(){
 }
 
 window.loadTransactions=loadTransactions;
+
+/* ADMIN SUPPORT INBOX */
+async function loadAdminSupportInbox(){
+ const host=$("adminSupportTickets");
+ if(!host)return;
+ host.textContent="Loading customer reports...";
+ try{
+  const result=unwrap(await api("/v1/support/admin/issues"));
+  const tickets=Array.isArray(result?.tickets)?result.tickets:[];
+  host.replaceChildren();
+  if(!tickets.length){host.textContent="No customer reports yet.";return;}
+  tickets.forEach(ticket=>{
+   const card=document.createElement("div");
+   card.className="card";
+   card.style.cssText="margin:10px 0;padding:12px";
+   const heading=document.createElement("div");
+   heading.style.cssText="font-weight:700;overflow-wrap:anywhere";
+   heading.textContent=ticket.email||"Email unavailable";
+   const meta=document.createElement("div");
+   meta.className="small muted";
+   const date=ticket.createdAt?new Date(ticket.createdAt).toLocaleString():"Date unavailable";
+   meta.textContent=(ticket.category||"other").toUpperCase()+" · "+date+" · "+(ticket.status||"open").toUpperCase();
+   const message=document.createElement("p");
+   message.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55";
+   message.textContent=ticket.message||"No message";
+   card.append(heading,meta,message);
+   if(ticket.reply){
+    const previous=document.createElement("div");
+    previous.className="notice";
+    previous.style.marginTop="8px";
+    previous.textContent="Your previous reply: "+ticket.reply;
+    card.append(previous);
+   }
+   const reply=document.createElement("textarea");
+   reply.maxLength=3000;
+   reply.placeholder="Write a reply to this customer...";
+   reply.style.marginTop="8px";
+   reply.value=ticket.reply||"";
+   const actions=document.createElement("div");
+   actions.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px";
+   const send=document.createElement("button");
+   send.className="btn btn-primary";
+   send.type="button";
+   send.textContent="Send reply";
+   send.onclick=async()=>{
+    const value=reply.value.trim();
+    if(value.length<2){toast("Write a reply first.");return;}
+    send.disabled=true;send.textContent="Sending...";
+    try{
+     await api("/v1/support/admin/issues/"+encodeURIComponent(ticket.id)+"/reply",{method:"PATCH",body:JSON.stringify({reply:value,status:"answered"})});
+     toast("Reply saved.");
+     await loadAdminSupportInbox();
+    }catch(error){toast("Could not save reply: "+error.message);send.disabled=false;send.textContent="Send reply";}
+   };
+   const resolve=document.createElement("button");
+   resolve.className="btn btn-dark";
+   resolve.type="button";
+   resolve.textContent="Mark resolved";
+   resolve.onclick=async()=>{
+    resolve.disabled=true;
+    try{
+     await api("/v1/support/admin/issues/"+encodeURIComponent(ticket.id)+"/reply",{method:"PATCH",body:JSON.stringify({reply:reply.value.trim()||ticket.reply||"Resolved by CLINZY support.",status:"resolved"})});
+     toast("Report marked resolved.");
+     await loadAdminSupportInbox();
+    }catch(error){toast("Could not update report: "+error.message);resolve.disabled=false;}
+   };
+   actions.append(send,resolve);
+   card.append(reply,actions);
+   host.append(card);
+  });
+ }catch(error){
+  host.textContent="Could not load support messages: "+(error.message||"Please try again.");
+ }
+}
 
 /* SUPPORT ISSUE REPORTING */
 $("supportSend").onclick=async()=>{
