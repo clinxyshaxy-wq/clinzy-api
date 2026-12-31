@@ -3986,7 +3986,8 @@ async function copyText(value){
 
 /* RENTALS AND INBOX */
 function rentalId(r){
- return r.id||r.rentalId||r.rental_id||"";
+ const value=r?.id??r?.rentalId??r?.rental_id??"";
+ return String(value).trim();
 }
 
 function rentalPhone(r){
