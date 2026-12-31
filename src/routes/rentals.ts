@@ -725,6 +725,22 @@ rentalsRouter.get(
         String(rental.providerRentalId)
       );
 
+      // Do not let a stale supplier "waiting" response undo a cancellation
+      // already requested or confirmed in CLINZY.
+      const savedStatus = String(rental.status || '').toLowerCase();
+      if (['cancelling', 'cancelled', 'refunded'].includes(savedStatus)) {
+        return res.json({
+          success: true,
+          provider: 'SocioSMS',
+          status: savedStatus,
+          phoneNumber: rental.phoneNumber || null,
+          code: rental.code || null,
+          message: rental.message || null,
+          sms: rental.message || null,
+          expiresAt: rental.expiresAt || null
+        });
+      }
+
       const current = getRentalObject(result);
       const code = getCode(result);
       const message = getMessage(result);
