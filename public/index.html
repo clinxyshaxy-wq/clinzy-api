@@ -3111,8 +3111,15 @@ async function loadSocialBoosterCatalogue(page){
    }).join(""):'<div class="boost-admin-empty">No services were returned for this filter.</div>';
   }
   const prev=$("socialBoosterCataloguePrev"),next=$("socialBoosterCatalogueNext");
-  if(prev)prev.disabled=socialBoosterCataloguePage<=1;
-  if(next)next.disabled=socialBoosterCataloguePage>=socialBoosterCataloguePageCount;
+  // Bind pagination directly here; this avoids inline-handler scope issues on mobile browsers.
+  if(prev){
+   prev.onclick=()=>loadSocialBoosterCatalogue(Math.max(1,socialBoosterCataloguePage-1));
+   prev.disabled=socialBoosterCataloguePage<=1;
+  }
+  if(next){
+   next.onclick=()=>loadSocialBoosterCatalogue(Math.min(socialBoosterCataloguePageCount,socialBoosterCataloguePage+1));
+   next.disabled=socialBoosterCataloguePage>=socialBoosterCataloguePageCount;
+  }
  }catch(error){
   if(summary)summary.textContent="Could not load catalogue: "+(error.message||"Unknown error");
   if(host)host.innerHTML='<div class="boost-admin-empty">The live catalogue could not be loaded. Check the supplier connection above.</div>';
