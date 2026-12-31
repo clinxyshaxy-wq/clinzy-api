@@ -869,6 +869,14 @@ rentalsRouter.get(
       const code = getCode(result);
       const message = getMessage(result);
       const supplierStatus = getStatus(result);
+      // Safe OTP delivery diagnostics: never log the OTP or SMS body.
+      console.info('CLINZY SOCIOSMS OTP CHECK:', {
+        rentalId: rentalRef.id,
+        supplierStatus: supplierStatus || null,
+        hasCode: Boolean(code),
+        hasMessage: Boolean(message),
+        responseFields: Object.keys(current || {}).slice(0, 30)
+      });
       const phoneNumber = getPhone(result) || rental.phoneNumber;
       const smsReceivedAt = getSmsReceivedAt(result);
       const rentalCreatedAt = getRentalCreatedAtMillis(rental);
