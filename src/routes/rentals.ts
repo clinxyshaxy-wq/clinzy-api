@@ -39,16 +39,30 @@ function customerPriceKobo(providerPriceNgn: number): number {
 }
 
 function getRentalObject(result: any): any {
-  return (
-    result?.rental ||
-    result?.data?.rental ||
-    result?.data?.data?.rental ||
-    result?.data ||
-    result?.result?.rental ||
-    result?.result ||
-    result ||
-    {}
-  );
+  // SocioSMS normally returns { rental: {...} }. Accept common API
+  // envelope variants as well, while keeping the original response intact.
+  const candidates = [
+    result?.rental,
+    result?.data?.rental,
+    result?.data?.data?.rental,
+    result?.result?.rental,
+    result?.payload?.rental,
+    result?.response?.rental,
+    result?.data?.result?.rental,
+    result?.data?.data,
+    result?.data,
+    result?.result,
+    result
+  ];
+  return candidates.find(value =>
+    value && typeof value === 'object' &&
+    !Array.isArray(value) &&
+    (
+      'status' in value || 'code' in value || 'otp' in value ||
+      'sms_code' in value || 'verification_code' in value ||
+      'message' in value || 'phone' in value || 'phone_number' in value
+    )
+  ) || {};
 }
 
 function getRentalId(result: any): string | null {
@@ -80,14 +94,31 @@ function getStatus(result: any): string {
 
 function getCode(result: any): string | null {
   const rental = getRentalObject(result);
-  const value = rental?.code ?? rental?.otp ?? rental?.sms_code;
-  return value ? String(value) : null;
+  const value =
+    rental?.code ??
+    rental?.otp ??
+    rental?.sms_code ??
+    rental?.verification_code ??
+    rental?.verificationCode ??
+    rental?.otp_code ??
+    rental?.otpCode;
+  return value == null || !String(value).trim() ? null : String(value).trim();
 }
 
 function getMessage(result: any): string | null {
   const rental = getRentalObject(result);
-  const value = rental?.message ?? rental?.sms ?? rental?.sms_text;
-  return value ? String(value) : null;
+  const value =
+    rental?.message ??
+    rental?.sms ??
+    rental?.sms_text ??
+    rental?.sms_message ??
+    rental?.text;
+  if (value == null) return null;
+  if (typeof value === 'object') {
+    const nested = value.text ?? value.body ?? value.message ?? value.content;
+    return nested == null ? null : String(nested);
+  }
+  return String(value).trim() || null;
 }
 
 function getSocioErrorDetails(error: unknown): any | null {
