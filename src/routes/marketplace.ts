@@ -47,6 +47,11 @@ sociosmsMarketplaceRouter.get(
           outcome,
           otpReceived,
           receivedAt: otpReceived ? (updatedAt || createdAt) : null,
+          lastSupplierCheckAt: data.providerLastCheckAt?.toDate ? data.providerLastCheckAt.toDate().toISOString() : null,
+          lastSupplierCheckError: text(data.providerLastCheckError) || null,
+          lastSupplierHttpStatus: Number.isFinite(Number(data.providerLastHttpStatus)) ? Number(data.providerLastHttpStatus) : null,
+          lastSupplierStatus: text(data.providerLastSupplierStatus) || null,
+          lastSupplierCheckTimedOut: data.providerLastCheckTimedOut === true,
           createdAt
         };
       }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
