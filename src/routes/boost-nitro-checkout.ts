@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { randomUUID } from 'crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { db } from '../firebase';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireAdmin } from '../middleware/auth';
 
 export const nitroCheckoutRouter = Router();
 
@@ -474,6 +474,21 @@ nitroCheckoutRouter.get('/orders/verify/:orderId', requireAuth, async (req, res)
     const message = error instanceof Error ? error.message : 'NITRO_PAYMENT_VERIFICATION_FAILED';
     console.error('CLINZY Nitro payment verification error:', message);
     return res.status(500).json({ error: 'NITRO_PAYMENT_VERIFICATION_FAILED' });
+  }
+});
+
+nitroCheckoutRouter.get('/admin/orders', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const snapshot = await orders.limit(150).get();
+    const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+      .sort((a: any, b: any) => {
+        const time = (value: any) => value?.toMillis ? value.toMillis() : 0;
+        return time(b.createdAt) - time(a.createdAt);
+      });
+    return res.json({ success: true, orders: items });
+  } catch (error) {
+    console.error('CLINZY Nitro admin order list error:', error);
+    return res.status(500).json({ error: 'NITRO_ADMIN_ORDERS_LOAD_FAILED' });
   }
 });
 
