@@ -1003,20 +1003,20 @@ var clinzyInboxPollBusy=false;
    </div>
    <div class="card boost-intro">
     <div class="boost-intro-top"><div><div class="boost-eyebrow">CLINZY BOOST</div><strong>Grow Your Social Presence</strong></div><span class="boost-status">SUPPLIER CATALOGUE</span></div>
-    <p class="small muted" style="line-height:1.65;margin:9px 0 0">Use the LIVE NITRO SERVICES section above to browse current supplier prices and place eligible standard orders through Flutterwave. The separate CLINZY-managed catalogue below remains a request-only workflow.</p>
+    <p class="small muted" style="line-height:1.65;margin:9px 0 0">Customers can buy eligible Nitro services directly here: choose a service, enter the public post or profile link and quantity, review the final NGN total, then pay securely. The separate CLINZY-managed catalogue below remains a request-only workflow.</p>
    </div>
    <div class="card" id="nitroCustomerShop" style="border-color:#3c4770;background:linear-gradient(145deg,#111a31,#0b1222)">
- <div class="section-head" style="margin-top:0"><strong>LIVE NITRO SERVICES</strong><span>20% INCLUDED</span></div>
- <p class="small muted" style="line-height:1.6">Browse live Nitro services. The price shown already includes CLINZY's 20% markup. Pay once through Flutterwave; successful payment is submitted to Nitro automatically.</p>
+ <div class="section-head" style="margin-top:0"><strong>BUY SOCIAL MEDIA SERVICES</strong><span>20% INCLUDED</span></div>
+ <p class="small muted" style="line-height:1.6">Choose a live service below and tap BUY. Enter your social media link and quantity to see the full price, including CLINZY's 20% markup. Pay securely through Flutterwave; confirmed payments are submitted to Nitro automatically.</p>
  <input id="nitroCustomerSearch" type="search" placeholder="Search TikTok, Instagram, followers..." autocomplete="off" style="width:100%;margin:5px 0 10px">
  <div id="nitroCustomerStatus" class="small muted" style="margin-bottom:8px">Loading Nitro's live catalogue...</div>
  <div id="nitroCustomerServices" style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto"></div>
  <div id="nitroCustomerOrderForm" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid #293750">
-  <strong id="nitroCustomerSelectedName">Selected service</strong><div id="nitroCustomerSelectedInfo" class="small muted" style="margin:5px 0 10px"></div>
+  <strong style="display:block;margin-bottom:7px">COMPLETE YOUR PURCHASE</strong><strong id="nitroCustomerSelectedName">Selected service</strong><div id="nitroCustomerSelectedInfo" class="small muted" style="margin:5px 0 10px"></div>
   <div class="field"><label for="nitroCustomerLink">Public social media link</label><input id="nitroCustomerLink" type="url" inputmode="url" placeholder="https://..." autocomplete="url"></div>
   <div class="field"><label for="nitroCustomerQuantity">Quantity</label><input id="nitroCustomerQuantity" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter quantity"></div>
   <div class="notice" id="nitroCustomerQuote" style="margin:9px 0">Choose a quantity to calculate your total.</div>
-  <button class="btn btn-primary full" id="nitroCustomerPay" type="button" onclick="startNitroCustomerPayment()">Continue to secure payment</button>
+  <button class="btn btn-primary full" id="nitroCustomerPay" type="button" onclick="startNitroCustomerPayment()">Pay securely &amp; place order</button>
   <div id="nitroCustomerOrderStatus" class="small muted" style="margin-top:9px" aria-live="polite"></div>
  </div><div id="nitroCustomerOrders" class="small muted" style="margin-top:12px"></div>
 </div>
@@ -2670,7 +2670,7 @@ window.loadNitroCustomerCatalog=async function(){
 function renderNitroCustomerServices(){
  const host=$("nitroCustomerServices");if(!host)return;const query=String($("nitroCustomerSearch")?.value||"").trim().toLowerCase();
  const rows=nitroCustomerServices.filter(item=>!query||[item.name,item.platform,item.description,item.supplierServiceId].some(v=>String(v||"").toLowerCase().includes(query)));
- host.innerHTML=rows.map(item=>{const usable=item.availableForCheckout===true&&Number(item.customerRatePer1000Naira)>0;const rate=usable?nitroCustomerMoney(item.customerRatePer1000Naira)+" / 1,000":"Not available for checkout";return '<button type="button" data-nitro-service="'+esc(item.supplierServiceId)+'" class="boost-package-option" style="text-align:left" '+(usable?'':'disabled')+'><span style="min-width:0"><strong>'+esc(item.name)+'</strong><small>'+esc(item.platform||"Other")+' · ID '+esc(item.supplierServiceId)+' · '+esc(item.type||"")+'</small><small>'+rate+' · Min '+(item.min??"—")+' / Max '+(item.max??"—")+'</small></span><span class="boost-package-price">'+(usable?'Select':'Unavailable')+'</span></button>';}).join("")||'<div class="empty">No matching Nitro services. Try another search.</div>';
+ host.innerHTML=rows.map(item=>{const usable=item.availableForCheckout===true&&Number(item.customerRatePer1000Naira)>0;const rate=usable?nitroCustomerMoney(item.customerRatePer1000Naira)+" / 1,000":"Not available for checkout";return '<button type="button" data-nitro-service="'+esc(item.supplierServiceId)+'" class="boost-package-option" style="text-align:left" '+(usable?'':'disabled')+'><span style="min-width:0"><strong>'+esc(item.name)+'</strong><small>'+esc(item.platform||"Other")+' · ID '+esc(item.supplierServiceId)+' · '+esc(item.type||"")+'</small><small>'+rate+' · Min '+(item.min??"—")+' / Max '+(item.max??"—")+'</small></span><span class="boost-package-price">'+(usable?'BUY':'Unavailable')+'</span></button>';}).join("")||'<div class="empty">No matching Nitro services. Try another search.</div>';
  host.querySelectorAll("[data-nitro-service]").forEach(button=>button.addEventListener("click",()=>selectNitroCustomerService(button.dataset.nitroService)));
 }
 function selectNitroCustomerService(id){
