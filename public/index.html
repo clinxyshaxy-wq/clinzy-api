@@ -2199,6 +2199,54 @@ window.openPolicy=page=>{
 .clinzy-chat .im-refund button{margin:2px 0 0 auto;padding:5px 8px;font-size:9px}
 .clinzy-chat .im-check:disabled,.clinzy-chat .im-copy:disabled{opacity:.65}
 .clinzy-chat .im-copy.is-copied{border-color:#287a55;background:#123326;color:#a9f4cf}
+
+/* Center the service identity in the inbox header and lower the bar */
+#inboxPage.chat-open{
+ padding-top:calc(env(safe-area-inset-top) + 9px)!important;
+}
+#inboxPage.chat-open .clinzy-chat .im-header{
+ flex:0 0 54px!important;
+ height:54px!important;
+ min-height:54px!important;
+ position:relative!important;
+ display:grid!important;
+ grid-template-columns:64px minmax(0,1fr) 64px!important;
+ gap:0!important;
+ padding:0 12px!important;
+ box-sizing:border-box!important;
+}
+#inboxPage.chat-open .clinzy-chat .im-title{
+ position:absolute!important;
+ left:50%!important;
+ top:50%!important;
+ transform:translate(-50%,-50%)!important;
+ width:max-content!important;
+ max-width:calc(100% - 150px)!important;
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:8px!important;
+ text-align:left!important;
+}
+#inboxPage.chat-open .clinzy-chat .im-title .service-logo{
+ width:30px!important;height:30px!important;
+ min-width:30px!important;max-width:30px!important;flex:0 0 30px!important;
+}
+#inboxPage.chat-open .clinzy-chat .im-title-copy{
+ min-width:0!important;text-align:left!important;
+}
+#inboxPage.chat-open .clinzy-chat .im-title-copy strong{
+ display:block!important;font-size:11px!important;line-height:1.2!important;
+}
+#inboxPage.chat-open .clinzy-chat .im-title-copy small{
+ display:block!important;font-size:9px!important;line-height:1.2!important;
+}
+#inboxPage.chat-open .clinzy-chat .im-back{grid-column:1!important;justify-self:start!important}
+#inboxPage.chat-open .clinzy-chat .im-head-actions{grid-column:3!important;justify-self:end!important}
+@media(max-width:360px){
+ #inboxPage.chat-open .clinzy-chat .im-title{max-width:calc(100% - 125px)!important;gap:5px!important}
+ #inboxPage.chat-open .clinzy-chat .im-title .service-logo{width:27px!important;height:27px!important;min-width:27px!important;max-width:27px!important;flex-basis:27px!important}
+}
 </style></head><body><div class="box"><h2>${title}</h2>${text}</div>
 <script>
 (function(){
