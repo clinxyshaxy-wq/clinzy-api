@@ -4226,9 +4226,12 @@ async function refreshOne(id,silent){
   // Keep checking while the supplier says "completed"/"received" but has
   // not actually returned an OTP or SMS body. Some supplier responses update
   // status before the message fields become available.
+  // Only stop automatic polling when an actual verification code is present.
+  // SocioSMS can return generic status text before the SMS is available.
   const codeArrived=!!(
    response?.code||response?.otp||response?.verificationCode||
-   response?.sms||response?.message
+   response?.smsCode||response?.sms_code||response?.otpCode||
+   response?.otp_code||response?.verification_code
   );
   const rentalEnded=["cancelled","cancelling","cancellation pending","expired","refunded","failed"].includes(polledStatus);
   if((codeArrived||rentalEnded)&&clinzyInboxPollTimer){
