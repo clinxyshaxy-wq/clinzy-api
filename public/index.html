@@ -1080,7 +1080,13 @@ var clinzyInboxPollBusy=false;
     <div id="nitroCatalogueStatus" class="notice" style="margin-top:10px">Tap refresh to retrieve the live catalogue from Nitro.</div>
     <div id="nitroCatalogueResults" style="margin-top:10px"></div>
    </div>
-   <div class="card" id="youngPgAdminRefundReview">
+   <div class="card" id="nitroAdminOrders">
+ <div class="section-head" style="margin-top:0"><strong>NITRO CUSTOMER ORDERS</strong><span>ADMIN ONLY</span></div>
+ <p class="small muted">Review customer payments, supplier submission status, gross margin and refunds needing attention.</p>
+ <button class="btn btn-primary full" type="button" onclick="loadNitroAdminOrders()">Refresh Nitro orders</button>
+ <div id="nitroAdminOrdersList" class="small muted" style="margin-top:10px">Tap refresh to load Nitro customer orders.</div>
+</div>
+<div class="card" id="youngPgAdminRefundReview">
     <div class="section-head" style="margin-top:0"><strong>YOUNGPG ORDER REFUNDS</strong><span>ADMIN ONLY</span></div>
     <p class="small muted">Refund requests are checked automatically against YoungPG order records. When YoungPG explicitly confirms a refund, CLINZY credits the customer's wallet once. No manual approval is required.</p>
     <button class="btn btn-primary full" type="button" onclick="loadYoungPgAdminRequests()">Refresh refund requests</button>
@@ -2647,7 +2653,7 @@ window.go=page=>{
  }
  if(page==="transactions")loadTransactions();
  if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
- if(page==="boostadmin"){loadBoostAdmin();loadPromoterAdmin()}
+ if(page==="boostadmin"){loadBoostAdmin();loadPromoterAdmin();loadNitroAdminOrders()}
  if(page==="boost")loadPromoterStatus();
  if(page==="seller")loadSellerDashboard();
  if(page==="sociosms"){loadSocioServices();startRefresh()}else stopRefresh();
@@ -2697,6 +2703,12 @@ async function handleNitroPaymentReturn(){
  try{const result=await api("/v1/boost/nitro/orders/verify/"+encodeURIComponent(orderId)+"?transaction_id="+encodeURIComponent(transactionId));if(status)status.textContent=result.message||("Payment: "+result.paymentStatus+" · Supplier: "+result.supplierStatus);toast(result.message||"Nitro order status updated.");await loadNitroCustomerOrders();["boost_nitro_payment","boostOrderId","transaction_id","tx_ref","status"].forEach(k=>params.delete(k));history.replaceState({},document.title,window.location.pathname+(params.toString()?"?"+params.toString():"")+window.location.hash);}
  catch(error){if(status)status.textContent=error.message||"Could not verify payment. Check My Nitro orders and do not pay again.";toast(error.message||"Payment verification needs a retry.");}
 }
+window.loadNitroAdminOrders=async function(){
+ const host=$("nitroAdminOrdersList");if(!host)return;host.textContent="Loading Nitro customer orders...";
+ try{const data=await api("/v1/boost/nitro/admin/orders"),rows=Array.isArray(data.orders)?data.orders:[];
+ host.innerHTML=rows.length?rows.slice(0,100).map(item=>'<div style="padding:10px 0;border-top:1px solid #293750"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+esc(item.serviceName||"Nitro service")+'</strong><strong>'+nitroCustomerMoney(item.customerAmountNaira)+'</strong></div><div class="small muted" style="margin-top:4px">'+esc(item.email||item.userId||"Customer")+' · Qty '+Number(item.quantity||0).toLocaleString("en-NG")+' · '+esc(String(item.status||"").replace(/_/g," "))+'</div><div class="small muted" style="margin-top:3px">Supplier: '+esc(item.supplierStatus||"—")+' · Nitro ID: '+esc(item.supplierOrderId||"—")+'</div><div class="small muted" style="margin-top:3px">Supplier cost '+nitroCustomerMoney(Number(item.supplierCostKobo||0)/100)+' · CLINZY gross margin '+nitroCustomerMoney(Number(item.grossMarginKobo||0)/100)+'</div>'+(item.refundStatus?'<div class="small" style="color:#ffbd78;margin-top:3px">Refund: '+esc(item.refundStatus)+(item.refundId?' · Ref '+esc(item.refundId):"")+'</div>':"")+(item.supplierError?'<div class="small" style="color:#ffbd78;margin-top:3px">'+esc(item.supplierError)+'</div>':"")+'</div>').join(""):'No Nitro customer orders yet.';
+ }catch(error){host.textContent=error.message||"Could not load Nitro customer orders.";}
+};
 async function loadNitroCustomerOrders(){
  const host=$("nitroCustomerOrders");if(!host)return;try{const data=await api("/v1/boost/nitro/orders/mine"),rows=Array.isArray(data.orders)?data.orders:[];
  host.innerHTML=rows.length?'<div class="section-head"><strong>MY NITRO ORDERS</strong><span>'+rows.length+' recent</span></div>'+rows.slice(0,8).map(item=>'<div style="padding:9px 0;border-top:1px solid #293750"><strong>'+esc(item.serviceName||"Nitro service")+'</strong><div class="small muted" style="margin-top:4px">'+Number(item.quantity||0).toLocaleString("en-NG")+' · '+nitroCustomerMoney(item.customerAmountNaira)+' · '+esc(String(item.status||"pending").replace(/_/g," "))+'</div>'+(item.supplierStatus==="refund_initiated"?'<div class="small" style="color:#ffbd78;margin-top:4px">Flutterwave refund initiated. It can take 3–15 working days to reach you.</div>':item.supplierStatus==="pending_review"||item.supplierStatus==="refund_required"?'<div class="small" style="color:#ffbd78;margin-top:4px">CLINZY is reviewing this supplier response. Do not pay again.</div>':"")+'</div>').join(""):'<div class="small muted">Your Nitro orders will appear here after checkout.</div>';
