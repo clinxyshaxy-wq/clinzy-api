@@ -133,31 +133,73 @@ socialBoosterRouter.post('/admin/socialbooster/sync', requireAuth, requireAdmin,
     const items = extractServices(raw);
     const collection = db.collection('socialbooster_imports');
     let imported = 0;
-    for (let offset = 0; offset < items.length; offset += 400) {
-      const batch = db.batch();
-      for (const item of items.slice(offset, offset + 400)) {
+    let skipped = 0;
+    for (const item of items) {
+      try {
         const safe = safeService(item);
         const supplierId = String(safe.service ?? '').trim();
-        if (!supplierId) continue;
+        if (!supplierId) { skipped++; continue; }
         const docId = supplierId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
-        if (!docId) continue;
-        batch.set(collection.doc(docId), {
-          ...safe,
-          supplierId,
-          source: 'socialbooster',
+        if (!docId) { skipped++; continue; }
+        await collection.doc(docId).set({
+          ...safe, supplierId, source: 'socialbooster',
           importedAt: FieldValue.serverTimestamp(),
-          customerVisible: false,
-          orderingEnabled: false
+          customerVisible: false, orderingEnabled: false
         }, { merge: true });
         imported++;
-      }
-      await batch.commit();
+      } catch (_writeError) { skipped++; }
     }
-    return res.json({ success: true, supplierServices: items.length, imported, customerVisible: 0, orderingEnabled: false,
+    return res.json({ success: true, supplierServices: items.length, imported, skipped, customerVisible: 0, orderingEnabled: false,
       message: 'Supplier services synced to the private admin review catalogue. Nothing was published or ordered.' });
   } catch (error) {
-    return res.status(502).json({ success: false, error: 'SOCIALBOOSTER_SYNC_FAILED',
-      message: error instanceof Error ? error.message : 'Could not sync supplier services.' });
+    const message = error instanceof Error ? error.message : 'Could not sync supplier services.';
+    console.error('SOCIALBOOSTER SYNC FAILED:', message);
+    return res.status(502).json({ success: false, error: 'SOCIALBOOSTER_SYNC_FAILED', message });
+  }
+});
+
+// Customer-facing live supplier directory for the Boost Social Account page.
+// This is a read-only availability view: supplier listings are not checkout-ready services.
+socialBoosterRouter.get('/socialbooster/catalog', requireAuth, async (req, res) => {
+  const apiKey = getApiKey(res);
+  if (!apiKey) return;
+  try {
+    const raw = await callSocialBooster('services', apiKey);
+    const all = extractServices(raw);
+    const platform = String(req.query.platform || 'all').trim().slice(0, 40);
+    const filtered = all.filter(item => serviceMatchesPlatform(item, platform));
+    const requestedPage = Math.max(1, Number.parseInt(String(req.query.page || '1'), 10) || 1);
+    const requestedLimit = Number.parseInt(String(req.query.limit || '40'), 10) || 40;
+    const limit = Math.min(60, Math.max(1, requestedLimit));
+    const pageCount = Math.max(1, Math.ceil(filtered.length / limit));
+    const page = Math.min(requestedPage, pageCount);
+    const services = filtered.slice((page - 1) * limit, page * limit).map(item => {
+      const safe = safeService(item);
+      return {
+        id: String(safe.service ?? ''),
+        name: safe.name,
+        platform: safe.platform || safe.category || 'Other',
+        type: safe.type,
+        category: safe.category,
+        description: safe.description,
+        minimum: safe.min,
+        maximum: safe.max,
+        reviewCategory: safe.reviewCategory,
+        listingDecision: safe.listingDecision,
+        orderingEnabled: false
+      };
+    });
+    return res.json({
+      success: true, checkedAt: new Date().toISOString(), platform,
+      totalServices: all.length, filteredCount: filtered.length,
+      page, pageSize: limit, pageCount, services, orderingEnabled: false,
+      message: 'Live supplier listings only. Checkout is not enabled for these entries.'
+    });
+  } catch (error) {
+    return res.status(502).json({
+      success: false, error: 'SOCIALBOOSTER_CUSTOMER_CATALOGUE_FAILED',
+      message: error instanceof Error ? error.message : 'Could not load available supplier services.'
+    });
   }
 });
 
