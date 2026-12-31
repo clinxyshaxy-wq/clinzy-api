@@ -4134,6 +4134,11 @@ async function refreshOne(id,silent){
  try{
   const response=unwrap(await api("/v1/rentals/"+encodeURIComponent(id)+"/messages"));
   inboxResponses[id]=response||inboxResponses[id]||{};
+  const polledStatus=String(response?.status||"").toLowerCase();
+  const codeArrived=!!(response?.code||response?.otp||response?.verificationCode||response?.sms||response?.message);
+  if((codeArrived||(["received","completed","cancelled","expired","refunded","failed"].includes(polledStatus)))&&clinzyInboxPollTimer){
+   clearInterval(clinzyInboxPollTimer);clinzyInboxPollTimer=null;
+  }
   const rental=myRentals.find(x=>rentalId(x)===id);
   if(rental&&response){
    if(response.status)rental.status=response.status;
