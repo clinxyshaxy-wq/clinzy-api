@@ -1266,6 +1266,7 @@ var clinzyInboxPollBusy=false;
     <div class="list-item" onclick="go('privacy')">Privacy Policy <span>›</span></div>
     <div class="list-item" onclick="go('terms')">Terms and Conditions <span>›</span></div>
     <div class="list-item" onclick="go('support')">Help and Support <span>›</span></div>
+    <div class="list-item" onclick="go('refundHelp')">Refunds &amp; OTP Help <span>›</span></div>
     <div class="list-item" onclick="go('notifications')">Notifications <span>›</span></div>
    </div>
    <div class="card"><button class="btn btn-danger full" id="logoutButton" type="button">Sign out</button></div>
@@ -1327,6 +1328,33 @@ var clinzyInboxPollBusy=false;
    <button class="btn btn-dark full" onclick="go('profile')">Back</button>
   </section>
 
+
+  <section id="refundHelpPage" class="page">
+   <div class="heading">Refunds for Numbers That Don't Receive OTPs</div>
+   <div class="subheading">What to do when a rented number does not receive a verification code.</div>
+   <div class="card policy-copy">
+    <p>We understand how frustrating it can be when you purchase a temporary number but don't receive your verification code. CLINZY NUMBERS aims to treat eligible customers fairly.</p>
+    <h3>When may I receive a refund?</h3>
+    <p>You may be eligible when the rented number does not receive an SMS, the rental expires without a code, or the supplier confirms that the number failed or could not be delivered. All refunds are subject to the supplier's confirmation and applicable refund conditions.</p>
+    <h3>When is a refund not guaranteed?</h3>
+    <p>A refund may not be available if the external platform does not send a code, rejects or blocks the virtual number, a code has already been successfully received, or the rental does not qualify under the supplier's refund conditions.</p>
+    <h3>How do refunds work?</h3>
+    <ol>
+     <li>Open your CLINZY NUMBERS account.</li>
+     <li>Go to your rental history or Inbox.</li>
+     <li>Find the affected rental and check its status.</li>
+     <li>If it qualifies, the refund will be processed after the supplier confirms the rental outcome.</li>
+    </ol>
+    <p>Approved refunds are returned to your CLINZY wallet.</p>
+    <h3>How long does a refund take?</h3>
+    <p>Processing depends on confirmation from our number supplier. Some cases may take longer if the supplier has not yet confirmed the rental outcome.</p>
+    <h3>My number expired but I haven't received a refund</h3>
+    <p>Contact our support team with your rental ID, the service you selected, the number's country, and a short explanation of the issue. Our team can investigate the rental status and refund eligibility.</p>
+    <p><strong>Important:</strong> Never share your account password or private verification details with anyone claiming to provide support.</p>
+   </div>
+   <button class="btn btn-primary full" onclick="go('support')">Contact Support</button>
+   <button class="btn btn-dark full" style="margin-top:9px" onclick="go('profile')">Back to Account</button>
+  </section>
   <section id="notificationsPage" class="page">
    <div class="heading">Notifications</div>
     <div class="subheading">Your recent number and account purchases.</div>
