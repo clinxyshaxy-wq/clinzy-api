@@ -12,6 +12,7 @@ import {
 
 import { db } from '../firebase';
 import { creditFlutterwaveDeposit } from './payments';
+import { processNitroWebhookPayment } from './boost-nitro-checkout';
 import { clinzyGateway } from '../providers/clinzy-gateway';
 
 export const webhooksRouter = Router();
@@ -151,6 +152,22 @@ webhooksRouter.post('/flutterwave', async (req, res) => {
       return res.status(400).json({
         error: 'PAYMENT_DETAILS_MISMATCH'
       });
+    }
+
+    if (verified.meta?.purpose === 'boost_nitro_order') {
+      const orderId = String(verified.meta?.orderId || '');
+      const userId = String(verified.meta?.uid || '');
+      if (!orderId || !userId) return res.status(400).json({ error: 'NITRO_WEBHOOK_METADATA_MISSING' });
+      await processNitroWebhookPayment({
+        orderId,
+        userId,
+        reference: String(verified.tx_ref),
+        transactionId: String(verified.id),
+        amountNaira: Number(verified.amount),
+        currency: String(verified.currency),
+        status: String(verified.status)
+      });
+      return res.status(200).json({ ok: true, nitroOrderProcessed: true });
     }
 
     await creditFlutterwaveDeposit({
