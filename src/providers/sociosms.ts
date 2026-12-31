@@ -142,8 +142,13 @@ export async function purchaseSocioNumber(
 
 // Get rental details and incoming SMS
 export async function getSocioRental(rentalId: string) {
+  // SocioSMS recommends polling every 3–5 seconds. Bound each request so
+  // a slow upstream response cannot leave the customer's Inbox hanging.
   return request(
-    `/rentals/${encodeURIComponent(rentalId)}`
+    `/rentals/${encodeURIComponent(rentalId)}`,
+    'GET',
+    undefined,
+    15_000
   );
 }
 
