@@ -1078,6 +1078,7 @@ var clinzyInboxPollBusy=false;
     <p class="small muted">Browse every service returned by Social Booster. CLINZY groups each service for compliance review. Engagement-metric delivery (likes, followers, views, plays, streams, members, comments and reactions) is not automatically publishable. Other services still require manual checks. Supplier rates are not customer prices until units and delivery are verified. This is read-only; no orders are placed.</p>
     <div class="field"><label for="socialBoosterPlatformFilter">Platform filter</label><select id="socialBoosterPlatformFilter"><option value="all">All supplier services</option><option>TikTok</option><option>Instagram</option><option>Facebook</option><option>YouTube</option><option>Telegram</option><option>X</option><option>Snapchat</option><option>LinkedIn</option><option>Reddit</option></select></div>
     <button class="btn btn-primary full" id="socialBoosterLoadCatalogue" type="button" onclick="loadSocialBoosterCatalogue(1)">Load live catalogue</button>
+    <button class="btn btn-dark full" id="socialBoosterSyncCatalogue" type="button" onclick="syncSocialBoosterCatalogue()" style="margin-top:8px">Sync supplier services into CLINZY review catalogue</button>
     <div id="socialBoosterCatalogueSummary" class="small muted" role="status" aria-live="polite" style="margin-top:12px">Catalogue has not been loaded yet.</div>
     <div id="socialBoosterCatalogueItems" style="margin-top:10px"></div>
     <div id="socialBoosterCataloguePager" style="display:flex;gap:8px;margin-top:10px">
@@ -3089,6 +3090,20 @@ window.checkSocialBoosterDiagnostics=checkSocialBoosterDiagnostics;
  
 let socialBoosterCataloguePage=1;
 let socialBoosterCataloguePageCount=1;
+async function syncSocialBoosterCatalogue(){
+ const button=$("socialBoosterSyncCatalogue"),summary=$("socialBoosterCatalogueSummary");
+ if(!currentUser||currentUser.uid!==ADMIN_UID){if(summary)summary.textContent="Admin access required.";return;}
+ if(button){button.disabled=true;button.textContent="Syncing supplier services...";}
+ if(summary)summary.textContent="Importing the live supplier catalogue into the private CLINZY admin review area...";
+ try{
+  const result=await api("/v1/boost/admin/socialbooster/sync",{method:"POST",body:{}});
+  if(summary)summary.textContent="Sync complete: "+Number(result.imported||0)+" supplier services imported. They remain private for admin review; customer-visible: 0; ordering enabled: no.";
+  await loadSocialBoosterCatalogue(1);
+ }catch(error){if(summary)summary.textContent="Sync failed: "+(error.message||"Please try again.");}
+ finally{if(button){button.disabled=false;button.textContent="Sync supplier services into CLINZY review catalogue";}}
+}
+window.syncSocialBoosterCatalogue=syncSocialBoosterCatalogue;
+
 async function loadSocialBoosterCatalogue(page){
  const button=$("socialBoosterLoadCatalogue"),summary=$("socialBoosterCatalogueSummary"),host=$("socialBoosterCatalogueItems");
  if(!currentUser||currentUser.uid!==ADMIN_UID){if(summary)summary.textContent="Admin access required.";return;}
