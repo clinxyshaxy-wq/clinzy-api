@@ -1030,6 +1030,7 @@ var clinzyInboxPollBusy=false;
    <div id="boostServiceStep" class="hidden">
     <button class="btn btn-dark btn-small" type="button" onclick="boostBackToPlatforms()">← All platforms</button>
     <div class="section-head"><strong id="boostServiceHeading">SUPPLIER SERVICES</strong><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(boostPlatform)">Refresh</button></div>
+    <label class="boost-search-wrap" for="boostSupplierSearch"><span aria-hidden="true">⌕</span><input id="boostSupplierSearch" type="search" autocomplete="off" placeholder="Search services in this app…" oninput="filterBoostSupplierServices(this.value)"><button type="button" class="boost-search-clear" onclick="clearBoostSupplierSearch()" aria-label="Clear search">×</button></label>
     <div class="boost-service-list" id="boostCustomerServices"><div class="empty">Choose a platform to load supplier services.</div></div>
    </div>
    <div id="boostPackageStep" class="hidden">
@@ -2329,6 +2330,12 @@ window.openPolicy=page=>{
  #inboxPage.chat-open .clinzy-chat .im-title{max-width:calc(100% - 125px)!important;gap:5px!important}
  #inboxPage.chat-open .clinzy-chat .im-title .service-logo{width:27px!important;height:27px!important;min-width:27px!important;max-width:27px!important;flex-basis:27px!important}
 }
+
+.boost-search-wrap{display:flex;align-items:center;gap:9px;margin:10px 0 12px;padding:0 12px;min-height:46px;border:1px solid #33435f;border-radius:13px;background:#0c1527;color:#9eacc3}
+.boost-search-wrap>span{font-size:22px;line-height:1}
+.boost-search-wrap input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:#f4f6ff!important;padding:11px 0!important;font-size:14px!important;box-shadow:none!important}
+.boost-search-wrap input::placeholder{color:#8493aa}
+.boost-search-clear{border:0;background:transparent;color:#aebbd0;font-size:22px;padding:4px 2px;cursor:pointer}
 </style></head><body><div class="box"><h2>${title}</h2>${text}</div>
 <script>
 (function(){
@@ -2675,13 +2682,16 @@ async function loadSupplierBoostCatalogue(platform){
 }
 function renderBoostCustomerServices(){
  const host=$("boostCustomerServices");if(!host)return;
- const items=boostCatalog.filter(item=>item.platform===boostPlatform);
- const supplierItems=boostSupplierCatalog;
- const icons={Likes:"♥",Comments:"▤",Followers:"♙",Views:"▶"};
- const manualHtml=items.map(item=>'<button class="boost-service" type="button" data-service-id="'+esc(item.id)+'" onclick="selectBoostServiceById(\''+esc(item.id)+'\')"><span class="boost-service-icon">'+(icons[item.serviceType]||"✦")+'</span><span><strong>'+esc(item.title||item.serviceType)+'</strong><small>'+esc(item.description||item.serviceType)+'</small></span><span class="boost-service-arrow">›</span></button>').join("");
+ const query=String($("boostSupplierSearch")?.value||"").trim().toLowerCase();
+ const supplierItems=boostSupplierCatalog.filter(item=>!query||[item.name,item.platform,item.type,item.category,item.description,item.id,item.minimum,item.maximum].some(value=>String(value??"").toLowerCase().includes(query)));
  const supplierHtml=supplierItems.map(item=>'<button class="boost-service" type="button" onclick="showSupplierBoostDetails(\''+esc(item.id)+'\')"><span class="boost-service-icon">✦</span><span><strong>'+esc(item.name)+'</strong><small>Supplier rate: '+(item.supplierRatePerThousand!==null&&item.supplierRatePerThousand!==undefined?money(item.supplierRatePerThousand)+' / 1,000':'Rate not returned')+' · '+esc(item.reviewCategory||'Review required')+'</small><small>Min '+esc(item.minimum)+' · Max '+esc(item.maximum)+' · Not orderable yet</small></span><span class="boost-service-arrow">›</span></button>').join("");
- host.innerHTML=supplierHtml?'<div class="section-head" style="margin-top:0"><strong>LIVE SUPPLIER LISTINGS</strong><span>'+supplierItems.length+' services</span></div>'+supplierHtml:boostSupplierCatalogError?'<div class="boost-package-empty"><strong>Supplier catalogue unavailable</strong><p class="small muted">'+esc(boostSupplierCatalogError)+'</p><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(\''+esc(boostPlatform)+'\')">Try again</button></div>':'<div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>No supplier services returned</strong><p class="small muted">The live supplier returned no '+esc(boostPlatform)+' listings. Try refreshing or choose another platform.</p><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(\''+esc(boostPlatform)+'\')">Try again</button></div>';
+ host.innerHTML=supplierHtml?'<div class="section-head" style="margin-top:0"><strong>LIVE SUPPLIER LISTINGS</strong><span>'+supplierItems.length+(query?' matching':'')+' of '+boostSupplierCatalog.length+' services</span></div>'+supplierHtml:query?'<div class="boost-package-empty"><strong>No matching services</strong><p class="small muted">Try another service name or clear your search.</p><button class="btn btn-dark btn-small" type="button" onclick="clearBoostSupplierSearch()">Clear search</button></div>':boostSupplierCatalogError?'<div class="boost-package-empty"><strong>Supplier catalogue unavailable</strong><p class="small muted">'+esc(boostSupplierCatalogError)+'</p><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(\''+esc(boostPlatform)+'\')">Try again</button></div>':'<div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>No supplier services returned</strong><p class="small muted">The live supplier returned no '+esc(boostPlatform)+' listings. Try refreshing or choose another platform.</p><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(\''+esc(boostPlatform)+'\')">Try again</button></div>';
 }
+window.filterBoostSupplierServices=value=>renderBoostCustomerServices();
+window.clearBoostSupplierSearch=()=>{
+ const input=$("boostSupplierSearch");if(input)input.value="";
+ renderBoostCustomerServices();
+};
 window.showSupplierBoostDetails=id=>{
  const item=boostSupplierCatalog.find(entry=>entry.id===id);if(!item)return;
  $("boostServiceStep")?.classList.add("hidden");
