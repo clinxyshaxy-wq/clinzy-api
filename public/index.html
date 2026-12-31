@@ -4165,7 +4165,7 @@ function openRental(id){
  refreshOne(id,true);
  clinzyInboxPollTimer=setInterval(()=>{
   if(clinzyActiveRentalId===id&&!clinzyInboxPollBusy)refreshOne(id,true);
- },5000);
+ },3000);
 }
 
 async function loadNumbers(){
@@ -4183,13 +4183,19 @@ async function loadNumbers(){
   // Display saved purchases immediately, before supplier SMS checks complete.
   renderInboxList();
   const snapshot=myRentals.slice();
-  const results=await Promise.all(snapshot.map(async r=>{
-   try{return unwrap(await api("/v1/rentals/"+encodeURIComponent(rentalId(r))+"/messages"));}
-   catch(e){return {status:r.status,error:e.message};}
-  }));
-  snapshot.forEach((r,i)=>{inboxResponses[rentalId(r)]=results[i]||{status:r.status};});
-  // Update the list only if the customer has not opened an individual number.
-  if(inbox.querySelector("[data-open-rental]"))renderInboxList();
+  // Check a few rentals at a time and paint each result as soon as it arrives.
+  // This avoids a slow supplier response holding up every other number.
+  let nextIndex=0;
+  const checkNext=async()=>{
+   while(nextIndex<snapshot.length){
+    const r=snapshot[nextIndex++];
+    const id=rentalId(r);
+    try{inboxResponses[id]=unwrap(await api("/v1/rentals/"+encodeURIComponent(id)+"/messages"))||{status:r.status};}
+    catch(e){inboxResponses[id]={status:r.status,error:e.message};}
+    if(!$("inboxPage")?.classList.contains("chat-open"))renderInboxList();
+   }
+  };
+  await Promise.all(Array.from({length:Math.min(4,snapshot.length)},()=>checkNext()));
  }catch(e){
   inbox.innerHTML='<div class="empty">'+esc(e.message)+'</div>';
  }
