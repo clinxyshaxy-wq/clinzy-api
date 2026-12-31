@@ -774,6 +774,37 @@ input:focus,select:focus,textarea:focus{border-color:#777!important;box-shadow:0
 #boostCustomerServices .boost-package-empty{padding:17px;border-radius:14px}
 @media(max-width:420px){#boostServiceStep>.section-head strong{font-size:10px;letter-spacing:.65px}#boostCustomerServices .boost-package-option{padding:13px;min-height:86px}#boostCustomerServices .boost-package-option strong{font-size:12px}}
 
+
+/* Nitro checkout: show the form as a true viewport modal over the server list. */
+#nitroCustomerOrderForm.nitro-checkout-modal{
+ display:block!important;
+ position:fixed!important;
+ inset:50% auto auto 50%!important;
+ transform:translate(-50%,-50%)!important;
+ width:calc(100vw - 28px)!important;
+ max-width:480px!important;
+ max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+ overflow-y:auto!important;
+ overscroll-behavior:contain!important;
+ -webkit-overflow-scrolling:touch;
+ z-index:100050!important;
+ margin:0!important;
+ padding:18px!important;
+ box-sizing:border-box!important;
+ background:#101a2d!important;
+ border:1px solid #435574!important;
+ border-radius:18px!important;
+ box-shadow:0 0 0 100vmax rgba(0,0,0,.82),0 18px 60px rgba(0,0,0,.65)!important;
+}
+body.nitro-checkout-lock{
+ overflow:hidden!important;
+ position:fixed!important;
+ width:100%!important;
+}
+#nitroCustomerOrderForm.nitro-checkout-modal .field{margin:12px 0}
+#nitroCustomerOrderForm.nitro-checkout-modal input{width:100%;min-height:48px}
+#nitroCustomerOrderForm.nitro-checkout-modal #nitroCustomerPay{min-height:52px}
+
 </style>
 <style>
 /* CLINZY cinematic welcome intro */
