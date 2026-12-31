@@ -46,6 +46,40 @@ function extractServices(raw: any): any[] {
   return [];
 }
 
+function classifySupplierService(item: any) {
+  const text = [item?.name, item?.type, item?.category, item?.description]
+    .filter(Boolean).join(' ').toLowerCase();
+  const metricTerms = /\\b(likes?|followers?|views?|plays?|streams?|members?|subscribers?|comments?|reactions?|watch[ -]?time|impressions?)\\b/i;
+  const creativeTerms = /\\b(content creation|video editing|graphic design|thumbnail|ugc|user generated content|creator|influencer|campaign feedback|content review)\\b/i;
+  const sharingTerms = /\\b(sharing|share|promotion|promotional|shoutout|sponsored post)\\b/i;
+  if (metricTerms.test(text)) {
+    return {
+      reviewCategory: 'Engagement metrics',
+      listingDecision: 'excluded_pending_compliance_review',
+      reviewReason: 'Supplier-listed metric delivery is not eligible for automatic publication. CLINZY requires genuine, platform-compliant creator activity.'
+    };
+  }
+  if (creativeTerms.test(text)) {
+    return {
+      reviewCategory: 'Content & creator services',
+      listingDecision: 'manual_review_required',
+      reviewReason: 'Potentially suitable only after checking the actual deliverable, provider identity, rights, and platform rules.'
+    };
+  }
+  if (sharingTerms.test(text)) {
+    return {
+      reviewCategory: 'Promotion & sharing',
+      listingDecision: 'manual_review_required',
+      reviewReason: 'Review audience relevance, permission, disclosure, and anti-spam safeguards before listing.'
+    };
+  }
+  return {
+    reviewCategory: 'Other / unclassified',
+    listingDecision: 'manual_review_required',
+    reviewReason: 'The service description is not sufficient to establish a compliant customer deliverable.'
+  };
+}
+
 function safeService(item: any) {
   return {
     service: item?.service ?? item?.id ?? null,
@@ -110,7 +144,7 @@ socialBoosterRouter.get('/admin/socialbooster/services', requireAuth, requireAdm
       page,
       pageSize: limit,
       pageCount,
-      services: filtered.slice(start, start + limit).map(safeService),
+      services: filtered.slice(start, start + limit).map(safeService),\n      reviewSummary: {\n        excludedPendingReview: filtered.filter(item => classifySupplierService(item).listingDecision === 'excluded_pending_compliance_review').length,\n        manualReviewRequired: filtered.filter(item => classifySupplierService(item).listingDecision === 'manual_review_required').length,\n        customerPublishable: 0\n      },
       orderingEnabled: false,
       message: 'Live supplier catalogue only. This endpoint does not place orders or charge customers.'
     });
