@@ -346,6 +346,51 @@ socialBoosterRouter.get('/admin/socialbooster/services', requireAuth, requireAdm
   }
 });
 
+// Admin-only raw supplier response inspector. Returns only explicitly requested service IDs;
+// sensitive credential-like fields are redacted before the response leaves the server.
+function redactSupplierSecrets(value: any): any {
+  if (Array.isArray(value)) return value.map(redactSupplierSecrets);
+  if (!value || typeof value !== 'object') return value;
+  const output: Record<string, any> = {};
+  for (const [key, child] of Object.entries(value)) {
+    if (/(api.?key|access.?token|refresh.?token|secret|password|authorization|bearer)/i.test(key)) {
+      output[key] = '[REDACTED]';
+    } else {
+      output[key] = redactSupplierSecrets(child);
+    }
+  }
+  return output;
+}
+
+socialBoosterRouter.get('/admin/socialbooster/raw-services', requireAuth, requireAdmin, async (req, res) => {
+  const apiKey = getApiKey(res);
+  if (!apiKey) return;
+  const requestedIds = String(req.query.ids || '').split(',').map(value => value.trim()).filter(Boolean).slice(0, 20);
+  if (!requestedIds.length) {
+    return res.status(400).json({ success: false, error: 'SERVICE_IDS_REQUIRED', message: 'Provide one or more supplier service IDs in the ids query parameter.' });
+  }
+  try {
+    const raw = await callSocialBooster('services', apiKey);
+    const all = extractServices(raw);
+    const wanted = new Set(requestedIds);
+    const matches = all.filter((item: any) => {
+      const id = String(item?.service ?? item?.id ?? '').trim();
+      return wanted.has(id);
+    });
+    return res.json({
+      success: true,
+      checkedAt: new Date().toISOString(),
+      requestedIds,
+      matchedCount: matches.length,
+      unmatchedIds: requestedIds.filter(id => !matches.some((item: any) => String(item?.service ?? item?.id ?? '').trim() === id)),
+      services: matches.map(redactSupplierSecrets),
+      message: 'Raw supplier service fields for admin inspection only. Credentials are redacted; no orders or wallet changes occur.'
+    });
+  } catch (error) {
+    return res.status(502).json({ success: false, error: 'SOCIALBOOSTER_RAW_INSPECT_FAILED', message: error instanceof Error ? error.message : 'Could not inspect supplier services.' });
+  }
+});
+
 socialBoosterRouter.get('/admin/socialbooster/diagnostics', requireAuth, requireAdmin, async (_req, res) => {
   const apiKey = getApiKey(res);
   if (!apiKey) return;
