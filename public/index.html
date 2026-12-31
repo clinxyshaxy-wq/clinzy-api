@@ -1005,21 +1005,15 @@ var clinzyInboxPollBusy=false;
     <div class="boost-intro-top"><div><div class="boost-eyebrow">CLINZY BOOST</div><strong>Grow Your Social Presence</strong></div><span class="boost-status">SUPPLIER CATALOGUE</span></div>
     <p class="small muted" style="line-height:1.65;margin:9px 0 0">Customers can buy eligible Nitro services directly here: choose a service, enter the public post or profile link and quantity, review the final NGN total, then pay securely. The separate CLINZY-managed catalogue below remains a request-only workflow.</p>
    </div>
-   <div class="card" id="nitroCustomerShop" style="border-color:#3c4770;background:linear-gradient(145deg,#111a31,#0b1222)">
- <div class="section-head" style="margin-top:0"><strong>APPS &amp; AVAILABLE SERVERS</strong><span>20% INCLUDED</span></div>
- <p class="small muted" style="line-height:1.6">Choose an app to see its available Nitro servers, live stock when supplied by Nitro, verified prices and BUY options. Your total includes CLINZY's 20% markup. Pay securely through Flutterwave; confirmed payments are submitted to Nitro automatically.</p>
- <input id="nitroCustomerSearch" type="search" placeholder="Search apps or services..." autocomplete="off" style="width:100%;margin:5px 0 10px">
- <div id="nitroCustomerStatus" class="small muted" style="margin-bottom:8px">Loading apps and available servers...</div>
- <div id="nitroCustomerServices" style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto"></div>
- <div id="nitroCustomerOrderForm" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid #293750">
-  <strong style="display:block;margin-bottom:7px">COMPLETE YOUR PURCHASE</strong><strong id="nitroCustomerSelectedName">Selected service</strong><div id="nitroCustomerSelectedInfo" class="small muted" style="margin:5px 0 10px"></div>
-  <div class="field"><label for="nitroCustomerLink">Public social media link</label><input id="nitroCustomerLink" type="url" inputmode="url" placeholder="https://..." autocomplete="url"></div>
-  <div class="field"><label for="nitroCustomerQuantity">Quantity</label><input id="nitroCustomerQuantity" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter quantity"></div>
-  <div class="notice" id="nitroCustomerQuote" style="margin:9px 0">Choose a quantity to calculate your total.</div>
-  <button class="btn btn-primary full" id="nitroCustomerPay" type="button" onclick="startNitroCustomerPayment()">Pay securely &amp; place order</button>
-  <div id="nitroCustomerOrderStatus" class="small muted" style="margin-top:9px" aria-live="polite"></div>
- </div><div id="nitroCustomerOrders" class="small muted" style="margin-top:12px"></div>
+   <div id="nitroCustomerOrderForm" class="card hidden" style="margin:12px 0;padding:14px">
+ <strong style="display:block;margin-bottom:7px">COMPLETE YOUR PURCHASE</strong><strong id="nitroCustomerSelectedName">Selected service</strong><div id="nitroCustomerSelectedInfo" class="small muted" style="margin:5px 0 10px"></div>
+ <div class="field"><label for="nitroCustomerLink">Public social media link</label><input id="nitroCustomerLink" type="url" inputmode="url" placeholder="https://..." autocomplete="url"></div>
+ <div class="field"><label for="nitroCustomerQuantity">Quantity</label><input id="nitroCustomerQuantity" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter quantity"></div>
+ <div class="notice" id="nitroCustomerQuote" style="margin:9px 0">Choose a quantity to calculate your total.</div>
+ <button class="btn btn-primary full" id="nitroCustomerPay" type="button" onclick="startNitroCustomerPayment()">Pay securely &amp; place order</button>
+ <div id="nitroCustomerOrderStatus" class="small muted" style="margin-top:9px" aria-live="polite"></div>
 </div>
+<div id="nitroCustomerOrders" class="small muted" style="margin-top:12px"></div>
 <div id="boostPlatformStep">
     <div class="section-head"><strong>CHOOSE A PLATFORM</strong><span>Browse supplier services</span></div>
     <div class="boost-platform-grid" id="boostPlatformGrid">
@@ -2664,35 +2658,23 @@ let nitroCustomerServices=[],nitroCustomerSelected=null;
 function nitroCustomerMoney(value){return "₦"+(Number(value)||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});}
 window.loadNitroCustomerCatalog=async function(){
  const host=$("nitroCustomerServices"),status=$("nitroCustomerStatus");if(host)host.innerHTML='<div class="empty">Loading live supplier services...</div>';if(status)status.textContent="Checking live Nitro apps, servers, prices and order limits...";
- try{const data=await api("/v1/boost/nitro/customer-catalog");nitroCustomerServices=Array.isArray(data.services)?data.services:[];renderNitroCustomerServices();const apps=new Set(nitroCustomerServices.map(item=>String(item.platform||"Other").trim()||"Other"));const purchasable=nitroCustomerServices.filter(item=>item.availableForCheckout===true&&Number(item.customerRatePer1000Naira)>0).length;if(status)status.textContent=apps.size+" apps · "+purchasable+" services with verified prices and supported checkout. Open an app to see its servers and provider-reported stock.";loadNitroCustomerOrders();}
+ try{const data=await api("/v1/boost/nitro/customer-catalog");nitroCustomerServices=Array.isArray(data.services)?data.services:[];renderNitroCustomerServices();const apps=new Set(nitroCustomerServices.map(item=>String(item.platform||"Other").trim()||"Other"));const purchasable=nitroCustomerServices.filter(item=>item.availableForCheckout===true&&Number(item.customerRatePer1000Naira)>0).length;if(status)status.textContent="";loadNitroCustomerOrders();}
  catch(error){if(host)host.innerHTML='<div class="empty">Nitro catalogue is temporarily unavailable. No prices have been guessed.</div>';if(status)status.textContent=error.message||"Could not load Nitro services.";}
 };
 function renderNitroCustomerServices(){
- const host=$("nitroCustomerServices");if(!host)return;
- const query=String($("nitroCustomerSearch")?.value||"").trim().toLowerCase();
- const rows=nitroCustomerServices.filter(item=>!query||[item.name,item.platform,item.description,item.supplierServiceId,item.tier,item.country].some(v=>String(v||"").toLowerCase().includes(query)));
- const groups=new Map();
- rows.forEach(item=>{const app=String(item.platform||"Other").trim()||"Other";if(!groups.has(app))groups.set(app,[]);groups.get(app).push(item);});
- const appNames=[...groups.keys()].sort((a,b)=>a.localeCompare(b));
- host.innerHTML=appNames.map((app,index)=>{
-  const services=groups.get(app).slice().sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
-  const ready=services.filter(item=>item.availableForCheckout===true&&Number(item.customerRatePer1000Naira)>0).length;
-  const appId="nitroApp"+index;
-  return '<section class="nitro-app-group" style="margin:9px 0;border:1px solid #293750;border-radius:13px;overflow:hidden;background:rgba(255,255,255,.025)"><button type="button" class="nitro-app-toggle" data-nitro-app="'+esc(appId)+'" aria-expanded="false" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:14px;background:transparent;color:inherit;border:0;text-align:left"><span style="min-width:0"><strong style="display:block">'+esc(app)+'</strong><small class="muted">'+services.length+' services · '+ready+' BUY options</small></span><span aria-hidden="true">＋</span></button><div id="'+appId+'" hidden style="padding:0 10px 10px;border-top:1px solid #293750">'+services.map(item=>{
-   const usable=item.availableForCheckout===true&&Number(item.customerRatePer1000Naira)>0;
-   const rate=Number(item.customerRatePer1000Naira)>0?nitroCustomerMoney(item.customerRatePer1000Naira)+" / 1,000":"Live rate not returned";
-   const server=[item.tier,item.country].filter(Boolean).join(" · ")||"Server details not supplied";
-   const stock=item.stock!==null&&item.stock!==undefined&&Number.isFinite(Number(item.stock))?"Stock: "+Number(item.stock).toLocaleString("en-NG"):"Stock not supplied by Nitro";
-   const reason=usable?"BUY":(Number(item.customerRatePer1000Naira)>0?"Unavailable for this order type":"Waiting for verified live price");
-   return '<div style="padding:11px 2px;border-bottom:1px solid #293750;display:flex;align-items:center;justify-content:space-between;gap:9px"><span style="min-width:0;flex:1"><strong style="display:block">'+esc(item.name)+'</strong><small class="muted" style="display:block;margin-top:4px">'+esc(server)+' · '+esc(stock)+'</small><small class="muted" style="display:block;margin-top:3px">'+rate+' · Min '+(item.min??"—")+' / Max '+(item.max??"—")+'</small></span><button type="button" data-nitro-service="'+esc(item.supplierServiceId)+'" class="btn btn-primary" style="padding:9px 13px;min-width:70px" '+(usable?'':'disabled')+'>'+reason+'</button></div>';
-  }).join("")+'</div></section>';
- }).join("")||'<div class="empty">No matching apps or services. Try another search.</div>';
- host.querySelectorAll("[data-nitro-app]").forEach(button=>button.addEventListener("click",()=>{
-  const panel=$(button.dataset.nitroApp);if(!panel)return;
-  const open=panel.hidden;panel.hidden=!open;button.setAttribute("aria-expanded",String(open));
-  const marker=button.querySelector("span[aria-hidden]");if(marker)marker.textContent=open?"－":"＋";
- }));
- host.querySelectorAll("[data-nitro-service]").forEach(button=>button.addEventListener("click",()=>selectNitroCustomerService(button.dataset.nitroService)));
+ const grid=$("boostPlatformGrid");if(!grid)return;
+ const known=new Set([...grid.querySelectorAll("[data-platform]")].map(button=>boostAppKey(button.dataset.platform)));
+ const apps=[...new Set(nitroCustomerServices.map(item=>String(item.platform||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ apps.forEach(app=>{
+  if(known.has(boostAppKey(app)))return;
+  const button=document.createElement("button");button.type="button";button.className="boost-platform";button.dataset.platform=app;
+  button.innerHTML='<span class="boost-platform-mark other-mark">'+esc(app.slice(0,1).toUpperCase())+'</span><span>'+esc(app)+'</span><span class="boost-platform-arrow">›</span>';
+  button.addEventListener("click",()=>selectBoostPlatform(app));
+  const more=grid.querySelector('[data-platform="Other"]');if(more)grid.insertBefore(button,more);else grid.appendChild(button);
+  known.add(boostAppKey(app));
+ });
+ const active=String(boostPlatform||"");
+ if(active&&$("boostServiceStep")&&!$("boostServiceStep").classList.contains("hidden"))renderBoostCustomerServices();
 }
 function selectNitroCustomerService(id){
  nitroCustomerSelected=nitroCustomerServices.find(item=>String(item.supplierServiceId)===String(id));if(!nitroCustomerSelected)return;
@@ -2707,7 +2689,7 @@ function updateNitroCustomerQuote(){
  const supplierKobo=Math.ceil(Number(s.supplierRatePer1000Naira)*qty/10),customerKobo=Math.ceil(supplierKobo*1.2);
  quote.innerHTML='<div style="display:flex;justify-content:space-between"><span>Supplier cost</span><strong>'+nitroCustomerMoney(supplierKobo/100)+'</strong></div><div style="display:flex;justify-content:space-between;margin-top:5px"><span>CLINZY 20% margin</span><strong>'+nitroCustomerMoney((customerKobo-supplierKobo)/100)+'</strong></div><div style="display:flex;justify-content:space-between;margin-top:7px;padding-top:7px;border-top:1px solid #33435f"><strong>You pay</strong><strong>'+nitroCustomerMoney(customerKobo/100)+'</strong></div>';if(pay)pay.disabled=false;
 }
-$("nitroCustomerSearch")?.addEventListener("input",renderNitroCustomerServices);$("nitroCustomerQuantity")?.addEventListener("input",updateNitroCustomerQuote);
+$("nitroCustomerQuantity")?.addEventListener("input",updateNitroCustomerQuote);
 window.startNitroCustomerPayment=async function(){
  const s=nitroCustomerSelected,link=String($("nitroCustomerLink")?.value||"").trim(),quantity=Number($("nitroCustomerQuantity")?.value),button=$("nitroCustomerPay"),status=$("nitroCustomerOrderStatus");
  if(!s||!Number.isSafeInteger(quantity)||quantity<s.min||quantity>s.max){toast("Choose a valid service quantity.");return;}
@@ -2747,11 +2729,23 @@ async function loadBoostCatalog(){
   if(host)host.innerHTML='<div class="boost-package-empty"><strong>Could not load Boost services</strong><p class="small muted">'+esc(error.message||"Please try again.")+'</p><button class="btn btn-dark btn-small" type="button" onclick="loadBoostCatalog()">Try again</button></div>';
  }
 }
+function boostAppKey(value){return String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");}
 function renderBoostCustomerServices(){
  const host=$("boostCustomerServices");if(!host)return;
  const query=String($("boostSupplierSearch")?.value||"").trim().toLowerCase();
- const services=boostCatalog.filter(item=>String(item.platform||"").toLowerCase()===String(boostPlatform).toLowerCase()&&(!query||[item.title,item.serviceType,item.description].some(value=>String(value??"").toLowerCase().includes(query))));
- host.innerHTML=services.length?'<div class="section-head" style="margin-top:0"><strong>CLINZY SERVICES</strong><span>'+services.length+' available</span></div>'+services.map(item=>'<button class="boost-service" type="button" data-service-id="'+esc(item.id)+'" onclick="selectBoostServiceById(\''+esc(item.id)+'\')"><span class="boost-service-icon">✦</span><span><strong>'+esc(item.title||item.serviceType||"Social service")+'</strong><small>CLINZY-managed package</small></span><span class="boost-service-arrow">›</span></button>').join(""):query?'<div class="boost-package-empty"><strong>No matching CLINZY services</strong><p class="small muted">Try another search or clear it.</p></div>':'<div class="boost-package-empty"><strong>No CLINZY packages available yet</strong><p class="small muted">This platform has no services configured in CLINZY at the moment.</p></div>';
+ const nitroRows=nitroCustomerServices.filter(item=>boostAppKey(item.platform)===boostAppKey(boostPlatform)&&(!query||[item.name,item.description,item.supplierServiceId,item.tier,item.country].some(value=>String(value??"").toLowerCase().includes(query))));
+ const managed=boostCatalog.filter(item=>String(item.platform||"").toLowerCase()===String(boostPlatform).toLowerCase()&&(!query||[item.title,item.serviceType,item.description].some(value=>String(value??"").toLowerCase().includes(query))));
+ const nitroHtml=nitroRows.length?'<div class="section-head" style="margin-top:0"><strong>AVAILABLE SERVERS</strong><span>'+nitroRows.length+' found</span></div>'+nitroRows.map(item=>{
+  const usable=item.availableForCheckout===true&&Number(item.customerRatePer1000Naira)>0;
+  const server=[item.tier,item.country].filter(Boolean).join(" · ")||"Server details not supplied";
+  const stock=item.stock!==null&&item.stock!==undefined&&Number.isFinite(Number(item.stock))?"Stock: "+Number(item.stock).toLocaleString("en-NG"):"Stock not supplied";
+  const rate=Number(item.customerRatePer1000Naira)>0?nitroCustomerMoney(item.customerRatePer1000Naira)+" / 1,000":"Price unavailable";
+  return '<div class="boost-package-option" style="display:flex;align-items:center;justify-content:space-between;gap:9px;margin:7px 0"><span style="min-width:0;flex:1"><strong>'+esc(item.name)+'</strong><small style="display:block">'+esc(server)+' · '+esc(stock)+'</small><small style="display:block">'+rate+' · Min '+(item.min??"—")+' / Max '+(item.max??"—")+'</small></span><button class="btn btn-primary btn-small" type="button" data-nitro-service="'+esc(item.supplierServiceId)+'" '+(usable?'':'disabled')+'>'+(usable?'BUY':'Unavailable')+'</button></div>';
+ }).join(""):'<div class="boost-package-empty"><strong>No Nitro servers listed for this app</strong><p class="small muted">Nitro has not returned any services for this app.</p></div>';
+ const managedHtml=managed.length?'<div class="section-head"><strong>CLINZY SERVICES</strong><span>'+managed.length+' available</span></div>'+managed.map(item=>'<button class="boost-service" type="button" data-service-id="'+esc(item.id)+'"><span class="boost-service-icon">✦</span><span><strong>'+esc(item.title||item.serviceType||"Social service")+'</strong><small>CLINZY-managed package</small></span><span class="boost-service-arrow">›</span></button>').join(""):'';
+ host.innerHTML=nitroHtml+managedHtml;
+ host.querySelectorAll("[data-nitro-service]").forEach(button=>button.addEventListener("click",()=>selectNitroCustomerService(button.dataset.nitroService)));
+ host.querySelectorAll("[data-service-id]").forEach(button=>button.addEventListener("click",()=>selectBoostServiceById(button.dataset.serviceId)));
 }
 window.filterBoostSupplierServices=()=>renderBoostCustomerServices();
 window.clearBoostSupplierSearch=()=>{const input=$("boostSupplierSearch");if(input)input.value="";renderBoostCustomerServices();};
@@ -2825,7 +2819,7 @@ window.saveBoostTargetLink=async()=>{
 window.selectBoostPlatform=platform=>{
  boostPlatform=platform;
  document.querySelectorAll(".boost-platform").forEach(button=>button.classList.toggle("is-selected",button.dataset.platform===platform));
- const heading=$("boostServiceHeading");if(heading)heading.textContent=platform.toUpperCase()+" — SELECT SERVICE";
+ const heading=$("boostServiceHeading");if(heading)heading.textContent=platform.toUpperCase()+" — AVAILABLE SERVERS";
  renderBoostCustomerServices();
  $("boostPlatformStep")?.classList.add("hidden");
  $("boostServiceStep")?.classList.remove("hidden");
