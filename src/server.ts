@@ -35,6 +35,7 @@ import { youngPgRefundCheckerRouter } from './routes/youngpg-refund-checker';
 
 import { registerProvider } from './providers';
 import { smsPoolProvider } from './providers/smspool';
+import { configureSocioWebhook } from './providers/sociosms';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 8080;
@@ -139,6 +140,14 @@ const errorHandler: ErrorRequestHandler = (
 
 app.use(errorHandler);
 
+if (process.env.SOCIOSMS_WEBHOOK_SECRET) {
+  const baseUrl = (process.env.PUBLIC_API_URL || 'https://clinzy-api.onrender.com').replace(/\/$/, '');
+  configureSocioWebhook(baseUrl + '/v1/webhooks/sociosms')
+    .then(() => console.info('SocioSMS webhook registered with CLINZY.'))
+    .catch(error => console.error('SocioSMS webhook registration failed:', error instanceof Error ? error.message : String(error)));
+} else {
+  console.warn('SocioSMS webhook not registered: SOCIOSMS_WEBHOOK_SECRET is not set.');
+}
 app.listen(PORT, () => {
   console.log(`CLINZY API running on port ${PORT}`);
   console.log(`Website directory: ${publicDirectory}`);
