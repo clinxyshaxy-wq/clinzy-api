@@ -1072,6 +1072,19 @@ var clinzyInboxPollBusy=false;
     <button class="btn btn-primary full" id="socialBoosterDiagnosticsButton" type="button" onclick="checkSocialBoosterDiagnostics()">Check Social Booster connection</button>
     <div id="socialBoosterDiagnosticsResult" class="small muted" role="status" aria-live="polite" style="margin-top:12px;line-height:1.7;white-space:pre-wrap">No supplier check has been run yet.</div>
    </div>
+
+   <div class="card" id="socialBoosterCataloguePanel">
+    <div class="section-head" style="margin-top:0"><strong>LIVE SUPPLIER CATALOGUE</strong><span>ADMIN ONLY · READ ONLY</span></div>
+    <p class="small muted">Browse every service returned by Social Booster. Supplier rates are shown as supplied and are not treated as customer prices until the rate unit is verified. No orders are placed here.</p>
+    <div class="field"><label for="socialBoosterPlatformFilter">Platform filter</label><select id="socialBoosterPlatformFilter"><option value="all">All supplier services</option><option>TikTok</option><option>Instagram</option><option>Facebook</option><option>YouTube</option><option>Telegram</option><option>X</option><option>Snapchat</option><option>LinkedIn</option><option>Reddit</option></select></div>
+    <button class="btn btn-primary full" id="socialBoosterLoadCatalogue" type="button" onclick="loadSocialBoosterCatalogue(1)">Load live catalogue</button>
+    <div id="socialBoosterCatalogueSummary" class="small muted" role="status" aria-live="polite" style="margin-top:12px">Catalogue has not been loaded yet.</div>
+    <div id="socialBoosterCatalogueItems" style="margin-top:10px"></div>
+    <div id="socialBoosterCataloguePager" style="display:flex;gap:8px;margin-top:10px">
+     <button class="btn btn-dark" id="socialBoosterCataloguePrev" type="button" disabled onclick="loadSocialBoosterCatalogue(socialBoosterCataloguePage-1)">Previous</button>
+     <button class="btn btn-dark" id="socialBoosterCatalogueNext" type="button" disabled onclick="loadSocialBoosterCatalogue(socialBoosterCataloguePage+1)">Next</button>
+    </div>
+   </div>
    <div class="card" id="youngPgAdminRefundReview">
     <div class="section-head" style="margin-top:0"><strong>YOUNGPG ORDER REFUNDS</strong><span>ADMIN ONLY</span></div>
     <p class="small muted">Refund requests are checked automatically against YoungPG order records. When YoungPG explicitly confirms a refund, CLINZY credits the customer's wallet once. No manual approval is required.</p>
@@ -3073,6 +3086,42 @@ async function checkSocialBoosterDiagnostics(){
  }
 }
 window.checkSocialBoosterDiagnostics=checkSocialBoosterDiagnostics;
+ 
+let socialBoosterCataloguePage=1;
+let socialBoosterCataloguePageCount=1;
+async function loadSocialBoosterCatalogue(page){
+ const button=$("socialBoosterLoadCatalogue"),summary=$("socialBoosterCatalogueSummary"),host=$("socialBoosterCatalogueItems");
+ if(!currentUser||currentUser.uid!==ADMIN_UID){if(summary)summary.textContent="Admin access required.";return;}
+ const filter=$("socialBoosterPlatformFilter");
+ const platform=filter?filter.value:"all";
+ const requested=Math.max(1,Number(page)||1);
+ if(button){button.disabled=true;button.textContent="Loading live catalogue...";}
+ if(summary)summary.textContent="Contacting Social Booster and loading supplier services...";
+ if(host)host.innerHTML="";
+ try{
+  const result=await api("/v1/boost/admin/socialbooster/services?platform="+encodeURIComponent(platform)+"&page="+requested+"&limit=50");
+  const items=Array.isArray(result.services)?result.services:[];
+  socialBoosterCataloguePage=Number(result.page)||1;
+  socialBoosterCataloguePageCount=Number(result.pageCount)||1;
+  if(summary)summary.textContent="Showing "+items.length+" of "+Number(result.filteredCount||0)+" matching services · "+Number(result.totalServices||0)+" total supplier services · Page "+socialBoosterCataloguePage+" of "+socialBoosterCataloguePageCount+".";
+  if(host){
+   host.innerHTML=items.length?items.map(item=>{
+    const rate=item.rate===null||item.rate===undefined?"Not supplied":String(item.rate);
+    return '<article class="boost-admin-service"><div class="boost-admin-service-head"><div class="boost-admin-service-title"><div><div class="boost-admin-kicker">'+esc(item.platform||item.category||item.type||"Uncategorised")+'</div><strong>'+esc(item.name||"Unnamed service")+'</strong></div></div><span class="boost-admin-state">SUPPLIER LISTED</span></div><div class="boost-admin-package-meta">Supplier ID: '+esc(item.service??"—")+'<br>Type: '+esc(item.type||"Not stated")+' · Category: '+esc(item.category||"Not stated")+'<br>Supplier rate: '+esc(rate)+'<br>Minimum: '+esc(item.min??"—")+' · Maximum: '+esc(item.max??"—")+'<br>Refill: '+esc(item.refill??"Not stated")+' · Cancel: '+esc(item.cancel??"Not stated")+'</div>'+(item.description?'<p class="boost-admin-description">'+esc(item.description)+'</p>':'')+'</article>';
+   }).join(""):'<div class="boost-admin-empty">No services were returned for this filter.</div>';
+  }
+  const prev=$("socialBoosterCataloguePrev"),next=$("socialBoosterCatalogueNext");
+  if(prev)prev.disabled=socialBoosterCataloguePage<=1;
+  if(next)next.disabled=socialBoosterCataloguePage>=socialBoosterCataloguePageCount;
+ }catch(error){
+  if(summary)summary.textContent="Could not load catalogue: "+(error.message||"Unknown error");
+  if(host)host.innerHTML='<div class="boost-admin-empty">The live catalogue could not be loaded. Check the supplier connection above.</div>';
+ }finally{
+  if(button){button.disabled=false;button.textContent="Load live catalogue";}
+ }
+}
+window.loadSocialBoosterCatalogue=loadSocialBoosterCatalogue;
+
 
 async function loadPromoterAdmin(){
  loadPromoterTaskAdmin();
