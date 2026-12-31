@@ -4102,8 +4102,8 @@ function chatRentalCard(r,response){
  let sms=message?.sms||message?.text||(typeof message?.message==="string"?message.message:"");
  const savedRentalStatus=String(r.status||"").toLowerCase();
  const liveRentalStatus=String(response?.status||"").toLowerCase();
- const terminalSavedStatus=["cancelled","canceled","refunded","expired","failed"].includes(savedRentalStatus);
- let status=statusLabel(terminalSavedStatus?savedRentalStatus:(liveRentalStatus||savedRentalStatus),message);
+ const terminalStatus=["cancelled","canceled","refunded","expired","failed"].includes(savedRentalStatus)?savedRentalStatus:liveRentalStatus;
+ let status=statusLabel(terminalStatus||savedRentalStatus,message);
  const amount=r.amountKobo!=null?Number(r.amountKobo)/100:r.amountNaira!=null?Number(r.amountNaira):null;
  const id=rentalId(r),flag=countryFlag(country);
  const expires=response?.expiresAt||response?.expires_at||r.expiresAt||r.expires_at||null;
@@ -4117,12 +4117,17 @@ function chatRentalCard(r,response){
  const expiryPassed=!!(expiryDate&&!isNaN(expiryDate.getTime())&&expiryDate.getTime()<=Date.now());
  let expiryText="Provider expiry unavailable";
  if(expiryDate&&!isNaN(expiryDate.getTime())){const seconds=Math.max(0,Math.floor((expiryDate.getTime()-Date.now())/1000));expiryText=seconds?`Expires in ${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m`:"Expiry time reached";}
- const expiredRental=terminalSavedStatus||["expired","cancelled","canceled","refunded","failed"].includes(liveRentalStatus)||expiryPassed;
- if(expiredRental){code="";sms="";status="EXPIRED";}
+ const effectiveTerminal=["cancelled","canceled","refunded","expired","failed"].includes(savedRentalStatus)?savedRentalStatus:liveRentalStatus;
+ const cancelledRental=effectiveTerminal==="cancelled"||effectiveTerminal==="canceled";
+ const refundedRental=effectiveTerminal==="refunded";
+ const failedRental=effectiveTerminal==="failed";
+ const expiredRental=effectiveTerminal==="expired"||expiryPassed;
+ const closedRental=cancelledRental||refundedRental||failedRental||expiredRental;
+ if(closedRental){code="";sms="";status=refundedRental?"REFUNDED":cancelledRental?"CANCELLED":failedRental?"FAILED":"EXPIRED";}
  const received=!!(code||sms);
  const freshness=message?.messageFreshness||response?.messageFreshness||r.messageFreshness||null;
  const freshnessNote=freshness==="verified"?"Timestamp verified":freshness==="stale"?"Old SMS blocked — not shown":freshness==="unverified"?"Timestamp unavailable — freshness unverified":"";
- const waiting=(status==="WAITING"||status==="PENDING")&&!expiryPassed&&!received;
+ const waiting=(status==="WAITING"||status==="PENDING")&&!closedRental&&!received;
  const state=expiredRental?"EXPIRED":received?"SUCCESSFUL":waiting?"WAITING":status;
  return `
   <article class="inbox-shell clinzy-chat">
@@ -4160,14 +4165,22 @@ function setInboxFilter(value){
 }
 function rentalListStatus(r,response){
  const raw=String(response?.status||r.status||"waiting").toLowerCase();
+ const expires=response?.expiresAt||response?.expires_at||r.expiresAt||r.expires_at||null;
+ let expiryDate=null;
+ if(typeof expires==="number")expiryDate=new Date(expires<1e12?expires*1000:expires);
+ else if(typeof expires==="string")expiryDate=new Date(expires);
+ else if(expires&&typeof expires.toDate==="function")expiryDate=expires.toDate();
+ else if(expires&&typeof expires.seconds==="number")expiryDate=new Date(expires.seconds*1000);
+ const expiryPassed=!!(expiryDate&&!isNaN(expiryDate.getTime())&&expiryDate.getTime()<=Date.now());
  const refunded=!!(r.refundedAt||r.refundAt||r.refundStatus==="refunded"||response?.refundedAt||response?.refundStatus==="refunded"||raw==="refunded");
  if(refunded)return {label:"Cancelled — refunded to wallet",kind:"refunded"};
- if(raw.includes("cancel"))return {label:raw.includes("pending")||raw.includes("process")?"Cancellation pending":"Cancelled",kind:"cancelled"};
+ if(raw.includes("cancel"))return {label:raw.includes("pending")||raw.includes("process")||raw.includes("queue")?"Cancellation pending":"Cancelled",kind:"cancelled"};
+ if(raw.includes("expire")||expiryPassed)return {label:"Expired",kind:"cancelled"};
+ if(raw.includes("fail"))return {label:"Failed",kind:"cancelled"};
  const msg=latestRentalMessage(response);
  if(msg?.code||msg?.otp||msg?.verificationCode||msg?.sms||msg?.text)return {label:"Code received",kind:"success"};
- if(raw.includes("expire"))return {label:"Expired",kind:"cancelled"};
- if(raw.includes("fail"))return {label:"Failed",kind:"cancelled"};
- return {label:"••• typing...",kind:"typing"};
+ if(["waiting","pending","created","active","processing"].includes(raw))return {label:"••• typing...",kind:"typing"};
+ return {label:"Waiting for SMS",kind:"typing"};
 }
 function rentalListCard(r,response){
  const service=r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"Service";
@@ -4289,9 +4302,17 @@ async function refreshOne(id,silent){
   }
   const rental=myRentals.find(x=>rentalId(x)===id);
   if(rental&&response){
-   if(response.status){const saved=String(rental.status||"").toLowerCase();const incoming=String(response.status).toLowerCase();const savedTerminal=["cancelling","cancelled","refunded","expired","failed"].includes(saved);if(!savedTerminal||["cancelled","refunded","expired","failed"].includes(incoming))rental.status=response.status;}
-   if(response.code||response.otp||response.verificationCode)rental.code=response.code||response.otp||response.verificationCode;
-   if(response.message||response.sms)rental.message=response.message||response.sms;
+   if(response.status){const saved=String(rental.status||"").toLowerCase();const incoming=String(response.status).toLowerCase();const savedTerminal=["cancelled","canceled","refunded","expired","failed"].includes(saved);if(!savedTerminal||["cancelled","canceled","refunded","expired","failed"].includes(incoming))rental.status=response.status;}
+   const terminal=["cancelled","canceled","refunded","expired","failed"].includes(String(response.status||"").toLowerCase());
+   if(terminal){rental.code=null;rental.message=null;rental.otp=null;rental.sms=null;}
+   else{
+    const freshCode=response.code||response.otp||response.verificationCode||response.smsCode||response.sms_code||null;
+    const freshMessage=response.message||response.sms||null;
+    if(freshCode!==null)rental.code=freshCode;
+    else if(Object.prototype.hasOwnProperty.call(response,"code"))rental.code=null;
+    if(freshMessage!==null)rental.message=freshMessage;
+    else if(Object.prototype.hasOwnProperty.call(response,"message"))rental.message=null;
+   }
    if(response.messageFreshness)rental.messageFreshness=response.messageFreshness;
    if(response.messageReceivedAt)rental.messageReceivedAt=response.messageReceivedAt;
   }
