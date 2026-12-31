@@ -756,8 +756,8 @@ rentalsRouter.get('/mine', requireAuth, async (req, res, next) => {
             : null,
 
         status: data.status || 'waiting',
-        code: data.code || null,
-        message: data.message || null,
+        code: data.messageFreshness === 'verified' ? (data.code || null) : null,
+        message: data.messageFreshness === 'verified' ? (data.message || null) : null,
         messageFreshness: data.messageFreshness || null,
         messageReceivedAt: data.messageReceivedAt || null,
         createdAt: data.createdAt || null,
