@@ -406,6 +406,39 @@ nitroCheckoutRouter.post('/orders/initialize', requireAuth, async (req, res) => 
 });
 
 /** Verify payment against Flutterwave, then submit to Nitro exactly once. */
+export async function processNitroWebhookPayment(data: {
+  orderId: string;
+  userId: string;
+  reference: string;
+  transactionId: string;
+  amountNaira: number;
+  currency: string;
+  status: string;
+}) {
+  if (data.status !== 'successful' || data.currency !== 'NGN') throw new Error('NITRO_WEBHOOK_PAYMENT_NOT_SUCCESSFUL');
+  const orderRef = orders.doc(clean(data.orderId, 128));
+  const snap = await orderRef.get();
+  if (!snap.exists) throw new Error('NITRO_WEBHOOK_ORDER_NOT_FOUND');
+  const order = snap.data()!;
+  if (order.userId !== data.userId || order.paymentReference !== data.reference ||
+      toKobo(data.amountNaira) !== Number(order.customerAmountKobo)) {
+    throw new Error('NITRO_WEBHOOK_PAYMENT_MISMATCH');
+  }
+  await db.runTransaction(async transaction => {
+    const current = await transaction.get(orderRef);
+    if (!current.exists) throw new Error('NITRO_WEBHOOK_ORDER_NOT_FOUND');
+    if (current.data()?.paymentStatus === 'paid') return;
+    transaction.update(orderRef, {
+      paymentStatus: 'paid',
+      paymentTransactionId: data.transactionId,
+      paidAt: FieldValue.serverTimestamp(),
+      status: 'paid_awaiting_supplier',
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
+  return submitPaidOrder(data.orderId);
+}
+
 nitroCheckoutRouter.get('/orders/verify/:orderId', requireAuth, async (req, res) => {
   const secret = getSecret();
   if (!secret) return res.status(503).json({ error: 'BOOST_PAYMENT_NOT_CONFIGURED' });
