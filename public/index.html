@@ -1002,24 +1002,11 @@ var clinzyInboxPollBusy=false;
     <div class="notice" style="margin-top:10px">Approved promoter earnings are separate from your CLINZY NUMBERS wallet. Payouts are made only after an admin confirms a completed campaign.</div>
    </div>
    <div class="card boost-intro">
-    <div class="boost-intro-top"><div><div class="boost-eyebrow">YOUR SOCIAL GROWTH MARKETPLACE</div><strong>Grow your social presence with CLINZY</strong></div><span class="boost-status">BUILDING</span></div>
-    <p class="small muted" style="line-height:1.65;margin:9px 0 0">Choose Likes, Comments, Followers or Views and submit your public link. Genuine creators carry out the promotion. Growth goals are not guaranteed quantities; CLINZY does not use bots or fake engagement. TikTok Ads remains a separate service.</p>
-   </div>
-   <div class="section-head"><strong>YOUR BOOST REQUESTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadBoostCustomerOrders()">Refresh</button></div>
-   <div id="boostCustomerOrders" class="card"><div class="empty">Loading your Boost requests...</div></div>
-   <div class="card" id="boostTikTokAdsCheckout">
-    <div class="section-head" style="margin-top:0"><strong>TIKTOK ADS</strong><span>SEPARATE SERVICE</span></div>
-    <p class="small muted" style="line-height:1.6">Enter your planned TikTok advertising budget. Pay CLINZY's ₦1,200 service fee first. You will pay the advertising budget directly to TikTok from your own Ads account.</p>
-    <div class="field"><label for="boostTikTokCustomerBudget">Your TikTok advertising budget (NGN)</label><input id="boostTikTokCustomerBudget" type="number" min="1" max="100000000" step="0.01" inputmode="decimal" placeholder="e.g. 10000" oninput="resetTikTokAdsQuote()"></div>
-    <button class="btn btn-dark full" type="button" id="boostTikTokQuoteButton" onclick="previewTikTokAdsFee()">Calculate my total</button>
-    <div id="boostTikTokCustomerQuote" class="notice" aria-live="polite" style="margin-top:10px">Your price breakdown will appear here.</div>
-    <button class="btn btn-primary full" type="button" id="boostTikTokPayFeeButton" onclick="payTikTokAdsFee()" disabled style="margin-top:10px">Pay ₦1,200 CLINZY fee</button>
-    <p class="small muted" style="line-height:1.6;margin-bottom:0">Only the ₦1,200 CLINZY fee is charged here through Flutterwave. No money for TikTok advertising is collected by CLINZY. After payment, your own TikTok Ads account must be connected before campaign work can proceed.</p>
-    <div class="section-head" style="margin-top:18px"><strong>YOUR TIKTOK ADS REQUESTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadTikTokAdsOrders()">Refresh</button></div>
-    <div id="boostTikTokAdsOrderList" class="small muted">Your TikTok Ads requests will appear here.</div>
+    <div class="boost-intro-top"><div><div class="boost-eyebrow">CLINZY BOOST</div><strong>Boost Social Account</strong></div><span class="boost-status">LIVE CATALOGUE</span></div>
+    <p class="small muted" style="line-height:1.65;margin:9px 0 0">Choose a social platform to browse services returned by our connected supplier. Service names and limits are shown from the supplier catalogue; availability and final customer prices must be confirmed before checkout.</p>
    </div>
    <div id="boostPlatformStep">
-    <div class="section-head"><strong>SELECT SOCIAL MEDIA APP</strong><span>Choose one</span></div>
+    <div class="section-head"><strong>CHOOSE A PLATFORM</strong><span>Browse supplier services</span></div>
     <div class="boost-platform-grid" id="boostPlatformGrid">
      <button class="boost-platform" type="button" data-platform="Instagram" onclick="selectBoostPlatform('Instagram')"><span class="boost-platform-mark instagram-mark">◎</span><span>Instagram</span><span class="boost-platform-arrow">›</span></button>
      <button class="boost-platform" type="button" data-platform="TikTok" onclick="selectBoostPlatform('TikTok')"><span class="boost-platform-mark tiktok-mark">♪</span><span>TikTok</span><span class="boost-platform-arrow">›</span></button>
@@ -1035,24 +1022,15 @@ var clinzyInboxPollBusy=false;
    </div>
    <div id="boostServiceStep" class="hidden">
     <button class="btn btn-dark btn-small" type="button" onclick="boostBackToPlatforms()">← All platforms</button>
-    <div class="section-head"><strong id="boostServiceHeading">SELECT SERVICE</strong><span>Choose one</span></div>
-    <div class="boost-service-list" id="boostCustomerServices"><div class="empty">Loading available services...</div></div>
+    <div class="section-head"><strong id="boostServiceHeading">SUPPLIER SERVICES</strong><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(boostPlatform)">Refresh</button></div>
+    <div class="boost-service-list" id="boostCustomerServices"><div class="empty">Choose a platform to load supplier services.</div></div>
    </div>
    <div id="boostPackageStep" class="hidden">
-    <button class="btn btn-dark btn-small" type="button" onclick="boostBackToServices()">← Back to services</button>
-    <div class="section-head"><strong id="boostPackageHeading">CHOOSE PACKAGE</strong></div>
-    <div class="boost-package-list" id="boostCustomerPackages"><div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>Loading available packages...</strong></div></div>
-    <div id="boostLinkForm" class="card hidden" style="margin-top:12px">
-     <div class="section-head" style="margin-top:0"><strong id="boostLinkTitle">ADD YOUR LINK</strong></div>
-     <div class="small muted" id="boostLinkHelp" style="margin-bottom:10px">Paste the public link you want to boost.</div>
-     <div class="field"><label id="boostLinkLabel">Post or profile link</label><input id="boostTargetLink" type="url" inputmode="url" autocomplete="url" placeholder="https://..." oninput="boostTargetLinkChanged()"></div>
-     <div id="boostLinkStatus" class="small muted" aria-live="polite">Your link will be checked before your request is submitted.</div>
-     <button id="boostSaveLink" class="btn btn-primary full" type="button" onclick="saveBoostTargetLink()">Submit request</button>
-     <div class="small muted" style="margin-top:8px">This saves your request for review. No payment is taken and no delivery starts while checkout is locked.</div>
-    </div>
-    <div class="notice" style="margin-top:10px"><strong>PAYMENT BREAKDOWN</strong><p class="small" style="margin:7px 0 0">TikTok Ads budget: paid directly to TikTok from your own Ads account. CLINZY service fee: paid separately through Flutterwave by card or bank transfer where available. Checkout is currently locked until the selected service has a verified delivery process. No charge is taken at this stage.</p></div>
+    <button class="btn btn-dark btn-small" type="button" onclick="boostBackToServices()">← Back to supplier services</button>
+    <div class="section-head"><strong id="boostPackageHeading">SERVICE DETAILS</strong></div>
+    <div class="boost-package-list" id="boostCustomerPackages"><div class="boost-package-empty">Select a supplier service to view its details.</div></div>
+    <div class="notice" style="margin-top:10px">Supplier catalogue browsing is connected. Customer checkout will be enabled only after supplier order submission, live price validation and fulfilment are verified. No payment is taken and no order is submitted yet.</div>
    </div>
-   <div class="notice" style="margin-top:14px">Your BOOST service fee is separate from your CLINZY NUMBERS wallet. We will show the exact CLINZY fee before checkout. TikTok ad spend is never collected by CLINZY. No payment is taken while checkout is locked.</div>
   </section>
 
   <section id="boostadminPage" class="page">
@@ -2686,8 +2664,7 @@ function renderBoostCustomerServices(){
  const icons={Likes:"♥",Comments:"▤",Followers:"♙",Views:"▶"};
  const manualHtml=items.map(item=>'<button class="boost-service" type="button" data-service-id="'+esc(item.id)+'" onclick="selectBoostServiceById(\''+esc(item.id)+'\')"><span class="boost-service-icon">'+(icons[item.serviceType]||"✦")+'</span><span><strong>'+esc(item.title||item.serviceType)+'</strong><small>'+esc(item.description||item.serviceType)+'</small></span><span class="boost-service-arrow">›</span></button>').join("");
  const supplierHtml=supplierItems.map(item=>'<button class="boost-service" type="button" onclick="showSupplierBoostDetails(\''+esc(item.id)+'\')"><span class="boost-service-icon">✦</span><span><strong>'+esc(item.name)+'</strong><small>Supplier rate: '+(item.supplierRatePerThousand!==null&&item.supplierRatePerThousand!==undefined?money(item.supplierRatePerThousand)+' / 1,000':'Rate not returned')+' · '+esc(item.reviewCategory||'Review required')+'</small><small>Min '+esc(item.minimum)+' · Max '+esc(item.maximum)+' · Not orderable yet</small></span><span class="boost-service-arrow">›</span></button>').join("");
- host.innerHTML=(manualHtml||"")+(supplierHtml?'<div class="section-head" style="margin-top:16px"><strong>LIVE SUPPLIER LISTINGS</strong><span>Browse only</span></div>'+supplierHtml:"");
- if(!manualHtml&&!supplierHtml)host.innerHTML='<div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>No supplier services returned</strong><p class="small muted">There are no current '+esc(boostPlatform)+' listings in the live supplier catalogue.</p><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(\''+esc(boostPlatform)+'\')">Try again</button></div>';
+ host.innerHTML=supplierHtml?'<div class="section-head" style="margin-top:0"><strong>LIVE SUPPLIER LISTINGS</strong><span>'+supplierItems.length+' services</span></div>'+supplierHtml:boostSupplierCatalogError?'<div class="boost-package-empty"><strong>Supplier catalogue unavailable</strong><p class="small muted">'+esc(boostSupplierCatalogError)+'</p><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(\''+esc(boostPlatform)+'\')">Try again</button></div>':'<div class="boost-package-empty"><span class="boost-selection-icon">◷</span><strong>No supplier services returned</strong><p class="small muted">The live supplier returned no '+esc(boostPlatform)+' listings. Try refreshing or choose another platform.</p><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(\''+esc(boostPlatform)+'\')">Try again</button></div>';
 }
 window.showSupplierBoostDetails=id=>{
  const item=boostSupplierCatalog.find(entry=>entry.id===id);if(!item)return;
