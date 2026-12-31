@@ -4097,11 +4097,12 @@ function chatRentalCard(r,response){
  const message=latestRentalMessage(response);
  const service=r.serviceName||r.service_name||r.serviceSlug||r.service||r.product||"Service";
  const country=r.countryName||r.country_name||r.countryId||r.country_id||"";
- const phone=rentalPhone(r),code=message?.code||message?.otp||message?.verificationCode||"";
- const sms=message?.sms||message?.text||(typeof message?.message==="string"?message.message:"");
+ const phone=rentalPhone(r);
+ let code=message?.code||message?.otp||message?.verificationCode||"";
+ let sms=message?.sms||message?.text||(typeof message?.message==="string"?message.message:"");
  const savedRentalStatus=String(r.status||"").toLowerCase();
  const liveRentalStatus=String(response?.status||"").toLowerCase();
- const terminalSavedStatus=["cancelling","cancelled","refunded","expired","failed"].includes(savedRentalStatus);
+ const terminalSavedStatus=["cancelled","canceled","refunded","expired","failed"].includes(savedRentalStatus);
  let status=statusLabel(terminalSavedStatus?savedRentalStatus:(liveRentalStatus||savedRentalStatus),message);
  const amount=r.amountKobo!=null?Number(r.amountKobo)/100:r.amountNaira!=null?Number(r.amountNaira):null;
  const id=rentalId(r),flag=countryFlag(country);
@@ -4116,12 +4117,13 @@ function chatRentalCard(r,response){
  const expiryPassed=!!(expiryDate&&!isNaN(expiryDate.getTime())&&expiryDate.getTime()<=Date.now());
  let expiryText="Provider expiry unavailable";
  if(expiryDate&&!isNaN(expiryDate.getTime())){const seconds=Math.max(0,Math.floor((expiryDate.getTime()-Date.now())/1000));expiryText=seconds?`Expires in ${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m`:"Expiry time reached";}
+ const expiredRental=terminalSavedStatus||["expired","cancelled","canceled","refunded","failed"].includes(liveRentalStatus)||expiryPassed;
+ if(expiredRental){code="";sms="";status="EXPIRED";}
  const received=!!(code||sms);
  const freshness=message?.messageFreshness||response?.messageFreshness||r.messageFreshness||null;
  const freshnessNote=freshness==="verified"?"Timestamp verified":freshness==="stale"?"Old SMS blocked — not shown":freshness==="unverified"?"Timestamp unavailable — freshness unverified":"";
  const waiting=(status==="WAITING"||status==="PENDING")&&!expiryPassed&&!received;
- if(expiryPassed&&!received&&!["CANCELLED","REFUNDED","FAILED"].includes(status))status="EXPIRED";
- const state=received?"SUCCESSFUL":waiting?"WAITING":status;
+ const state=expiredRental?"EXPIRED":received?"SUCCESSFUL":waiting?"WAITING":status;
  return `
   <article class="inbox-shell clinzy-chat">
    <header class="im-header">
