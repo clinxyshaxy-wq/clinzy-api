@@ -332,9 +332,11 @@ webhooksRouter.post('/sociosms', async (req, res) => {
     // SocioSMS emits rental.code_received specifically when an SMS arrives.
     // Its event-level created_at is therefore the delivery timestamp when the
     // rental object itself does not include a dedicated received_at field.
+    const webhookCreatedAt = event?.created_at ? new Date(event.created_at) : null;
     const smsReceivedAt = getSocioSmsReceivedAt(event) ||
-      (eventName === 'rental.code_received' && event?.created_at
-        ? new Date(event.created_at)
+      (eventName === 'rental.code_received' &&
+       webhookCreatedAt && Number.isFinite(webhookCreatedAt.getTime())
+        ? webhookCreatedAt
         : null);
     const rentalCreatedAt = rental.createdAt && typeof rental.createdAt.toMillis === 'function'
       ? rental.createdAt.toMillis()
