@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { FieldValue } from 'firebase-admin/firestore';
+import { db } from '../firebase';
 import { requireAuth, requireAdmin } from '../middleware/auth';
 
 export const socialBoosterRouter = Router();
@@ -92,7 +94,8 @@ function safeService(item: any) {
     min: item?.min ?? null,
     max: item?.max ?? null,
     refill: item?.refill ?? null,
-    cancel: item?.cancel ?? null
+    cancel: item?.cancel ?? null,
+    ...classifySupplierService(item)
   };
 }
 
@@ -119,6 +122,44 @@ function getApiKey(res: any): string | null {
   }
   return apiKey;
 }
+
+// Import the live supplier catalogue into a private review collection. Imported entries
+// are never customer-visible and never orderable until separately reviewed and approved.
+socialBoosterRouter.post('/admin/socialbooster/sync', requireAuth, requireAdmin, async (_req, res) => {
+  const apiKey = getApiKey(res);
+  if (!apiKey) return;
+  try {
+    const raw = await callSocialBooster('services', apiKey);
+    const items = extractServices(raw);
+    const collection = db.collection('socialbooster_imports');
+    let imported = 0;
+    for (let offset = 0; offset < items.length; offset += 400) {
+      const batch = db.batch();
+      for (const item of items.slice(offset, offset + 400)) {
+        const safe = safeService(item);
+        const supplierId = String(safe.service ?? '').trim();
+        if (!supplierId) continue;
+        const docId = supplierId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+        if (!docId) continue;
+        batch.set(collection.doc(docId), {
+          ...safe,
+          supplierId,
+          source: 'socialbooster',
+          importedAt: FieldValue.serverTimestamp(),
+          customerVisible: false,
+          orderingEnabled: false
+        }, { merge: true });
+        imported++;
+      }
+      await batch.commit();
+    }
+    return res.json({ success: true, supplierServices: items.length, imported, customerVisible: 0, orderingEnabled: false,
+      message: 'Supplier services synced to the private admin review catalogue. Nothing was published or ordered.' });
+  } catch (error) {
+    return res.status(502).json({ success: false, error: 'SOCIALBOOSTER_SYNC_FAILED',
+      message: error instanceof Error ? error.message : 'Could not sync supplier services.' });
+  }
+});
 
 // Read-only, paginated supplier catalogue for admin review. No orders are placed.
 socialBoosterRouter.get('/admin/socialbooster/services', requireAuth, requireAdmin, async (req, res) => {
