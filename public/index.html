@@ -4501,7 +4501,7 @@ $("supportSend").onclick=async()=>{
    body:JSON.stringify({category,message})
   }))||{};
   $("supportMessage").value="";
-  toast("Report submitted"+(result.ticketId?" · "+result.ticketId:"")+".");
+  toast("Your report has been submitted to CLINZY Support.");
  }catch(error){
   toast("Could not submit report: "+error.message);
  }finally{
