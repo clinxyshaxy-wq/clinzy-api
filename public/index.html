@@ -2450,6 +2450,18 @@ window.openPolicy=page=>{
 /* Nitro checkout opens as a centered modal, never as a page-top section. */
 #nitroCustomerOrderForm.nitro-checkout-modal{display:block!important;position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:calc(100vw - 28px)!important;max-width:480px!important;max-height:86dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;z-index:10050!important;margin:0!important;padding:18px!important;box-sizing:border-box!important;background:#101a2d!important;border:1px solid #435574!important;border-radius:18px!important;box-shadow:0 0 0 100vmax rgba(0,0,0,.78),0 18px 60px rgba(0,0,0,.55)!important}
 body.nitro-checkout-lock{overflow:hidden!important;touch-action:none!important}
+/* CLINZY BOOST platform directory: clean, aligned single-column rows */
+#boostPlatformGrid.boost-platform-grid{display:flex;flex-direction:column;gap:0;margin:10px 0;border:1px solid #293750;border-radius:14px;overflow:hidden;background:#101a2b}
+#boostPlatformGrid .boost-platform{width:100%;min-height:62px;height:62px;box-sizing:border-box;border:0;border-bottom:1px solid #293750;border-radius:0;padding:10px 14px;gap:13px;background:transparent}
+#boostPlatformGrid .boost-platform:last-child{border-bottom:0}
+#boostPlatformGrid .boost-platform-mark{width:36px;height:36px;flex:0 0 36px;border-radius:10px;display:flex;align-items:center;justify-content:center;position:relative;padding:7px;box-sizing:border-box}
+#boostPlatformGrid .boost-platform-mark img{width:100%;height:100%;object-fit:contain;position:relative;z-index:1}
+#boostPlatformGrid .platform-logo-fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;font-weight:850;color:#fff}
+#boostPlatformGrid .boost-platform>span:nth-child(2){font-size:13px;font-weight:750;line-height:1.2}
+#boostPlatformGrid .boost-platform-arrow{margin-left:auto;font-size:22px;line-height:1;color:#8291a9}
+#boostPlatformGrid .boost-platform:active{background:#18243a}
+
+
 </style></head><body><div class="box"><h2>${title}</h2>${text}</div>
 <script>
 (function(){
@@ -4044,17 +4056,6 @@ async function loadWallet(){
  }
 }
 
-
-/* CLINZY BOOST platform directory: clean, aligned single-column rows */
-#boostPlatformGrid.boost-platform-grid{display:flex;flex-direction:column;gap:0;margin:10px 0;border:1px solid #293750;border-radius:14px;overflow:hidden;background:#101a2b}
-#boostPlatformGrid .boost-platform{width:100%;min-height:62px;height:62px;box-sizing:border-box;border:0;border-bottom:1px solid #293750;border-radius:0;padding:10px 14px;gap:13px;background:transparent}
-#boostPlatformGrid .boost-platform:last-child{border-bottom:0}
-#boostPlatformGrid .boost-platform-mark{width:36px;height:36px;flex:0 0 36px;border-radius:10px;display:flex;align-items:center;justify-content:center;position:relative;padding:7px;box-sizing:border-box}
-#boostPlatformGrid .boost-platform-mark img{width:100%;height:100%;object-fit:contain;position:relative;z-index:1}
-#boostPlatformGrid .platform-logo-fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;font-weight:850;color:#fff}
-#boostPlatformGrid .boost-platform>span:nth-child(2){font-size:13px;font-weight:750;line-height:1.2}
-#boostPlatformGrid .boost-platform-arrow{margin-left:auto;font-size:22px;line-height:1;color:#8291a9}
-#boostPlatformGrid .boost-platform:active{background:#18243a}
 
 /* SERVICE BRANDING — logo-only update */
 function serviceId(s){return String(s.service??s.code??s.slug??s.serviceSlug??s.service_slug??s.id??s.name??"").trim()}
