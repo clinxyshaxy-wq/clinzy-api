@@ -1640,13 +1640,41 @@ function toast(s){
  window.toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),3500);
 }
 
+function clinzySendDiagnostic(payload){
+ try{
+  const body=JSON.stringify({...payload,path:location.pathname});
+  fetch(API+"/v1/client-diagnostics",{method:"POST",headers:{"Content-Type":"application/json"},body,keepalive:true}).catch(()=>{});
+ }catch(_){}
+}
+window.addEventListener("error",event=>{
+ const target=event?.target;
+ const resourceError=!!(target&&target!==window);
+ clinzySendDiagnostic({
+  event:resourceError?"resource_error":"javascript_error",
+  message:String(event?.message||(resourceError?(target.src||target.href||target.tagName):"Unknown script error")).slice(0,240),
+  source:String(event?.filename||"").slice(0,160),
+  line:Number(event?.lineno)||undefined,
+  column:Number(event?.colno)||undefined
+ });
+},true);
+window.addEventListener("unhandledrejection",event=>{
+ const reason=event?.reason;
+ clinzySendDiagnostic({event:"unhandled_rejection",message:String(reason?.message||reason?.code||reason||"Unhandled promise rejection").slice(0,240)});
+});
 async function api(path,options={}){
  if(!token)throw Error("Please sign in again.");
- const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(options.headers||{})}});
+ let r;
+ try{
+  r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(options.headers||{})}});
+ }catch(networkError){
+  clinzySendDiagnostic({event:"api_failure",message:String(networkError?.message||"Network request failed").slice(0,240),source:String(path).split("?")[0].slice(0,160)});
+  throw networkError;
+ }
  const d=await r.json().catch(()=>({}));
  if(!r.ok){
   const e=new Error(d.message||d.error||"Request failed ("+r.status+")");
   e.details=d;e.status=r.status;
+  clinzySendDiagnostic({event:"api_failure",message:String(d.error||d.message||e.message).slice(0,240),source:String(path).split("?")[0].slice(0,160),httpStatus:r.status,requestId:r.headers.get("X-Clinzy-Request-Id")||""});
   throw e;
  }
  return d;
