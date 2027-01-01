@@ -3341,8 +3341,15 @@ window.loadSupplierManagementAdmin=async function(){
   const funding=Array.isArray(data.fundingHistory)?data.fundingHistory:[];
   if(history)history.innerHTML=funding.length?funding.map(item=>'<div class="list-item" style="display:block"><strong>'+esc(item.supplierName||item.supplier)+'</strong><span style="float:right">'+supplierAdminMoney(item.amountNaira)+'</span><div class="small muted">'+esc(item.reference||"No reference")+' · '+esc(item.status||"Recorded")+'</div><div class="small muted">'+(item.fundedAt?esc(new Date(item.fundedAt._seconds?item.fundedAt._seconds*1000:item.fundedAt).toLocaleString("en-NG")):"Date not set")+'</div></div>').join(""):'No supplier top-ups recorded yet.';
   const alerts=Array.isArray(data.alerts)?data.alerts:[];
-  if(alertHost)alertHost.innerHTML=alerts.length?alerts.map(item=>'<div class="notification-row"><span class="notification-dot"></span><div class="notification-copy"><strong>'+esc(item.supplierName||item.supplier)+' · '+esc(String(item.level||"alert").toUpperCase())+'</strong><small>'+esc(item.message||"Supplier balance alert")+'</small></div></div>').join(""):'No supplier alerts.';
+  if(alertHost)alertHost.innerHTML=alerts.length?alerts.map(item=>{
+   const acknowledged=!!item.acknowledgedAt;
+   return '<div class="notification-row" style="align-items:flex-start;gap:9px;opacity:'+(acknowledged?'.62':'1')+'"><span class="notification-dot"></span><div class="notification-copy" style="flex:1"><strong>'+esc(item.supplierName||item.supplier)+' · '+esc(String(item.level||"alert").toUpperCase())+'</strong><small>'+esc(item.message||"Supplier balance alert")+'</small><small style="display:block;margin-top:4px">'+(acknowledged?'Acknowledged':'UNACKNOWLEDGED · reminders continue while admin is open')+'</small>'+(acknowledged?'':'<button class="btn btn-dark btn-small" type="button" style="margin-top:7px" onclick="acknowledgeSupplierAlert(\''+esc(item.id)+'\')">Acknowledge</button>')+'</div></div>';
+  }).join(""):'No supplier alerts.';
  }catch(error){if(cards)cards.innerHTML='<div class="empty">Could not load supplier monitoring: '+esc(error.message||"Please try again.")+'</div>';}
+};
+window.acknowledgeSupplierAlert=async function(alertId){
+ try{await api("/v1/admin/suppliers/alerts/"+encodeURIComponent(alertId)+"/acknowledge",{method:"POST"});toast("Supplier warning acknowledged.");await loadSupplierManagementAdmin();}
+ catch(error){toast(error.message||"Could not acknowledge supplier warning.");}
 };
 window.checkSupplierBalancesNow=async function(){
  try{await api("/v1/admin/suppliers/check-now",{method:"POST"});toast("Supplier balance check completed.");await loadSupplierManagementAdmin();}
