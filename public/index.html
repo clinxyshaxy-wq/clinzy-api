@@ -1297,6 +1297,20 @@ var clinzyInboxPollBusy=false;
     <div class="list-item"><span class="muted">Last name</span><strong id="profileLastName">—</strong></div>
     <div class="list-item"><span class="muted">Account status</span><strong style="color:#23d69a">Active</strong></div>
    </div>
+   <div class="card" id="languageSettingsCard">
+    <div class="section-head" style="margin-top:0"><strong>Language</strong></div>
+    <div class="small muted" style="margin-bottom:9px">Choose the language used for supported CLINZY screens.</div>
+    <div class="field" style="margin:0"><select id="languageSelect" aria-label="Choose language">
+     <option value="en">English</option><option value="ha">Hausa</option><option value="yo">Yoruba</option><option value="ig">Igbo</option><option value="fr">Français</option><option value="ar">العربية</option>
+    </select></div>
+   </div>
+   <div class="card" id="deleteAccountCard">
+    <div class="section-head" style="margin-top:0"><strong>Delete account</strong></div>
+    <p class="small muted" style="line-height:1.65">Request permanent account deletion. We first review active rentals, pending refunds and wallet balances. Essential financial records may be retained where required. Your account remains available until review is complete.</p>
+    <button class="btn btn-danger full" id="requestAccountDeletion" type="button">Request account deletion</button>
+    <div class="small muted" id="accountDeletionStatus" role="status" aria-live="polite" style="line-height:1.6;margin-top:9px"></div>
+   </div>
+   <button class="btn btn-dark full" id="logoutButton" type="button" style="margin-bottom:14px">Sign out</button>
    <div class="card hidden" id="adminSupplierFunding">
     <div class="section-head" style="margin-top:0"><strong>CLINZY SMS SUPPLIER BALANCE</strong><span>ADMIN ONLY</span></div>
     <div class="notice">Transfer directly from OPay to the SocioSMS supplier account below. After transferring, check the supplier wallet in SocioSMS to confirm the funds arrived. CLINZY will not mark a transfer as received just because this button was tapped.</div>
@@ -3498,11 +3512,17 @@ const clinzyTranslations={
 function applyClinzyLanguage(code){
  const t=clinzyTranslations[code]||clinzyTranslations.en;
  const put=(selector,value)=>{const el=$(selector);if(el)el.textContent=value};
- const languageTitle=$("languageSettingsCard").querySelector("strong");if(languageTitle)languageTitle.textContent=t.language;
- $("languageSettingsCard").querySelector(".small.muted").textContent=t.languageHint;
- const deleteTitle=$("deleteAccountCard").querySelector("strong");if(deleteTitle)deleteTitle.textContent=t.delete;
- $("deleteAccountCard").querySelector("p").textContent=t.deleteHint;
- $("requestAccountDeletion").textContent=t.deleteButton;
+ const languageCard=$("languageSettingsCard");
+ if(languageCard){
+  const languageTitle=languageCard.querySelector("strong");if(languageTitle)languageTitle.textContent=t.language;
+  const languageHint=languageCard.querySelector(".small.muted");if(languageHint)languageHint.textContent=t.languageHint;
+ }
+ const deleteCard=$("deleteAccountCard");
+ if(deleteCard){
+  const deleteTitle=deleteCard.querySelector("strong");if(deleteTitle)deleteTitle.textContent=t.delete;
+  const deleteHint=deleteCard.querySelector("p");if(deleteHint)deleteHint.textContent=t.deleteHint;
+  const deleteButton=$("requestAccountDeletion");if(deleteButton)deleteButton.textContent=t.deleteButton;
+ }
  const profile=$("profilePage");
  if(profile){
   const headings=profile.querySelectorAll(".heading,.subheading");
@@ -3527,11 +3547,19 @@ function applyClinzyLanguage(code){
  document.documentElement.dir=code==="ar"?"rtl":"ltr";
  try{localStorage.setItem("clinzyLanguage",code)}catch(e){}
 }
-try{$("languageSelect").value=localStorage.getItem("clinzyLanguage")||"en"}catch(e){}
-applyClinzyLanguage($("languageSelect").value);
-$("languageSelect").addEventListener("change",e=>applyClinzyLanguage(e.target.value));
+const languageSelect=$("languageSelect");
+let savedLanguage="en";
+try{savedLanguage=localStorage.getItem("clinzyLanguage")||"en"}catch(e){}
+if(languageSelect){
+ languageSelect.value=savedLanguage;
+ applyClinzyLanguage(languageSelect.value);
+ languageSelect.addEventListener("change",e=>applyClinzyLanguage(e.target.value));
+}else{
+ applyClinzyLanguage(savedLanguage);
+}
 
-$("requestAccountDeletion").onclick=async()=>{
+const deletionButton=$("requestAccountDeletion");
+if(deletionButton)deletionButton.onclick=async()=>{
  const confirmed=window.confirm("Request permanent deletion of your CLINZY account? We will review active rentals, pending refunds and wallet balances first. Essential financial records may be retained. Your account will remain available until review is complete.");
  if(!confirmed)return;
  const button=$("requestAccountDeletion"),status=$("accountDeletionStatus");
