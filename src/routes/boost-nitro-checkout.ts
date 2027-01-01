@@ -1053,10 +1053,10 @@ nitroCheckoutRouter.get('/orders/mine', requireAuth, async (req, res) => {
       return Boolean(data.supplierOrderId) &&
         ['submitted', 'processing'].includes(String(data.supplierStatus || '').toLowerCase());
     }).slice(0, 5);
+    // Do not hold the customer's order-history response open while Nitro responds.
+    // Refresh a small batch in the background; subsequent page refreshes show the latest statuses.
     for (const doc of candidates) {
-      try {
-        await refreshNitroOrderStatus(doc.id, doc.data());
-      } catch (statusError) {
+      void refreshNitroOrderStatus(doc.id, doc.data()).catch(async statusError => {
         const message = statusError instanceof Error ? statusError.message : 'NITRO_STATUS_CHECK_FAILED';
         await doc.ref.update({
           supplierStatusCheckedAt: FieldValue.serverTimestamp(),
@@ -1067,7 +1067,7 @@ nitroCheckoutRouter.get('/orders/mine', requireAuth, async (req, res) => {
           level: 'warn', event: 'NITRO_ORDER_STATUS_CHECK_FAILED',
           orderId: doc.id, error: message.slice(0, 160)
         }));
-      }
+      });
     }
 
     const refreshed = await orders.where('userId', '==', req.user!.uid).limit(50).get();
