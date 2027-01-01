@@ -2792,7 +2792,8 @@ window.go=page=>{
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
  target.classList.add("active");
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
- if(page==="api"){const adminPanel=$("developerApiAdminRequests");if(adminPanel)adminPanel.style.display=currentUser?.uid===ADMIN_UID?"block":"none";loadDeveloperApiStatus();}\n if(page==="notifications")loadClinzyNotifications(true);
+ if(page==="api"){const adminPanel=$("developerApiAdminRequests");if(adminPanel)adminPanel.style.display=currentUser?.uid===ADMIN_UID?"block":"none";loadDeveloperApiStatus();}
+ if(page==="notifications")loadClinzyNotifications(true);
  if(page==="support")loadMySupportReports();
  if(page==="inbox")loadNumbers();
  if(page==="services"&&!marketServices.length)loadSocioServices();
