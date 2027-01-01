@@ -1190,6 +1190,7 @@ var clinzyInboxPollBusy=false;
     </div>
     <button class="btn btn-dark full" type="button" onclick="saveSupplierThresholds()">Save alert thresholds</button>
     <div id="supplierBalanceCards" style="margin-top:12px"><div class="empty">Load supplier balances to begin.</div></div>
+    <button class="btn btn-primary full" type="button" onclick="checkSupplierBalancesNow()">Check supplier balances now</button>
     <button class="btn btn-primary full" type="button" onclick="loadSupplierManagementAdmin()">Refresh supplier balances &amp; alerts</button>
     <div class="section-head"><strong>RECORD SUPPLIER TOP-UP</strong><span>PRIVATE ADMIN HISTORY</span></div>
     <div class="field"><label for="supplierFundingProvider">Supplier</label><select id="supplierFundingProvider"><option value="nitro">Nitro</option><option value="sociosms">SocioSMS</option><option value="youngpg">YoungPG Media</option></select></div>
@@ -3342,6 +3343,12 @@ window.loadSupplierManagementAdmin=async function(){
   const alerts=Array.isArray(data.alerts)?data.alerts:[];
   if(alertHost)alertHost.innerHTML=alerts.length?alerts.map(item=>'<div class="notification-row"><span class="notification-dot"></span><div class="notification-copy"><strong>'+esc(item.supplierName||item.supplier)+' · '+esc(String(item.level||"alert").toUpperCase())+'</strong><small>'+esc(item.message||"Supplier balance alert")+'</small></div></div>').join(""):'No supplier alerts.';
  }catch(error){if(cards)cards.innerHTML='<div class="empty">Could not load supplier monitoring: '+esc(error.message||"Please try again.")+'</div>';}
+};
+window.checkSupplierBalancesNow=async function(){
+ const button=event?.currentTarget;if(button)button.disabled=true;
+ try{const result=await api("/v1/admin/suppliers/check-now",{method:"POST"});toast("Supplier balance check completed.");await loadSupplierManagementAdmin();}
+ catch(error){toast(error.message||"Could not check supplier balances.");}
+ finally{if(button)button.disabled=false;}
 };
 window.saveSupplierThresholds=async function(){
  const warningNaira=Number($("supplierWarningNaira")?.value),criticalNaira=Number($("supplierCriticalNaira")?.value);
