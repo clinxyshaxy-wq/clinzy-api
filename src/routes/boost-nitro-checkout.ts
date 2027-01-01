@@ -191,7 +191,10 @@ function mapService(item: NitroService, health?: any) {
     refillWindow: clean(item.refill_window, 80),
     stock: liveStock,
     availabilityStatus: health?.status || 'unconfirmed',
-    availabilityLabel: health?.status === 'temporarily_unavailable' ? 'Temporarily unavailable' : health?.status === 'discontinued' ? 'Discontinued by Nitro' : health?.status === 'accepted' ? 'Recently accepted by Nitro' : 'Listed by Nitro · checked at checkout',
+    // Nitro's documented API has no stock/availability query action. A real availability
+    // decision is only returned by the actual "add" order action at checkout.
+    availabilityCheckMode: 'supplier_order_submission',
+    availabilityLabel: health?.status === 'temporarily_unavailable' ? 'Nitro reported this service unavailable' : health?.status === 'discontinued' ? 'Discontinued by Nitro' : health?.status === 'accepted' ? 'Nitro accepted a previous order · rechecked on every new order' : 'Nitro checks availability when your order is submitted',
     availabilityCheckedAt: health?.checkedAt || null,
     availableForCheckout: valid && clean(item.type, 80).toLowerCase() === 'default' && !['temporarily_unavailable', 'discontinued'].includes(health?.status)
   };
