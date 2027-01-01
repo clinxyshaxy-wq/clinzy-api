@@ -88,6 +88,9 @@ export async function supplierOrderPause(id: SupplierId): Promise<boolean> {
   const snap = await snapshots.doc(id).get();
   if (!snap.exists) return false; // Unknown balance never blocks orders by itself.
   const data = snap.data() || {};
+  // Once a critical balance has been confirmed, keep orders paused through
+  // temporary balance API failures until a successful check clears it.
+  if (data.level === 'critical' && data.ordersPaused === true) return true;
   const checked = data.checkedAt?.toDate ? data.checkedAt.toDate().getTime() : 0;
   if (!checked || Date.now() - checked > 15 * 60_000 || data.status !== 'ok') return false;
   return data.level === 'critical' || data.ordersPaused === true;
@@ -133,16 +136,20 @@ async function checkOne(id: SupplierId, limits: { warningNaira: number; critical
     return { supplier: id, status: 'ok', balanceNaira: result.balanceNaira, level, ordersPaused };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'BALANCE_CHECK_FAILED';
+    const prior = await ref.get();
+    const priorData = prior.data() || {};
     await ref.set({
       supplier: id, supplierName: labels[id], status: 'error',
       errorCode: message.slice(0, 100), checkedAt: FieldValue.serverTimestamp()
     }, { merge: true });
-    await alerts.add({
-      supplier: id, supplierName: labels[id], level: 'check_failed',
-      message: labels[id] + ' balance could not be checked. Verify the supplier connection.',
-      errorCode: message.slice(0, 100), read: false,
-      createdAt: FieldValue.serverTimestamp()
-    });
+    if (priorData.status !== 'error' || priorData.errorCode !== message.slice(0, 100)) {
+      await alerts.add({
+        supplier: id, supplierName: labels[id], level: 'check_failed',
+        message: labels[id] + ' balance could not be checked. Verify the supplier connection.',
+        errorCode: message.slice(0, 100), read: false,
+        createdAt: FieldValue.serverTimestamp()
+      });
+    }
     return { supplier: id, status: 'error', error: message.slice(0, 100) };
   }
 }
