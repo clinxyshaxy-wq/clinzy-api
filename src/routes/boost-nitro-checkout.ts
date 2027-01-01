@@ -135,6 +135,50 @@ function validateLink(value: unknown) {
   return url.toString();
 }
 
+async function refundNitroWalletOrder(orderId: string, order: any) {
+  const orderRef = orders.doc(orderId);
+  const walletRef = db.collection('wallets').doc(String(order.userId));
+  const ledgerRef = db.collection('wallet_transactions').doc(orderId + '_nitro_wallet_refund');
+  return db.runTransaction(async transaction => {
+    const [current, wallet, existing] = await Promise.all([
+      transaction.get(orderRef), transaction.get(walletRef), transaction.get(ledgerRef)
+    ]);
+    if (!current.exists) throw new Error('NITRO_ORDER_NOT_FOUND');
+    if (existing.exists) return { ...current.data(), refundStatus: 'credited_to_wallet', supplierStatus: 'refunded_to_wallet', status: 'refunded' };
+    const amountKobo = Number(current.data()?.customerAmountKobo);
+    const balanceKobo = Number(wallet.data()?.balanceKobo ?? 0);
+    if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0 || !Number.isSafeInteger(balanceKobo) || balanceKobo < 0) {
+      throw new Error('INVALID_NITRO_WALLET_REFUND');
+    }
+    transaction.set(walletRef, {
+      currency: 'NGN',
+      balanceKobo: balanceKobo + amountKobo,
+      updatedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+    transaction.create(ledgerRef, {
+      userId: order.userId,
+      type: 'refund',
+      direction: 'credit',
+      status: 'success',
+      provider: 'clinzy_wallet',
+      reference: orderId,
+      description: 'CLINZY BOOST Nitro order refund',
+      amountKobo,
+      amountNaira: fromKobo(amountKobo),
+      currency: 'NGN',
+      createdAt: FieldValue.serverTimestamp()
+    });
+    transaction.update(orderRef, {
+      refundStatus: 'credited_to_wallet',
+      refundCreditedAt: FieldValue.serverTimestamp(),
+      supplierStatus: 'refunded_to_wallet',
+      status: 'refunded',
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return { ...current.data(), refundStatus: 'credited_to_wallet', supplierStatus: 'refunded_to_wallet', status: 'refunded' };
+  });
+}
+
 async function requestNitroCustomerRefund(orderId: string, order: any) {
   const orderRef = orders.doc(orderId);
   const claim = await db.runTransaction(async transaction => {
@@ -311,6 +355,10 @@ async function submitPaidOrder(orderId: string) {
     updatedAt: FieldValue.serverTimestamp()
   });
   if (isDefinitiveRejection) {
+    if (order.paymentProvider === 'clinzy_wallet') {
+      const refund = await refundNitroWalletOrder(orderId, order);
+      return { ...order, supplierStatus: refund.supplierStatus, status: refund.status, refundStatus: refund.refundStatus, message: 'Nitro rejected the service. Your money has been returned to your CLINZY wallet.' };
+    }
     const refund = await requestNitroCustomerRefund(orderId, order);
     return { ...order, supplierStatus: refund.supplierStatus, status: refund.status || 'refund_required', refundStatus: refund.refundStatus };
   }
@@ -336,6 +384,159 @@ nitroCheckoutRouter.get('/customer-catalog', requireAuth, async (_req, res) => {
     const message = error instanceof Error ? error.message : 'NITRO_CATALOGUE_FAILED';
     console.error('CLINZY Nitro customer catalogue error:', message);
     return res.status(502).json({ error: 'NITRO_CATALOGUE_UNAVAILABLE', message: message.slice(0, 180) });
+  }
+});
+
+/** Buy a Nitro service directly from the customer's CLINZY wallet. */
+nitroCheckoutRouter.post('/orders/purchase', requireAuth, async (req, res) => {
+  const uid = req.user!.uid;
+  const email = clean(req.user?.email, 200).toLowerCase();
+  try {
+    const serviceId = clean(req.body?.serviceId, 40);
+    const quantity = Number(req.body?.quantity);
+    const link = validateLink(req.body?.link);
+    const requestId = clean(req.body?.requestId, 80);
+    if (!serviceId || !Number.isSafeInteger(quantity) || quantity < 1 ||
+        !/^[a-zA-Z0-9_-]{8,80}$/.test(requestId)) {
+      return res.status(400).json({ error: 'INVALID_NITRO_ORDER_DETAILS' });
+    }
+
+    const services = await getLiveServices();
+    const rawService = services.find(item => String(item.service) === serviceId);
+    if (!rawService) return res.status(404).json({ error: 'NITRO_SERVICE_NOT_FOUND' });
+    const healthSnap = await serviceHealth.doc(serviceId).get();
+    const service = mapService(rawService, healthSnap.exists ? healthSnap.data() : undefined);
+    if (!service.availableForCheckout || !service.min || !service.max || !service.supplierRatePer1000Naira) {
+      return res.status(409).json({ error: 'NITRO_SERVICE_NOT_AVAILABLE_FOR_CHECKOUT', message: 'This service is not currently eligible for wallet checkout.' });
+    }
+    if (quantity < service.min || quantity > service.max) {
+      return res.status(400).json({ error: 'NITRO_QUANTITY_OUT_OF_RANGE', min: service.min, max: service.max });
+    }
+
+    const supplierCostKobo = Math.ceil(service.supplierRatePer1000Naira * quantity / 10);
+    const customerAmountKobo = Math.ceil(supplierCostKobo * (1 + MARKUP_PERCENT / 100));
+    if (!Number.isSafeInteger(customerAmountKobo) || customerAmountKobo < 100) {
+      return res.status(400).json({ error: 'NITRO_ORDER_AMOUNT_INVALID' });
+    }
+    const grossMarginKobo = customerAmountKobo - supplierCostKobo;
+    const orderRef = orders.doc();
+    const walletRef = db.collection('wallets').doc(uid);
+    const requestRef = db.collection('boost_nitro_wallet_requests').doc(uid + '_' + requestId);
+    const debitRef = db.collection('wallet_transactions').doc(orderRef.id + '_nitro_wallet_debit');
+
+    let orderId = orderRef.id;
+    let balanceAfterKobo = 0;
+    let existingRequest = false;
+    await db.runTransaction(async transaction => {
+      const [requestSnap, walletSnap] = await Promise.all([
+        transaction.get(requestRef), transaction.get(walletRef)
+      ]);
+      if (requestSnap.exists) {
+        orderId = String(requestSnap.data()?.orderId || '');
+        if (!orderId) throw new Error('NITRO_WALLET_REQUEST_INVALID');
+        existingRequest = true;
+        balanceAfterKobo = Number(walletSnap.data()?.balanceKobo ?? 0);
+        return;
+      }
+      const balanceKobo = Number(walletSnap.data()?.balanceKobo ?? 0);
+      if (!Number.isSafeInteger(balanceKobo) || balanceKobo < 0) throw new Error('INVALID_WALLET_BALANCE');
+      if (balanceKobo < customerAmountKobo) {
+        const error: any = new Error('WALLET_INSUFFICIENT_FUNDS');
+        error.availableKobo = balanceKobo;
+        error.requiredKobo = customerAmountKobo;
+        throw error;
+      }
+      balanceAfterKobo = balanceKobo - customerAmountKobo;
+      transaction.set(walletRef, {
+        currency: 'NGN',
+        balanceKobo: balanceAfterKobo,
+        updatedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+      transaction.create(debitRef, {
+        userId: uid,
+        type: 'boost_purchase',
+        direction: 'debit',
+        status: 'success',
+        provider: 'clinzy_wallet',
+        reference: orderRef.id,
+        description: 'CLINZY BOOST · ' + service.name,
+        amountKobo: customerAmountKobo,
+        amountNaira: fromKobo(customerAmountKobo),
+        currency: 'NGN',
+        createdAt: FieldValue.serverTimestamp()
+      });
+      transaction.create(orderRef, {
+        userId: uid,
+        email,
+        supplier: 'Nitro',
+        supplierServiceId: serviceId,
+        serviceName: service.name,
+        platform: service.platform,
+        serviceType: service.type,
+        link,
+        quantity,
+        currency: 'NGN',
+        supplierRatePer1000Naira: service.supplierRatePer1000Naira,
+        supplierCostKobo,
+        supplierCostNaira: fromKobo(supplierCostKobo),
+        customerRatePer1000Naira: service.customerRatePer1000Naira,
+        customerAmountKobo,
+        customerAmountNaira: fromKobo(customerAmountKobo),
+        grossMarginKobo,
+        grossMarginNaira: fromKobo(grossMarginKobo),
+        markupPercent: MARKUP_PERCENT,
+        paymentProvider: 'clinzy_wallet',
+        paymentStatus: 'paid',
+        walletTransactionId: debitRef.id,
+        supplierStatus: 'not_submitted',
+        status: 'paid_awaiting_supplier',
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      transaction.create(requestRef, {
+        userId: uid,
+        requestId,
+        orderId: orderRef.id,
+        createdAt: FieldValue.serverTimestamp()
+      });
+    });
+
+    const finalOrderId = existingRequest ? orderId : orderRef.id;
+    const submitted = await submitPaidOrder(finalOrderId);
+    const walletSnap = await walletRef.get();
+    const walletBalanceNaira = Number(walletSnap.data()?.balanceKobo ?? balanceAfterKobo) / 100;
+    const message = submitted.supplierStatus === 'submitted'
+      ? 'Payment taken from your CLINZY wallet and your order has been sent to Nitro.'
+      : submitted.supplierStatus === 'refunded_to_wallet'
+        ? 'Nitro rejected this order. Your money has been returned to your CLINZY wallet.'
+        : submitted.supplierStatus === 'pending_review' || submitted.supplierStatus === 'submitting'
+          ? 'Your wallet payment is secured. Nitro confirmation is pending; do not place the order again.'
+          : 'Your order status has been updated.';
+    return res.status(201).json({
+      success: true,
+      orderId: finalOrderId,
+      supplierOrderId: submitted.supplierOrderId || null,
+      supplierStatus: submitted.supplierStatus,
+      status: submitted.status,
+      amountNaira: fromKobo(customerAmountKobo),
+      walletBalanceNaira,
+      message
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'NITRO_WALLET_PURCHASE_FAILED';
+    if (message === 'WALLET_INSUFFICIENT_FUNDS') {
+      const e = error as any;
+      return res.status(402).json({
+        error: message,
+        message: 'Your CLINZY wallet balance is too low. Add funds before buying.',
+        availableBalanceNaira: Number(e.availableKobo || 0) / 100,
+        requiredAmountNaira: Number(e.requiredKobo || 0) / 100
+      });
+    }
+    if (message === 'INVALID_NITRO_LINK') return res.status(400).json({ error: message });
+    if (message === 'NITRO_QUANTITY_OUT_OF_RANGE') return res.status(400).json({ error: message });
+    console.error('CLINZY Nitro wallet purchase error:', message);
+    return res.status(500).json({ error: 'NITRO_WALLET_PURCHASE_FAILED', message: message.slice(0, 160) });
   }
 });
 
