@@ -35,6 +35,7 @@ import { youngPgPurchaseRouter } from './routes/youngpg-purchases';
 import { youngPgAdminRouter } from './routes/youngpg-admin';
 import { youngPgRefundCheckerRouter } from './routes/youngpg-refund-checker';
 import { supplierManagementRouter } from './routes/supplier-management';
+import { developerApiRouter } from './routes/developer-api';
 
 import { registerProvider } from './providers';
 import { smsPoolProvider } from './providers/smspool';
@@ -141,6 +142,7 @@ app.get('/', (req, res, next) => {
 });
 
 app.use('/v1/auth', registrationRouter);
+app.use('/v1/developer-api', developerApiRouter);
 app.use('/v1/admin-recovery', adminRecoveryRouter);
 app.use('/health', healthRouter);
 app.use('/v1/countries', countriesRouter);
