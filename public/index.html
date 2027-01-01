@@ -1181,6 +1181,28 @@ var clinzyInboxPollBusy=false;
    <div id="promoterPayoutAdminList" class="card"><div class="empty">Loading promoter earnings...</div></div>
    <div class="section-head"><strong>PROMOTER APPLICATIONS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadPromoterAdmin()">Refresh</button></div>
    <div id="promoterAdminList" class="card"><div class="empty">Loading promoter applications...</div></div>
+   <div class="card" id="supplierManagementAdmin">
+    <div class="section-head" style="margin-top:0"><strong>CLINZY SUPPLIER BALANCES</strong><span>ADMIN ONLY</span></div>
+    <p class="small muted">Live NGN balance checks, low-funds alerts and private top-up records for Nitro, SocioSMS and YoungPG Media. A recorded top-up is not treated as supplier-confirmed until the next live check.</p>
+    <div class="form-grid">
+     <div class="field"><label for="supplierWarningNaira">Warning threshold (₦)</label><input id="supplierWarningNaira" type="number" min="0" step="100"></div>
+     <div class="field"><label for="supplierCriticalNaira">Critical threshold (₦)</label><input id="supplierCriticalNaira" type="number" min="0" step="100"></div>
+    </div>
+    <button class="btn btn-dark full" type="button" onclick="saveSupplierThresholds()">Save alert thresholds</button>
+    <div id="supplierBalanceCards" style="margin-top:12px"><div class="empty">Load supplier balances to begin.</div></div>
+    <button class="btn btn-primary full" type="button" onclick="loadSupplierManagementAdmin()">Refresh supplier balances &amp; alerts</button>
+    <div class="section-head"><strong>RECORD SUPPLIER TOP-UP</strong><span>PRIVATE ADMIN HISTORY</span></div>
+    <div class="field"><label for="supplierFundingProvider">Supplier</label><select id="supplierFundingProvider"><option value="nitro">Nitro</option><option value="sociosms">SocioSMS</option><option value="youngpg">YoungPG Media</option></select></div>
+    <div class="field"><label for="supplierFundingAmount">Amount sent (₦)</label><input id="supplierFundingAmount" type="number" min="1" step="0.01" placeholder="e.g. 10000"></div>
+    <div class="field"><label for="supplierFundingReference">Transfer reference (optional)</label><input id="supplierFundingReference" maxlength="120" placeholder="Bank transfer reference"></div>
+    <div class="field"><label for="supplierFundingNote">Note (optional)</label><input id="supplierFundingNote" maxlength="500" placeholder="e.g. Supplier wallet top-up"></div>
+    <button class="btn btn-primary full" type="button" onclick="recordSupplierFunding()">Save funding record</button>
+    <div class="section-head"><strong>SUPPLIER FUNDING HISTORY</strong><span>Latest 50</span></div>
+    <div id="supplierFundingHistory" class="small muted">No funding records loaded.</div>
+    <div class="section-head"><strong>SUPPLIER ALERTS</strong><span>Latest 50</span></div>
+    <div id="supplierAlertHistory" class="small muted">No alerts loaded.</div>
+    <div class="notice" style="margin-top:10px">Automatic balance checks require a scheduled POST to /v1/cron/supplier-balances using the private SUPPLIER_BALANCE_CHECK_TOKEN. The API does not expose supplier keys or balances to customers.</div>
+   </div>
    <div class="section-head"><strong>YOUR BOOST SERVICES</strong><button class="btn btn-dark btn-small" type="button" onclick="loadBoostAdmin()">Refresh</button></div>
    <div id="boostAdminServices" class="card"><div class="empty">Loading services...</div></div>
    <div class="section-head"><strong>CUSTOMER ORDERS</strong><span>Latest 200</span></div>
@@ -2767,7 +2789,7 @@ window.go=page=>{
  }
  if(page==="transactions"){loadTransactions();loadNitroCustomerOrders();}
  if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
- if(page==="boostadmin"){loadBoostAdmin();loadPromoterAdmin();loadNitroAdminOrders()}
+ if(page==="boostadmin"){loadBoostAdmin();loadPromoterAdmin();loadNitroAdminOrders();loadSupplierManagementAdmin()}
  if(page==="boost")loadPromoterStatus();
  if(page==="seller")loadSellerDashboard();
  if(page==="sociosms"){loadSocioServices();startRefresh()}else stopRefresh();
@@ -3301,6 +3323,36 @@ async function loadPromoterAdmin(){
  }catch(error){host.innerHTML='<div class="empty">Could not load promoter applications: '+esc(error.message||"Please try again.")+'</div>';}
 }
 
+function supplierAdminMoney(value){return "₦"+(Number(value)||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});}
+window.loadSupplierManagementAdmin=async function(){
+ const cards=$("supplierBalanceCards"),history=$("supplierFundingHistory"),alertHost=$("supplierAlertHistory");
+ if(cards)cards.innerHTML='<div class="empty">Checking supplier balances...</div>';
+ try{
+  const data=await api("/v1/admin/suppliers/overview");
+  if($("supplierWarningNaira"))$("supplierWarningNaira").value=data.thresholds?.warningNaira??5000;
+  if($("supplierCriticalNaira"))$("supplierCriticalNaira").value=data.thresholds?.criticalNaira??2000;
+  const suppliers=Array.isArray(data.suppliers)?data.suppliers:[];
+  if(cards)cards.innerHTML=suppliers.map(item=>{
+   const status=item.status==="ok"?(item.level==="critical"?"CRITICAL · ORDERS PAUSED":item.level==="warning"?"LOW BALANCE":"HEALTHY"):item.status==="error"?"CHECK FAILED":"NOT CHECKED";
+   const balance=item.status==="ok"?supplierAdminMoney(item.balanceNaira):"Not verified";
+   return '<article class="card" style="margin:8px 0;padding:11px"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+esc(item.name)+'</strong><span class="small">'+esc(status)+'</span></div><div style="font-size:20px;font-weight:850;margin:7px 0">'+esc(balance)+'</div><div class="small muted">'+(item.checkedAt?("Last checked "+esc(new Date(item.checkedAt._seconds?item.checkedAt._seconds*1000:item.checkedAt).toLocaleString("en-NG"))):"Awaiting first live balance check")+'</div>'+(item.errorCode?'<div class="small" style="color:#ff8797;margin-top:5px">'+esc(item.errorCode)+'</div>':'')+'</article>';
+  }).join("");
+  const funding=Array.isArray(data.fundingHistory)?data.fundingHistory:[];
+  if(history)history.innerHTML=funding.length?funding.map(item=>'<div class="list-item" style="display:block"><strong>'+esc(item.supplierName||item.supplier)+'</strong><span style="float:right">'+supplierAdminMoney(item.amountNaira)+'</span><div class="small muted">'+esc(item.reference||"No reference")+' · '+esc(item.status||"Recorded")+'</div><div class="small muted">'+(item.fundedAt?esc(new Date(item.fundedAt._seconds?item.fundedAt._seconds*1000:item.fundedAt).toLocaleString("en-NG")):"Date not set")+'</div></div>').join(""):'No supplier top-ups recorded yet.';
+  const alerts=Array.isArray(data.alerts)?data.alerts:[];
+  if(alertHost)alertHost.innerHTML=alerts.length?alerts.map(item=>'<div class="notification-row"><span class="notification-dot"></span><div class="notification-copy"><strong>'+esc(item.supplierName||item.supplier)+' · '+esc(String(item.level||"alert").toUpperCase())+'</strong><small>'+esc(item.message||"Supplier balance alert")+'</small></div></div>').join(""):'No supplier alerts.';
+ }catch(error){if(cards)cards.innerHTML='<div class="empty">Could not load supplier monitoring: '+esc(error.message||"Please try again.")+'</div>';}
+};
+window.saveSupplierThresholds=async function(){
+ const warningNaira=Number($("supplierWarningNaira")?.value),criticalNaira=Number($("supplierCriticalNaira")?.value);
+ try{await api("/v1/admin/suppliers/thresholds",{method:"PUT",body:JSON.stringify({warningNaira,criticalNaira})});toast("Supplier alert thresholds saved.");await loadSupplierManagementAdmin();}
+ catch(error){toast(error.message||"Could not save thresholds.");}
+};
+window.recordSupplierFunding=async function(){
+ const supplier=$("supplierFundingProvider")?.value,amountNaira=Number($("supplierFundingAmount")?.value),reference=$("supplierFundingReference")?.value||"",note=$("supplierFundingNote")?.value||"";
+ try{await api("/v1/admin/suppliers/funding",{method:"POST",body:JSON.stringify({supplier,amountNaira,reference,note})});$("supplierFundingAmount").value="";$("supplierFundingReference").value="";$("supplierFundingNote").value="";toast("Supplier funding history saved.");await loadSupplierManagementAdmin();}
+ catch(error){toast(error.message||"Could not save funding record.");}
+};
 async function loadBoostAdmin(){
  const host=$("boostAdminServices"),ordersHost=$("boostAdminOrders");
  if(!host||!ordersHost)return;
