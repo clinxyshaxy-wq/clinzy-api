@@ -3939,7 +3939,10 @@ async function openClinzySession(user){
  clinzySessionUid=user.uid;
  clinzySessionPromise=(async()=>{
   currentUser=user;
-  $("adminBoostShortcut")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
+  // Reveal admin supplier diagnostics immediately, without waiting for Firestore profile loading.
+  const adminNow=isClinzyAdmin(user);
+  $("adminSocioStockChecker")?.classList.toggle("hidden",!adminNow);
+  $("adminBoostShortcut")?.classList.toggle("hidden",!adminNow);
   $("youngPgDiagnosticsPanel")?.classList.toggle("hidden",user.uid!==ADMIN_UID);
   token=await user.getIdToken();
   try{localStorage.setItem("clinzyHadSession","1")}catch(storageError){console.warn("CLINZY session diagnostic storage unavailable.",storageError)}
