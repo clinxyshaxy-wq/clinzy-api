@@ -143,10 +143,16 @@ function mapService(item: NitroService, health?: any) {
   const rate = Number(item.rate);
   const catalogueMin = Number(item.min);
   const catalogueMax = Number(item.max);
+  // Confirmed Nitro limits from actual supplier rejection responses.
+  const confirmedLimits: Record<string, { min: number; max: number }> = {
+    '639': { min: 500, max: 2147483647 },
+    '649': { min: 50, max: 50000 }
+  };
+  const knownLimits = confirmedLimits[String(item.service)];
   const min = Number.isSafeInteger(health?.supplierMin) && health.supplierMin > 0
-    ? health.supplierMin : catalogueMin;
+    ? health.supplierMin : knownLimits?.min ?? catalogueMin;
   const max = Number.isSafeInteger(health?.supplierMax) && health.supplierMax >= min
-    ? health.supplierMax : catalogueMax;
+    ? health.supplierMax : knownLimits?.max ?? catalogueMax;
   const valid = Number.isFinite(rate) && rate > 0 &&
     Number.isInteger(min) && min > 0 && Number.isInteger(max) && max >= min;
   const supplierRateKobo = valid ? Math.ceil(rate * 100) : 0;
