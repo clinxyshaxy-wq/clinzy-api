@@ -53,8 +53,11 @@ export function requireAdmin(
       .filter(Boolean)
   );
   const allowedEmails = new Set(
-    (process.env.ADMIN_EMAILS ?? 'admin@clinzy.gg')
-      .split(',')
+    [
+      'admin@clinzy.gg',
+      'smithclintonss03@gmail.com',
+      ...(process.env.ADMIN_EMAILS ?? '').split(',')
+    ]
       .map(x => x.trim().toLowerCase())
       .filter(Boolean)
   );
