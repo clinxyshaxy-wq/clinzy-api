@@ -210,6 +210,20 @@ supplierManagementRouter.post('/admin/suppliers/check-now', requireAuth, require
   for (const id of suppliers) results.push(await checkOne(id, limits));
   return res.json({ success: true, checkedAt: new Date().toISOString(), results });
 });
+supplierManagementRouter.post('/admin/suppliers/alerts/:alertId/acknowledge', requireAuth, requireAdmin, async (req, res) => {
+  const alertId = String(req.params.alertId || '').trim();
+  if (!alertId || alertId.length > 150) return res.status(400).json({ success: false, error: 'INVALID_ALERT_ID' });
+  const ref = alerts.doc(alertId);
+  const snap = await ref.get();
+  if (!snap.exists) return res.status(404).json({ success: false, error: 'SUPPLIER_ALERT_NOT_FOUND' });
+  if (!snap.data()?.acknowledgedAt) {
+    await ref.set({
+      acknowledgedAt: FieldValue.serverTimestamp(),
+      acknowledgedBy: req.user!.uid
+    }, { merge: true });
+  }
+  return res.json({ success: true, acknowledged: true, alertId });
+});
 supplierManagementRouter.post('/cron/supplier-balances', async (req, res) => {
   const expected = String(process.env.SUPPLIER_BALANCE_CHECK_TOKEN || '');
   if (!expected) return res.status(503).json({ success: false, error: 'SUPPLIER_BALANCE_CHECK_NOT_CONFIGURED' });
