@@ -107,12 +107,13 @@ youngPgRouter.get('/admin/catalog-diagnostics', requireAdmin, async (req, res) =
  try {
   const categoryId=String(req.query.category_id??'').trim().slice(0,120);
   if(categoryId){
-   const result=await youngPgCachedRequest('/listings?category_id='+encodeURIComponent(categoryId)+'&per_page=100&page=1');
+   const page=Math.min(1000,Math.max(1,Number(req.query.page)||1));
+   const result=await youngPgCachedRequest('/listings?category_id='+encodeURIComponent(categoryId)+'&per_page=100&page='+page);
    const data=result?.data;
    const rows=Array.isArray(data)?data:Array.isArray(data?.data)?data.data:Array.isArray(data?.listings)?data.listings:[];
    const stockValues=rows.map((x:any)=>x?.available_stock==null||x.available_stock===''?NaN:Number(x.available_stock)).filter((x:number)=>Number.isFinite(x)&&x>=0);
    const priced=rows.filter((x:any)=>Number.isFinite(Number(x?.price_ngn))&&Number(x.price_ngn)>0);
-   return res.json({success:true,checkedAt:new Date().toISOString(),categoryId,returned:rows.length,meta:result?.meta??null,pricedCount:priced.length,missingPriceCount:rows.length-priced.length,stockFieldPresent:rows.some((x:any)=>x?.available_stock!=null),stockKnownCount:stockValues.length,stockUnknownCount:rows.length-stockValues.length,stockTotalOnPage:stockValues.reduce((a:number,b:number)=>a+b,0),samples:rows.slice(0,12).map((x:any)=>({id:x?.id??x?.listing_id??null,title:x?.title??x?.name??x?.slug??'Untitled',price_ngn:x?.price_ngn??null,available_stock:x?.available_stock??null,fields:Object.keys(x||{}).slice(0,30)}))});
+   return res.json({success:true,checkedAt:new Date().toISOString(),categoryId,page,returned:rows.length,meta:result?.meta??null,pricedCount:priced.length,missingPriceCount:rows.length-priced.length,stockFieldPresent:rows.some((x:any)=>x?.available_stock!=null),stockKnownCount:stockValues.length,stockUnknownCount:rows.length-stockValues.length,stockTotalOnPage:stockValues.reduce((a:number,b:number)=>a+b,0),samples:rows.slice(0,12).map((x:any)=>({id:x?.id??x?.listing_id??null,title:x?.title??x?.name??x?.slug??'Untitled',price_ngn:x?.price_ngn??null,available_stock:x?.available_stock??null,fields:Object.keys(x||{}).slice(0,30)}))});
   }
   const categoryResult=await youngPgCachedRequest('/categories'),raw=categoryResult?.data;
   const categories=Array.isArray(raw)?raw:Array.isArray(raw?.data)?raw.data:Array.isArray(raw?.categories)?raw.categories:[];
