@@ -331,6 +331,19 @@ async function requestNitroCustomerRefund(orderId: string, order: any) {
 
 async function submitPaidOrder(orderId: string) {
   const orderRef = orders.doc(orderId);
+  // Do not send a paid order upstream when Nitro's balance is unverified,
+  // stale, failed, or below the configured critical threshold.
+  if (await supplierOrderPause('nitro')) {
+    await orderRef.update({
+      supplierStatus: 'paused_supplier_balance',
+      status: 'paid_awaiting_supplier',
+      supplierPauseReason: 'Nitro supplier balance is not currently verified as safe.',
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    const paused = await orderRef.get();
+    return { ...(paused.data() || {}), supplierStatus: 'paused_supplier_balance', status: 'paid_awaiting_supplier',
+      message: 'Payment is verified. Nitro ordering is paused until the supplier balance is checked and safe. Do not pay again.' };
+  }
   const claimed = await db.runTransaction(async transaction => {
     const snap = await transaction.get(orderRef);
     if (!snap.exists) throw new Error('NITRO_ORDER_NOT_FOUND');
@@ -341,7 +354,7 @@ async function submitPaidOrder(orderId: string) {
       return { submit: false, order };
     }
     if (order.paymentStatus !== 'paid') throw new Error('NITRO_PAYMENT_NOT_CONFIRMED');
-    if (order.supplierStatus !== 'not_submitted') return { submit: false, order };
+    if (!['not_submitted', 'paused_supplier_balance'].includes(String(order.supplierStatus))) return { submit: false, order };
     transaction.update(orderRef, {
       supplierStatus: 'submitting',
       supplierSubmissionStartedAt: FieldValue.serverTimestamp(),
@@ -780,6 +793,9 @@ nitroCheckoutRouter.post('/orders/initialize', requireAuth, async (req, res) => 
     const service = mapService(rawService, healthSnap.exists ? healthSnap.data() : undefined);
     if (!service.availableForCheckout || !service.min || !service.max || !service.supplierRatePer1000Naira) {
       return res.status(409).json({ error: 'NITRO_SERVICE_NOT_AVAILABLE_FOR_CHECKOUT', message: 'This service needs extra order fields or has no verified live price.' });
+    }
+    if (await supplierOrderPause('nitro')) {
+      return res.status(503).json({ error: 'SUPPLIER_LOW_BALANCE', message: 'Nitro supplier funds are not currently verified as safe. New payments are paused until the supplier balance is checked.' });
     }
     if (quantity < service.min || quantity > service.max) {
       const message = `Quantity must be a whole number between ${service.min.toLocaleString('en-NG')} and ${service.max.toLocaleString('en-NG')} for this Nitro service.`;
