@@ -468,7 +468,9 @@ nitroCheckoutRouter.post('/orders/purchase', requireAuth, async (req, res) => {
       return res.status(409).json({ error: 'NITRO_SERVICE_NOT_AVAILABLE_FOR_CHECKOUT', message: 'This service is not currently eligible for wallet checkout.' });
     }
     if (quantity < service.min || quantity > service.max) {
-      return res.status(400).json({ error: 'NITRO_QUANTITY_OUT_OF_RANGE', min: service.min, max: service.max });
+      const message = `Quantity must be a whole number between ${service.min.toLocaleString('en-NG')} and ${service.max.toLocaleString('en-NG')} for this Nitro service.`;
+      console.warn(JSON.stringify({ level: 'warn', event: 'NITRO_QUANTITY_BLOCKED_BEFORE_CHARGE', serviceId, quantity, min: service.min, max: service.max }));
+      return res.status(400).json({ error: 'NITRO_QUANTITY_OUT_OF_RANGE', message, min: service.min, max: service.max });
     }
 
     const supplierCostKobo = Math.ceil(service.supplierRatePer1000Naira * quantity / 10);
@@ -622,7 +624,9 @@ nitroCheckoutRouter.post('/orders/initialize', requireAuth, async (req, res) => 
       return res.status(409).json({ error: 'NITRO_SERVICE_NOT_AVAILABLE_FOR_CHECKOUT', message: 'This service needs extra order fields or has no verified live price.' });
     }
     if (quantity < service.min || quantity > service.max) {
-      return res.status(400).json({ error: 'NITRO_QUANTITY_OUT_OF_RANGE', min: service.min, max: service.max });
+      const message = `Quantity must be a whole number between ${service.min.toLocaleString('en-NG')} and ${service.max.toLocaleString('en-NG')} for this Nitro service.`;
+      console.warn(JSON.stringify({ level: 'warn', event: 'NITRO_QUANTITY_BLOCKED_BEFORE_CHARGE', serviceId, quantity, min: service.min, max: service.max }));
+      return res.status(400).json({ error: 'NITRO_QUANTITY_OUT_OF_RANGE', message, min: service.min, max: service.max });
     }
 
     const supplierCostKobo = Math.ceil(service.supplierRatePer1000Naira * quantity / 10);
