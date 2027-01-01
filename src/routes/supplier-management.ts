@@ -187,21 +187,22 @@ supplierManagementRouter.post('/admin/suppliers/funding', requireAuth, requireAd
   const supplier = String(req.body?.supplier || '').toLowerCase() as SupplierId;
   const amountNaira = Number(req.body?.amountNaira);
   const reference = String(req.body?.reference || '').trim().slice(0, 120);
+  const senderName = String(req.body?.senderName || '').trim().slice(0, 120);
   const note = String(req.body?.note || '').trim().slice(0, 500);
   const fundedAt = req.body?.fundedAt ? new Date(req.body.fundedAt) : new Date();
   if (!suppliers.includes(supplier) || !Number.isFinite(amountNaira) || amountNaira <= 0 ||
-      amountNaira > 1000000000 || !Number.isFinite(fundedAt.getTime())) {
+      amountNaira > 1000000000 || !Number.isFinite(fundedAt.getTime()) || (supplier === 'nitro' && senderName.length < 3)) {
     return res.status(400).json({ success: false, error: 'INVALID_FUNDING_RECORD' });
   }
   const doc = await events.add({
     supplier, supplierName: labels[supplier], amountNaira: Math.round(amountNaira * 100) / 100,
-    currency: 'NGN', reference: reference || null, note: note || null,
+    currency: 'NGN', reference: reference || null, senderName: senderName || null, note: note || null,
     fundedAt, recordedAt: FieldValue.serverTimestamp(), recordedBy: req.user!.uid,
-    status: 'admin_recorded_not_supplier_verified'
+    status: supplier === 'nitro' ? 'awaiting_nitro_verification' : 'admin_recorded_not_supplier_verified'
   });
   return res.status(201).json({
     success: true, id: doc.id,
-    message: 'Funding history recorded. The live supplier balance will update only after the next successful balance check.'
+    message: supplier === 'nitro' ? 'Transfer details saved in CLINZY as awaiting Nitro verification. No direct Nitro deposit-confirmation API is connected.' : 'Funding history recorded. The live supplier balance will update only after the next successful balance check.'
   });
 });
 supplierManagementRouter.post('/admin/suppliers/check-now', requireAuth, requireAdmin, async (_req, res) => {
