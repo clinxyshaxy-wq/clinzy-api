@@ -28,6 +28,12 @@ type NitroService = {
   tier?: string;
   refill_window?: string;
   stock?: number | string;
+  available_stock?: number | string;
+  availableStock?: number | string;
+  stock_count?: number | string;
+  stockCount?: number | string;
+  quantity_available?: number | string;
+  quantityAvailable?: number | string;
 };
 
 const clean = (value: unknown, max = 200) => String(value ?? '').trim().slice(0, max);
@@ -141,6 +147,15 @@ function parseNitroQuantityLimits(message: unknown): { min: number; max: number 
 }
 function mapService(item: NitroService, health?: any) {
   const rate = Number(item.rate);
+  // Nitro's catalogue currently documents no stock field. Accept common
+  // explicit stock-count field names if Nitro adds one, without guessing.
+  const rawStock = [
+    item.stock, item.available_stock, item.availableStock,
+    item.stock_count, item.stockCount,
+    item.quantity_available, item.quantityAvailable
+  ].find(value => value !== undefined && value !== null && value !== '');
+  const parsedStock = rawStock === undefined ? NaN : Number(rawStock);
+  const liveStock = Number.isFinite(parsedStock) && parsedStock >= 0 ? parsedStock : null;
   const catalogueMin = Number(item.min);
   const catalogueMax = Number(item.max);
   // Confirmed Nitro limits from actual supplier rejection responses.
@@ -173,7 +188,7 @@ function mapService(item: NitroService, health?: any) {
     featured: item.pick === true,
     tier: clean(item.tier, 60),
     refillWindow: clean(item.refill_window, 80),
-    stock: item.stock !== undefined && item.stock !== null && Number.isFinite(Number(item.stock)) ? Math.max(0, Number(item.stock)) : null,
+    stock: liveStock,
     availabilityStatus: health?.status || 'unconfirmed',
     availabilityLabel: health?.status === 'temporarily_unavailable' ? 'Temporarily unavailable' : health?.status === 'discontinued' ? 'Discontinued by Nitro' : health?.status === 'accepted' ? 'Recently accepted by Nitro' : 'Listed by Nitro · checked at checkout',
     availabilityCheckedAt: health?.checkedAt || null,
