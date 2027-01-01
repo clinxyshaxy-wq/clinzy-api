@@ -1876,6 +1876,7 @@ let youngPgSelectedCategory=null;
 let youngPgSelectedSubcategory=null;
 let youngPgVpnListings=[];
 let youngPgSoftwareListings=[];
+let youngPgSpecialSearch="";
 
 function youngPgList(payload,key){
  const root=payload?.data??payload;
@@ -1895,12 +1896,12 @@ function showYoungPgApps(){
  $("youngPgAppDetail")?.classList.add("hidden");
  $("youngPgAppChooser")?.classList.remove("hidden");
  const search=$("youngPgAppsSearch");if(search)search.value="";
- youngPgSelectedCategory=null;youngPgSelectedSubcategory=null;
+ youngPgSelectedCategory=null;youngPgSelectedSubcategory=null;youngPgSpecialSearch="";
  renderYoungPgApps();
 }
 window.showYoungPgApps=showYoungPgApps;
 async function openYoungPgApp(category,subcategory=null){
- youngPgSelectedCategory=category;youngPgSelectedSubcategory=subcategory;
+ youngPgSelectedCategory=category;youngPgSelectedSubcategory=subcategory;youngPgSpecialSearch="";
  const appName=subcategory?youngPgName(subcategory):youngPgName(category);
  $("youngPgSelectedApp").textContent=appName+" ACCOUNTS";
  $("youngPgAppChooser")?.classList.add("hidden");
@@ -1925,8 +1926,9 @@ function renderYoungPgApps(filteredApps=null){
  target.innerHTML=visible.map(c=>{
   const id=esc(youngPgCategoryId(c)),name=esc(youngPgName(c));
   return `<button class="service-card youngpg-app-card" type="button" data-youngpg-app="${id}">${logoHtml(youngPgName(c))}<span class="service-info"><strong>${name}</strong><small>Tap to see live stock</small><small class="youngpg-starting-price" data-youngpg-category-price="${id}">Checking available price...</small></span><span>›</span></button>`;
- }).join("");
+ }).join("")+'<button class="service-card youngpg-app-card" type="button" data-youngpg-mastercard><span class="service-logo">💳</span><span class="service-info"><strong>Mastercard Gift Cards</strong><small>Search live YoungPG listings</small></span><span>›</span></button>';
  target.querySelectorAll("[data-youngpg-app]").forEach(button=>button.addEventListener("click",()=>window.openYoungPgAppById(button.dataset.youngpgApp)));
+ target.querySelectorAll("[data-youngpg-mastercard]").forEach(button=>button.addEventListener("click",openYoungPgMastercard));
  loadYoungPgCategoryPrices(visible);
 }
 async function loadYoungPgCategoryPrices(categories){
@@ -1953,6 +1955,13 @@ async function loadYoungPgCategoryPrices(categories){
   while(next<categories.length){const category=categories[next++];await check(category);}
  });
  await Promise.all(workers);
+}
+async function openYoungPgMastercard(){
+ youngPgSelectedCategory=null;youngPgSelectedSubcategory=null;youngPgSpecialSearch="Mastercard";
+ $("youngPgSelectedApp").textContent="MASTERCARD GIFT CARDS";
+ $("youngPgAppChooser")?.classList.add("hidden");$("youngPgAppDetail")?.classList.remove("hidden");
+ const search=$("youngPgSearch");if(search)search.value="";
+ await loadYoungPgListings();
 }
 window.openYoungPgAppById=async id=>{
  const category=youngPgCategories.find(c=>youngPgCategoryId(c)===String(id));
@@ -2193,6 +2202,7 @@ async function loadYoungPgListings(){
    for(let page=1;page<=30;page++){
     const params=new URLSearchParams({per_page:"100",page:String(page)});
     if(youngPgSelectedCategory)params.set("category_id",youngPgCategoryId(youngPgSelectedCategory));
+    if(youngPgSpecialSearch)params.set("search",youngPgSpecialSearch);
     if(includeSubcategory&&youngPgSelectedSubcategory)params.set("subcategory_id",youngPgCategoryId(youngPgSelectedSubcategory));
     const result=await api("/v1/accounts/listings?"+params.toString());
     const rows=youngPgList(result,"listings");rowsCollected.push(...rows);
