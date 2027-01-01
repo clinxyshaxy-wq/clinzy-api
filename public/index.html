@@ -2782,6 +2782,7 @@ window.go=page=>{
   clearInterval(window.boostOrderRefreshTimer);window.boostOrderRefreshTimer=null;
  }
  if(page==="transactions"){loadTransactions();loadNitroCustomerOrders();loadManualDepositMine();}
+  if(page==="profile")loadManualDepositAdmin();
  if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
  if(page==="boostadmin"){
   loadBoostAdmin();loadPromoterAdmin();loadNitroAdminOrders();loadSupplierManagementAdmin();loadManualDepositAdmin();
