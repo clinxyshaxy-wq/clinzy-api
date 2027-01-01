@@ -1,0 +1,37 @@
+name: CLINZY supplier balance checks
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clinzy-supplier-balance-checks
+  cancel-in-progress: false
+
+jobs:
+  check-supplier-balances:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify required secret
+        env:
+          SUPPLIER_BALANCE_CHECK_TOKEN: ${{ secrets.SUPPLIER_BALANCE_CHECK_TOKEN }}
+        run: |
+          if [ -z "$SUPPLIER_BALANCE_CHECK_TOKEN" ]; then
+            echo "::error::Add SUPPLIER_BALANCE_CHECK_TOKEN to GitHub repository Actions secrets. It must match the Render environment variable."
+            exit 1
+          fi
+      - name: Check Nitro, SocioSMS and YoungPG balances
+        env:
+          SUPPLIER_BALANCE_CHECK_TOKEN: ${{ secrets.SUPPLIER_BALANCE_CHECK_TOKEN }}
+          CLINZY_API_URL: https://clinzy-api.onrender.com
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --max-time 90 \
+            --request POST "$CLINZY_API_URL/v1/cron/supplier-balances" \
+            --header "x-clinzy-supplier-token: $SUPPLIER_BALANCE_CHECK_TOKEN" \
+            --header "accept: application/json"
