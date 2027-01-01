@@ -1197,10 +1197,31 @@ var clinzyInboxPollBusy=false;
     <div style="display:flex;justify-content:flex-end;margin:12px 0 20px">
      <button class="btn btn-dark btn-small" type="button" onclick="loadSupplierManagementAdmin()">↻ Refresh balances &amp; alerts</button>
     </div>
+    <div class="section-head"><strong>SUPPLIER PAYMENT DETAILS</strong><span>ADMIN ONLY</span></div>
+    <article class="card" style="margin:8px 0;padding:13px">
+     <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>NITRO</strong><span class="small muted">Bank transfer</span></div>
+     <div class="small muted" style="margin:9px 0 4px">Bank</div><strong>Moniepoint MFB</strong>
+     <div class="small muted" style="margin:9px 0 4px">Account number</div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:17px;letter-spacing:.5px">4005560551</strong><button class="btn btn-dark btn-small" type="button" onclick="copySupplierDetail('4005560551','Nitro account number')">Copy</button></div>
+     <div class="notice" style="margin-top:10px">Nitro asks for the name on the bank account that actually sent the transfer. Enter that sender name in the funding record below. Do not use your Nitro username.</div>
+    </article>
+    <article class="card" style="margin:8px 0;padding:13px">
+     <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>SOCIOSMS</strong><span class="small muted">Automatic wallet credit</span></div>
+     <div class="small muted" style="margin:9px 0 4px">Bank</div><strong>Moniepoint Microfinance Bank</strong>
+     <div class="small muted" style="margin:9px 0 4px">Account name</div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>Validify SMS Socio SMS</strong><button class="btn btn-dark btn-small" type="button" onclick="copySupplierDetail('Validify SMS Socio SMS','SocioSMS account name')">Copy</button></div>
+     <div class="small muted" style="margin:9px 0 4px">Account number</div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:17px;letter-spacing:.5px">1086268787</strong><button class="btn btn-dark btn-small" type="button" onclick="copySupplierDetail('1086268787','SocioSMS account number')">Copy</button></div>
+     <div class="notice" style="margin-top:10px">Transfers to this account are stated to credit your SocioSMS wallet automatically. Check the live balance after transferring.</div>
+    </article>
+    <article class="card" style="margin:8px 0;padding:13px">
+     <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>YOUNGPG MEDIA</strong><span class="small muted">Generated checkout</span></div>
+     <p class="small muted" style="line-height:1.6">YoungPG generates a one-time payment checkout using Kora/OPay. Open your YoungPG dashboard, create the deposit for the amount you want, then complete the generated checkout. The checkout is not a permanent account number.</p>
+     <a class="btn btn-dark full" style="display:block;text-align:center;text-decoration:none" href="https://youngpgmedia.com.ng/" target="_blank" rel="noopener">Open YoungPG website / dashboard ↗</a>
+     <div class="notice" style="margin-top:10px">Automatic checkout creation inside CLINZY is not connected yet because we do not have YoungPG's payment-creation API details. This button opens the official site; it does not pretend to create a payment.</div>
+    </article>
     <div class="section-head"><strong>RECORD SUPPLIER TOP-UP</strong><span>PRIVATE ADMIN HISTORY</span></div>
     <div class="field"><label for="supplierFundingProvider">Supplier</label><select id="supplierFundingProvider"><option value="nitro">Nitro</option><option value="sociosms">SocioSMS</option><option value="youngpg">YoungPG Media</option></select></div>
+    <div class="field" id="supplierFundingSenderWrap"><label for="supplierFundingSender">Name on the sending bank account (Nitro)</label><input id="supplierFundingSender" maxlength="120" placeholder="Exact sender name shown by your bank"></div>
     <div class="field"><label for="supplierFundingAmount">Amount sent (₦)</label><input id="supplierFundingAmount" type="number" min="1" step="0.01" placeholder="e.g. 10000"></div>
-    <div class="field"><label for="supplierFundingReference">Transfer reference (optional)</label><input id="supplierFundingReference" maxlength="120" placeholder="Bank transfer reference"></div>
+    <div class="field"><label for="supplierFundingReference">Transfer / checkout reference (optional)</label><input id="supplierFundingReference" maxlength="120" placeholder="Bank transfer or Kora payment reference"></div>
     <div class="field"><label for="supplierFundingNote">Note (optional)</label><input id="supplierFundingNote" maxlength="500" placeholder="e.g. Supplier wallet top-up"></div>
     <button class="btn btn-primary full" type="button" onclick="recordSupplierFunding()">Save funding record</button>
     <div class="section-head"><strong>SUPPLIER FUNDING HISTORY</strong><span>Latest 50</span></div>
@@ -3375,11 +3396,19 @@ window.saveSupplierThresholds=async function(){
  try{await api("/v1/admin/suppliers/thresholds",{method:"PUT",body:JSON.stringify({warningNaira,criticalNaira})});toast("Supplier alert thresholds saved.");await loadSupplierManagementAdmin();}
  catch(error){toast(error.message||"Could not save thresholds.");}
 };
+window.copySupplierDetail=async function(value,label){
+ try{await navigator.clipboard.writeText(value);toast(label+" copied.");}
+ catch(error){toast("Copy failed. Please select and copy the detail manually.");}
+};
 window.recordSupplierFunding=async function(){
- const supplier=$("supplierFundingProvider")?.value,amountNaira=Number($("supplierFundingAmount")?.value),reference=$("supplierFundingReference")?.value||"",note=$("supplierFundingNote")?.value||"";
- try{await api("/v1/admin/suppliers/funding",{method:"POST",body:JSON.stringify({supplier,amountNaira,reference,note})});$("supplierFundingAmount").value="";$("supplierFundingReference").value="";$("supplierFundingNote").value="";toast("Supplier funding history saved.");await loadSupplierManagementAdmin();}
+ const supplier=$("supplierFundingProvider")?.value,amountNaira=Number($("supplierFundingAmount")?.value),reference=$("supplierFundingReference")?.value||"",sender=$("supplierFundingSender")?.value?.trim()||"",extraNote=$("supplierFundingNote")?.value||"",note=[sender?"Sender name: "+sender:"",extraNote].filter(Boolean).join(" | ");
+ if(supplier==="nitro"&&!sender){toast("Enter the exact name on the bank account that sent the Nitro transfer.");return;}
+ try{await api("/v1/admin/suppliers/funding",{method:"POST",body:JSON.stringify({supplier,amountNaira,reference,note})});$("supplierFundingAmount").value="";$("supplierFundingReference").value="";$("supplierFundingNote").value="";if($("supplierFundingSender"))$("supplierFundingSender").value="";toast("Supplier funding history saved. This is a record, not supplier confirmation.");await loadSupplierManagementAdmin();}
  catch(error){toast(error.message||"Could not save funding record.");}
 };
+$("supplierFundingProvider")?.addEventListener("change",function(){
+ const wrap=$("supplierFundingSenderWrap");if(wrap)wrap.style.display=this.value==="nitro"?"":"none";
+});
 async function loadBoostAdmin(){
  const host=$("boostAdminServices"),ordersHost=$("boostAdminOrders");
  if(!host||!ordersHost)return;
