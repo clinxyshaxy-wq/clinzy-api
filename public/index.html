@@ -1086,7 +1086,7 @@ var clinzyInboxPollBusy=false;
    </div>
    <div id="boostServiceStep" class="hidden">
     <button class="btn btn-dark btn-small" type="button" onclick="boostBackToPlatforms()">← All platforms</button>
-    <div class="section-head"><strong id="boostServiceHeading">SUPPLIER SERVICES</strong><button class="btn btn-dark btn-small" type="button" onclick="loadSupplierBoostCatalogue(boostPlatform)">Refresh</button></div>
+    <div class="section-head"><strong id="boostServiceHeading">SUPPLIER SERVICES</strong><button class="btn btn-dark btn-small" type="button" onclick="refreshBoostSupplierCatalogue()">Refresh</button></div>
     <label class="boost-search-wrap" for="boostSupplierSearch"><span aria-hidden="true">⌕</span><input id="boostSupplierSearch" type="search" autocomplete="off" placeholder="Search services in this app…" oninput="filterBoostSupplierServices(this.value)"><button type="button" class="boost-search-clear" onclick="clearBoostSupplierSearch()" aria-label="Clear search">×</button></label>
     <div class="boost-service-list" id="boostCustomerServices"><div class="empty">Choose a platform to load supplier services.</div></div>
    </div>
@@ -2781,6 +2781,10 @@ window.loadNitroCustomerCatalog=async function(){
  try{const data=await api("/v1/boost/nitro/customer-catalog");nitroCustomerServices=Array.isArray(data.services)?data.services:[];renderNitroCustomerServices();const apps=new Set(nitroCustomerServices.map(item=>String(item.platform||"Other").trim()||"Other"));const purchasable=nitroCustomerServices.filter(item=>item.availableForCheckout===true&&Number(item.customerRatePer1000Naira)>0).length;if(status)status.textContent="";}
  catch(error){if(host)host.innerHTML='<div class="empty">Nitro catalogue is temporarily unavailable. No prices have been guessed.</div>';if(status)status.textContent=error.message||"Could not load Nitro services.";}
 };
+window.refreshBoostSupplierCatalogue=async function(){
+ await Promise.all([window.loadNitroCustomerCatalog(),loadBoostCatalog()]);
+ if(boostPlatform)renderBoostCustomerServices();
+};
 function renderNitroCustomerServices(){
  const grid=$("boostPlatformGrid");if(!grid)return;
  const known=new Set([...grid.querySelectorAll("[data-platform]")].map(button=>boostAppKey(button.dataset.platform)));
@@ -3272,56 +3276,100 @@ async function loadPromoterAdmin(){
  try{
   const data=await api("/v1/boost/promoters/admin");
   const items=Array.isArray(data.promoters)?data.promoters:[];
+  const workLabels={content_creation:"Content creation",creator_promotion:"Creator promotion",campaign_feedback:"Campaign feedback",permitted_sharing:"Permitted sharing"};
   host.innerHTML=items.length?items.map(p=>{
-   const uid=esc(p.uid||p.id),status=esc(p.status||"pending");
+   const uid=String(p.uid||p.id||"");
+   const status=String(p.status||"pending");
    const platforms=Array.isArray(p.platforms)?p.platforms.join(", "):"";
-   const work=Array.isArray(p.workTypes)?p.workTypes.map(x=>({content_creation:"Content creation",creator_promotion:"Creator promotion",campaign_feedback:"Campaign feedback",permitted_sharing:"Permitted sharing"}[x]||x)).join(", "):"";
-   return '<article class="boost-admin-service"><div class="boost-admin-service-head"><div class="boost-admin-service-title"><span class="boost-admin-platform-icon">'+(String(item.platform).toLowerCase()==='instagram'?'◎':String(item.platform).toLowerCase()==='tiktok'?'♪':String(item.platform).toLowerCase()==='youtube'?'▶':String(item.platform).toLowerCase()==='facebook'?'f':'↗')+'</span><div><div class="boost-admin-kicker">'+esc(item.platform)+' · '+esc(item.serviceType)+'</div><strong>'+esc(item.title)+'</strong></div></div><span class="boost-admin-state '+(active?'is-active':'is-inactive')+'">'+(active?'ACTIVE':'INACTIVE')+'</span></div><p class="boost-admin-description">'+esc(item.description||'No service description added.')+'</p><div class="boost-admin-toolbar"><span class="boost-admin-section-label">PACKAGES <b>'+packages.length+'</b></span><button class="btn '+(active?'btn-danger':'btn-primary')+' btn-small" data-boost-service-toggle="'+id+'" data-active="'+(active?'1':'0')+'">'+(active?'Disable service':'Enable service')+'</button></div>'+(packages.length?'<div class="boost-admin-package-list">'+packages.map(p=>'<div class="boost-admin-package"><div class="boost-admin-package-main"><strong>'+esc(p.name)+'</strong><span class="boost-admin-package-state '+(p.isActive===true?'is-active':'is-inactive')+'">'+(p.isActive===true?'ACTIVE':'INACTIVE')+'</span><div class="boost-admin-package-meta">'+Number(p.quantity||0).toLocaleString('en-NG')+' growth goal · '+money(p.priceNaira)+' customer price · '+money(p.promoterRewardNaira)+' creator reward</div></div><button class="btn btn-dark btn-small" data-boost-package-toggle="'+id+'" data-package-id="'+esc(p.id)+'" data-active="'+(p.isActive===true?'1':'0')+'">'+(p.isActive===true?'Disable':'Enable')+'</button></div>').join('')+'</div>':'<div class="boost-admin-empty">No packages yet. Add your first package below.</div>')+'<div class="boost-admin-package-builder"><div class="boost-admin-builder-heading"><strong>Add a package</strong><span>Saved as draft</span></div><div class="field"><label>Package name</label><input data-boost-package-name="'+id+'" maxlength="100" placeholder="e.g. Starter"></div><div class="form-grid"><div class="field"><label>Growth goal</label><input data-boost-package-quantity="'+id+'" type="number" min="1" step="1" placeholder="e.g. 500"></div><div class="field"><label>Customer price (₦)</label><input data-boost-package-price="'+id+'" type="number" min="1" step="0.01" placeholder="e.g. 1,500"></div></div><div class="field"><label>Creator reward (₦)</label><input data-boost-package-reward="'+id+'" type="number" min="1" step="0.01" placeholder="e.g. 800"></div><button class="btn btn-primary full" data-boost-add-package="'+id+'">＋ Save package</button><p class="boost-admin-helper">Growth is a target, not a guaranteed metric. The creator reward must be lower than the customer price.</p></div></article>';
-  }).join(''):'<div class="empty">No Boost services yet. Create your first service above.</div>';
-  host.querySelectorAll('[data-boost-service-toggle]').forEach(button=>button.onclick=async()=>{
-   const active=button.dataset.active!=="1";
-   try{await api('/v1/boost/admin/services/'+encodeURIComponent(button.dataset.boostServiceToggle),{method:'PATCH',body:JSON.stringify({isActive:active})});toast(active?'Service enabled in catalogue.':'Service disabled.');await loadBoostAdmin()}catch(e){toast(e.message)}
-  });
-  host.querySelectorAll('[data-boost-package-toggle]').forEach(button=>button.onclick=async()=>{
-   const active=button.dataset.active!=="1";
-   try{await api('/v1/boost/admin/services/'+encodeURIComponent(button.dataset.boostPackageToggle)+'/packages/'+encodeURIComponent(button.dataset.packageId),{method:'PATCH',body:JSON.stringify({isActive:active})});toast(active?'Package enabled.':'Package disabled.');await loadBoostAdmin()}catch(e){toast(e.message)}
-  });
-  host.querySelectorAll('[data-boost-add-package]').forEach(button=>button.onclick=async()=>{
-   const id=button.dataset.boostAddPackage;
-   const name=host.querySelector('[data-boost-package-name="'+id+'"]').value.trim();
-   const quantity=Number(host.querySelector('[data-boost-package-quantity="'+id+'"]').value);
-   const priceNaira=Number(host.querySelector('[data-boost-package-price="'+id+'"]').value);
-   const promoterRewardNaira=Number(host.querySelector('[data-boost-package-reward="'+id+'"]').value);
-   if(!name||!Number.isInteger(quantity)||quantity<1||!Number.isFinite(priceNaira)||priceNaira<=0||!Number.isFinite(promoterRewardNaira)||promoterRewardNaira<=0||promoterRewardNaira>=priceNaira)return toast('Enter a package name, deliverables, customer price and a lower promoter reward.');
+   const work=Array.isArray(p.workTypes)?p.workTypes.map(x=>workLabels[x]||x).join(", "):"";
+   const actions=status==="pending"
+    ?'<button class="btn btn-primary btn-small" data-promoter-review="approved" data-promoter-uid="'+esc(uid)+'">Approve</button><button class="btn btn-dark btn-small" data-promoter-review="rejected" data-promoter-uid="'+esc(uid)+'">Reject</button>'
+    :'<button class="btn btn-dark btn-small" data-promoter-review="'+(status==="approved"?"rejected":"approved")+'" data-promoter-uid="'+esc(uid)+'">'+(status==="approved"?"Revoke approval":"Approve promoter")+'</button>';
+   return '<article class="boost-admin-service"><div class="boost-admin-service-head"><div><div class="boost-admin-kicker">PROMOTER APPLICATION · '+esc(status.toUpperCase())+'</div><strong>'+esc(p.name||"Promoter")+'</strong><div class="small muted">'+esc(p.email||"")+'</div></div><span class="boost-admin-state '+(status==="approved"?"is-active":"is-inactive")+'">'+esc(status.toUpperCase())+'</span></div><p class="small">'+esc(p.bio||"No bio supplied.")+'</p><div class="small muted">Platforms: '+esc(platforms||"Not supplied")+'</div><div class="small muted">Work types: '+esc(work||"Not supplied")+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+actions+'</div></article>';
+  }).join(""):'<div class="empty">No promoter applications yet.</div>';
+  host.querySelectorAll("[data-promoter-review]").forEach(button=>button.onclick=async()=>{
+   const uid=button.dataset.promoterUid,status=button.dataset.promoterReview;
+   if(!uid||!["approved","rejected"].includes(status))return;
+   if(!window.confirm((status==="approved"?"Approve":"Reject")+" this promoter application?"))return;
    button.disabled=true;
-   try{await api('/v1/boost/admin/services/'+encodeURIComponent(id)+'/packages',{method:'POST',body:JSON.stringify({name,quantity,priceNaira,promoterRewardNaira})});toast('Campaign package saved inactive.');await loadBoostAdmin()}catch(e){toast(e.message)}finally{button.disabled=false}
+   try{
+    await api("/v1/boost/promoters/admin/"+encodeURIComponent(uid),{method:"PATCH",body:JSON.stringify({status})});
+    toast(status==="approved"?"Promoter approved.":"Promoter application rejected.");
+    await loadPromoterAdmin();
+   }catch(error){toast(error.message||"Could not update promoter application.");button.disabled=false;}
+  });
+ }catch(error){host.innerHTML='<div class="empty">Could not load promoter applications: '+esc(error.message||"Please try again.")+'</div>';}
+}
+
+async function loadBoostAdmin(){
+ const host=$("boostAdminServices"),ordersHost=$("boostAdminOrders");
+ if(!host||!ordersHost)return;
+ host.innerHTML='<div class="empty">Loading your Boost services...</div>';
+ ordersHost.innerHTML='<div class="empty">Loading customer orders...</div>';
+ try{
+  const [serviceData,orderData]=await Promise.all([
+   api("/v1/boost/admin/services"),
+   api("/v1/boost/admin/orders")
+  ]);
+  const items=Array.isArray(serviceData.services)?serviceData.services:[];
+  host.innerHTML=items.length?items.map(item=>{
+   const id=esc(item.id),active=item.isActive===true;
+   const packages=Array.isArray(item.packages)?item.packages:[];
+   return '<article class="boost-admin-service" style="margin-bottom:9px"><div class="boost-admin-service-head"><div><div class="boost-admin-kicker">'+esc(item.platform||"Other")+' · '+esc(item.serviceType||"Service")+'</div><strong>'+esc(item.title||"Untitled service")+'</strong></div><span class="boost-admin-state '+(active?'is-active':'is-inactive')+'">'+(active?'ACTIVE':'INACTIVE')+'</span></div><p class="boost-admin-description">'+esc(item.description||"No service description added.")+'</p><div class="boost-admin-toolbar"><span class="boost-admin-section-label">PACKAGES <b>'+packages.length+'</b></span><button class="btn '+(active?'btn-danger':'btn-primary')+' btn-small" type="button" data-boost-service-toggle="'+id+'" data-active="'+(active?'1':'0')+'">'+(active?'Disable service':'Enable service')+'</button></div>'+(packages.length?'<div class="boost-admin-package-list">'+packages.map(p=>'<div class="boost-admin-package"><div class="boost-admin-package-main"><strong>'+esc(p.name||"Package")+'</strong><span class="boost-admin-package-state '+(p.isActive===true?'is-active':'is-inactive')+'">'+(p.isActive===true?'ACTIVE':'INACTIVE')+'</span><div class="boost-admin-package-meta">'+Number(p.quantity||0).toLocaleString('en-NG')+' growth goal · '+money(p.priceNaira)+' customer price · '+money(p.promoterRewardNaira)+' creator reward</div></div><button class="btn btn-dark btn-small" type="button" data-boost-package-toggle="'+id+'" data-package-id="'+esc(p.id)+'" data-active="'+(p.isActive===true?'1':'0')+'">'+(p.isActive===true?'Disable':'Enable')+'</button></div>').join("")+'</div>':'<div class="boost-admin-empty">No packages yet. Add your first package below.</div>')+'<div class="boost-admin-package-builder"><div class="boost-admin-builder-heading"><strong>Add a package</strong><span>Saved as draft</span></div><div class="field"><label>Package name</label><input data-boost-package-name="'+id+'" maxlength="100" placeholder="e.g. Starter"></div><div class="form-grid"><div class="field"><label>Growth goal</label><input data-boost-package-quantity="'+id+'" type="number" min="1" step="1" placeholder="e.g. 500"></div><div class="field"><label>Customer price (₦)</label><input data-boost-package-price="'+id+'" type="number" min="1" step="0.01" placeholder="e.g. 1,500"></div></div><div class="field"><label>Creator reward (₦)</label><input data-boost-package-reward="'+id+'" type="number" min="1" step="0.01" placeholder="e.g. 800"></div><button class="btn btn-primary full" type="button" data-boost-add-package="'+id+'">＋ Save package</button><p class="boost-admin-helper">Growth is a target, not a guaranteed metric. The creator reward must be lower than the customer price.</p></div></article>';
+  }).join(""):'<div class="empty">No Boost services yet. Create your first service above.</div>';
+  host.querySelectorAll("[data-boost-service-toggle]").forEach(button=>button.onclick=async()=>{
+   const active=button.dataset.active!=="1";
+   button.disabled=true;
+   try{await api("/v1/boost/admin/services/"+encodeURIComponent(button.dataset.boostServiceToggle),{method:"PATCH",body:JSON.stringify({isActive:active})});toast(active?"Service enabled in catalogue.":"Service disabled.");await loadBoostAdmin();}
+   catch(error){toast(error.message||"Could not update service.");button.disabled=false;}
+  });
+  host.querySelectorAll("[data-boost-package-toggle]").forEach(button=>button.onclick=async()=>{
+   const active=button.dataset.active!=="1";
+   button.disabled=true;
+   try{await api("/v1/boost/admin/services/"+encodeURIComponent(button.dataset.boostPackageToggle)+"/packages/"+encodeURIComponent(button.dataset.packageId),{method:"PATCH",body:JSON.stringify({isActive:active})});toast(active?"Package enabled.":"Package disabled.");await loadBoostAdmin();}
+   catch(error){toast(error.message||"Could not update package.");button.disabled=false;}
+  });
+  host.querySelectorAll("[data-boost-add-package]").forEach(button=>button.onclick=async()=>{
+   const id=button.dataset.boostAddPackage;
+   const name=host.querySelector('[data-boost-package-name="'+id+'"]')?.value.trim()||"";
+   const quantity=Number(host.querySelector('[data-boost-package-quantity="'+id+'"]')?.value);
+   const priceNaira=Number(host.querySelector('[data-boost-package-price="'+id+'"]')?.value);
+   const promoterRewardNaira=Number(host.querySelector('[data-boost-package-reward="'+id+'"]')?.value);
+   if(!name||!Number.isInteger(quantity)||quantity<1||!Number.isFinite(priceNaira)||priceNaira<=0||!Number.isFinite(promoterRewardNaira)||promoterRewardNaira<=0||promoterRewardNaira>=priceNaira)return toast("Enter a package name, quantity, customer price and a lower creator reward.");
+   button.disabled=true;
+   try{await api("/v1/boost/admin/services/"+encodeURIComponent(id)+"/packages",{method:"POST",body:JSON.stringify({name,quantity,priceNaira,promoterRewardNaira})});toast("Package saved as inactive.");await loadBoostAdmin();}
+   catch(error){toast(error.message||"Could not save package.");button.disabled=false;}
   });
   const orders=Array.isArray(orderData.orders)?orderData.orders:[];
-  const boostStatuses=['pending','approved','processing','completed','rejected'];
+  const statuses=["pending","approved","processing","completed","rejected"];
   ordersHost.innerHTML=orders.length?orders.map(o=>{
-   const current=['awaiting_delivery_setup','pending_review',''].includes(String(o.status||''))?'pending':String(o.status||'pending');
-   const options=boostStatuses.map(status=>'<option value="'+status+'" '+(current===status?'selected':'')+'>'+status.charAt(0).toUpperCase()+status.slice(1)+'</option>').join('');
-   const unpaid=o.paymentStatus!=='paid';
-   return '<div class="list-item" data-boost-order-card="'+esc(o.id)+'" style="display:block"><strong>'+esc(o.platform||'Boost request')+' · '+esc(o.serviceTitle||o.serviceType||'')+'</strong><div class="small muted">'+esc(o.packageName||'')+' · '+Number(o.quantity||0).toLocaleString('en-NG')+' requested goal · '+money(o.priceNaira)+'</div><div class="small muted">Request ID: <strong>'+esc(o.id)+'</strong></div><div class="small muted">'+esc(o.userId||'')+' · '+esc(current)+' · '+esc(o.paymentStatus||'not_charged')+'</div><div class="small muted" style="overflow-wrap:anywhere">'+esc(o.link||'')+'</div>'+(unpaid?'<div class="notice" style="margin-top:9px">Payment is not yet confirmed. Check your receiving bank account before verifying.</div><div class="small muted" style="margin-top:8px">Customer-submitted transfer reference: <strong>'+esc(o.customerPaymentReference||'Not submitted yet')+'</strong></div><div class="field"><label>Verified bank transfer reference</label><input data-boost-payment-reference maxlength="120" value="'+esc(o.customerPaymentReference||'')+'" placeholder="Customer reference appears here"></div><button class="btn btn-primary btn-small" data-boost-confirm-payment="'+esc(o.id)+'" data-amount="'+Number(o.priceNaira||0)+'">Verify payment &amp; release campaign</button>':'<div class="small muted">Payment verified · Campaign task released to approved promoters.</div>')+'<div class="small muted" style="margin-top:7px">Promoter reward is credited only after you review and approve the submitted work.</div></div>';
-  }).join(''):'<div class="empty">No Boost requests yet. Customer requests will appear here without charging their wallets.</div>';
-  ordersHost.querySelectorAll('[data-boost-confirm-payment]').forEach(button=>button.onclick=async()=>{
-   const card=button.closest('[data-boost-order-card]');
-   const reference=card?.querySelector('[data-boost-payment-reference]')?.value.trim();
-   const orderId=button.dataset.boostConfirmPayment;
-   const amount=Number(button.dataset.amount);
-   if(!reference)return toast('Enter the bank transfer reference after verifying the payment.');
-   if(!window.confirm('Confirm that you personally checked the receiving bank account and received exactly '+money(amount)+' for this request? Only continue if the money is genuinely received.'))return;
-   button.disabled=true;button.textContent='Verifying...';
-   try{
-    const result=await api('/v1/boost/admin/orders/'+encodeURIComponent(orderId)+'/confirm-payment',{method:'POST',body:JSON.stringify({paymentReference:reference,verifiedAmountNaira:amount})});
-    toast(result.alreadyConfirmed?'Payment was already confirmed.':'Payment verified. Campaign is now open to approved promoters.');
-    await loadBoostAdmin();
-    await loadPromoterTaskAdmin();
-   }catch(e){toast(e.message||'Could not confirm payment.');button.disabled=false;button.textContent='Verify payment & release campaign'}
+   const current=statuses.includes(String(o.status||""))?String(o.status):"pending";
+   const options=statuses.map(status=>'<option value="'+status+'" '+(current===status?"selected":"")+'>'+status.charAt(0).toUpperCase()+status.slice(1)+'</option>').join("");
+   const unpaid=o.paymentStatus!=="paid";
+   return '<div class="list-item" data-boost-order-card="'+esc(o.id)+'" style="display:block"><strong>'+esc(o.platform||"Boost request")+' · '+esc(o.serviceTitle||o.serviceType||"")+'</strong><div class="small muted">'+esc(o.packageName||"")+' · '+Number(o.quantity||0).toLocaleString("en-NG")+' requested goal · '+money(o.priceNaira)+'</div><div class="small muted">Request ID: <strong>'+esc(o.id)+'</strong></div><div class="small muted">'+esc(o.userId||"")+' · '+esc(current)+' · '+esc(o.paymentStatus||"not_charged")+'</div><div class="small muted" style="overflow-wrap:anywhere">'+esc(o.link||"")+'</div><div class="form-grid" style="margin-top:9px"><div class="field"><label>Order status</label><select data-boost-order-status>'+options+'</select></div><div class="field" style="align-self:end"><button class="btn btn-dark btn-small full" type="button" data-boost-order-status-save="'+esc(o.id)+'">Save status</button></div></div>'+(unpaid?'<div class="notice" style="margin-top:9px">Payment is not yet confirmed. Check your receiving bank account before verifying.</div><div class="small muted" style="margin-top:8px">Customer-submitted transfer reference: <strong>'+esc(o.customerPaymentReference||"Not submitted yet")+'</strong></div><div class="field"><label>Verified bank transfer reference</label><input data-boost-payment-reference maxlength="120" value="'+esc(o.customerPaymentReference||"")+'" placeholder="Customer reference appears here"></div><button class="btn btn-primary btn-small" type="button" data-boost-confirm-payment="'+esc(o.id)+'" data-amount="'+Number(o.priceNaira||0)+'">Verify payment &amp; release campaign</button>':'<div class="notice" style="margin-top:9px">Payment verified. Campaign task was released to approved promoters.</div>')+'<div class="small muted" style="margin-top:7px">Creator reward is credited only after you review and approve the submitted work.</div></div>';
+  }).join(""):'<div class="empty">No Boost requests yet.</div>';
+  ordersHost.querySelectorAll("[data-boost-order-status-save]").forEach(button=>button.onclick=async()=>{
+   const card=button.closest("[data-boost-order-card]"),status=card?.querySelector("[data-boost-order-status]")?.value;
+   if(!status)return;
+   button.disabled=true;
+   try{await api("/v1/boost/admin/orders/"+encodeURIComponent(button.dataset.boostOrderStatusSave),{method:"PATCH",body:JSON.stringify({status})});toast("Boost order status updated.");await loadBoostAdmin();}
+   catch(error){toast(error.message||"Could not update order status.");button.disabled=false;}
   });
-
- }catch(e){host.innerHTML='<div class="empty">Could not load Boost admin data: '+esc(e.message)+'</div>';ordersHost.innerHTML='<div class="empty">Orders could not be loaded.</div>'}
+  ordersHost.querySelectorAll("[data-boost-confirm-payment]").forEach(button=>button.onclick=async()=>{
+   const card=button.closest("[data-boost-order-card]"),reference=card?.querySelector("[data-boost-payment-reference]")?.value.trim();
+   const orderId=button.dataset.boostConfirmPayment,amount=Number(button.dataset.amount);
+   if(!reference)return toast("Enter the bank transfer reference after verifying the payment.");
+   if(!window.confirm("Confirm that you personally checked the receiving bank account and received exactly "+money(amount)+" for this request? Only continue if the money is genuinely received."))return;
+   button.disabled=true;button.textContent="Verifying...";
+   try{const result=await api("/v1/boost/admin/orders/"+encodeURIComponent(orderId)+"/confirm-payment",{method:"POST",body:JSON.stringify({paymentReference:reference,verifiedAmountNaira:amount})});toast(result.alreadyConfirmed?"Payment was already confirmed.":"Payment verified. Campaign is now open to approved promoters.");await loadBoostAdmin();await loadPromoterTaskAdmin();}
+   catch(error){toast(error.message||"Could not confirm payment.");button.disabled=false;button.textContent="Verify payment & release campaign";}
+  });
+ }catch(error){
+  host.innerHTML='<div class="empty">Could not load Boost services: '+esc(error.message||"Please try again.")+'</div>';
+  ordersHost.innerHTML='<div class="empty">Could not load Boost orders: '+esc(error.message||"Please try again.")+'</div>';
+ }
 }
+
 $("boostAdminCreateService")?.addEventListener("click",async()=>{
  const button=$("boostAdminCreateService");
  const payload={platform:$("boostAdminPlatform").value,serviceType:$("boostAdminType").value,title:$("boostAdminTitle").value.trim(),description:$("boostAdminDescription").value.trim()};
