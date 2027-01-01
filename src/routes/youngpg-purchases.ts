@@ -51,7 +51,11 @@ function safeDelivery(payload: any): string[] {
   const data = payload?.data ?? payload;
   const rows = Array.isArray(data?.accounts) ? data.accounts :
     Array.isArray(data?.credentials) ? data.credentials :
-    Array.isArray(data?.delivered_accounts) ? data.delivered_accounts : [];
+    Array.isArray(data?.delivered_accounts) ? data.delivered_accounts :
+    Array.isArray(data?.account_details) ? data.account_details :
+    data?.account && typeof data.account === 'object' ? [data.account] :
+    data?.credential && typeof data.credential === 'object' ? [data.credential] :
+    (data?.username != null || data?.email != null) ? [data] : [];
   return rows.map((item: any) => {
     if (typeof item === 'string') return item;
     if (item && typeof item === 'object') return Object.entries(item)
@@ -199,6 +203,27 @@ youngPgPurchaseRouter.post('/purchase', async (req, res) => {
     const supplierData = purchased?.data ?? purchased;
     const delivery = safeDelivery(purchased);
     const supplierOrderId = String(supplierData?.order_id ?? supplierData?.id ?? '');
+    // A successful HTTP response or supplier order ID alone is not proof that
+    // the customer received the account credentials. Keep funds reserved until
+    // the complete requested quantity is actually present in the response.
+    if (delivery.length < quantity) {
+      await orderRef.update({
+        status: 'pending_review',
+        supplierOrderId: supplierOrderId || null,
+        supplierConfirmed: true,
+        delivery,
+        deliveryCount: delivery.length,
+        expectedDeliveryCount: quantity,
+        supplierResponseFields: supplierData && typeof supplierData === 'object' ? Object.keys(supplierData).slice(0, 30) : [],
+        failureReason: 'Supplier accepted the request but did not return the full account credentials.',
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      return res.status(202).json({
+        success: false, error: 'PURCHASE_PENDING_REVIEW', orderId: orderRef.id,
+        status: 'pending_review',
+        message: 'YoungPG responded, but CLINZY has not received all account credentials. Your wallet amount remains reserved while the order is checked. Do not purchase again.'
+      });
+    }
     try {
       const reserveLedgerRef = db.collection('wallet_transactions').doc(orderRef.id + '_reserve');
       await reserveLedgerRef.update({
