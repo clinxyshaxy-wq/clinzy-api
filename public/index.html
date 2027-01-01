@@ -3665,10 +3665,8 @@ async function translateClinzyStaticInterface(code){
  }else{
   nodes.push(...clinzyStaticTextNodes.filter(item=>item.node.isConnected));
  }
- if(code==='en'){
-  for(const item of nodes)item.node.nodeValue=item.original;
-  return;
- }
+ for(const item of nodes)item.node.nodeValue=item.original;
+ if(code==='en')return;
  if(!supported[code]||!token)return;
  const unique=[...new Set(nodes.map(item=>item.trimmed))];
  const translated=new Map();
