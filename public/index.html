@@ -1402,6 +1402,20 @@ var clinzyInboxPollBusy=false;
     <h3>7. Support</h3><p>Use Help and Support in your account if you have a question or need assistance.</p>
    </div><button class="btn btn-dark full" onclick="go('profile')">Back to account</button>
   </section>
+  <section id="supportPage" class="page">
+   <div class="heading">Help and Support</div>
+   <div class="subheading">Tell us what went wrong. Your report will be attached to your signed-in account.</div>
+   <div class="card">
+    <div class="field"><label>Your account email</label><input id="supportEmail" type="email" readonly></div>
+    <div class="field"><label>What do you need help with?</label><select id="supportCategory"><option value="account">Account or sign-in</option><option value="wallet">Wallet or balance</option><option value="number">Number purchase or rental</option><option value="otp">Incoming SMS or OTP</option><option value="refund">Cancellation or refund</option><option value="other">Something else</option></select></div>
+    <div class="field"><label>Describe the issue</label><textarea id="supportMessage" maxlength="3000" placeholder="Explain what happened. Do not include passwords or one-time codes."></textarea></div>
+    <button class="btn btn-primary full" id="supportSend" type="button">Submit issue report</button>
+    <div class="notice">Never include your password or one-time verification codes in a support report.</div>
+   </div>
+   <div class="section-head"><strong>MY SUPPORT REPORTS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadMySupportReports()">Refresh</button></div>
+   <div id="mySupportReports" class="card"><div class="empty">Your support reports will appear here.</div></div>
+   <button class="btn btn-dark full" onclick="go('profile')">Back to account</button>
+  </section>
   <section id="catalogPage" class="page"><div class="heading">Catalog</div><div class="card policy-copy"><p>Browse CLINZY services and current availability. Prices and stock are shown from connected suppliers when live data is available; availability can change.</p><button class="btn btn-primary full" onclick="go('services')">Browse virtual numbers</button><button class="btn btn-dark full" onclick="go('boost')">Browse social services</button><button class="btn btn-dark full" onclick="go('accounts')">Browse account listings</button></div><button class="btn btn-dark full" onclick="go('home')">Back</button></section>
   <section id="apiPage" class="page"><div class="heading">CLINZY API</div><div class="card policy-copy"><p>CLINZY API access is intended for approved integrations. API availability, credentials, permissions and rate limits are managed separately. Do not share API keys or account passwords.</p><p>For API access or integration questions, contact CLINZY Support. Public API credentials are not displayed on this page.</p><button class="btn btn-primary full" onclick="go('support')">Contact support about API access</button></div><button class="btn btn-dark full" onclick="go('home')">Back</button></section>
   <section id="docsPage" class="page"><div class="heading">Documentation</div><div class="card policy-copy"><h3>Getting started</h3><ol><li>Create an account and sign in.</li><li>Review the available services and live prices.</li><li>Fund your wallet using an available checkout option.</li><li>Place an order and wait for a confirmed status.</li><li>For virtual numbers, open Inbox to view incoming messages.</li></ol><p>For account, payment, API or order questions, use Help and Support. Never send anyone your password or one-time verification code.</p><button class="btn btn-primary full" onclick="go('support')">Get help</button></div><button class="btn btn-dark full" onclick="go('home')">Back</button></section>
