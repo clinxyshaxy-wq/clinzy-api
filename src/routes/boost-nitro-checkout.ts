@@ -331,19 +331,6 @@ async function requestNitroCustomerRefund(orderId: string, order: any) {
 
 async function submitPaidOrder(orderId: string) {
   const orderRef = orders.doc(orderId);
-  // Do not send a paid order upstream when Nitro's balance is unverified,
-  // stale, failed, or below the configured critical threshold.
-  if (await supplierOrderPause('nitro')) {
-    await orderRef.update({
-      supplierStatus: 'paused_supplier_balance',
-      status: 'paid_awaiting_supplier',
-      supplierPauseReason: 'Nitro supplier balance is not currently verified as safe.',
-      updatedAt: FieldValue.serverTimestamp()
-    });
-    const paused = await orderRef.get();
-    return { ...(paused.data() || {}), supplierStatus: 'paused_supplier_balance', status: 'paid_awaiting_supplier',
-      message: 'Payment is verified. Nitro ordering is paused until the supplier balance is checked and safe. Do not pay again.' };
-  }
   const claimed = await db.runTransaction(async transaction => {
     const snap = await transaction.get(orderRef);
     if (!snap.exists) throw new Error('NITRO_ORDER_NOT_FOUND');
@@ -364,6 +351,20 @@ async function submitPaidOrder(orderId: string) {
   });
 
   if (!claimed.submit) return claimed.order;
+
+  // Check only after claiming an order that is genuinely eligible for first
+  // submission/retry. Never overwrite a previously submitted order's status.
+  if (await supplierOrderPause('nitro')) {
+    await orderRef.update({
+      supplierStatus: 'paused_supplier_balance',
+      status: 'paid_awaiting_supplier',
+      supplierPauseReason: 'Nitro supplier balance is not currently verified as safe.',
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    const paused = await orderRef.get();
+    return { ...(paused.data() || {}), supplierStatus: 'paused_supplier_balance', status: 'paid_awaiting_supplier',
+      message: 'Payment is verified. Nitro ordering is paused until the supplier balance is checked and safe. Do not pay again.' };
+  }
 
   const order = claimed.order;
   let providerResult: any;
