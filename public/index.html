@@ -1133,7 +1133,6 @@ var clinzyInboxPollBusy=false;
     <article class="card" style="margin:8px 0;padding:13px">
      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>NITRO</strong><span class="small muted">Supplier website</span></div>
      <div class="small muted" style="margin:9px 0 4px">Open Nitro to view your wallet and available funding instructions</div><a class="btn btn-dark full" href="https://nitro.ng/dashboard" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none">Open Nitro Dashboard ↗</a>
-</div>
     </article>
     <article class="card" style="margin:8px 0;padding:13px">
      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>SOCIOSMS</strong><span class="small muted">Automatic wallet credit</span></div>
@@ -3301,13 +3300,35 @@ window.acknowledgeSupplierAlert=async function(alertId){
  catch(error){toast(error.message||"Could not acknowledge supplier warning.");}
 };
 window.checkSupplierBalancesNow=async function(){
- try{await api("/v1/admin/suppliers/check-now",{method:"POST"});toast("Supplier balance check completed.");await loadSupplierManagementAdmin();}
- catch(error){toast(error.message||"Could not check supplier balances.");}
+ const scrollY=window.scrollY||window.pageYOffset||0;
+ const button=document.querySelector('button[onclick="checkSupplierBalancesNow()"]');
+ if(button){button.disabled=true;button.textContent="Checking balances...";}
+ try{
+  const result=await api("/v1/admin/suppliers/check-now",{method:"POST"});
+  await loadSupplierManagementAdmin();
+  const failed=Array.isArray(result.results)?result.results.filter(item=>item.status!=="ok"):[];
+  toast(failed.length?"Balance check finished; "+failed.length+" supplier connection(s) need attention.":"Supplier balance check completed.");
+ }catch(error){toast(error.message||"Could not check supplier balances.");}
+ finally{
+  if(button){button.disabled=false;button.textContent="Check supplier balances now";}
+  requestAnimationFrame(()=>window.scrollTo({top:scrollY,behavior:"instant"}));
+ }
 };
 window.saveSupplierThresholds=async function(){
+ const scrollY=window.scrollY||window.pageYOffset||0;
  const warningNaira=Number($("supplierWarningNaira")?.value),criticalNaira=Number($("supplierCriticalNaira")?.value);
- try{await api("/v1/admin/suppliers/thresholds",{method:"PUT",body:JSON.stringify({warningNaira,criticalNaira})});toast("Supplier alert thresholds saved.");await loadSupplierManagementAdmin();}
- catch(error){toast(error.message||"Could not save thresholds.");}
+ if(!Number.isFinite(warningNaira)||!Number.isFinite(criticalNaira)||warningNaira<0||criticalNaira<0||criticalNaira>=warningNaira){toast("Warning threshold must be higher than the critical threshold. Both values must be zero or more.");return;}
+ const button=document.querySelector('button[onclick="saveSupplierThresholds()"]');
+ if(button){button.disabled=true;button.textContent="Saving thresholds...";}
+ try{
+  await api("/v1/admin/suppliers/thresholds",{method:"PUT",body:JSON.stringify({warningNaira,criticalNaira})});
+  await loadSupplierManagementAdmin();
+  toast("Supplier alert thresholds saved.");
+ }catch(error){toast(error.message||"Could not save thresholds.");}
+ finally{
+  if(button){button.disabled=false;button.textContent="Save alert thresholds";}
+  requestAnimationFrame(()=>window.scrollTo({top:scrollY,behavior:"instant"}));
+ }
 };
 window.copySupplierDetail=async function(value,label){
  try{await navigator.clipboard.writeText(value);toast(label+" copied.");}
