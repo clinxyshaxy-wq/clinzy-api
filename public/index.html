@@ -3814,7 +3814,7 @@ async function loadProfile(user){
  $("profileName").textContent=full;$("profileEmail").textContent=user.email||"";
  $("profileFirstName").textContent=first||"Not provided";$("profileLastName").textContent=last||"Not provided";
  $("profileAvatar").textContent=full[0]||"C";$("supportEmail").value=user.email||"";
- const admin=user.uid===ADMIN_UID||ADMIN_EMAILS.has(String(user.email||"").trim().toLowerCase());
+ const admin=isClinzyAdmin(user);
  $("adminSocioStockChecker").classList.toggle("hidden",!admin);
  $("adminSupplierFunding").classList.toggle("hidden",!admin);
  $("adminSupplierShortcut").classList.toggle("hidden",!admin);
@@ -4045,7 +4045,7 @@ authPersistenceReady.then(()=>{
 
 async function loadSocioOtpDeliveryHistory(){
  const button=$("adminSocioOtpDeliveryButton"),host=$("adminSocioOtpDeliveryResult");
- if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
+ if(!isClinzyAdmin()){if(host)host.textContent="Admin access required.";return;}
  if(button){button.disabled=true;button.textContent="Checking saved OTP results...";}
  if(host)host.textContent="Reading real CLINZY SocioSMS rental records...";
  try{
@@ -4088,7 +4088,7 @@ window.loadSocioOtpDeliveryHistory=loadSocioOtpDeliveryHistory;
 
 async function loadSocioAdminServices(){
  const button=$("adminSocioLoadServices"),host=$("adminSocioStockResult");
- if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
+ if(!isClinzyAdmin()){if(host)host.textContent="Admin access required.";return;}
  if(button){button.disabled=true;button.textContent="Checking all supplier data...";}
  const lines=["Starting a full live SocioSMS inspection...","This checks every service, every returned country and every returned server offer.",""];
  if(host)host.textContent=lines.join("\n");
@@ -4167,7 +4167,7 @@ async function checkSocioAdminCountries(){
  const button=$("adminSocioCheckCountries"),host=$("adminSocioStockResult");
  const service=$("adminSocioService")?.value||"";
  if(!service){if(host)host.textContent="Choose a supplier service first.";return;}
- if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
+ if(!isClinzyAdmin()){if(host)host.textContent="Admin access required.";return;}
  if(button){button.disabled=true;button.textContent="Checking supplier countries...";}
  if(host)host.textContent="Requesting every country row returned for "+service+"...";
  try{
@@ -4183,7 +4183,7 @@ async function checkSocioAdminServers(){
  const button=$("adminSocioCheckServers"),host=$("adminSocioStockResult");
  const service=$("adminSocioService")?.value||"",country=$("adminSocioCountry")?.value||"";
  if(!service||!country){if(host)host.textContent="Choose both a service and a country first.";return;}
- if(!currentUser||currentUser.uid!==ADMIN_UID){if(host)host.textContent="Admin access required.";return;}
+ if(!isClinzyAdmin()){if(host)host.textContent="Admin access required.";return;}
  if(button){button.disabled=true;button.textContent="Checking live server offers...";}
  if(host)host.textContent="Requesting every server row for "+service+" / "+country+"...";
  try{
