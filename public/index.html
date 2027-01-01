@@ -1202,7 +1202,7 @@ var clinzyInboxPollBusy=false;
      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>NITRO</strong><span class="small muted">Bank transfer</span></div>
      <div class="small muted" style="margin:9px 0 4px">Bank</div><strong>Moniepoint MFB</strong>
      <div class="small muted" style="margin:9px 0 4px">Account number</div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:17px;letter-spacing:.5px">4005560551</strong><button class="btn btn-dark btn-small" type="button" onclick="copySupplierDetail('4005560551','Nitro account number')">Copy</button></div>
-     <div class="notice" style="margin-top:10px">Nitro asks for the name on the bank account that actually sent the transfer. Enter that sender name in the funding record below. Do not use your Nitro username.</div>
+     <div class="field" id="supplierFundingSenderWrap" style="margin-top:12px"><label for="supplierFundingSender">Sender bank account name (include surname)</label><input id="supplierFundingSender" maxlength="120" autocomplete="name" placeholder="Enter the exact full name shown on your bank account"><div class="small muted" style="margin-top:5px">Enter the first name and surname exactly as they appear on the bank account used to pay Nitro. Do not enter your Nitro username.</div></div><div class="notice" style="margin-top:10px">Fill in the sender name here before recording your Nitro top-up. The same name is saved with the funding record.</div>
     </article>
     <article class="card" style="margin:8px 0;padding:13px">
      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>SOCIOSMS</strong><span class="small muted">Automatic wallet credit</span></div>
@@ -1219,7 +1219,7 @@ var clinzyInboxPollBusy=false;
     </article>
     <div class="section-head"><strong>RECORD SUPPLIER TOP-UP</strong><span>PRIVATE ADMIN HISTORY</span></div>
     <div class="field"><label for="supplierFundingProvider">Supplier</label><select id="supplierFundingProvider"><option value="nitro">Nitro</option><option value="sociosms">SocioSMS</option><option value="youngpg">YoungPG Media</option></select></div>
-    <div class="field" id="supplierFundingSenderWrap"><label for="supplierFundingSender">Name on the sending bank account (Nitro)</label><input id="supplierFundingSender" maxlength="120" placeholder="Exact sender name shown by your bank"></div>
+    
     <div class="field"><label for="supplierFundingAmount">Amount sent (₦)</label><input id="supplierFundingAmount" type="number" min="1" step="0.01" placeholder="e.g. 10000"></div>
     <div class="field"><label for="supplierFundingReference">Transfer / checkout reference (optional)</label><input id="supplierFundingReference" maxlength="120" placeholder="Bank transfer or Kora payment reference"></div>
     <div class="field"><label for="supplierFundingNote">Note (optional)</label><input id="supplierFundingNote" maxlength="500" placeholder="e.g. Supplier wallet top-up"></div>
