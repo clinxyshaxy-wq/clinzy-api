@@ -1016,6 +1016,11 @@ var clinzyInboxPollBusy=false;
    <button class="dashboard-shortcut accounts-shortcut" type="button" onclick="go('accounts')" style="width:100%;margin-top:9px;flex-direction:row;height:58px;min-height:58px;justify-content:flex-start;padding:10px 15px;border-radius:18px">
     <span class="shortcut-icon">◎</span><span style="flex:1;text-align:left">Buy Social Media Accounts</span><span>›</span>
    </button>
+   <div class="card hidden" id="adminBoostShortcut">
+    <div class="section-head" style="margin-top:0"><strong>CLINZY BOOST ADMIN</strong><span>ADMIN ONLY</span></div>
+    <div class="small muted" style="line-height:1.7;margin:7px 0 11px">Manage Boost services, supplier catalogues, orders and supplier balances.</div>
+    <button class="btn btn-primary full" type="button" onclick="go('boostadmin')">Open Boost admin panel →</button>
+   </div>
    <div class="card hidden" id="adminSupplierShortcut">
     <div class="section-head" style="margin-top:0"><strong>SOCIOSMS SUPPLIER FUNDING</strong><span>ADMIN ONLY</span></div>
     <div class="small muted" style="line-height:1.7;margin:7px 0 11px">View the supplier bank account and transfer instructions.</div>
@@ -3728,8 +3733,8 @@ async function loadProfile(user){
  $("adminSocioStockChecker").classList.toggle("hidden",!admin);
  $("adminSupplierFunding").classList.toggle("hidden",!admin);
  $("adminSupplierShortcut").classList.toggle("hidden",!admin);
- $("adminAccountPanelShortcut").classList.toggle("hidden",!admin);
- $("adminBoostShortcut").classList.toggle("hidden",!admin);
+ $("adminAccountPanelShortcut")?.classList.toggle("hidden",!admin);
+ $("adminBoostShortcut")?.classList.toggle("hidden",!admin);
  const ua=navigator.userAgent||"";
  $("openOpayButton").href=/Android/i.test(ua)
   ?"https://play.google.com/store/apps/details?id=team.opay.pay"
