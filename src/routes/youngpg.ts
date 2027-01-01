@@ -103,21 +103,24 @@ youngPgRouter.get('/listings', async (req, res) => {
 });
 
 
-youngPgRouter.get('/admin/catalog-diagnostics', requireAdmin, async (_req, res) => {
+youngPgRouter.get('/admin/catalog-diagnostics', requireAdmin, async (req, res) => {
  try {
-  const categoryResult=await youngPgCachedRequest('/categories'), raw=categoryResult?.data;
-  const categories=Array.isArray(raw)?raw:Array.isArray(raw?.data)?raw.data:Array.isArray(raw?.categories)?raw.categories:[];
-  const categoryProbes:Record<string,any>={};
-  for(const id of ['1','2','37']){
-   try{
-    const result=await youngPgCachedRequest('/listings?category_id='+id+'&per_page=100&page=1'),data=result?.data;
-    const rows=Array.isArray(data)?data:Array.isArray(data?.data)?data.data:Array.isArray(data?.listings)?data.listings:[];
-    const stocks=rows.map((x:any)=>x?.available_stock==null||x.available_stock===''?NaN:Number(x.available_stock)).filter((x:number)=>Number.isFinite(x)&&x>=0);
-    categoryProbes[id]={returned:rows.length,stockFieldPresent:rows.some((x:any)=>x?.available_stock!=null),stockTotalOnPage:stocks.reduce((a:number,b:number)=>a+b,0),samples:rows.slice(0,5).map((x:any)=>({title:x?.title??x?.name,price_ngn:x?.price_ngn??null,available_stock:x?.available_stock??null}))};
-   }catch(e){const status=Number((e as any)?.status)||502;categoryProbes[id]={error:status===429?'SUPPLIER_RATE_LIMITED':'LISTINGS_REQUEST_FAILED',status};if(status===429)break;}
+  const categoryId=String(req.query.category_id??'').trim().slice(0,120);
+  if(categoryId){
+   const result=await youngPgCachedRequest('/listings?category_id='+encodeURIComponent(categoryId)+'&per_page=100&page=1');
+   const data=result?.data;
+   const rows=Array.isArray(data)?data:Array.isArray(data?.data)?data.data:Array.isArray(data?.listings)?data.listings:[];
+   const stockValues=rows.map((x:any)=>x?.available_stock==null||x.available_stock===''?NaN:Number(x.available_stock)).filter((x:number)=>Number.isFinite(x)&&x>=0);
+   const priced=rows.filter((x:any)=>Number.isFinite(Number(x?.price_ngn))&&Number(x.price_ngn)>0);
+   return res.json({success:true,checkedAt:new Date().toISOString(),categoryId,returned:rows.length,meta:result?.meta??null,pricedCount:priced.length,missingPriceCount:rows.length-priced.length,stockFieldPresent:rows.some((x:any)=>x?.available_stock!=null),stockKnownCount:stockValues.length,stockUnknownCount:rows.length-stockValues.length,stockTotalOnPage:stockValues.reduce((a:number,b:number)=>a+b,0),samples:rows.slice(0,12).map((x:any)=>({id:x?.id??x?.listing_id??null,title:x?.title??x?.name??x?.slug??'Untitled',price_ngn:x?.price_ngn??null,available_stock:x?.available_stock??null,fields:Object.keys(x||{}).slice(0,30)}))});
   }
-  return res.json({success:true,checkedAt:new Date().toISOString(),categoryCount:categories.length,categories:categories.filter((x:any)=>['1','2','37'].includes(String(x?.id??x?.category_id))).map((x:any)=>({id:x?.id??x?.category_id,name:x?.name??x?.title})),categoryProbes});
- }catch(e){const status=Number((e as any)?.status)||502;return res.status(status>=400&&status<=599?status:502).json({success:false,stage:'categories',error:status===429?'SUPPLIER_RATE_LIMITED':'SUPPLIER_UNAVAILABLE',status,message:status===429?'YoungPG is rate-limiting catalogue requests. Wait before retrying.':'YoungPG categories could not be fetched.'});}
+  const categoryResult=await youngPgCachedRequest('/categories'),raw=categoryResult?.data;
+  const categories=Array.isArray(raw)?raw:Array.isArray(raw?.data)?raw.data:Array.isArray(raw?.categories)?raw.categories:[];
+  return res.json({success:true,checkedAt:new Date().toISOString(),categoryCount:categories.length,categories:categories.map((x:any)=>({id:String(x?.id??x?.category_id??''),name:String(x?.name??x?.title??x?.slug??'Unnamed category')})).filter((x:any)=>x.id)});
+ }catch(e){
+  const status=Number((e as any)?.status)||502;
+  return res.status(status>=400&&status<=599?status:502).json({success:false,stage:req.query.category_id?'listings':'categories',categoryId:String(req.query.category_id??''),error:status===429?'SUPPLIER_RATE_LIMITED':'SUPPLIER_UNAVAILABLE',status,message:status===429?'YoungPG is rate-limiting catalogue requests. Wait before retrying.':'YoungPG supplier data could not be fetched.'});
+ }
 });
 
 youngPgRouter.get('/admin/balance', requireAdmin, async (_req, res) => {
