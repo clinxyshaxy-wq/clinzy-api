@@ -1,4 +1,4 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { createHash, randomBytes } from 'crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { db } from '../firebase';
@@ -244,7 +244,7 @@ developerApiRouter.post('/admin/requests/:uid/review', requireAuth, requireAdmin
 });
 
 /** API-key authentication for versioned third-party endpoints. Never expose key hashes. */
-export async function requireDeveloperApiKey(req: Request, res: Response, next: () => void) {
+export async function requireDeveloperApiKey(req: Request, res: Response, next: NextFunction) {
   try {
     const supplied = req.header('x-clinzy-key') || '';
     if (!/^clz_live_[a-f0-9]{64}$/.test(supplied)) {
