@@ -1053,6 +1053,7 @@ var clinzyInboxPollBusy=false;
  <strong style="display:block;margin-bottom:7px">COMPLETE YOUR PURCHASE</strong><strong id="nitroCustomerSelectedName">Selected service</strong><div id="nitroCustomerSelectedInfo" class="small muted" style="margin:5px 0 10px"></div>
  <div class="field"><label for="nitroCustomerLink">Public social media link</label><input id="nitroCustomerLink" type="url" inputmode="url" placeholder="https://..." autocomplete="url"></div>
  <div class="field"><label for="nitroCustomerQuantity">Quantity</label><input id="nitroCustomerQuantity" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter quantity"></div>
+ <div class="field" id="nitroCustomerCommentsField" style="display:none"><label for="nitroCustomerComments">Comments (one per line)</label><textarea id="nitroCustomerComments" rows="5" maxlength="5000" placeholder="Enter one comment on each line"></textarea><small class="muted">Enter exactly the same number of comments as your order quantity. Maximum 500 characters per comment.</small></div>
  <div class="notice" id="nitroCustomerQuote" style="margin:9px 0">Choose a quantity to calculate your total.</div>
  <button class="btn btn-primary full" id="nitroCustomerPay" type="button" onclick="startNitroCustomerPayment()">Pay securely &amp; place order</button>
  <div id="nitroCustomerOrderStatus" class="small muted" style="margin-top:9px" aria-live="polite"></div>
@@ -2939,12 +2940,13 @@ function closeNitroCustomerCheckout(){
  document.body.classList.remove("nitro-checkout-lock");
 }
 window.closeNitroCustomerCheckout=closeNitroCustomerCheckout;
+function isNitroCustomComments(item){return item?.requiresComments===true||["custom comments","custom_comments","customcomments"].includes(String(item?.type||"").trim().toLowerCase());}
 function selectNitroCustomerService(id){
  nitroCustomerSelected=nitroCustomerServices.find(item=>String(item.supplierServiceId)===String(id));if(!nitroCustomerSelected)return;
  const form=$("nitroCustomerOrderForm");form?.classList.remove("hidden");form?.classList.add("nitro-checkout-modal");document.body.classList.add("nitro-checkout-lock");
  $("nitroCustomerSelectedName").textContent=nitroCustomerSelected.name;
  $("nitroCustomerSelectedInfo").textContent=(nitroCustomerSelected.platform||"Social service")+" · "+nitroCustomerMoney(nitroCustomerSelected.customerRatePer1000Naira)+" per 1,000 · Quantity "+nitroCustomerSelected.min+"–"+Number(nitroCustomerSelected.max).toLocaleString("en-NG")+(nitroCustomerSelected.description?" · "+nitroCustomerSelected.description:"");
- const quantityInput=$("nitroCustomerQuantity");quantityInput.min=String(nitroCustomerSelected.min);quantityInput.max=String(nitroCustomerSelected.max);quantityInput.step="1";quantityInput.required=true;quantityInput.placeholder="Enter "+nitroCustomerSelected.min+" to "+Number(nitroCustomerSelected.max).toLocaleString("en-NG");quantityInput.title="Allowed quantity: "+nitroCustomerSelected.min+" to "+Number(nitroCustomerSelected.max).toLocaleString("en-NG");quantityInput.value=String(nitroCustomerSelected.min);quantityInput.setCustomValidity("");$("nitroCustomerLink").value="";$("nitroCustomerOrderStatus").textContent="";updateNitroCustomerQuote();
+ const quantityInput=$("nitroCustomerQuantity");quantityInput.min=String(nitroCustomerSelected.min);quantityInput.max=String(nitroCustomerSelected.max);quantityInput.step="1";quantityInput.required=true;quantityInput.placeholder="Enter "+nitroCustomerSelected.min+" to "+Number(nitroCustomerSelected.max).toLocaleString("en-NG");quantityInput.title="Allowed quantity: "+nitroCustomerSelected.min+" to "+Number(nitroCustomerSelected.max).toLocaleString("en-NG");quantityInput.value=String(nitroCustomerSelected.min);quantityInput.setCustomValidity("");$("nitroCustomerLink").value="";const commentsField=$("nitroCustomerCommentsField"),commentsInput=$("nitroCustomerComments");if(commentsField)commentsField.style.display=isNitroCustomComments(nitroCustomerSelected)?"block":"none";if(commentsInput)commentsInput.value="";$("nitroCustomerOrderStatus").textContent="";updateNitroCustomerQuote();
  setTimeout(()=>{$("nitroCustomerLink")?.focus({preventScroll:true});},120);
 }
 window.selectNitroCustomerService=selectNitroCustomerService;
@@ -2953,20 +2955,25 @@ function updateNitroCustomerQuote(){
  const s=nitroCustomerSelected,input=$("nitroCustomerQuantity"),quote=$("nitroCustomerQuote"),pay=$("nitroCustomerPay");if(!s||!input||!quote)return;
  const walletInfo=$("nitroCustomerWalletBalance");if(walletInfo)walletInfo.textContent="Available CLINZY wallet balance: "+nitroCustomerMoney(walletBalance);
  const qty=Number(input.value),valid=Number.isSafeInteger(qty)&&qty>=s.min&&qty<=s.max;
+ const commentLines=String($("nitroCustomerComments")?.value||"").split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+ const commentsValid=!isNitroCustomComments(s)||(commentLines.length===qty&&commentLines.every(line=>line.length<=500));
  if(!valid){const limitMessage="Quantity must be a whole number from "+s.min+" to "+Number(s.max).toLocaleString("en-NG")+".";input.setCustomValidity(limitMessage);quote.textContent=limitMessage+" Checkout stays disabled until valid.";if(pay)pay.disabled=true;return;}input.setCustomValidity("");
+ if(!commentsValid){quote.textContent="Enter exactly "+qty.toLocaleString("en-NG")+" comments, one per line, with no comment over 500 characters.";if(pay)pay.disabled=true;return;}
  const supplierKobo=Math.ceil(Number(s.supplierRatePer1000Naira)*qty/10),customerKobo=Math.ceil(supplierKobo*1.2),enough=Number(walletBalance)*100>=customerKobo;
  quote.innerHTML='<div style="display:flex;justify-content:space-between"><span>Supplier cost</span><strong>'+nitroCustomerMoney(supplierKobo/100)+'</strong></div><div style="display:flex;justify-content:space-between;margin-top:5px"><span>CLINZY 20% margin</span><strong>'+nitroCustomerMoney((customerKobo-supplierKobo)/100)+'</strong></div><div style="display:flex;justify-content:space-between;margin-top:7px;padding-top:7px;border-top:1px solid #33435f"><strong>Deducted from wallet</strong><strong>'+nitroCustomerMoney(customerKobo/100)+'</strong></div>';if(walletInfo)walletInfo.textContent="Available CLINZY wallet balance: "+nitroCustomerMoney(walletBalance)+(enough?"":" · Add funds to continue.");if(pay){pay.disabled=!enough;pay.textContent=enough?"Buy with CLINZY wallet":"Insufficient balance";}
 }
 $("nitroCustomerQuantity")?.addEventListener("input",updateNitroCustomerQuote);
+$("nitroCustomerComments")?.addEventListener("input",updateNitroCustomerQuote);
 let nitroWalletRequestId="";
 window.startNitroCustomerPayment=async function(){
- const s=nitroCustomerSelected,link=String($("nitroCustomerLink")?.value||"").trim(),quantity=Number($("nitroCustomerQuantity")?.value),button=$("nitroCustomerPay"),status=$("nitroCustomerOrderStatus");
+ const s=nitroCustomerSelected,link=String($("nitroCustomerLink")?.value||"").trim(),quantity=Number($("nitroCustomerQuantity")?.value),comments=String($("nitroCustomerComments")?.value||"").split(/\r?\n/).map(line=>line.trim()).filter(Boolean).join("\n"),button=$("nitroCustomerPay"),status=$("nitroCustomerOrderStatus");
  if(!s||!Number.isSafeInteger(quantity)||quantity<s.min||quantity>s.max){const message=s?"Quantity must be a whole number from "+s.min+" to "+Number(s.max).toLocaleString("en-NG")+".":"Choose a service first.";if(status)status.textContent=message;toast(message);updateNitroCustomerQuote();return;}
+ if(isNitroCustomComments(s)&&(comments.split("\n").length!==quantity||comments.split("\n").some(line=>line.length>500))){const message="Enter exactly "+quantity.toLocaleString("en-NG")+" comments, one per line, with no comment over 500 characters.";if(status)status.textContent=message;toast(message);updateNitroCustomerQuote();return;}
  try{const url=new URL(link);if(url.protocol!=="https:"||url.username||url.password)throw new Error();}catch(_){toast("Enter a valid public HTTPS link.");return;}
  if(!nitroWalletRequestId)nitroWalletRequestId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():("clz"+Date.now()+Math.random().toString(36).slice(2,12));
  if(button){button.disabled=true;button.textContent="Placing order...";}if(status)status.textContent="Checking your CLINZY wallet and sending the order to Nitro...";
  try{
-  const result=await api("/v1/boost/nitro/orders/purchase",{method:"POST",body:JSON.stringify({serviceId:s.supplierServiceId,quantity,link,requestId:nitroWalletRequestId})});
+  const result=await api("/v1/boost/nitro/orders/purchase",{method:"POST",body:JSON.stringify({serviceId:s.supplierServiceId,quantity,link,...(isNitroCustomComments(s)?{comments}:{}),requestId:nitroWalletRequestId})});
   if(status)status.textContent=result.message||"Your order status has been updated.";
   toast(result.message||"Nitro order updated.");
   nitroWalletRequestId="";
@@ -3020,14 +3027,14 @@ function renderBoostCustomerServices(){
  const managed=boostCatalog.filter(item=>String(item.platform||"").toLowerCase()===String(boostPlatform).toLowerCase()&&(!query||[item.title,item.serviceType,item.description].some(value=>String(value??"").toLowerCase().includes(query))));
  const nitroHtml=nitroRows.length?'<div class="section-head" style="margin-top:0"><strong>NITRO SERVERS &amp; SERVICES</strong><span>'+nitroRows.length+' listed</span></div>'+nitroRows.map(item=>{
   const blocked=item.availabilityStatus==="temporarily_unavailable"||item.availabilityStatus==="discontinued";
-  const supported=String(item.type||"").toLowerCase()==="default";
+  const supported=item.supportedOrderType===true||String(item.type||"").toLowerCase()==="default"||isNitroCustomComments(item);
   const usable=item.availableForCheckout===true&&supported&&Number(item.customerRatePer1000Naira)>0;
   const server=[item.tier,item.country].filter(Boolean).join(" · ")||"Server details not supplied";
   const stock=item.stock!==null&&item.stock!==undefined&&Number.isFinite(Number(item.stock))?"Nitro-reported stock: "+Number(item.stock).toLocaleString("en-NG"):"Stock count not supplied by Nitro · availability checked on order submission";
   const availability=item.availabilityLabel||"Listed by Nitro · checked at checkout";
   const rate=Number(item.customerRatePer1000Naira)>0?nitroCustomerMoney(item.customerRatePer1000Naira)+" / 1,000":"Price unavailable";
   const buttonLabel=blocked?"Unavailable":usable?"BUY":supported?"Price unavailable":"Not supported";
-  const orderNote=!supported?" · This Nitro service needs order fields not supported by this checkout":"";
+  const orderNote=!supported?" · This service needs additional order fields not supported yet":"";
   return '<div class="boost-package-option" style="display:flex;align-items:center;justify-content:space-between;gap:9px;margin:7px 0"><span style="min-width:0;flex:1"><strong>'+esc(item.name)+'</strong><small style="display:block">'+esc(server)+' · '+esc(stock)+'</small><small style="display:block">'+esc(availability)+' · '+rate+' · Min '+(item.min??"—")+' / Max '+(item.max??"—")+esc(orderNote)+'</small></span><button class="btn btn-primary btn-small" type="button" data-nitro-service="'+esc(item.supplierServiceId)+'" '+(usable&&!blocked?'':'disabled')+'>'+buttonLabel+'</button></div>';
  }).join(""):'<div class="boost-package-empty"><strong>No Nitro servers listed for this app</strong><p class="small muted">Nitro has not returned any services for this app.</p></div>';
  const managedHtml=managed.length?'<div class="section-head"><strong>CLINZY SERVICES</strong><span>'+managed.length+' available</span></div>'+managed.map(item=>'<button class="boost-service" type="button" data-service-id="'+esc(item.id)+'"><span class="boost-service-icon">✦</span><span><strong>'+esc(item.title||item.serviceType||"Social service")+'</strong><small>CLINZY-managed package</small></span><span class="boost-service-arrow">›</span></button>').join(""):'';
