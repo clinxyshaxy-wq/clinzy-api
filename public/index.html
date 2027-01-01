@@ -1129,24 +1129,35 @@ var clinzyInboxPollBusy=false;
     <div style="display:flex;justify-content:flex-end;margin:12px 0 20px">
      <button id="refreshSupplierBalancesAlertsBtn" class="btn btn-dark btn-small" type="button" onclick="refreshSupplierBalancesAndAlerts()">↻ Refresh balances &amp; alerts</button>
     </div>
-    <div class="section-head"><strong>SUPPLIER PAYMENT DETAILS</strong><span>ADMIN ONLY</span></div>
-    <article class="card" style="margin:8px 0;padding:13px">
-     <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>NITRO</strong><span class="small muted">Supplier website</span></div>
-     <div class="small muted" style="margin:9px 0 4px">Open Nitro to view your wallet and available funding instructions</div><a class="btn btn-dark full" href="https://nitro.ng/dashboard" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none">Open Nitro Dashboard ↗</a>
-    </article>
-    <article class="card" style="margin:8px 0;padding:13px">
-     <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>SOCIOSMS</strong><span class="small muted">Automatic wallet credit</span></div>
-     <div class="small muted" style="margin:9px 0 4px">Bank</div><strong>Moniepoint Microfinance Bank</strong>
-     <div class="small muted" style="margin:9px 0 4px">Account name</div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>Validify SMS Socio SMS</strong><button class="btn btn-dark btn-small" type="button" onclick="copySupplierDetail('Validify SMS Socio SMS','SocioSMS account name')">Copy</button></div>
-     <div class="small muted" style="margin:9px 0 4px">Account number</div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:17px;letter-spacing:.5px">1086268787</strong><button class="btn btn-dark btn-small" type="button" onclick="copySupplierDetail('1086268787','SocioSMS account number')">Copy</button></div>
-     <div class="notice" style="margin-top:10px">Transfers to this account are stated to credit your SocioSMS wallet automatically. Check the live balance after transferring.</div>
-    </article>
-    <article class="card" style="margin:8px 0;padding:13px">
-     <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>YOUNGPG MEDIA</strong><span class="small muted">Generated checkout</span></div>
-     <p class="small muted" style="line-height:1.6">YoungPG generates a one-time payment checkout using Kora/OPay. Open your YoungPG dashboard, create the deposit for the amount you want, then complete the generated checkout. The checkout is not a permanent account number.</p>
-     <a class="btn btn-primary full" style="display:flex;align-items:center;justify-content:center;min-height:48px;margin:12px 0 4px;text-align:center;text-decoration:none;font-weight:800" href="https://youngpgmedia.com.ng/" target="_blank" rel="noopener">DEPOSIT TO YOUNGPG WALLET ↗</a>
-     <div class="notice" style="margin-top:10px">Automatic checkout creation inside CLINZY is not connected yet because we do not have YoungPG's payment-creation API details. This button opens the official site; it does not pretend to create a payment.</div>
-    </article>
+    <div class="section-head"><strong>FUND YOUR SUPPLIER ACCOUNTS</strong><span>ADMIN ONLY</span></div>
+    <div class="card" id="supplierFundingAccounts" style="margin-top:8px;padding:0 13px">
+     <div style="padding:14px 0;border-bottom:1px solid var(--border,rgba(148,163,184,.18));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:170px">
+       <strong>NITRO</strong>
+       <div class="small muted" style="margin-top:4px">Fund your Nitro account from its official dashboard.</div>
+      </div>
+      <a class="btn btn-dark btn-small" href="https://nitro.ng/dashboard" target="_blank" rel="noopener noreferrer" style="text-decoration:none;white-space:nowrap">FUND NITRO ACCOUNT ↗</a>
+     </div>
+     <div style="padding:14px 0;border-bottom:1px solid var(--border,rgba(148,163,184,.18));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:170px">
+       <strong>SOCIOSMS</strong>
+       <div class="small muted" style="margin-top:4px">Moniepoint Microfinance Bank · Validify SMS Socio SMS</div>
+       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px">
+        <strong style="font-size:15px;letter-spacing:.4px">1086268787</strong>
+        <button class="btn btn-dark btn-small" type="button" onclick="copySupplierDetail('1086268787','SocioSMS account number')">COPY ACCOUNT NO.</button>
+       </div>
+       <div class="small muted" style="margin-top:5px">Transfers are stated to credit your SocioSMS wallet automatically. Check the live balance after payment.</div>
+      </div>
+     </div>
+     <div style="padding:14px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:170px">
+       <strong>YOUNGPG MEDIA</strong>
+       <div class="small muted" style="margin-top:4px">Create a deposit in your YoungPG dashboard, then complete its generated checkout.</div>
+       <div class="small muted" style="margin-top:4px">Checkout is not a permanent account number.</div>
+      </div>
+      <a class="btn btn-primary btn-small" href="https://youngpgmedia.com.ng/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;white-space:nowrap">FUND YOUNGPG ↗</a>
+     </div>
+    </div>
     <div class="section-head"><strong>SUPPLIER ALERTS</strong><span>Latest 50</span></div>
     <div id="supplierAlertHistory" class="small muted">No alerts loaded.</div>
     <div class="notice" style="margin-top:10px">Automatic balance checks also run with CLINZY’s existing scheduled SocioSMS refund-check job. You can run a check manually here at any time. Supplier balances and funding records remain private to admins.</div>
