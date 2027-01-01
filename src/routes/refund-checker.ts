@@ -4,6 +4,7 @@ import { timingSafeEqual } from 'crypto';
 import { FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { db } from '../firebase';
 import { getSocioRental } from '../providers/sociosms';
+import { runSupplierBalanceChecks } from './supplier-management';
 
 export const refundCheckerRouter = Router();
 
@@ -80,6 +81,12 @@ refundCheckerRouter.post('/refund-check', async (req, res) => {
   let credited = 0;
   let alreadyCredited = 0;
   let errors = 0;
+  let supplierBalanceResults: any[] = [];
+  try {
+    supplierBalanceResults = await runSupplierBalanceChecks();
+  } catch (supplierError) {
+    console.error('SUPPLIER BALANCE SCHEDULED CHECK FAILED:', supplierError);
+  }
 
   try {
     // Read the previous batch position.
@@ -118,7 +125,8 @@ refundCheckerRouter.post('/refund-check', async (req, res) => {
         alreadyCredited,
         errors,
         batchSize: BATCH_SIZE,
-        message: 'No SocioSMS rentals found.'
+        message: 'No SocioSMS rentals found.',
+        supplierBalances: supplierBalanceResults
       });
     }
 
@@ -264,7 +272,8 @@ refundCheckerRouter.post('/refund-check', async (req, res) => {
       alreadyCredited,
       errors,
       batchSize: BATCH_SIZE,
-      lastRentalId: lastDoc.id
+      lastRentalId: lastDoc.id,
+      supplierBalances: supplierBalanceResults
     });
 
   } catch (error) {
