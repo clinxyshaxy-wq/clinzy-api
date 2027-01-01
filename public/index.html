@@ -2172,14 +2172,18 @@ function renderYoungPgListings(items){
   const priceText=Number.isFinite(price)?money(price):"Price unavailable";
   const stockText=Number.isFinite(stock)&&stock>=0?Math.floor(stock).toLocaleString("en-NG")+" in stock":"Stock unavailable";
   const description=esc(item?.description??item?.details??"");
+  const followerKeys=["followers_count","follower_count","followersCount","followerCount","followers","account_followers","accountFollowers","total_followers","totalFollowers"];
+  let followerValue=null;
+  for(const key of followerKeys){const value=item?.[key];if((typeof value==="number"&&Number.isFinite(value))||(typeof value==="string"&&value.trim()&&value.trim().length<=40)){followerValue=String(value).trim();break;}}
+  const followerText=followerValue!==null?"Followers: "+esc(followerValue):"Follower count not supplied by supplier";
   const canBuy=Number.isFinite(price)&&Number.isFinite(stock)&&stock>=1&&!!item?.slug;
-  return '<div class="market-offer"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div style="min-width:0"><strong>'+title+'</strong><div class="small muted" style="margin-top:5px">'+(slug||"Supplier listing")+'</div></div><strong class="price" style="white-space:nowrap">'+priceText+'</strong></div><div class="small muted" style="margin-top:9px">'+stockText+'</div>'+(description?'<div class="small muted" style="margin-top:7px;line-height:1.5">'+description+'</div>':'')+'<button class="btn btn-dark btn-small full" type="button" data-youngpg-buy-index="'+index+'" '+(canBuy?'':'disabled')+' style="margin-top:11px">'+(canBuy?'Buy now':'Unavailable')+'</button></div>';
+  return '<div class="market-offer"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div style="min-width:0"><strong>'+title+'</strong><div class="small muted" style="margin-top:5px">'+(slug||"Supplier listing")+'</div></div><strong class="price" style="white-space:nowrap">'+priceText+'</strong></div><div class="small muted" style="margin-top:9px">'+stockText+'</div><div class="small" style="margin-top:7px">'+followerText+'</div>'+(description?'<div class="small muted" style="margin-top:7px;line-height:1.5">'+description+'</div>':'')+'<button class="btn btn-dark btn-small full" type="button" data-youngpg-buy-index="'+index+'" '+(canBuy?'':'disabled')+' style="margin-top:11px">'+(canBuy?'Buy now':'Unavailable')+'</button></div>';
  }).join("");
  target.querySelectorAll("[data-youngpg-buy-index]").forEach(button=>button.addEventListener("click",()=>buyYoungPgListing(items[Number(button.dataset.youngpgBuyIndex)],button)));
 }
 function filterYoungPgListings(){
  const query=String($("youngPgSearch")?.value??"").trim().toLowerCase();
- renderYoungPgListings(youngPgAllListings.filter(item=>[item?.title,item?.name,item?.slug,item?.description].some(value=>String(value??"").toLowerCase().includes(query))));
+ renderYoungPgListings(youngPgAllListings.filter(item=>[item?.title,item?.name,item?.slug,item?.description,item?.details,item?.followers_count,item?.follower_count,item?.followersCount,item?.followerCount,item?.followers].some(value=>String(value??"").toLowerCase().includes(query))));
 }
 async function loadYoungPgListings(){
  const target=$("youngPgListings");if(target)target.innerHTML='<div class="empty">Loading live listings from YoungPG...</div>';
