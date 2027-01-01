@@ -1108,8 +1108,6 @@ var clinzyInboxPollBusy=false;
 
    <button class="btn btn-dark btn-small" type="button" onclick="go('profile')">← Back to Profile</button>
    <div class="boost-admin-hero"><div class="boost-admin-hero-top"><div><div class="boost-admin-eyebrow">CONTROL CENTRE · SOCIAL GROWTH</div><h2>CLINZY BOOST</h2><div class="subheading" style="margin:0">Manage services, packages and customer orders.</div></div><span class="boost-admin-state is-active">ADMIN</span></div><p>Build your catalogue with transparent NGN pricing. Publish only services with a genuine, tested fulfilment process.</p></div>
-   <div class="notice">Delivery standard: approved creators promote real content through authentic accounts. Likes, comments, followers and views are growth goals, not guaranteed quantities. No bots, fake engagement or automated activity. Checkout stays locked until each service has been tested.</div>
-   <div class="notice">Nitro customer checkout is enabled for standard link-and-quantity services. This admin catalogue remains read-only; paid orders, supplier responses and CLINZY gross margin are recorded in the Nitro order ledger.</div>
    <div class="card" id="nitroSupplierCatalogueAdmin">
     <div class="section-head" style="margin-top:0"><strong>NITRO SUPPLIER CATALOGUE</strong><span>ADMIN ONLY · READ ONLY</span></div>
     <p class="small muted">Live services and NGN rates returned by your Nitro API account. Customer rates include CLINZY's 20% markup. This panel does not place orders or debit wallets.</p>
@@ -1121,57 +1119,6 @@ var clinzyInboxPollBusy=false;
     <button class="btn btn-primary full" id="nitroCatalogueRefresh" type="button" onclick="window.loadNitroAdminCatalogue && window.loadNitroAdminCatalogue()">Load / refresh Nitro catalogue</button>
     <div id="nitroCatalogueStatus" class="notice" style="margin-top:10px">Tap refresh to retrieve the live catalogue from Nitro.</div>
     <div id="nitroCatalogueResults" style="margin-top:10px"></div>
-   </div>
-   <div class="card" id="nitroAdminOrders">
- <div class="section-head" style="margin-top:0"><strong>NITRO CUSTOMER ORDERS</strong><span>ADMIN ONLY</span></div>
- <p class="small muted">Review customer payments, supplier submission status, gross margin and refunds needing attention.</p>
- <button class="btn btn-primary full" type="button" onclick="loadNitroAdminOrders()">Refresh Nitro orders</button>
- <div id="nitroAdminOrdersList" class="small muted" style="margin-top:10px">Tap refresh to load Nitro customer orders.</div>
-</div>
-<div class="card" id="youngPgAdminRefundReview">
-    <div class="section-head" style="margin-top:0"><strong>YOUNGPG ORDER REFUNDS</strong><span>ADMIN ONLY</span></div>
-    <p class="small muted">Refund requests are checked automatically against YoungPG order records. When YoungPG explicitly confirms a refund, CLINZY credits the customer's wallet once. No manual approval is required.</p>
-    <button class="btn btn-primary full" type="button" onclick="loadYoungPgAdminRequests()">Refresh refund requests</button>
-    <div id="youngPgAdminRequests" class="small muted" style="margin-top:12px">No requests loaded yet.</div>
-   </div>
-   <div class="card">
-    <div class="section-head" style="margin-top:0"><strong>BOOST SOCIAL ACCOUNT</strong><span>ADMIN ONLY</span></div>
-    <p class="small muted">Connect the TikTok account you use for CLINZY BOOST through secure authorization. This links your TikTok Ads advertiser account; CLINZY will not create campaigns or spend advertising money.</p>
-    <div id="boostAdsConnectionStatus" class="notice">TikTok Ads connection has not been checked yet.</div>
-    <button class="btn btn-primary full" id="boostAdsConnectTikTok" type="button" onclick="connectBoostTikTokAds()">Connect TikTok account</button>
-    <button class="btn btn-dark full" id="boostAdsRefreshAccounts" style="margin-top:8px" type="button" onclick="loadBoostTikTokAdAccounts()">Refresh connected account</button>
-    <div id="boostAdsAccounts" class="small muted" style="margin-top:10px">No advertiser account details loaded.</div>
-    <div class="section-head" style="margin-top:18px"><strong>CAMPAIGN REPORT</strong><span>READ ONLY</span></div>
-    <p class="small muted">View existing TikTok campaigns and performance. CLINZY will not create, edit, pause or fund campaigns here.</p>
-    <button class="btn btn-dark full" type="button" onclick="loadBoostTikTokCampaignReport()">Refresh campaign report</button>
-    <div id="boostAdsCampaignReport" class="small muted" style="margin-top:10px">No campaign report loaded yet.</div>
-   </div>
-   <div class="card" id="boostTikTokPricingAdmin">
-    <div class="section-head" style="margin-top:0"><strong>CLINZY BOOST PRICING</strong><span>ADMIN ONLY</span></div>
-    <p class="small muted">Preview a customer's TikTok Ads budget quote. The CLINZY service fee is currently fixed at ₦1,200 per order.</p>
-    <div class="field"><label for="boostAdminTikTokBudget">TikTok advertising budget (NGN)</label><input id="boostAdminTikTokBudget" type="number" min="1" max="100000000" step="0.01" inputmode="decimal" placeholder="e.g. 10000"></div>
-    <button class="btn btn-primary full" type="button" onclick="calculateBoostAdminQuote()">Calculate quote</button>
-    <div id="boostAdminTikTokQuote" class="notice" aria-live="polite" style="margin-top:12px">Enter a budget to preview the breakdown.</div>
-    <div class="notice">TikTok budget is paid directly by the customer to TikTok from their own Ads account. The ₦1,200 CLINZY fee is separate. This is estimate-only: no Flutterwave payment is initialized, no wallet is debited, and no TikTok campaign is created.</div>
-   </div>
-   <div class="card boost-admin-create">
-    <div class="section-head" style="margin-top:0"><strong>＋ CREATE NEW SERVICE</strong><span>CATALOGUE</span></div><p class="boost-admin-create-note">Choose a platform and growth goal, then describe the genuine creator-promotion service customers will receive.</p>
-    <div class="field"><label>Social platform</label><select id="boostAdminPlatform"><option>Instagram</option><option>TikTok</option><option>Facebook</option><option>YouTube</option><option>Telegram</option><option>X</option><option>Snapchat</option><option>LinkedIn</option><option>Reddit</option><option>Other</option></select></div>
-    <div class="field"><label>Customer growth goal</label><select id="boostAdminType"><option value="Likes">Likes</option><option value="Comments">Comments</option><option value="Followers">Followers</option><option value="Views">Views</option></select></div>
-    <div class="field"><label>Service title</label><input id="boostAdminTitle" maxlength="100" placeholder="e.g. Instagram post likes"></div>
-    <div class="field"><label>Description</label><textarea id="boostAdminDescription" maxlength="500" placeholder="Describe what this service is intended to provide"></textarea></div>
-    <button class="btn btn-primary full" id="boostAdminCreateService" type="button">Create service</button>
-   </div>
-   <div class="card">
-    <div class="section-head" style="margin-top:0"><strong>CREATE PROMOTER CAMPAIGN TASK</strong><span>ADMIN ONLY</span></div>
-    <p class="small muted">Create a permitted creator-promotion task for an existing Boost request. This does not collect customer payment or promise artificial likes/followers.</p>
-    <div class="field"><label>Boost request ID</label><input id="promoterTaskOrderId" placeholder="Paste the request ID"></div>
-    <div class="field"><label>Platform</label><select id="promoterTaskPlatform"><option>Instagram</option><option>TikTok</option><option>Facebook</option><option>YouTube</option><option>Telegram</option><option>X</option><option>Snapchat</option><option>LinkedIn</option><option>Reddit</option><option>Other</option></select></div>
-    <div class="field"><label>Permitted work type</label><select id="promoterTaskWorkType"><option value="content_creation">Content creation</option><option value="creator_promotion">Creator promotion</option><option value="campaign_feedback">Campaign feedback</option><option value="permitted_sharing">Permitted sharing</option></select></div>
-    <div class="field"><label>Task title</label><input id="promoterTaskTitle" maxlength="120" placeholder="e.g. Create a short promotional video"></div>
-    <div class="field"><label>Instructions</label><textarea id="promoterTaskInstructions" maxlength="2000" placeholder="Explain the work and what proof the promoter must submit"></textarea></div>
-    <div class="notice">The promoter reward is taken from the selected campaign package. Set it when adding the package above.</div>
-    <button class="btn btn-primary full" id="promoterCreateTask" type="button" onclick="createPromoterTask()">Create campaign task</button>
    </div>
    <div class="section-head"><strong>CAMPAIGN TASKS &amp; PROOF REVIEW</strong><button class="btn btn-dark btn-small" type="button" onclick="loadPromoterTaskAdmin()">Refresh</button></div>
    <div id="promoterTaskAdminList" class="card"><div class="empty">Loading campaign tasks...</div></div>
