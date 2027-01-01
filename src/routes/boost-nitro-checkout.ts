@@ -369,6 +369,7 @@ async function submitPaidOrder(orderId: string) {
 nitroCheckoutRouter.get('/customer-catalog', requireAuth, async (_req, res) => {
   try {
     const raw = await getLiveServices();
+    console.info(JSON.stringify({ level: 'info', event: 'NITRO_CATALOGUE_LOADED', serviceCount: raw.length }));
     const healthSnapshot = await serviceHealth.get();
     const healthById = new Map(healthSnapshot.docs.map(doc => [doc.id, doc.data()]));
     const services = raw.map(item => mapService(item, healthById.get(String(item.service)))).filter(item => item.supplierServiceId && item.name);
@@ -382,7 +383,7 @@ nitroCheckoutRouter.get('/customer-catalog', requireAuth, async (_req, res) => {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'NITRO_CATALOGUE_FAILED';
-    console.error('CLINZY Nitro customer catalogue error:', message);
+    console.error(JSON.stringify({ level: 'error', event: 'NITRO_CATALOGUE_FAILED', message: message.slice(0, 180) }));
     return res.status(502).json({ error: 'NITRO_CATALOGUE_UNAVAILABLE', message: message.slice(0, 180) });
   }
 });
@@ -535,7 +536,7 @@ nitroCheckoutRouter.post('/orders/purchase', requireAuth, async (req, res) => {
     }
     if (message === 'INVALID_NITRO_LINK') return res.status(400).json({ error: message });
     if (message === 'NITRO_QUANTITY_OUT_OF_RANGE') return res.status(400).json({ error: message });
-    console.error('CLINZY Nitro wallet purchase error:', message);
+    console.error(JSON.stringify({ level: 'error', event: 'NITRO_WALLET_PURCHASE_FAILED', message: message.slice(0, 180) }));
     return res.status(500).json({ error: 'NITRO_WALLET_PURCHASE_FAILED', message: message.slice(0, 160) });
   }
 });
