@@ -3643,22 +3643,27 @@ const clinzyTranslations={
 };
 const clinzyOriginalTextNodes=new WeakMap();
 const clinzyTranslatedTextCache=new Map();
+let clinzyStaticTextNodes=null;
 let clinzyTranslationRun=0;
 async function translateClinzyStaticInterface(code){
  const supported={fr:true,ar:true,es:true,pt:true,hi:true,zh:true};
  const run=++clinzyTranslationRun;
- const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  const nodes=[];
- const excluded='script,style,noscript,input,textarea,select,option,[contenteditable="true"],[data-private-data],[data-user-content],[data-supplier-content],.otp-code,.sms-message,.message-content,.message-body,.rental-number,.phone-number,.customer-data,.supplier-data,.service-result,.catalogue-result,.supplier-result,.marketplace-listing,.boost-listing,.order-card,.transaction-row,[id*="inbox" i],[id*="message" i],[id*="rental" i],[id*="order" i],[id*="transaction" i],[id*="catalog" i],[id*="offer" i],[id*="report" i],[id*="listing" i],[class*="supplier" i],[class*="rental" i],[class*="otp" i],[class*="sms" i],[class*="listing" i],[class*="order-card" i],#profileName,#profileEmail,#profileFirstName,#profileLastName,#welcomeName,#balanceText,#supportEmail,#notificationCount';
- let node;
- while((node=walker.nextNode())){
-  const parent=node.parentElement;
-  if(!parent||parent.closest(excluded))continue;
-  if(!clinzyOriginalTextNodes.has(node))clinzyOriginalTextNodes.set(node,node.nodeValue||'');
-  const original=clinzyOriginalTextNodes.get(node);
-  const trimmed=original.trim();
-  if(!trimmed||trimmed.length>500||/^[\d\s.,:/()+-]+$/.test(trimmed)||/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(trimmed)||/(?:\+?\d[\d\s().-]{7,}\d)/.test(trimmed))continue;
-  nodes.push({node,original,trimmed,prefix:original.match(/^\s*/)?.[0]||'',suffix:original.match(/\s*$/)?.[0]||''});
+ if(!clinzyStaticTextNodes){
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  const excluded='script,style,noscript,input,textarea,select,option,[contenteditable="true"],[data-private-data],[data-user-content],[data-supplier-content],.otp-code,.sms-message,.message-content,.message-body,.rental-number,.phone-number,.customer-data,.supplier-data,.service-result,.catalogue-result,.supplier-result,.marketplace-listing,.boost-listing,.order-card,.transaction-row,[id*="inbox" i],[id*="message" i],[id*="rental" i],[id*="order" i],[id*="transaction" i],[id*="catalog" i],[id*="offer" i],[id*="report" i],[id*="listing" i],[class*="supplier" i],[class*="rental" i],[class*="otp" i],[class*="sms" i],[class*="listing" i],[class*="order-card" i],#profileName,#profileEmail,#profileFirstName,#profileLastName,#welcomeName,#balanceText,#supportEmail,#notificationCount';
+  let node;
+  while((node=walker.nextNode())){
+   const parent=node.parentElement;
+   if(!parent||parent.closest(excluded))continue;
+   const original=node.nodeValue||'';
+   const trimmed=original.trim();
+   if(!trimmed||trimmed.length>500||/^[\\d\\s.,:/()+-]+$/.test(trimmed)||/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(trimmed)||/(?:\\+?\\d[\\d\\s().-]{7,}\\d)/.test(trimmed))continue;
+   nodes.push({node,original,trimmed,prefix:original.match(/^\\s*/)?.[0]||'',suffix:original.match(/\\s*$/)?.[0]||''});
+  }
+  clinzyStaticTextNodes=nodes;
+ }else{
+  nodes.push(...clinzyStaticTextNodes.filter(item=>item.node.isConnected));
  }
  if(code==='en'){
   for(const item of nodes)item.node.nodeValue=item.original;
