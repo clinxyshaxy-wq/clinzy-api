@@ -2200,8 +2200,8 @@ let youngPgVpnLoadPromise=null;
 async function checkYoungPgDiagnostics(){
  const button=$("youngPgDiagnosticsButton"),host=$("youngPgDiagnosticsResult");
  if(!isClinzyAdmin()){if(host)host.textContent="Admin access required.";return;}
- if(button){button.disabled=true;button.textContent="Checking all YoungPG categories...";}
- const lines=["Starting a full YoungPG account catalogue inspection...","This checks every category returned by YoungPG and the first live listing page for each category.",""];
+ if(button){button.disabled=true;button.textContent="Checking all YoungPG listings...";}
+ const lines=["Starting a full YoungPG account catalogue inspection...","This checks every returned category and follows its listing pagination page by page.",""];
  if(host)host.textContent=lines.join("\n");
  try{
   const catalogue=await api("/v1/accounts/admin/catalog-diagnostics");
@@ -2210,32 +2210,54 @@ async function checkYoungPgDiagnostics(){
   lines.push("Categories returned: "+categories.length);
   lines.push("");
   if(!categories.length)throw Error("YoungPG returned no categories.");
-  let totalListings=0,totalPriced=0,totalMissingPrice=0,totalKnownStock=0,totalUnknownStock=0,totalStock=0,failed=0;
+  let totalListings=0,totalPriced=0,totalMissingPrice=0,totalKnownStock=0,totalUnknownStock=0,totalStock=0,totalPages=0,failed=0,rateLimited=false;
   for(let i=0;i<categories.length;i++){
    const category=categories[i],id=String(category.id||"").trim(),name=String(category.name||id);
    if(!id)continue;
    lines.push("CATEGORY "+(i+1)+"/"+categories.length+": "+name+" (ID "+id+")");
-   if(host)host.textContent=lines.join("\n")+"\nChecking category listings...";
-   try{
-    const probe=await api("/v1/accounts/admin/catalog-diagnostics?category_id="+encodeURIComponent(id));
-    totalListings+=Number(probe.returned||0);totalPriced+=Number(probe.pricedCount||0);totalMissingPrice+=Number(probe.missingPriceCount||0);
-    totalKnownStock+=Number(probe.stockKnownCount||0);totalUnknownStock+=Number(probe.stockUnknownCount||0);totalStock+=Number(probe.stockTotalOnPage||0);
-    lines.push("  Listings on first page: "+Number(probe.returned||0)+" · with price: "+Number(probe.pricedCount||0)+" · missing price: "+Number(probe.missingPriceCount||0));
-    lines.push("  Stock known: "+Number(probe.stockKnownCount||0)+" · stock not supplied: "+Number(probe.stockUnknownCount||0)+" · total reported stock on page: "+Number(probe.stockTotalOnPage||0).toLocaleString("en-NG"));
-    if(probe.meta)lines.push("  Pagination: "+JSON.stringify(probe.meta));
-    for(const sample of (probe.samples||[]).slice(0,3))lines.push("  • "+String(sample.title||"Untitled")+" · price "+(sample.price_ngn==null?"not supplied":"₦"+sample.price_ngn)+" · stock "+(sample.available_stock==null?"not supplied":sample.available_stock));
-   }catch(error){failed++;lines.push("  CHECK FAILED · HTTP "+String(error?.status||"unknown")+" · "+String(error?.message||"Supplier request failed").slice(0,150));}
+   if(host)host.textContent=lines.join("\n")+"\nChecking listing pages...";
+   let page=1,categoryListings=0,categoryPages=0,categoryFailed=false,categoryStock=0,categoryPriced=0,categoryMissing=0,categoryKnown=0,categoryUnknown=0;
+   while(page<=1000){
+    try{
+     const probe=await api("/v1/accounts/admin/catalog-diagnostics?category_id="+encodeURIComponent(id)+"&page="+page);
+     const returned=Number(probe.returned||0),meta=probe.meta||{};
+     categoryPages++;totalPages++;categoryListings+=returned;totalListings+=returned;
+     categoryPriced+=Number(probe.pricedCount||0);totalPriced+=Number(probe.pricedCount||0);
+     categoryMissing+=Number(probe.missingPriceCount||0);totalMissingPrice+=Number(probe.missingPriceCount||0);
+     categoryKnown+=Number(probe.stockKnownCount||0);totalKnownStock+=Number(probe.stockKnownCount||0);
+     categoryUnknown+=Number(probe.stockUnknownCount||0);totalUnknownStock+=Number(probe.stockUnknownCount||0);
+     categoryStock+=Number(probe.stockTotalOnPage||0);totalStock+=Number(probe.stockTotalOnPage||0);
+     if(page===1)for(const sample of (probe.samples||[]).slice(0,3))lines.push("  • "+String(sample.title||"Untitled")+" · price "+(sample.price_ngn==null?"not supplied":"₦"+sample.price_ngn)+" · stock "+(sample.available_stock==null?"not supplied":sample.available_stock));
+     const explicitLast=Number(meta.last_page??meta.lastPage??meta.total_pages??meta.totalPages??meta.pages);
+     const total=Number(meta.total??meta.total_items??meta.totalItems),perPage=Number(meta.per_page??meta.perPage??100);
+     const lastPage=Number.isFinite(explicitLast)&&explicitLast>0?explicitLast:(Number.isFinite(total)&&total>=0&&perPage>0?Math.max(1,Math.ceil(total/perPage)):(returned>=100?page+1:page));
+     if(page>=lastPage||returned===0)break;
+     page++;
+    }catch(error){
+     categoryFailed=true;failed++;
+     lines.push("  PAGE "+page+" FAILED · HTTP "+String(error?.status||"unknown")+" · "+String(error?.message||"Supplier request failed").slice(0,150));
+     if(Number(error?.status)===429){rateLimited=true;}
+     break;
+    }
+    if(rateLimited)break;
+   }
+   lines.push("  Pages checked: "+categoryPages+" · listings inspected: "+categoryListings);
+   lines.push("  Priced: "+categoryPriced+" · missing price: "+categoryMissing+" · stock known: "+categoryKnown+" · stock not supplied: "+categoryUnknown);
+   lines.push("  Reported stock total: "+categoryStock.toLocaleString("en-NG")+(categoryFailed?" · incomplete":""));
    lines.push("");
    if(host)host.textContent=lines.join("\n");
+   if(rateLimited)break;
   }
   lines.push("FULL CHECK SUMMARY");
-  lines.push("Categories checked: "+(categories.length-failed)+"/"+categories.length+" · failed: "+failed);
-  lines.push("Listings inspected (first page per category): "+totalListings);
+  lines.push("Categories returned: "+categories.length+" · page requests completed: "+totalPages+" · failed category pages: "+failed);
+  lines.push("Listings inspected: "+totalListings);
   lines.push("Listings with price: "+totalPriced+" · missing price: "+totalMissingPrice);
   lines.push("Listings with reported stock: "+totalKnownStock+" · stock not supplied: "+totalUnknownStock);
-  lines.push("Total reported stock on inspected pages: "+totalStock.toLocaleString("en-NG"));
+  lines.push("Total reported stock across inspected pages: "+totalStock.toLocaleString("en-NG"));
+  if(rateLimited)lines.push("YoungPG rate-limited the scan. Wait before running it again.");
+  else if(failed)lines.push("Some category pages could not be checked. Successful results above are retained.");
   lines.push("");
-  lines.push("Note: this is a live supplier snapshot of the first page returned for each category; it does not place orders.");
+  lines.push("This is a live read-only supplier check. It does not place orders or debit customer wallets.");
   if(host)host.textContent=lines.join("\n");
  }catch(error){
   lines.push("Full check could not finish: "+String(error?.message||"Supplier request failed"));
