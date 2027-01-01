@@ -1288,13 +1288,7 @@ var clinzyInboxPollBusy=false;
     <div class="list-item"><span class="muted">Last name</span><strong id="profileLastName">—</strong></div>
     <div class="list-item"><span class="muted">Account status</span><strong style="color:#23d69a">Active</strong></div>
    </div>
-   <div class="card" id="deleteAccountCard">
-    <div class="section-head" style="margin-top:0"><strong>Delete account</strong></div>
-    <p class="small muted" style="line-height:1.65">Request permanent account deletion. We first review active rentals, pending refunds and wallet balances. Essential financial records may be retained where required. Your account remains available until review is complete.</p>
-    <button class="btn btn-danger full" id="requestAccountDeletion" type="button">Request account deletion</button>
-    <div class="small muted" id="accountDeletionStatus" role="status" aria-live="polite" style="line-height:1.6;margin-top:9px"></div>
-   </div>
-      <div class="card hidden" id="adminBoostShortcut">
+   <div class="card hidden" id="adminBoostShortcut">
     <div class="section-head" style="margin-top:0"><strong>CLINZY BOOST ADMIN</strong><span>ADMIN ONLY</span></div>
     <div class="small muted" style="line-height:1.7;margin:7px 0 11px">Manage Boost services, supplier catalogues, orders and supplier balances.</div>
     <button class="btn btn-primary full" type="button" onclick="go('boostadmin')">Open Boost admin panel →</button>
@@ -1303,29 +1297,17 @@ var clinzyInboxPollBusy=false;
     <div class="section-head" style="margin-top:0"><strong>SOCIOSMS SUPPLIER FUNDING</strong><span>ADMIN ONLY</span></div>
     <div class="small muted" style="line-height:1.7;margin:7px 0 11px">View the supplier bank account and transfer instructions.</div>
     <button class="btn btn-dark full" type="button" onclick="go('profile');setTimeout(()=>document.getElementById('adminSupplierFunding').scrollIntoView({behavior:'smooth',block:'center'}),100)">View SocioSMS account details →</button>
-   </div>
-   <div class="card" id="languageSettingsCard">
+   </div>   <div class="card" id="languageSettingsCard">
     <div class="section-head" style="margin-top:0"><strong>Language</strong></div>
     <div class="small muted" style="margin-bottom:9px">Choose the language used for supported CLINZY screens.</div>
     <div class="field" style="margin:0"><select id="languageSelect" aria-label="Choose language">
      <option value="en">English</option><option value="ha">Hausa</option><option value="yo">Yoruba</option><option value="ig">Igbo</option><option value="fr">Français</option><option value="ar">العربية</option>
     </select></div>
-   </div>
-   <div class="card" id="deleteAccountCard">
+   </div>   <div class="card" id="deleteAccountCard">
     <div class="section-head" style="margin-top:0"><strong>Delete account</strong></div>
     <p class="small muted" style="line-height:1.65">Request permanent account deletion. We first review active rentals, pending refunds and wallet balances. Essential financial records may be retained where required. Your account remains available until review is complete.</p>
     <button class="btn btn-danger full" id="requestAccountDeletion" type="button">Request account deletion</button>
     <div class="small muted" id="accountDeletionStatus" role="status" aria-live="polite" style="line-height:1.6;margin-top:9px"></div>
-   </div>
-      <div class="card hidden" id="adminBoostShortcut">
-    <div class="section-head" style="margin-top:0"><strong>CLINZY BOOST ADMIN</strong><span>ADMIN ONLY</span></div>
-    <div class="small muted" style="line-height:1.7;margin:7px 0 11px">Manage Boost services, supplier catalogues, orders and supplier balances.</div>
-    <button class="btn btn-primary full" type="button" onclick="go('boostadmin')">Open Boost admin panel →</button>
-   </div>
-   <div class="card hidden" id="adminSupplierShortcut">
-    <div class="section-head" style="margin-top:0"><strong>SOCIOSMS SUPPLIER FUNDING</strong><span>ADMIN ONLY</span></div>
-    <div class="small muted" style="line-height:1.7;margin:7px 0 11px">View the supplier bank account and transfer instructions.</div>
-    <button class="btn btn-dark full" type="button" onclick="go('profile');setTimeout(()=>document.getElementById('adminSupplierFunding').scrollIntoView({behavior:'smooth',block:'center'}),100)">View SocioSMS account details →</button>
    </div>
    <div class="card" id="accountLinksCard">
     <div class="section-head" style="margin-top:0"><strong>INFORMATION &amp; SUPPORT</strong></div>
