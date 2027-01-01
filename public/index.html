@@ -2186,9 +2186,26 @@ function renderYoungPgListings(items){
   for(const key of followerKeys){const value=item?.[key];if((typeof value==="number"&&Number.isFinite(value))||(typeof value==="string"&&value.trim()&&value.trim().length<=40)){followerValue=String(value).trim();break;}}
   const followerText=followerValue!==null?"Followers: "+esc(followerValue):"Follower count not supplied by supplier";
   const canBuy=Number.isFinite(price)&&Number.isFinite(stock)&&stock>=1&&!!item?.slug;
-  return '<div class="market-offer"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div style="min-width:0"><strong>'+title+'</strong><div class="small muted" style="margin-top:5px">'+(slug||"Supplier listing")+'</div></div><strong class="price" style="white-space:nowrap">'+priceText+'</strong></div><div class="small muted" style="margin-top:9px">'+stockText+'</div><div class="small" style="margin-top:7px">'+followerText+'</div>'+(description?'<div class="small muted" style="margin-top:7px;line-height:1.5">'+description+'</div>':'')+'<button class="btn btn-dark btn-small full" type="button" data-youngpg-buy-index="'+index+'" '+(canBuy?'':'disabled')+' style="margin-top:11px">'+(canBuy?'Buy now':'Unavailable')+'</button></div>';
+  const maxQuantity=canBuy?Math.floor(stock):0;
+  const initialSubtotal=canBuy?money(Math.round(price*100)/100):"—";
+  return '<div class="market-offer"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div style="min-width:0"><strong>'+title+'</strong><div class="small muted" style="margin-top:5px">'+(slug||"Supplier listing")+'</div></div><strong class="price" style="white-space:nowrap">'+priceText+' <span class="small muted">/ account</span></strong></div><div class="small muted" style="margin-top:9px">'+stockText+'</div><div class="small" style="margin-top:7px">'+followerText+'</div>'+(description?'<div class="small muted" style="margin-top:7px;line-height:1.5">'+description+'</div>':'')+'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px"><label class="small" for="youngpg-account-qty-'+index+'">Quantity <span class="muted" style="display:block;margin-top:4px">Maximum: '+(canBuy?maxQuantity.toLocaleString("en-NG"):"Unavailable")+'</span></label><input id="youngpg-account-qty-'+index+'" data-youngpg-account-qty="'+index+'" type="number" min="1" max="'+maxQuantity+'" step="1" value="1" '+(canBuy?'':'disabled')+' inputmode="numeric" style="width:92px;min-height:42px;text-align:center"></div><div class="small muted" style="display:flex;justify-content:space-between;gap:8px;margin-top:10px"><span>Subtotal</span><strong data-youngpg-account-subtotal="'+index+'">'+initialSubtotal+'</strong></div><button class="btn btn-dark btn-small full" type="button" data-youngpg-buy-index="'+index+'" '+(canBuy?'':'disabled')+' style="margin-top:11px">'+(canBuy?'Buy selected quantity':'Unavailable')+'</button></div>';
  }).join("");
- target.querySelectorAll("[data-youngpg-buy-index]").forEach(button=>button.addEventListener("click",()=>buyYoungPgListing(items[Number(button.dataset.youngpgBuyIndex)],button)));
+ target.querySelectorAll("[data-youngpg-buy-index]").forEach(button=>{
+  const index=Number(button.dataset.youngpgBuyIndex),input=target.querySelector('[data-youngpg-account-qty="'+index+'"]'),subtotal=target.querySelector('[data-youngpg-account-subtotal="'+index+'"]'),item=items[index];
+  const unitPrice=Number(item?.price_ngn),price=Number.isFinite(unitPrice)&&unitPrice>0?Math.ceil(unitPrice*1.2*100)/100:NaN,stock=item?.available_stock==null||item.available_stock===""?NaN:Number(item.available_stock),max=Number.isFinite(stock)?Math.floor(stock):0;
+  const updateQuote=(clamp=false)=>{
+   if(!input||!subtotal)return;
+   const raw=input.value;let quantity=raw===""?NaN:Number(raw);
+   if(clamp&&Number.isFinite(quantity)&&max>=1){quantity=Math.max(1,Math.min(max,Math.floor(quantity)));input.value=String(quantity);}
+   const valid=Number.isSafeInteger(quantity)&&quantity>=1&&quantity<=max&&Number.isFinite(price);
+   subtotal.textContent=valid?money(Math.round(price*quantity*100)/100):"—";
+   button.disabled=!valid;
+   button.textContent=valid?"Buy "+quantity.toLocaleString("en-NG")+(quantity===1?" account":" accounts"):"Choose a valid quantity";
+  };
+  input?.addEventListener("input",()=>updateQuote(false));input?.addEventListener("change",()=>updateQuote(true));input?.addEventListener("blur",()=>updateQuote(true));
+  button.addEventListener("click",()=>{const quantity=Number(input?.value);if(!Number.isSafeInteger(quantity)||quantity<1||quantity>max){updateQuote(false);input?.focus();return toast("Choose a whole quantity from 1 to "+max.toLocaleString("en-NG")+".");}buyYoungPgListing(item,button,quantity);});
+  updateQuote(false);
+ });
 }
 function filterYoungPgListings(){
  const query=String($("youngPgSearch")?.value??"").trim().toLowerCase();
