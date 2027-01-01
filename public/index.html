@@ -1127,7 +1127,7 @@ var clinzyInboxPollBusy=false;
      <button class="btn btn-primary full" type="button" onclick="checkSupplierBalancesNow()">Check supplier balances now</button>
     </div>
     <div style="display:flex;justify-content:flex-end;margin:12px 0 20px">
-     <button class="btn btn-dark btn-small" type="button" onclick="loadSupplierManagementAdmin()">↻ Refresh balances &amp; alerts</button>
+     <button id="refreshSupplierBalancesAlertsBtn" class="btn btn-dark btn-small" type="button" onclick="refreshSupplierBalancesAndAlerts()">↻ Refresh balances &amp; alerts</button>
     </div>
     <div class="section-head"><strong>SUPPLIER PAYMENT DETAILS</strong><span>ADMIN ONLY</span></div>
     <article class="card" style="margin:8px 0;padding:13px">
@@ -3271,9 +3271,9 @@ async function loadPromoterAdmin(){
 }
 
 function supplierAdminMoney(value){return "₦"+(Number(value)||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});}
-window.loadSupplierManagementAdmin=async function(){
+window.loadSupplierManagementAdmin=async function(options={}){
  const cards=$("supplierBalanceCards"),history=$("supplierFundingHistory"),alertHost=$("supplierAlertHistory");
- if(cards)cards.innerHTML='<div class="empty">Checking supplier balances...</div>';
+ if(cards&&!options.keepExisting)cards.innerHTML='<div class="empty">Checking supplier balances...</div>';
  try{
   const data=await api("/v1/admin/suppliers/overview");
   if($("supplierWarningNaira"))$("supplierWarningNaira").value=data.thresholds?.warningNaira??5000;
@@ -3294,6 +3294,24 @@ window.loadSupplierManagementAdmin=async function(){
    return '<div class="notification-row" style="align-items:flex-start;gap:9px;opacity:'+(acknowledged?'.62':'1')+'"><span class="notification-dot"></span><div class="notification-copy" style="flex:1"><strong>'+esc(item.supplierName||item.supplier)+' · '+esc(String(item.level||"alert").toUpperCase())+'</strong><small>'+esc(item.message||"Supplier balance alert")+'</small><small style="display:block;margin-top:4px">'+(acknowledged?'Acknowledged':'UNACKNOWLEDGED · reminders continue while admin is open')+'</small>'+(acknowledged?'':'<button class="btn btn-dark btn-small" type="button" style="margin-top:7px" onclick="acknowledgeSupplierAlert(\''+esc(item.id)+'\')">Acknowledge</button>')+'</div></div>';
   }).join(""):'No supplier alerts.';
  }catch(error){if(cards)cards.innerHTML='<div class="empty">Could not load supplier monitoring: '+esc(error.message||"Please try again.")+'</div>';}
+};
+window.refreshSupplierBalancesAndAlerts=async function(){
+ const button=$("refreshSupplierBalancesAlertsBtn");
+ if(!button||button.disabled)return;
+ const beforeTop=button.getBoundingClientRect().top;
+ button.disabled=true;
+ button.textContent="Refreshing...";
+ try{
+  await window.loadSupplierManagementAdmin({keepExisting:true});
+ }finally{
+  button.disabled=false;
+  button.textContent="↻ Refresh balances & alerts";
+  requestAnimationFrame(()=>{
+   const afterTop=button.getBoundingClientRect().top;
+   const shift=afterTop-beforeTop;
+   if(Math.abs(shift)>1)window.scrollBy({top:shift,left:0,behavior:"instant"});
+  });
+ }
 };
 window.acknowledgeSupplierAlert=async function(alertId){
  try{await api("/v1/admin/suppliers/alerts/"+encodeURIComponent(alertId)+"/acknowledge",{method:"POST"});toast("Supplier warning acknowledged.");await loadSupplierManagementAdmin();}
