@@ -1294,6 +1294,7 @@ var clinzyInboxPollBusy=false;
    <div class="heading">Order History &amp; Transactions</div><div class="subheading">Track your CLINZY BOOST purchases and review your wallet activity.</div>
    <div class="card" style="margin-bottom:12px"><div class="section-head" style="margin-top:0"><strong>ORDER HISTORY</strong><span>CLINZY BOOST</span></div><div id="nitroCustomerOrders" class="small muted" style="margin-top:8px">Your Boost orders will appear here after checkout.</div></div>
    <div class="card"><div class="section-head" style="margin-top:0"><strong>WALLET TRANSACTIONS</strong><button class="btn btn-dark btn-small" onclick="loadTransactions()">↻ Refresh</button></div><div id="transactionsList"></div></div>
+   <div class="card" style="margin-top:12px"><div class="section-head" style="margin-top:0"><strong>BANK TRANSFER TOP-UPS</strong><button class="btn btn-dark btn-small" type="button" onclick="loadManualDepositMine()">↻ Refresh</button></div><div id="manualDepositMineList" class="small muted">Your submitted bank transfers will appear here.</div></div>
   </section>
 
   <section id="profilePage" class="page">
@@ -2780,7 +2781,7 @@ window.go=page=>{
  }else if(window.boostOrderRefreshTimer){
   clearInterval(window.boostOrderRefreshTimer);window.boostOrderRefreshTimer=null;
  }
- if(page==="transactions"){loadTransactions();loadNitroCustomerOrders();}
+ if(page==="transactions"){loadTransactions();loadNitroCustomerOrders();loadManualDepositMine();}
  if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
  if(page==="boostadmin"){
   loadBoostAdmin();loadPromoterAdmin();loadNitroAdminOrders();loadSupplierManagementAdmin();loadManualDepositAdmin();
@@ -4078,6 +4079,15 @@ $("submitOpayDeposit")?.addEventListener("click",async()=>{
  }catch(error){toast(error.message||"Could not submit transfer.");}
  finally{button.disabled=false;button.textContent="I have made the transfer";}
 });
+window.loadManualDepositMine=async function(){
+ const host=$("manualDepositMineList");if(!host)return;
+ host.innerHTML="Loading your transfer submissions...";
+ try{
+  const data=await api("/v1/manual-deposits/mine"),items=Array.isArray(data.deposits)?data.deposits:[];
+  const labels={pending_review:"Awaiting admin verification",credited:"Credited to wallet",rejected:"Rejected"};
+  host.innerHTML=items.length?items.map(item=>'<div class="list-item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+money(item.amountNaira)+'</strong><strong>'+esc(labels[item.status]||item.status)+'</strong></div><div class="small muted">Transfer ref: '+esc(item.transferReference||"")+'</div><div class="small muted">'+(item.createdAt?esc(new Date(item.createdAt).toLocaleString("en-NG")):"Date unavailable")+'</div>'+(item.adminNote?'<div class="small muted">'+esc(item.adminNote)+'</div>':'')+'</div>').join(""):'No bank transfer top-ups submitted yet.';
+ }catch(error){host.textContent=error.message||"Could not load bank transfer history.";}
+};
 window.loadManualDepositAdmin=async function(){
  const host=$("manualDepositAdminList");if(!host)return;
  host.innerHTML='<div class="small muted">Loading pending transfers...</div>';
