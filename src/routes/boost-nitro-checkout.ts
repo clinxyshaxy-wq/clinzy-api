@@ -467,6 +467,70 @@ async function submitPaidOrder(orderId: string) {
   return { ...order, supplierStatus: nextStatus, status: 'pending_review' };
 }
 
+/**
+ * Refresh a small number of submitted orders using Nitro's documented
+ * standard-panel "status" action. Never infer completion from an order ID.
+ * A status check is throttled per order to avoid exhausting Nitro's API limit.
+ */
+async function refreshNitroOrderStatus(orderId: string, order: any) {
+  if (!order?.supplierOrderId || !['submitted', 'processing'].includes(String(order.supplierStatus || '').toLowerCase())) return order;
+  const lastChecked = order.supplierStatusCheckedAt?.toDate
+    ? order.supplierStatusCheckedAt.toDate().getTime()
+    : 0;
+  if (lastChecked && Date.now() - lastChecked < 60_000) return order;
+
+  const statusResult = await nitroRequest({
+    action: 'status',
+    order: String(order.supplierOrderId)
+  });
+  const rawStatus = clean(statusResult?.status, 60).toLowerCase();
+  if (!rawStatus || statusResult?.error) {
+    throw new Error(clean(statusResult?.error || statusResult?.message, 180) || 'NITRO_STATUS_NOT_RETURNED');
+  }
+
+  const patch: Record<string, any> = {
+    supplierStatusCheckedAt: FieldValue.serverTimestamp(),
+    supplierLastStatus: clean(statusResult.status, 60),
+    supplierLastStatusResponseFields: Object.keys(statusResult || {}).slice(0, 20),
+    updatedAt: FieldValue.serverTimestamp()
+  };
+  const progressFields: Array<[string, string]> = [
+    ['start_count', 'supplierStartCount'],
+    ['remains', 'supplierRemains'],
+    ['charge', 'supplierCharge'],
+    ['currency', 'supplierCurrency']
+  ];
+  for (const [source, target] of progressFields) {
+    if (statusResult[source] !== undefined && statusResult[source] !== null) {
+      patch[target] = typeof statusResult[source] === 'string' || typeof statusResult[source] === 'number'
+        ? statusResult[source] : clean(statusResult[source], 40);
+    }
+  }
+
+  if (['completed', 'complete', 'done'].includes(rawStatus)) {
+    patch.supplierStatus = 'completed';
+    patch.status = 'delivered';
+    patch.deliveredAt = FieldValue.serverTimestamp();
+  } else if (['partial', 'partially completed', 'partially_completed'].includes(rawStatus)) {
+    patch.supplierStatus = 'partial';
+    patch.status = 'partially_delivered';
+  } else if (['canceled', 'cancelled'].includes(rawStatus)) {
+    patch.supplierStatus = 'cancelled';
+    patch.status = 'supplier_cancelled';
+    // Do not credit the customer's wallet until Nitro's refund is independently confirmed.
+  } else if (['pending', 'in progress', 'processing', 'queued'].includes(rawStatus)) {
+    patch.supplierStatus = 'submitted';
+    patch.status = 'processing';
+  } else {
+    // Unknown supplier statuses are stored for admin review, never marked delivered.
+    patch.supplierStatus = 'status_review';
+    patch.status = 'pending_review';
+  }
+
+  await orders.doc(orderId).update(patch);
+  return { ...order, ...patch, supplierStatusCheckedAt: new Date() };
+}
+
 /** Public customer catalogue. Only ordinary link + quantity services can be checked out. */
 nitroCheckoutRouter.get('/customer-catalog', requireAuth, async (_req, res) => {
   try {
@@ -891,7 +955,37 @@ nitroCheckoutRouter.get('/admin/orders', requireAuth, requireAdmin, async (_req,
 nitroCheckoutRouter.get('/orders/mine', requireAuth, async (req, res) => {
   try {
     const snapshot = await orders.where('userId', '==', req.user!.uid).limit(50).get();
-    const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+    let docs = snapshot.docs.slice().sort((a, b) => {
+      const time = (value: any) => value?.toMillis ? value.toMillis() : 0;
+      return time(b.data().createdAt) - time(a.data().createdAt);
+    });
+
+    // Refresh at most five stale supplier orders per page load. Nitro allows
+    // 60 API requests/minute; the per-order timestamp prevents rapid repeats.
+    const candidates = docs.filter(doc => {
+      const data = doc.data();
+      return Boolean(data.supplierOrderId) &&
+        ['submitted', 'processing'].includes(String(data.supplierStatus || '').toLowerCase());
+    }).slice(0, 5);
+    for (const doc of candidates) {
+      try {
+        await refreshNitroOrderStatus(doc.id, doc.data());
+      } catch (statusError) {
+        const message = statusError instanceof Error ? statusError.message : 'NITRO_STATUS_CHECK_FAILED';
+        await doc.ref.update({
+          supplierStatusCheckedAt: FieldValue.serverTimestamp(),
+          supplierStatusCheckError: message.slice(0, 160),
+          updatedAt: FieldValue.serverTimestamp()
+        }).catch(() => undefined);
+        console.warn(JSON.stringify({
+          level: 'warn', event: 'NITRO_ORDER_STATUS_CHECK_FAILED',
+          orderId: doc.id, error: message.slice(0, 160)
+        }));
+      }
+    }
+
+    const refreshed = await orders.where('userId', '==', req.user!.uid).limit(50).get();
+    const items = refreshed.docs.map(doc => ({ id: doc.id, ...doc.data() }))
       .sort((a: any, b: any) => {
         const time = (value: any) => value?.toMillis ? value.toMillis() : 0;
         return time(b.createdAt) - time(a.createdAt);
