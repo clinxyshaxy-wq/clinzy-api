@@ -75,7 +75,7 @@ function classifyNitroAvailability(message: unknown): 'temporarily_unavailable' 
 
 function normalizeNitroPlatform(category: unknown, serviceName: unknown): string {
   const raw = clean(category, 100);
-  const combined = (raw + ' ' + clean(serviceName, 220)).toLowerCase();
+  const name = clean(serviceName, 220);
   const aliases: Array<[string, string[]]> = [
     ['Instagram', ['instagram']], ['TikTok', ['tiktok', 'tik tok']],
     ['Facebook', ['facebook']], ['YouTube', ['youtube', 'you tube']],
@@ -86,11 +86,11 @@ function normalizeNitroPlatform(category: unknown, serviceName: unknown): string
     ['Microsoft', ['microsoft']], ['Apple', ['apple']],
     ['Pinterest', ['pinterest']], ['Audiomack', ['audiomack']]
   ];
-  if (new RegExp('(^|[^a-z0-9])x([^a-z0-9]|$)', 'i').test(combined)) return 'X';
-  for (const [platform, terms] of aliases) {
-    if (terms.some(term => combined.includes(term))) return platform;
-  }
-  return raw || 'Other';
+  const match = (value: string): string | undefined => {
+    if (new RegExp('(^|[^a-z0-9])x([^a-z0-9]|$)', 'i').test(value)) return 'X';
+    return aliases.find(([, terms]) => terms.some(term => value.toLowerCase().includes(term)))?.[0];
+  };
+  return match(raw) || match(name) || raw || 'Other';
 }
 
 function mapService(item: NitroService, health?: any) {
