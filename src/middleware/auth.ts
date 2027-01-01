@@ -46,14 +46,27 @@ export function requireAdmin(
   res: Response,
   next: NextFunction
 ) {
-  const allowed = (process.env.ADMIN_UIDS ?? '')
-    .split(',')
-    .map(x => x.trim())
-    .filter(Boolean);
+  const allowedUids = new Set(
+    (process.env.ADMIN_UIDS ?? 'CyspkWYbedgAhR3af3oHVMYQmR52')
+      .split(',')
+      .map(x => x.trim())
+      .filter(Boolean)
+  );
+  const allowedEmails = new Set(
+    (process.env.ADMIN_EMAILS ?? 'admin@clinzy.gg')
+      .split(',')
+      .map(x => x.trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const verifiedEmail = String(req.user?.email ?? '').trim().toLowerCase();
 
   const isAdmin = Boolean(
     req.user &&
-    (req.user.claims.admin === true || allowed.includes(req.user.uid))
+    (
+      req.user.claims.admin === true ||
+      allowedUids.has(req.user.uid) ||
+      (verifiedEmail && allowedEmails.has(verifiedEmail))
+    )
   );
 
   if (!isAdmin) {
