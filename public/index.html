@@ -1674,10 +1674,34 @@ window.addEventListener("unhandledrejection",event=>{
  clinzySendDiagnostic({event:"unhandled_rejection",message:String(reason?.message||reason?.code||reason||"Unhandled promise rejection").slice(0,240)});
 });
 async function api(path,options={}){
+ const activeUser=auth.currentUser;
+ if(activeUser){
+  try{
+   // Keep the shared API token synchronized with Firebase's current session.
+   token=await activeUser.getIdToken();
+  }catch(authError){
+   console.warn("CLINZY could not refresh its Firebase session token.",authError);
+  }
+ }
  if(!token)throw Error("Please sign in again.");
+ const requestOptions={...options};
+ const sendRequest=()=>fetch(API+path,{
+  ...requestOptions,
+  headers:{"Content-Type":"application/json",...(requestOptions.headers||{}),Authorization:"Bearer "+token}
+ });
  let r;
  try{
-  r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(options.headers||{})}});
+  r=await sendRequest();
+  // A token can be revoked or expire between requests. Force-refresh once,
+  // then retry the same request once without risking an infinite retry loop.
+  if(r.status===401&&auth.currentUser){
+   try{
+    token=await auth.currentUser.getIdToken(true);
+    r=await sendRequest();
+   }catch(refreshError){
+    console.warn("CLINZY Firebase token refresh after 401 failed.",refreshError);
+   }
+  }
  }catch(networkError){
   clinzySendDiagnostic({event:"api_failure",message:String(networkError?.message||"Network request failed").slice(0,240),source:String(path).split("?")[0].slice(0,160)});
   throw networkError;
