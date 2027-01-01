@@ -131,10 +131,23 @@ function normalizeNitroPlatform(category: unknown, serviceName: unknown): string
   return match(raw) || match(name) || raw || 'Other';
 }
 
+function parseNitroQuantityLimits(message: unknown): { min: number; max: number } | null {
+  const match = clean(message, 300).match(/quantity\\s+must\\s+be\\s+between\\s+([\\d,]+)\\s+and\\s+([\\d,]+)/i);
+  if (!match) return null;
+  const min = Number(match[1].replace(/,/g, ''));
+  const max = Number(match[2].replace(/,/g, ''));
+  return Number.isSafeInteger(min) && min > 0 && Number.isSafeInteger(max) && max >= min
+    ? { min, max } : null;
+}
+
 function mapService(item: NitroService, health?: any) {
   const rate = Number(item.rate);
-  const min = Number(item.min);
-  const max = Number(item.max);
+  const catalogueMin = Number(item.min);
+  const catalogueMax = Number(item.max);
+  const min = Number.isSafeInteger(health?.supplierMin) && health.supplierMin > 0
+    ? health.supplierMin : catalogueMin;
+  const max = Number.isSafeInteger(health?.supplierMax) && health.supplierMax >= min
+    ? health.supplierMax : catalogueMax;
   const valid = Number.isFinite(rate) && rate > 0 &&
     Number.isInteger(min) && min > 0 && Number.isInteger(max) && max >= min;
   const supplierRateKobo = valid ? Math.ceil(rate * 100) : 0;
@@ -396,12 +409,23 @@ async function submitPaidOrder(orderId: string) {
   }));
   if (isDefinitiveRejection) {
     const availability = classifyNitroAvailability(providerError);
+    const supplierLimits = parseNitroQuantityLimits(providerError);
     await serviceHealth.doc(String(order.supplierServiceId)).set({
       serviceId: String(order.supplierServiceId),
       status: availability === 'rejected' ? 'rejected' : availability,
+      ...(supplierLimits ? { supplierMin: supplierLimits.min, supplierMax: supplierLimits.max } : {}),
       checkedAt: FieldValue.serverTimestamp(),
       lastError: providerError.slice(0, 240)
     }, { merge: true });
+    if (supplierLimits) {
+      console.warn(JSON.stringify({
+        level: 'warn',
+        event: 'NITRO_SERVICE_LIMITS_LEARNED',
+        serviceId: clean(order.supplierServiceId, 40),
+        min: supplierLimits.min,
+        max: supplierLimits.max
+      }));
+    }
   }
   const nextStatus = isDefinitiveRejection ? 'refund_required' : 'pending_review';
   await orderRef.update({
