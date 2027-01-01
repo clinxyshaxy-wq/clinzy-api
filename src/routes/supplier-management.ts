@@ -191,6 +191,12 @@ supplierManagementRouter.post('/admin/suppliers/funding', requireAuth, requireAd
     message: 'Funding history recorded. The live supplier balance will update only after the next successful balance check.'
   });
 });
+supplierManagementRouter.post('/admin/suppliers/check-now', requireAuth, requireAdmin, async (_req, res) => {
+  const limits = await thresholds();
+  const results = [];
+  for (const id of suppliers) results.push(await checkOne(id, limits));
+  return res.json({ success: true, checkedAt: new Date().toISOString(), results });
+});
 supplierManagementRouter.post('/cron/supplier-balances', async (req, res) => {
   const expected = String(process.env.SUPPLIER_BALANCE_CHECK_TOKEN || '');
   if (!expected) return res.status(503).json({ success: false, error: 'SUPPLIER_BALANCE_CHECK_NOT_CONFIGURED' });
