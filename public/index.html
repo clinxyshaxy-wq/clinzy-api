@@ -3345,10 +3345,8 @@ window.loadSupplierManagementAdmin=async function(){
  }catch(error){if(cards)cards.innerHTML='<div class="empty">Could not load supplier monitoring: '+esc(error.message||"Please try again.")+'</div>';}
 };
 window.checkSupplierBalancesNow=async function(){
- const button=event?.currentTarget;if(button)button.disabled=true;
- try{const result=await api("/v1/admin/suppliers/check-now",{method:"POST"});toast("Supplier balance check completed.");await loadSupplierManagementAdmin();}
+ try{await api("/v1/admin/suppliers/check-now",{method:"POST"});toast("Supplier balance check completed.");await loadSupplierManagementAdmin();}
  catch(error){toast(error.message||"Could not check supplier balances.");}
- finally{if(button)button.disabled=false;}
 };
 window.saveSupplierThresholds=async function(){
  const warningNaira=Number($("supplierWarningNaira")?.value),criticalNaira=Number($("supplierCriticalNaira")?.value);
