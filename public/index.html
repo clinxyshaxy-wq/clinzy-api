@@ -2759,8 +2759,8 @@ function updateNitroCustomerQuote(){
  const walletInfo=$("nitroCustomerWalletBalance");if(walletInfo)walletInfo.textContent="Available CLINZY wallet balance: "+nitroCustomerMoney(walletBalance);
  const qty=Number(input.value),valid=Number.isSafeInteger(qty)&&qty>=s.min&&qty<=s.max;
  if(!valid){quote.textContent="Enter a whole quantity from "+s.min+" to "+Number(s.max).toLocaleString("en-NG")+". Checkout stays disabled until valid.";if(pay)pay.disabled=true;return;}
- const supplierKobo=Math.ceil(Number(s.supplierRatePer1000Naira)*qty/10),customerKobo=Math.ceil(supplierKobo*1.2);
- quote.innerHTML='<div style="display:flex;justify-content:space-between"><span>Supplier cost</span><strong>'+nitroCustomerMoney(supplierKobo/100)+'</strong></div><div style="display:flex;justify-content:space-between;margin-top:5px"><span>CLINZY 20% margin</span><strong>'+nitroCustomerMoney((customerKobo-supplierKobo)/100)+'</strong></div><div style="display:flex;justify-content:space-between;margin-top:7px;padding-top:7px;border-top:1px solid #33435f"><strong>You pay</strong><strong>'+nitroCustomerMoney(customerKobo/100)+'</strong></div>';if(pay)pay.disabled=false;
+ const supplierKobo=Math.ceil(Number(s.supplierRatePer1000Naira)*qty/10),customerKobo=Math.ceil(supplierKobo*1.2),enough=Number(walletBalance)*100>=customerKobo;
+ quote.innerHTML='<div style="display:flex;justify-content:space-between"><span>Supplier cost</span><strong>'+nitroCustomerMoney(supplierKobo/100)+'</strong></div><div style="display:flex;justify-content:space-between;margin-top:5px"><span>CLINZY 20% margin</span><strong>'+nitroCustomerMoney((customerKobo-supplierKobo)/100)+'</strong></div><div style="display:flex;justify-content:space-between;margin-top:7px;padding-top:7px;border-top:1px solid #33435f"><strong>Deducted from wallet</strong><strong>'+nitroCustomerMoney(customerKobo/100)+'</strong></div>';if(walletInfo)walletInfo.textContent="Available CLINZY wallet balance: "+nitroCustomerMoney(walletBalance)+(enough?"":" · Add funds to continue.");if(pay){pay.disabled=!enough;pay.textContent=enough?"Buy with CLINZY wallet":"Insufficient balance";}
 }
 $("nitroCustomerQuantity")?.addEventListener("input",updateNitroCustomerQuote);
 let nitroWalletRequestId="";
@@ -4682,11 +4682,15 @@ async function loadTransactions(){
  try{
   const d=unwrap(await api("/v1/wallet/transactions"));
   const rows=Array.isArray(d)?d:(d.transactions||d.items||[]);
-  box.innerHTML=rows.length?rows.map(x=>`
+  box.innerHTML=rows.length?rows.map(x=>{
+   const debit=x.direction==="debit"||x.type==="boost_purchase"||x.type==="debit";
+   const amount=money(x.amount??Number(x.amountKobo||0)/100);
+   return `
    <div class="list-item">
     <div><strong>${esc(x.description||x.type||"Wallet transaction")}</strong><div class="small muted">${esc(dateText(x.createdAt||x.created_at))}</div></div>
-    <strong class="price">${money(x.amount??Number(x.amountKobo||0)/100)}</strong>
-   </div>`).join(""):'<div class="empty">No transactions yet.</div>';
+    <strong class="price">${debit?"−":"+"}${amount}</strong>
+   </div>`;
+  }).join(""):'<div class="empty">No transactions yet.</div>';
  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
 
