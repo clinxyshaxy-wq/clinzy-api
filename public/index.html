@@ -1707,9 +1707,18 @@ async function createDeveloperApiKey(){
  try{
   const result=await api("/v1/developer-api/keys",{method:"POST",body:JSON.stringify({label:$("developerApiKeyLabel").value.trim()})});
   const panel=$("developerApiNewKey");panel.style.display="block";
-  panel.innerHTML="<p><strong>Copy this key now. It will not be shown again.</strong></p><code id='developerApiGeneratedKeyValue' style='display:block;overflow-wrap:anywhere;padding:10px;background:rgba(0,0,0,.25);border-radius:8px'>"+developerApiEscape(result.key)+"</code><button id='developerApiCopyGeneratedKey' type='button' class='btn btn-dark full'>Copy API key</button>";
+  panel.innerHTML="<p><strong>Copy this key now. It will not be shown again.</strong></p><input id='developerApiGeneratedKeyValue' class='input' type='text' readonly value='"+developerApiEscape(result.key)+"' style='font-size:14px;user-select:all;-webkit-user-select:all'><button id='developerApiCopyGeneratedKey' type='button' class='btn btn-dark full'>Copy API key</button>";
   const copyButton=$("developerApiCopyGeneratedKey");
-  copyButton?.addEventListener("click",async()=>{await copyText(result.key)});
+  copyButton?.addEventListener("click",async()=>{
+   const field=$("developerApiGeneratedKeyValue");
+   if(!field)return;
+   field.focus();field.select();field.setSelectionRange(0,field.value.length);
+   let copied=false;
+   try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(result.key);copied=true;}}catch(_){}
+   if(!copied){try{copied=document.execCommand("copy");}catch(_){}}
+   if(copied)toast("API key copied.");
+   else toast("Key selected. Touch and hold it, then choose Copy.");
+  });
   $("developerApiKeyLabel").value="";await loadDeveloperApiKeys();
  }catch(error){toast(error.message||"Could not create API key")}
  }
@@ -1717,7 +1726,8 @@ document.getElementById("developerApiGenerateKey")?.addEventListener("click",cre
 async function loadDeveloperApiKeys(){
  try{
   const data=await api("/v1/developer-api/keys"),list=$("developerApiKeyList");
-  list.innerHTML=data.keys.length?data.keys.map(key=>"<div class='card' style='margin:8px 0;padding:12px'><strong>"+developerApiEscape(key.label)+"</strong><p>"+developerApiEscape(key.prefix)+"••••"+developerApiEscape(key.lastFour)+" · "+(key.revoked?"Revoked":"Active")+"</p>"+(key.revoked?"":"<button class='btn btn-dark' onclick='revokeDeveloperApiKey("+JSON.stringify(key.id)+")'>Revoke key</button>")+"</div>").join(""):"<p>No API keys created yet.</p>";
+  list.innerHTML=data.keys.length?data.keys.map(key=>"<div class='card' style='margin:8px 0;padding:12px'><strong>"+developerApiEscape(key.label)+"</strong><p>"+developerApiEscape(key.prefix)+"••••"+developerApiEscape(key.lastFour)+" · "+(key.revoked?"Revoked":"Active")+"</p>"+(key.revoked?"":"<button type='button' class='btn btn-dark' data-api-revoke='"+developerApiEscape(key.id)+"'>Revoke key</button>")+"</div>").join(""):"<p>No API keys created yet.</p>";
+  list.querySelectorAll("[data-api-revoke]").forEach(button=>button.addEventListener("click",()=>revokeDeveloperApiKey(button.dataset.apiRevoke)));
  }catch(error){$("developerApiKeyList").textContent=error.message||"Could not load API keys."}
 }
 async function revokeDeveloperApiKey(id){
