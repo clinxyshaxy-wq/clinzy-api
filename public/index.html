@@ -1406,7 +1406,7 @@ var clinzyInboxPollBusy=false;
    </div><button class="btn btn-dark full" onclick="go('profile')">Back to account</button>
   </section>
   <section id="catalogPage" class="page"><div class="heading">Catalog</div><div class="card policy-copy"><p>Browse CLINZY services and current availability. Prices and stock are shown from connected suppliers when live data is available; availability can change.</p><button class="btn btn-primary full" onclick="go('services')">Browse virtual numbers</button><button class="btn btn-dark full" onclick="go('boost')">Browse social services</button><button class="btn btn-dark full" onclick="go('accounts')">Browse account listings</button></div><button class="btn btn-dark full" onclick="go('home')">Back</button></section>
-  <section id="apiPage" class="page"><div class="heading">CLINZY API</div><div class="card policy-copy"><p>Build with CLINZY services. API access is approval-only. Submit your integration details below. Developer billing will be separate from your customer wallet.</p><div id="developerApiStatus" class="notice">Loading API access status…</div><div id="developerApiRequest"><h3>Request developer access</h3><label>Company or project name</label><input id="developerApiCompany" class="input" maxlength="100" placeholder="Your company or app name"><label>What will you build with the CLINZY API?</label><textarea id="developerApiUseCase" class="input" maxlength="1200" rows="4" placeholder="Explain your integration (at least 20 characters)."></textarea><label>Website (optional)</label><input id="developerApiWebsite" class="input" maxlength="200" placeholder="https://example.com"><button class="btn btn-primary full" onclick="submitDeveloperApiRequest()">Submit API access request</button></div><div id="developerApiKeys" style="display:none"><h3>Your API keys</h3><p>Copy each key when created; it will not be shown again.</p><input id="developerApiKeyLabel" class="input" maxlength="60" placeholder="Key label"><button class="btn btn-primary full" onclick="createDeveloperApiKey()">Generate API key</button><div id="developerApiNewKey"></div><div id="developerApiKeyList"></div></div></div><button class="btn btn-dark full" onclick="go('home')">Back</button></section>
+  <section id="apiPage" class="page"><div class="heading">CLINZY API</div><div class="card policy-copy"><p>Build with CLINZY services. API access is approval-only. Submit your integration details below. Developer billing will be separate from your customer wallet.</p><div id="developerApiStatus" class="notice">Loading API access status…</div><div id="developerApiRequest"><h3>Request developer access</h3><label>Company or project name</label><input id="developerApiCompany" class="input" maxlength="100" placeholder="Your company or app name"><label>What will you build with the CLINZY API?</label><textarea id="developerApiUseCase" class="input" maxlength="1200" rows="4" placeholder="Explain your integration (at least 20 characters)."></textarea><label>Website (optional)</label><input id="developerApiWebsite" class="input" maxlength="200" placeholder="https://example.com"><button class="btn btn-primary full" onclick="submitDeveloperApiRequest()">Submit API access request</button></div><div id="developerApiAdminRequests" style="display:none;margin-top:20px"></div><div id="developerApiKeys" style="display:none"><h3>Your API keys</h3><p>Copy each key when created; it will not be shown again.</p><input id="developerApiKeyLabel" class="input" maxlength="60" placeholder="Key label"><button class="btn btn-primary full" onclick="createDeveloperApiKey()">Generate API key</button><div id="developerApiNewKey"></div><div id="developerApiKeyList"></div></div></div><button class="btn btn-dark full" onclick="go('home')">Back</button></section>
   <section id="docsPage" class="page"><div class="heading">Documentation</div><div class="card policy-copy"><h3>Getting started</h3><ol><li>Create an account and sign in.</li><li>Review the available services and live prices.</li><li>Fund your wallet using an available checkout option.</li><li>Place an order and wait for a confirmed status.</li><li>For virtual numbers, open Inbox to view incoming messages.</li></ol><p>For account, payment, API or order questions, use Help and Support. Never send anyone your password or one-time verification code.</p><button class="btn btn-primary full" onclick="go('support')">Get help</button></div><button class="btn btn-dark full" onclick="go('home')">Back</button></section>
   <section id="blogPage" class="page"><div class="heading">CLINZY Blog</div><div class="card policy-copy"><p>CLINZY updates and announcements will be published here. There are no blog posts available yet.</p></div><button class="btn btn-dark full" onclick="go('home')">Back</button></section>
   <section id="aboutPage" class="page"><div class="heading">About CLINZY</div><div class="card policy-copy"><p>CLINZY NUMBERS provides an online dashboard for accessing virtual-number services, incoming SMS and related digital services. Availability and fulfilment depend on the connected service providers.</p></div><button class="btn btn-dark full" onclick="go('home')">Back</button></section>
@@ -1659,7 +1659,57 @@ async function api(path,options={}){
  return d;
 }
 
-const notificationReadKey=()=> "clinzyNotificationsRead:"+String(currentUser?.uid||"");
+
+function developerApiEscape(value){return String(value??"").replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]})}
+async function loadDeveloperApiStatus(){
+ const status=$("developerApiStatus"),request=$("developerApiRequest"),keysPanel=$("developerApiKeys");
+ if(!status)return;
+ try{
+  const data=await api("/v1/developer-api/status");
+  const state=data.developer?.status||data.request?.status||"not_requested";
+  status.textContent=state==="approved"?"API access approved. You can create and manage API keys.":state==="pending"?"Your API access request is pending admin review.":state==="rejected"?"Your previous request was declined. You may submit an updated request.":"No API access request has been submitted yet.";
+  if(data.developer?.status==="approved"){request.style.display="none";keysPanel.style.display="block";await loadDeveloperApiKeys()}else{request.style.display="block";keysPanel.style.display="none"}
+ }catch(error){status.textContent=error.message||"Could not load API access status."}
+ if(currentUser?.uid===ADMIN_UID)loadDeveloperApiAdminRequests();
+}
+async function submitDeveloperApiRequest(){
+ try{
+  const company=$("developerApiCompany").value.trim(),useCase=$("developerApiUseCase").value.trim(),website=$("developerApiWebsite").value.trim();
+  await api("/v1/developer-api/request",{method:"POST",body:JSON.stringify({company,useCase,website})});
+  $("developerApiStatus").textContent="Your API access request has been submitted and is awaiting admin review.";
+  $("developerApiRequest").style.display="none";toast("API access request submitted");
+ }catch(error){toast(error.message||"Could not submit request")}
+}
+async function createDeveloperApiKey(){
+ try{
+  const result=await api("/v1/developer-api/keys",{method:"POST",body:JSON.stringify({label:$("developerApiKeyLabel").value.trim()})});
+  const panel=$("developerApiNewKey");panel.style.display="block";
+  panel.innerHTML="<p><strong>Copy this key now. It will not be shown again.</strong></p><code style='display:block;overflow-wrap:anywhere;padding:10px;background:rgba(0,0,0,.25);border-radius:8px'>"+developerApiEscape(result.key)+"</code><button class='btn btn-dark full' onclick='copyText("+JSON.stringify(result.key)+")'>Copy API key</button>";
+  $("developerApiKeyLabel").value="";await loadDeveloperApiKeys();
+ }catch(error){toast(error.message||"Could not create API key")}
+}
+async function loadDeveloperApiKeys(){
+ try{
+  const data=await api("/v1/developer-api/keys"),list=$("developerApiKeyList");
+  list.innerHTML=data.keys.length?data.keys.map(key=>"<div class='card' style='margin:8px 0;padding:12px'><strong>"+developerApiEscape(key.label)+"</strong><p>"+developerApiEscape(key.prefix)+"••••"+developerApiEscape(key.lastFour)+" · "+(key.revoked?"Revoked":"Active")+"</p>"+(key.revoked?"":"<button class='btn btn-dark' onclick='revokeDeveloperApiKey("+JSON.stringify(key.id)+")'>Revoke key</button>")+"</div>").join(""):"<p>No API keys created yet.</p>";
+ }catch(error){$("developerApiKeyList").textContent=error.message||"Could not load API keys."}
+}
+async function revokeDeveloperApiKey(id){
+ if(!confirm("Revoke this API key? Apps using it will stop working."))return;
+ try{await api("/v1/developer-api/keys/"+encodeURIComponent(id)+"/revoke",{method:"POST",body:"{}"});toast("API key revoked");await loadDeveloperApiKeys()}catch(error){toast(error.message||"Could not revoke API key")}
+}
+async function loadDeveloperApiAdminRequests(){
+ const panel=$("developerApiAdminRequests");if(!panel)return;
+ try{
+  const data=await api("/v1/developer-api/admin/requests");
+  panel.innerHTML="<h3>Developer access requests · Admin only</h3>"+(data.requests.length?data.requests.map(item=>"<div class='card' style='margin:10px 0;padding:12px'><strong>"+developerApiEscape(item.company)+"</strong><p>"+developerApiEscape(item.email||item.uid)+" · "+developerApiEscape(item.status)+"</p><p>"+developerApiEscape(item.useCase)+"</p>"+(item.website?"<p>"+developerApiEscape(item.website)+"</p>":"")+(item.status==="pending"?"<button class='btn btn-primary' onclick='reviewDeveloperApiRequest("+JSON.stringify(item.uid)+",\'approve\')'>Approve</button> <button class='btn btn-dark' onclick='reviewDeveloperApiRequest("+JSON.stringify(item.uid)+",\'reject\')'>Reject</button>":"")+"</div>").join(""):"<p>No developer requests.</p>");
+ }catch(error){panel.textContent=error.message||"Could not load developer requests."}
+}
+async function reviewDeveloperApiRequest(uid,decision){
+ const reviewNote=prompt("Optional review note:")||"";
+ try{await api("/v1/developer-api/admin/requests/"+encodeURIComponent(uid)+"/review",{method:"POST",body:JSON.stringify({decision,reviewNote})});toast("Request "+(decision==="approve"?"approved":"rejected"));await loadDeveloperApiAdminRequests()}catch(error){toast(error.message||"Review failed")}
+}
+\nconst notificationReadKey=()=> "clinzyNotificationsRead:"+String(currentUser?.uid||"");
 function readNotificationIds(){try{return new Set(JSON.parse(localStorage.getItem(notificationReadKey())||"[]"))}catch(_){return new Set()}}
 function saveReadNotificationIds(ids){try{localStorage.setItem(notificationReadKey(),JSON.stringify(Array.from(ids).slice(-300)))}catch(error){console.warn("CLINZY notification read state could not be saved:",error)}}
 function notificationDate(value){if(!value)return 0;if(value.toMillis)return value.toMillis();if(value._seconds)return value._seconds*1000;const parsed=new Date(value).getTime();return Number.isFinite(parsed)?parsed:0}
@@ -2742,7 +2792,7 @@ window.go=page=>{
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
  target.classList.add("active");
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
- if(page==="notifications")loadClinzyNotifications(true);
+ if(page==="api"){const adminPanel=$("developerApiAdminRequests");if(adminPanel)adminPanel.style.display=currentUser?.uid===ADMIN_UID?"block":"none";loadDeveloperApiStatus();}\n if(page==="notifications")loadClinzyNotifications(true);
  if(page==="support")loadMySupportReports();
  if(page==="inbox")loadNumbers();
  if(page==="services"&&!marketServices.length)loadSocioServices();
