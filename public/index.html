@@ -997,14 +997,6 @@ var clinzyInboxPollBusy=false;
   <section id="homePage" class="page active">
    <div class="heading"><span id="greetingText">Good day</span>, <span id="welcomeName">Customer</span> 👋</div>
    <div class="subheading">Your virtual number dashboard.</div>
-   <div id="adminSocioStockChecker" class="card hidden">
-    <strong>ADMIN · SOCIOSMS SUPPLIER CHECK</strong>
-    <div class="small muted" style="margin:7px 0 10px">Safely inspect the live API fields used for number stock and prices.</div>
-    <button class="btn btn-dark btn-small" id="adminSocioLoadServices" type="button" onclick="loadSocioAdminServices()">Check supplier data</button>
-    <div id="adminSocioStockResult" class="small muted" role="status" aria-live="polite" style="margin-top:12px;line-height:1.7;white-space:pre-wrap">No live check has been run yet.</div>
-    <button class="btn btn-dark btn-small" id="adminSocioOtpDeliveryButton" type="button" onclick="loadSocioOtpDeliveryHistory()" style="margin-top:10px">Check OTP delivery history</button>
-    <div id="adminSocioOtpDeliveryResult" class="small muted" role="status" aria-live="polite" style="margin-top:10px;line-height:1.7;white-space:pre-wrap"></div>
-   </div>
    <div class="card wallet">
     <div class="wallet-label">Available wallet balance</div>
     <div class="balance-row">
@@ -1236,6 +1228,14 @@ var clinzyInboxPollBusy=false;
   <section id="servicesPage" class="page">
    <div class="heading">Services</div>
    <div class="subheading">Choose a platform to find available numbers and live prices.</div>
+   <div id="adminSocioStockChecker" class="card hidden">
+    <strong>ADMIN · SOCIOSMS SUPPLIER CHECK</strong>
+    <div class="small muted" style="margin:7px 0 10px">Safely inspect the live API fields used for number stock and prices.</div>
+    <button class="btn btn-dark btn-small" id="adminSocioLoadServices" type="button" onclick="loadSocioAdminServices()">Check supplier data</button>
+    <div id="adminSocioStockResult" class="small muted" role="status" aria-live="polite" style="margin-top:12px;line-height:1.7;white-space:pre-wrap">No live check has been run yet.</div>
+    <button class="btn btn-dark btn-small" id="adminSocioOtpDeliveryButton" type="button" onclick="loadSocioOtpDeliveryHistory()" style="margin-top:10px">Check OTP delivery history</button>
+    <div id="adminSocioOtpDeliveryResult" class="small muted" role="status" aria-live="polite" style="margin-top:10px;line-height:1.7;white-space:pre-wrap"></div>
+   </div>
    <div class="field"><label>Search social app</label><input id="servicesSearch" type="search" placeholder="Search WhatsApp, TikTok, Telegram..." oninput="renderServices()"></div>
    <div class="platform-grid" id="servicesPlatforms"><div class="empty">Loading services...</div></div>
   </section>
