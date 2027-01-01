@@ -2774,7 +2774,15 @@ window.go=page=>{
  }else if(window.supplierAlertReminderTimer){
   clearInterval(window.supplierAlertReminderTimer);window.supplierAlertReminderTimer=null;
  }
- if(page==="boost")loadPromoterStatus();
+ if(page==="boost"){
+  loadPromoterStatus();loadNitroCustomerOrders();
+  if(window.nitroOrderRefreshTimer)clearInterval(window.nitroOrderRefreshTimer);
+  window.nitroOrderRefreshTimer=setInterval(()=>{
+   if(document.getElementById("boostPage")?.classList.contains("active"))loadNitroCustomerOrders();
+  },60000);
+ }else if(window.nitroOrderRefreshTimer){
+  clearInterval(window.nitroOrderRefreshTimer);window.nitroOrderRefreshTimer=null;
+ }
  if(page==="seller")loadSellerDashboard();
  if(page==="sociosms"){loadSocioServices();startRefresh()}else stopRefresh();
  window.scrollTo({top:0,behavior:"smooth"});
