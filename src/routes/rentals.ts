@@ -650,41 +650,6 @@ rentalsRouter.post(
             (!Number.isSafeInteger(balance) || balance < Math.abs(adjustmentKobo))) {
           if (!existingRental.exists) {
             transaction.create(rentalRef, {
-              userId: uid, provider: 'sociosms', providerRentalId,
-              serviceSlug: service, countryId: country,
-              server: server || selectedOffer.server || null, phoneNumber,
-              providerPriceNgn: finalSupplierPrice, amountKobo: finalChargeKobo,
-              status: 'pending_review', orderId, createdAt: FieldValue.serverTimestamp()
-            });
-          }
-          transaction.update(orderRef, {
-            status: 'pending_review', rentalId: rentalRef.id,
-            providerRentalId, phoneNumber,
-            failureReason: 'Supplier final price exceeded the reserved wallet amount.',
-            updatedAt: FieldValue.serverTimestamp()
-          });
-          return { completed: false, insufficient: true, balance: Number.isFinite(balance) ? balance : 0 };
-        }
-        if (!existingDebit.exists) {
-          if (adjustmentKobo !== 0) {
-            transaction.set(walletRef, {
-              balanceKobo: balance + adjustmentKobo,
-              updatedAt: FieldValue.serverTimestamp()
-            }, { merge: true });
-          }
-          transaction.update(reserveRef, {
-            status: 'captured', capturedAmountKobo: finalChargeKobo,
-            capturedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
-          });
-          transaction.create(debitRef, {
-            userId: uid, type: 'otp_purchase', provider: 'sociosms',
-            amountKobo: finalChargeKobo, status: 'completed', orderId,
-            createdAt: FieldValue.serverTimestamp()
-          });
-        }
-
-        if (!existingRental.exists) {
-            transaction.create(rentalRef, {
               userId: uid,
               provider: 'sociosms',
               providerRentalId,
