@@ -1051,7 +1051,7 @@ var clinzyInboxPollBusy=false;
    </div>
    <div class="card boost-intro">
     <div class="boost-intro-top"><div><div class="boost-eyebrow">CLINZY BOOST</div><strong>Grow Your Social Presence</strong></div><span class="boost-status">SUPPLIER CATALOGUE</span></div>
-    <p class="small muted" style="line-height:1.65;margin:9px 0 0">Customers can buy eligible Nitro services directly here: choose a service, enter the public post or profile link and quantity, review the final NGN total, then pay securely. The separate CLINZY-managed catalogue below remains a request-only workflow.</p>
+    <p class="small muted" style="line-height:1.65;margin:9px 0 0">Add funds to your CLINZY wallet once, then choose a service and buy instantly from your balance. You do not need to visit Flutterwave for every order. The separate CLINZY-managed catalogue below remains a request-only workflow.</p>
    </div>
    <div id="nitroCustomerOrderForm" class="card hidden" style="margin:12px 0;padding:14px"><button class="btn btn-small" type="button" onclick="closeNitroCustomerCheckout()" style="float:right;margin:-3px 0 8px 8px">Close ✕</button>
  <strong style="display:block;margin-bottom:7px">COMPLETE YOUR PURCHASE</strong><strong id="nitroCustomerSelectedName">Selected service</strong><div id="nitroCustomerSelectedInfo" class="small muted" style="margin:5px 0 10px"></div>
@@ -2756,19 +2756,35 @@ window.selectNitroCustomerService=selectNitroCustomerService;
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("nitroCustomerOrderForm")?.classList.contains("nitro-checkout-modal"))closeNitroCustomerCheckout();});
 function updateNitroCustomerQuote(){
  const s=nitroCustomerSelected,input=$("nitroCustomerQuantity"),quote=$("nitroCustomerQuote"),pay=$("nitroCustomerPay");if(!s||!input||!quote)return;
+ const walletInfo=$("nitroCustomerWalletBalance");if(walletInfo)walletInfo.textContent="Available CLINZY wallet balance: "+nitroCustomerMoney(walletBalance);
  const qty=Number(input.value),valid=Number.isSafeInteger(qty)&&qty>=s.min&&qty<=s.max;
  if(!valid){quote.textContent="Enter a whole quantity from "+s.min+" to "+Number(s.max).toLocaleString("en-NG")+". Checkout stays disabled until valid.";if(pay)pay.disabled=true;return;}
  const supplierKobo=Math.ceil(Number(s.supplierRatePer1000Naira)*qty/10),customerKobo=Math.ceil(supplierKobo*1.2);
  quote.innerHTML='<div style="display:flex;justify-content:space-between"><span>Supplier cost</span><strong>'+nitroCustomerMoney(supplierKobo/100)+'</strong></div><div style="display:flex;justify-content:space-between;margin-top:5px"><span>CLINZY 20% margin</span><strong>'+nitroCustomerMoney((customerKobo-supplierKobo)/100)+'</strong></div><div style="display:flex;justify-content:space-between;margin-top:7px;padding-top:7px;border-top:1px solid #33435f"><strong>You pay</strong><strong>'+nitroCustomerMoney(customerKobo/100)+'</strong></div>';if(pay)pay.disabled=false;
 }
 $("nitroCustomerQuantity")?.addEventListener("input",updateNitroCustomerQuote);
+let nitroWalletRequestId="";
 window.startNitroCustomerPayment=async function(){
  const s=nitroCustomerSelected,link=String($("nitroCustomerLink")?.value||"").trim(),quantity=Number($("nitroCustomerQuantity")?.value),button=$("nitroCustomerPay"),status=$("nitroCustomerOrderStatus");
  if(!s||!Number.isSafeInteger(quantity)||quantity<s.min||quantity>s.max){toast("Choose a valid service quantity.");return;}
  try{const url=new URL(link);if(url.protocol!=="https:"||url.username||url.password)throw new Error();}catch(_){toast("Enter a valid public HTTPS link.");return;}
- if(button){button.disabled=true;button.textContent="Preparing payment...";}if(status)status.textContent="Rechecking the live supplier price and preparing Flutterwave...";
- try{const result=await api("/v1/boost/nitro/orders/initialize",{method:"POST",body:JSON.stringify({serviceId:s.supplierServiceId,quantity,link})});if(status)status.textContent="Your total is "+nitroCustomerMoney(result.amountNaira)+". Opening secure checkout...";window.location.href=result.authorizationUrl;}
- catch(error){if(status)status.textContent=error.message||"Could not start payment.";toast(error.message||"Could not start payment.");if(button){button.disabled=false;button.textContent="Continue to secure payment";}}
+ if(!nitroWalletRequestId)nitroWalletRequestId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():("clz"+Date.now()+Math.random().toString(36).slice(2,12));
+ if(button){button.disabled=true;button.textContent="Placing order...";}if(status)status.textContent="Checking your CLINZY wallet and sending the order to Nitro...";
+ try{
+  const result=await api("/v1/boost/nitro/orders/purchase",{method:"POST",body:JSON.stringify({serviceId:s.supplierServiceId,quantity,link,requestId:nitroWalletRequestId})});
+  if(status)status.textContent=result.message||"Your order status has been updated.";
+  toast(result.message||"Nitro order updated.");
+  nitroWalletRequestId="";
+  await loadWallet();
+  await loadNitroCustomerOrders();
+  const balance=$("nitroCustomerWalletBalance");if(balance)balance.textContent="Available CLINZY wallet balance: "+nitroCustomerMoney(walletBalance);
+  if(result.supplierStatus==="submitted"||result.supplierStatus==="refunded_to_wallet"){if(button)button.textContent="Buy with CLINZY wallet";}
+  else if(button)button.textContent="Check order status";
+ }catch(error){
+  if(status)status.textContent=error.message||"Could not place your order.";
+  toast(error.message||"Could not place your order.");
+  if(button){button.disabled=false;button.textContent="Buy with CLINZY wallet";}
+ }
 };
 async function handleNitroPaymentReturn(){
  const params=new URLSearchParams(window.location.search);if(params.get("boost_nitro_payment")!=="1")return;
