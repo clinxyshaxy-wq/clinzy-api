@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { FieldValue } from 'firebase-admin/firestore';
 import { db } from '../firebase';
 import { requireAuth } from '../middleware/auth';
+import { supplierOrderPause } from './supplier-management';
 
 import {
   getSocioServices,
@@ -408,6 +409,9 @@ rentalsRouter.post(
           error: 'SOCIOSMS_OFFER_OUT_OF_STOCK',
           message: 'No numbers are available for this specific server and price. Your wallet was not charged.'
         });
+      }
+      if (await supplierOrderPause('sociosms')) {
+        return res.status(503).json({ error: 'SUPPLIER_LOW_BALANCE', message: 'SocioSMS supplier funds are critically low. New number purchases are paused until the balance is topped up and verified.' });
       }
 
       const supplierPriceNgn = Number(selectedOffer.price_ngn);
