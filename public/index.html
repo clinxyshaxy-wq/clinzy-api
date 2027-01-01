@@ -1024,7 +1024,7 @@ var clinzyInboxPollBusy=false;
    <div class="section-head"><strong>YOUR ACCOUNT</strong></div>
    <div class="card">
     <div class="list-item" onclick="go('inbox')"><span>My purchased numbers &amp; OTP messages</span><span>›</span></div>
-    <div class="list-item" onclick="go('transactions')"><span>Transaction history</span><span>›</span></div>
+    <div class="list-item" onclick="go('transactions')"><span>Order history &amp; transactions</span><span>›</span></div>
    </div>
   </section>
 
@@ -1061,7 +1061,6 @@ var clinzyInboxPollBusy=false;
  <button class="btn btn-primary full" id="nitroCustomerPay" type="button" onclick="startNitroCustomerPayment()">Pay securely &amp; place order</button>
  <div id="nitroCustomerOrderStatus" class="small muted" style="margin-top:9px" aria-live="polite"></div>
 </div>
-<div id="nitroCustomerOrders" class="small muted" style="margin-top:12px"></div>
 <div id="boostPlatformStep">
     <div class="section-head"><strong>CHOOSE A PLATFORM</strong><span>Browse supplier services</span></div>
     <div class="boost-platform-grid" id="boostPlatformGrid">
@@ -1288,8 +1287,9 @@ var clinzyInboxPollBusy=false;
   </section>
 
   <section id="transactionsPage" class="page">
-   <div class="heading">Transactions</div><div class="subheading">Your wallet activity.</div>
-   <div class="card"><button class="btn btn-dark btn-small" onclick="loadTransactions()">↻ Refresh</button><div id="transactionsList"></div></div>
+   <div class="heading">Order History &amp; Transactions</div><div class="subheading">Track your CLINZY BOOST purchases and review your wallet activity.</div>
+   <div class="card" style="margin-bottom:12px"><div class="section-head" style="margin-top:0"><strong>ORDER HISTORY</strong><span>CLINZY BOOST</span></div><div id="nitroCustomerOrders" class="small muted" style="margin-top:8px">Your Boost orders will appear here after checkout.</div></div>
+   <div class="card"><div class="section-head" style="margin-top:0"><strong>WALLET TRANSACTIONS</strong><button class="btn btn-dark btn-small" onclick="loadTransactions()">↻ Refresh</button></div><div id="transactionsList"></div></div>
   </section>
 
   <section id="profilePage" class="page">
@@ -2736,7 +2736,7 @@ window.go=page=>{
  }else if(window.boostOrderRefreshTimer){
   clearInterval(window.boostOrderRefreshTimer);window.boostOrderRefreshTimer=null;
  }
- if(page==="transactions")loadTransactions();
+ if(page==="transactions"){loadTransactions();loadNitroCustomerOrders();}
  if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
  if(page==="boostadmin"){loadBoostAdmin();loadPromoterAdmin();loadNitroAdminOrders()}
  if(page==="boost")loadPromoterStatus();
@@ -2749,7 +2749,7 @@ let nitroCustomerServices=[],nitroCustomerSelected=null;
 function nitroCustomerMoney(value){return "₦"+(Number(value)||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});}
 window.loadNitroCustomerCatalog=async function(){
  const host=$("nitroCustomerServices"),status=$("nitroCustomerStatus");if(host)host.innerHTML='<div class="empty">Loading live supplier services...</div>';if(status)status.textContent="Checking live Nitro apps, servers, prices and order limits...";
- try{const data=await api("/v1/boost/nitro/customer-catalog");nitroCustomerServices=Array.isArray(data.services)?data.services:[];renderNitroCustomerServices();const apps=new Set(nitroCustomerServices.map(item=>String(item.platform||"Other").trim()||"Other"));const purchasable=nitroCustomerServices.filter(item=>item.availableForCheckout===true&&Number(item.customerRatePer1000Naira)>0).length;if(status)status.textContent="";loadNitroCustomerOrders();}
+ try{const data=await api("/v1/boost/nitro/customer-catalog");nitroCustomerServices=Array.isArray(data.services)?data.services:[];renderNitroCustomerServices();const apps=new Set(nitroCustomerServices.map(item=>String(item.platform||"Other").trim()||"Other"));const purchasable=nitroCustomerServices.filter(item=>item.availableForCheckout===true&&Number(item.customerRatePer1000Naira)>0).length;if(status)status.textContent="";}
  catch(error){if(host)host.innerHTML='<div class="empty">Nitro catalogue is temporarily unavailable. No prices have been guessed.</div>';if(status)status.textContent=error.message||"Could not load Nitro services.";}
 };
 function renderNitroCustomerServices(){
@@ -2830,7 +2830,7 @@ window.loadNitroAdminOrders=async function(){
 };
 async function loadNitroCustomerOrders(){
  const host=$("nitroCustomerOrders");if(!host)return;try{const data=await api("/v1/boost/nitro/orders/mine"),rows=Array.isArray(data.orders)?data.orders:[];
- host.innerHTML=rows.length?'<div class="section-head"><strong>MY NITRO ORDERS</strong><span>'+rows.length+' recent</span></div>'+rows.slice(0,8).map(item=>'<div style="padding:9px 0;border-top:1px solid #293750"><strong>'+esc(item.serviceName||"Nitro service")+'</strong><div class="small muted" style="margin-top:4px">'+Number(item.quantity||0).toLocaleString("en-NG")+' · '+nitroCustomerMoney(item.customerAmountNaira)+' · '+esc(String(item.status||"pending").replace(/_/g," "))+'</div>'+(item.supplierStatus==="refund_initiated"?'<div class="small" style="color:#ffbd78;margin-top:4px">Flutterwave refund initiated. It can take 3–15 working days to reach you.</div>':item.supplierStatus==="pending_review"||item.supplierStatus==="refund_required"?'<div class="small" style="color:#ffbd78;margin-top:4px">CLINZY is reviewing this supplier response. Do not pay again.</div>':"")+'</div>').join(""):'<div class="small muted">Your Nitro orders will appear here after checkout.</div>';
+ host.innerHTML=rows.length?'<div class="section-head"><strong>MY BOOST ORDERS</strong><span>'+rows.length+' recent</span></div>'+rows.slice(0,8).map(item=>'<div style="padding:9px 0;border-top:1px solid #293750"><strong>'+esc(item.serviceName||"Nitro service")+'</strong><div class="small muted" style="margin-top:4px">'+Number(item.quantity||0).toLocaleString("en-NG")+' · '+nitroCustomerMoney(item.customerAmountNaira)+' · '+esc(String(item.status||"pending").replace(/_/g," "))+'</div>'+(item.supplierStatus==="refund_initiated"?'<div class="small" style="color:#ffbd78;margin-top:4px">Flutterwave refund initiated. It can take 3–15 working days to reach you.</div>':item.supplierStatus==="pending_review"||item.supplierStatus==="refund_required"?'<div class="small" style="color:#ffbd78;margin-top:4px">CLINZY is reviewing this supplier response. Do not pay again.</div>':"")+'</div>').join(""):'<div class="small muted">Your Nitro orders will appear here after checkout.</div>';
  }catch(error){host.textContent="Could not load Nitro orders right now.";}
 }
 let boostPlatform="",boostService="",boostCatalog=[],boostSupplierCatalog=[],boostSupplierCatalogError="",boostSelectedServiceId="",boostSelectedPackageId="",boostSavedTargetLink="";
