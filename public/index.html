@@ -3737,6 +3737,7 @@ function applyClinzyLanguage(code){
  document.documentElement.dir=code==="ar"?"rtl":"ltr";
  try{localStorage.setItem("clinzyLanguage",code)}catch(e){}
  translateClinzyStaticInterface(code);
+ updateGreeting(code);
 }
 const languageSelect=$("languageSelect");
 let savedLanguage="en";
@@ -3768,10 +3769,26 @@ if(deletionButton)deletionButton.onclick=async()=>{
  }
 };
 
-function updateGreeting(){
+async function updateGreeting(languageCode){
  const hour=new Date().getHours();
- const greeting=hour>=5&&hour<12?"Good morning":hour>=12&&hour<17?"Good afternoon":"Good evening";
- $("greetingText").textContent=greeting;
+ const english=hour>=5&&hour<12?"Good morning":hour>=12&&hour<17?"Good afternoon":"Good evening";
+ const code=languageCode||(()=>{try{return localStorage.getItem("clinzyLanguage")||"en"}catch(e){return "en"}})();
+ const greetings={
+  ha:hour>=5&&hour<12?"Ina kwana":hour>=12&&hour<17?"Barka da rana":"Barka da yamma",
+  yo:hour>=5&&hour<12?"Ẹ káàárọ̀":hour>=12&&hour<17?"Ẹ káàsán":"Ẹ káalẹ́",
+  ig:hour>=5&&hour<12?"Ụtụtụ ọma":hour>=12&&hour<17?"Ehihie ọma":"Mgbede ọma"
+ };
+ const el=$("greetingText");
+ if(!el)return;
+ el.textContent=english;
+ if(code==="en")return;
+ if(greetings[code]){el.textContent=greetings[code];return}
+ if(!["fr","ar","es","pt","hi","zh"].includes(code))return;
+ try{
+  const result=await api('/v1/translation/translate',{method:'POST',body:JSON.stringify({language:code,texts:[english]})});
+  const translated=Array.isArray(result.translations)?result.translations[0]:null;
+  if(translated&&el.isConnected&&code===(localStorage.getItem("clinzyLanguage")||"en"))el.textContent=translated;
+ }catch(error){console.warn("CLINZY greeting translation unavailable:",error?.message||"request failed")}
 }
 
 async function loadProfile(user){
