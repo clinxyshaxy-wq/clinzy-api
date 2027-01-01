@@ -3736,7 +3736,7 @@ function applyClinzyLanguage(code){
  document.documentElement.lang=code;
  document.documentElement.dir=code==="ar"?"rtl":"ltr";
  try{localStorage.setItem("clinzyLanguage",code)}catch(e){}
- if(code==="en"){translateClinzyStaticInterface("en")}else if(["fr","ar","es","pt","hi","zh"].includes(code)){translateClinzyStaticInterface(code)}
+ translateClinzyStaticInterface(code);
 }
 const languageSelect=$("languageSelect");
 let savedLanguage="en";
