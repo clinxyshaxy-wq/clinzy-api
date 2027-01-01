@@ -100,8 +100,8 @@ youngPgPurchaseRouter.post('/purchase', async (req, res) => {
   if (!slug || slug.length > 180 || !/^[a-zA-Z0-9._-]+$/.test(slug)) {
     return res.status(400).json({ success: false, error: 'INVALID_LISTING' });
   }
-  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 5) {
-    return res.status(400).json({ success: false, error: 'INVALID_QUANTITY', message: 'Quantity must be between 1 and 5.' });
+  if (!Number.isSafeInteger(quantity) || quantity < 1) {
+    return res.status(400).json({ success: false, error: 'INVALID_QUANTITY', message: 'Quantity must be a positive whole number.' });
   }
   if (!idempotencyKey || idempotencyKey.length > 120) {
     return res.status(400).json({ success: false, error: 'IDEMPOTENCY_KEY_REQUIRED' });
