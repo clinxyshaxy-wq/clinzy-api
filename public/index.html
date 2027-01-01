@@ -1750,7 +1750,8 @@ async function reviewDeveloperApiRequest(uid,decision){
  const reviewNote=prompt("Optional review note:")||"";
  try{await api("/v1/developer-api/admin/requests/"+encodeURIComponent(uid)+"/review",{method:"POST",body:JSON.stringify({decision,reviewNote})});toast("Request "+(decision==="approve"?"approved":"rejected"));await loadDeveloperApiAdminRequests()}catch(error){toast(error.message||"Review failed")}
 }
-\nconst notificationReadKey=()=> "clinzyNotificationsRead:"+String(currentUser?.uid||"");
+
+const notificationReadKey=()=> "clinzyNotificationsRead:"+String(currentUser?.uid||"");
 function readNotificationIds(){try{return new Set(JSON.parse(localStorage.getItem(notificationReadKey())||"[]"))}catch(_){return new Set()}}
 function saveReadNotificationIds(ids){try{localStorage.setItem(notificationReadKey(),JSON.stringify(Array.from(ids).slice(-300)))}catch(error){console.warn("CLINZY notification read state could not be saved:",error)}}
 function notificationDate(value){if(!value)return 0;if(value.toMillis)return value.toMillis();if(value._seconds)return value._seconds*1000;const parsed=new Date(value).getTime();return Number.isFinite(parsed)?parsed:0}
