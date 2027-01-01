@@ -3323,9 +3323,7 @@ window.confirmNitroTransfer=async function(){
  catch(error){toast(error.message||"Could not submit transfer details.");}
  finally{if(button)button.disabled=false;}
 };
-$("supplierFundingProvider")?.addEventListener("change",function(){
- const wrap=$("supplierFundingSenderWrap");if(wrap)wrap.style.display=this.value==="nitro"?"":"none";
-});
+
 async function loadBoostAdmin(){
  const host=$("boostAdminServices"),ordersHost=$("boostAdminOrders");
  if(!host||!ordersHost)return;
