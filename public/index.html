@@ -2829,6 +2829,12 @@ window.go=page=>{
  }
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
  target.classList.add("active");
+ // Re-check admin visibility whenever Services opens, using the verified Firebase session.
+ if(page==="services"){
+  const supplierPanel=$("adminSocioStockChecker");
+  const showSupplierPanel=isClinzyAdmin(currentUser);
+  if(supplierPanel){supplierPanel.classList.toggle("hidden",!showSupplierPanel);supplierPanel.style.display=showSupplierPanel?"block":"none";}
+ }
  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
  if(page==="api"){const adminPanel=$("developerApiAdminRequests");if(adminPanel)adminPanel.style.display=currentUser?.uid===ADMIN_UID?"block":"none";loadDeveloperApiStatus();}
  if(page==="notifications")loadClinzyNotifications(true);
