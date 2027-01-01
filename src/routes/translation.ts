@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { requireAuth } from '../middleware/auth';
 
 export const translationRouter = Router();
 
@@ -29,7 +30,7 @@ function rateLimit(key: string) {
   return current.count > 30;
 }
 
-translationRouter.post('/translate', async (req, res) => {
+translationRouter.post('/translate', requireAuth, async (req, res) => {
   const ip = String(req.ip || 'unknown');
   if (rateLimit(ip)) {
     return res.status(429).json({ error: 'TRANSLATION_RATE_LIMITED' });
