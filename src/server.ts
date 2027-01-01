@@ -76,6 +76,59 @@ app.use(
   })
 );
 
+
+/* Safe request diagnostics: never log request bodies, query strings, auth headers or customer data. */
+import { randomUUID } from 'crypto';
+const diagnosticHits = new Map<string, { count: number; resetAt: number }>();
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/v1/')) return next();
+  const requestId = randomUUID();
+  const startedAt = Date.now();
+  res.setHeader('X-Clinzy-Request-Id', requestId);
+  res.on('finish', () => {
+    if (res.statusCode >= 400 || process.env.LOG_ALL_API_REQUESTS === 'true') {
+      console.warn(JSON.stringify({
+        level: res.statusCode >= 500 ? 'error' : 'warn',
+        event: 'api_request',
+        requestId,
+        method: req.method,
+        path: req.path,
+        status: res.statusCode,
+        durationMs: Date.now() - startedAt
+      }));
+    }
+  });
+  next();
+});
+
+app.post('/v1/client-diagnostics', (req, res) => {
+  const now = Date.now();
+  const key = String(req.ip || 'unknown');
+  const current = diagnosticHits.get(key);
+  if (current && current.resetAt > now && current.count >= 20) {
+    return res.status(429).json({ error: 'DIAGNOSTICS_RATE_LIMITED' });
+  }
+  if (!current || current.resetAt <= now) diagnosticHits.set(key, { count: 1, resetAt: now + 60_000 });
+  else current.count += 1;
+  const allowedEvents = new Set(['javascript_error', 'unhandled_rejection', 'api_failure', 'resource_error']);
+  const event = String(req.body?.event || '');
+  if (!allowedEvents.has(event)) return res.status(400).json({ error: 'INVALID_DIAGNOSTIC_EVENT' });
+  const safe = (value: unknown, max: number) => String(value ?? '').replace(/[\\r\\n\\t]/g, ' ').slice(0, max);
+  console.warn(JSON.stringify({
+    level: 'error',
+    event: 'client_diagnostic',
+    diagnosticType: event,
+    message: safe(req.body?.message, 240),
+    path: safe(req.body?.path, 120),
+    source: safe(req.body?.source, 160),
+    line: Number.isSafeInteger(req.body?.line) ? req.body.line : undefined,
+    column: Number.isSafeInteger(req.body?.column) ? req.body.column : undefined,
+    httpStatus: Number.isSafeInteger(req.body?.httpStatus) ? req.body.httpStatus : undefined,
+    requestId: safe(req.body?.requestId, 80)
+  }));
+  return res.status(202).json({ success: true });
+});
+
 const publicDirectory = path.resolve(process.cwd(), 'public');
 
 app.use(express.static(publicDirectory));
