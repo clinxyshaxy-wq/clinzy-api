@@ -73,6 +73,25 @@ function classifyNitroAvailability(message: unknown): 'temporarily_unavailable' 
   return 'rejected';
 }
 
+function normalizeNitroPlatform(category: unknown, serviceName: unknown): string {
+  const raw = clean(category, 100);
+  const combined = (raw + ' ' + clean(serviceName, 220)).toLowerCase();
+  const aliases: Array<[string, string[]]> = [
+    ['Instagram', ['instagram']], ['TikTok', ['tiktok', 'tik tok']],
+    ['Facebook', ['facebook']], ['YouTube', ['youtube', 'you tube']],
+    ['Telegram', ['telegram']], ['X', ['twitter', 'x']],
+    ['Snapchat', ['snapchat']], ['LinkedIn', ['linkedin']],
+    ['Reddit', ['reddit']], ['WhatsApp', ['whatsapp', 'whats app']],
+    ['Google', ['google']], ['Discord', ['discord']],
+    ['Microsoft', ['microsoft']], ['Apple', ['apple']],
+    ['Pinterest', ['pinterest']], ['Audiomack', ['audiomack']]
+  ];
+  for (const [platform, terms] of aliases) {
+    if (terms.some(term => term === 'x' ? /\\bx\\b/i.test(combined) : combined.includes(term))) return platform;
+  }
+  return raw || 'Other';
+}
+
 function mapService(item: NitroService, health?: any) {
   const rate = Number(item.rate);
   const min = Number(item.min);
@@ -84,7 +103,7 @@ function mapService(item: NitroService, health?: any) {
   return {
     supplierServiceId: clean(item.service, 40),
     name: clean(item.name, 220),
-    platform: clean(item.category, 80),
+    platform: normalizeNitroPlatform(item.category, item.name),
     type: clean(item.type, 80),
     supplierRatePer1000Naira: valid ? rate : null,
     customerRatePer1000Naira: valid ? fromKobo(customerRateKobo) : null,
@@ -99,7 +118,7 @@ function mapService(item: NitroService, health?: any) {
     refillWindow: clean(item.refill_window, 80),
     stock: item.stock !== undefined && item.stock !== null && Number.isFinite(Number(item.stock)) ? Math.max(0, Number(item.stock)) : null,
     availabilityStatus: health?.status || 'unconfirmed',
-    availabilityLabel: health?.status === 'temporarily_unavailable' ? 'Temporarily unavailable' : health?.status === 'discontinued' ? 'Discontinued by Nitro' : health?.status === 'accepted' ? 'Recently accepted by Nitro' : 'Availability unconfirmed',
+    availabilityLabel: health?.status === 'temporarily_unavailable' ? 'Temporarily unavailable' : health?.status === 'discontinued' ? 'Discontinued by Nitro' : health?.status === 'accepted' ? 'Recently accepted by Nitro' : 'Listed by Nitro · checked at checkout',
     availabilityCheckedAt: health?.checkedAt || null,
     availableForCheckout: valid && clean(item.type, 80).toLowerCase() === 'default' && !['temporarily_unavailable', 'discontinued'].includes(health?.status)
   };
