@@ -682,11 +682,20 @@ rentalsRouter.post(
         }
 
         if (!existingDebit.exists) {
-          transaction.set(walletRef, {
-            balanceKobo: balance - finalChargeKobo,
+          // The initial amount was already deducted and held before contacting
+          // SocioSMS. Reconcile only the difference, then capture that hold.
+          if (adjustmentKobo !== 0) {
+            transaction.set(walletRef, {
+              balanceKobo: balance + adjustmentKobo,
+              updatedAt: FieldValue.serverTimestamp()
+            }, { merge: true });
+          }
+          transaction.update(reserveRef, {
+            status: 'captured',
+            capturedAmountKobo: finalChargeKobo,
+            capturedAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp()
-          }, { merge: true });
-
+          });
           transaction.create(debitRef, {
             userId: uid,
             type: 'otp_purchase',
