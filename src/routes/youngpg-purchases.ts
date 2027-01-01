@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { db } from '../firebase';
 import { requireAuth } from '../middleware/auth';
+import { supplierOrderPause } from './supplier-management';
 
 export const youngPgPurchaseRouter = Router();
 youngPgPurchaseRouter.use(requireAuth);
@@ -121,6 +122,9 @@ youngPgPurchaseRouter.post('/purchase', async (req, res) => {
     }
     if (!Number.isFinite(stock) || stock < quantity) {
       return res.status(409).json({ success: false, error: 'INSUFFICIENT_STOCK', message: 'YoungPG does not report enough available stock for this purchase.' });
+    }
+    if (await supplierOrderPause('youngpg')) {
+      return res.status(503).json({ success: false, error: 'SUPPLIER_LOW_BALANCE', message: 'YoungPG supplier funds are critically low. New purchases are paused until the balance is topped up and verified.' });
     }
     const unitPriceNaira = Math.ceil(supplierPrice * 1.2 * 100) / 100;
     const amountKobo = Math.round(unitPriceNaira * quantity * 100);
