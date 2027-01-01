@@ -92,6 +92,12 @@ export async function supplierOrderPause(id: SupplierId): Promise<boolean> {
   if (!checked || Date.now() - checked > 15 * 60_000 || data.status !== 'ok') return false;
   return data.level === 'critical' || data.ordersPaused === true;
 }
+export async function runSupplierBalanceChecks() {
+  const limits = await thresholds();
+  const results = [];
+  for (const id of suppliers) results.push(await checkOne(id, limits));
+  return results;
+}
 async function checkOne(id: SupplierId, limits: { warningNaira: number; criticalNaira: number }) {
   const ref = snapshots.doc(id);
   try {
