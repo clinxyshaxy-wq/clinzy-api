@@ -55,7 +55,10 @@ developerApiRouter.post('/request', requireAuth, async (req: Request, res: Respo
       website: website || null,
       status: 'pending',
       createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp()
+      updatedAt: FieldValue.serverTimestamp(),
+      reviewNote: null,
+      reviewedAt: null,
+      reviewedBy: null
     }, { merge: true });
 
     return res.status(201).json({ success: true, status: 'pending' });
@@ -71,7 +74,7 @@ developerApiRouter.get('/status', requireAuth, async (req: Request, res: Respons
     const [requestDoc, developerDoc, keySnapshot] = await Promise.all([
       requests.doc(uid).get(),
       developers.doc(uid).get(),
-      keys.where('uid', '==', uid).where('revoked', '==', false).get()
+      keys.where('uid', '==', uid).get()
     ]);
     const requestData = requestDoc.exists ? requestDoc.data() : null;
     const developerData = developerDoc.exists ? developerDoc.data() : null;
@@ -87,7 +90,7 @@ developerApiRouter.get('/status', requireAuth, async (req: Request, res: Respons
         scopes: developerData.scopes ?? [],
         rateLimitPerMinute: developerData.rateLimitPerMinute ?? 60
       } : null,
-      activeKeyCount: keySnapshot.size
+      activeKeyCount: keySnapshot.docs.filter(doc => doc.data().revoked !== true).length
     });
   } catch {
     return res.status(500).json({ error: 'API_ACCESS_STATUS_UNAVAILABLE' });
@@ -102,8 +105,8 @@ developerApiRouter.post('/keys', requireAuth, async (req: Request, res: Response
       return res.status(403).json({ error: 'API_ACCESS_NOT_APPROVED' });
     }
 
-    const active = await keys.where('uid', '==', uid).where('revoked', '==', false).get();
-    if (active.size >= 5) return res.status(409).json({ error: 'ACTIVE_KEY_LIMIT_REACHED', limit: 5 });
+    const active = await keys.where('uid', '==', uid).get();
+    if (active.docs.filter(doc => doc.data().revoked !== true).length >= 5) return res.status(409).json({ error: 'ACTIVE_KEY_LIMIT_REACHED', limit: 5 });
 
     const label = cleanText(req.body?.label, 60) || 'API key';
     const rawKey = 'clz_live_' + randomBytes(32).toString('hex');
