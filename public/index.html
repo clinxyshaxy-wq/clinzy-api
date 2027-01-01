@@ -1271,12 +1271,24 @@ var clinzyInboxPollBusy=false;
   </section>
 
   <section id="depositPage" class="page">
-   <div class="heading">Add funds</div><div class="subheading">Fund your CLINZY wallet.</div>
-   <div class="card">
-    <div class="field"><label>Amount (₦)</label><input id="depositAmount" type="number" min="100" placeholder="Enter amount"></div>
-    <button class="btn btn-primary full" id="depositButton">Continue to payment</button>
-   </div>
-  </section>
+    <div class="heading">Add funds</div><div class="subheading">Fund your CLINZY wallet using Flutterwave or bank transfer.</div>
+    <div class="card">
+     <div class="field"><label>Amount (₦)</label><input id="depositAmount" type="number" min="100" max="1000000" step="1" placeholder="Enter amount"></div>
+     <button class="btn btn-primary full" id="depositButton">Pay with Flutterwave</button>
+    </div>
+    <div class="card" style="margin-top:12px">
+     <div class="section-head" style="margin-top:0"><strong>OPAY / BANK TRANSFER</strong><span>MANUAL REVIEW</span></div>
+     <div class="notice">Transfer the exact amount to the account below. Your CLINZY wallet is credited only after an admin verifies the transfer in the receiving bank account.</div>
+     <div class="list-item"><span class="muted">Bank</span><strong>Moniepoint MFB</strong></div>
+     <div class="list-item"><span class="muted">Account name</span><strong>Clinton Agbor Obia</strong></div>
+     <div class="list-item"><span class="muted">Account number</span><strong style="font-size:18px;letter-spacing:1px">5004135625</strong></div>
+     <button class="btn btn-dark full" type="button" id="copyCustomerOpayAccount" style="margin-top:10px">Copy account number</button>
+     <div class="field" style="margin-top:14px"><label for="opaySenderName">Name on the account you transferred from</label><input id="opaySenderName" maxlength="100" autocomplete="name" placeholder="Enter sender's bank account name"></div>
+     <div class="field"><label for="opayTransferReference">Transfer reference / session ID</label><input id="opayTransferReference" maxlength="100" placeholder="Enter the reference shown on your receipt"></div>
+     <button class="btn btn-primary full" id="submitOpayDeposit" type="button">I have made the transfer</button>
+     <div class="small muted" id="opayDepositStatus" style="margin-top:9px">Minimum ₦100. Keep your transfer receipt until your wallet is credited.</div>
+    </div>
+   </section>
 
   <section id="transactionsPage" class="page">
    <div class="heading">Order History &amp; Transactions</div><div class="subheading">Track your CLINZY BOOST purchases and review your wallet activity.</div>
@@ -1304,6 +1316,11 @@ var clinzyInboxPollBusy=false;
     <button class="btn btn-dark full" id="copySocioAccount" style="margin-top:12px">Copy account number</button>
     <a class="btn btn-primary full" id="openOpayButton" href="https://apps.apple.com/ng/app/opay-beyond-banking/id1463776084" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:9px">Open OPay</a>
     <div class="small muted" style="line-height:1.7;margin-top:10px">In OPay, choose Transfer → Bank account, select Moniepoint Microfinance Bank, enter the account number and confirm the recipient name before sending. Keep your transfer receipt.</div>
+     <div class="divider" style="margin:14px 0"></div>
+     <div class="section-head" style="margin-top:0"><strong>CUSTOMER WALLET TRANSFERS</strong><span>ADMIN REVIEW</span></div>
+     <div class="small muted">Check your actual Moniepoint transaction history before approving any wallet credit.</div>
+     <button class="btn btn-dark full" type="button" onclick="loadManualDepositAdmin()">Refresh pending transfers</button>
+     <div id="manualDepositAdminList" style="margin-top:10px">Open this panel to load pending transfers.</div>
    </div>
 
    <div class="card hidden" id="adminBoostShortcut">
@@ -2766,7 +2783,7 @@ window.go=page=>{
  if(page==="transactions"){loadTransactions();loadNitroCustomerOrders();}
  if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
  if(page==="boostadmin"){
-  loadBoostAdmin();loadPromoterAdmin();loadNitroAdminOrders();loadSupplierManagementAdmin();
+  loadBoostAdmin();loadPromoterAdmin();loadNitroAdminOrders();loadSupplierManagementAdmin();loadManualDepositAdmin();
   if(window.supplierAlertReminderTimer)clearInterval(window.supplierAlertReminderTimer);
   window.supplierAlertReminderTimer=setInterval(()=>{
    if(document.getElementById("boostadminPage")?.classList.contains("active"))loadSupplierManagementAdmin();
@@ -4039,14 +4056,44 @@ window.__clinzyFirebaseModuleReady=true;
 /* DEPOSIT */
 $("depositButton").onclick=async()=>{
  const amount=Number($("depositAmount").value);
- if(!Number.isFinite(amount)||amount<100)return toast("Enter at least ₦100.");
+ if(!Number.isFinite(amount)||amount<100||amount>1000000)return toast("Enter an amount from ₦100 to ₦1,000,000.");
  const b=$("depositButton");setLoading(b,true,"Connecting...");
  try{
   const d=unwrap(await api("/v1/payments/initialize",{method:"POST",body:JSON.stringify({amount})}));
   const url=d.authorization_url||d.authorizationUrl||d.payment_url||d.url;
   if(!url)throw Error("Payment link not returned.");
   location.href=url;
- }catch(e){toast(e.message)}finally{setLoading(b,false,"Continue to payment")}
+ }catch(e){toast(e.message)}finally{setLoading(b,false,"Pay with Flutterwave")}
+};
+$("copyCustomerOpayAccount")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText("5004135625");toast("Receiving account number copied.");}catch(e){toast("Copy unavailable. Select the account number above.");}});
+$("submitOpayDeposit")?.addEventListener("click",async()=>{
+ const amountNaira=Number($("depositAmount").value),senderName=$("opaySenderName").value.trim(),transferReference=$("opayTransferReference").value.trim();
+ if(!Number.isSafeInteger(amountNaira)||amountNaira<100||amountNaira>1000000)return toast("Enter an amount from ₦100 to ₦1,000,000 above.");
+ if(senderName.length<3||transferReference.length<4)return toast("Enter the sender account name and transfer reference.");
+ const button=$("submitOpayDeposit"),status=$("opayDepositStatus");button.disabled=true;button.textContent="Submitting...";
+ try{
+  const result=await api("/v1/manual-deposits/submit",{method:"POST",body:JSON.stringify({amountNaira,senderName,transferReference})});
+  if(status)status.textContent="Transfer submitted for review. Your wallet has not been credited yet. Reference: "+(result.paymentId||"submitted")+".";
+  $("opayTransferReference").value="";toast("Transfer submitted for admin verification.");
+ }catch(error){toast(error.message||"Could not submit transfer.");}
+ finally{button.disabled=false;button.textContent="I have made the transfer";}
+});
+window.loadManualDepositAdmin=async function(){
+ const host=$("manualDepositAdminList");if(!host)return;
+ host.innerHTML='<div class="small muted">Loading pending transfers...</div>';
+ try{
+  const data=await api("/v1/manual-deposits/admin/pending"),items=Array.isArray(data.deposits)?data.deposits:[];
+  host.innerHTML=items.length?items.map(item=>'<article class="card" style="margin:8px 0;padding:11px"><strong>'+esc(item.email||"Customer")+'</strong><div class="small muted">Amount: '+money(item.amountNaira)+' · Sender: '+esc(item.senderName||"Not supplied")+'</div><div class="small muted">Transfer reference: '+esc(item.transferReference||"")+'</div><div class="small muted">Submitted: '+(item.createdAt?esc(new Date(item.createdAt).toLocaleString("en-NG")):"Date unavailable")+'</div><div style="display:flex;gap:8px;margin-top:9px"><button class="btn btn-primary btn-small" data-manual-deposit-action="approve" data-manual-deposit-id="'+esc(item.id)+'">Approve & credit</button><button class="btn btn-dark btn-small" data-manual-deposit-action="reject" data-manual-deposit-id="'+esc(item.id)+'">Reject</button></div></article>').join(""):'<div class="small muted">No pending OPay transfers.</div>';
+  host.querySelectorAll("[data-manual-deposit-action]").forEach(button=>button.onclick=async()=>{
+   const decision=button.dataset.manualDepositAction,id=button.dataset.manualDepositId;
+   if(!id||!["approve","reject"].includes(decision))return;
+   const warning=decision==="approve"?"Only approve after confirming the exact amount, sender and transfer reference in your actual bank transaction history. Credit this customer's wallet now?":"Reject this transfer submission?";
+   if(!window.confirm(warning))return;
+   button.disabled=true;
+   try{await api("/v1/manual-deposits/admin/"+encodeURIComponent(id)+"/review",{method:"POST",body:JSON.stringify({decision})});toast(decision==="approve"?"Transfer verified and wallet credited.":"Transfer submission rejected.");await loadManualDepositAdmin();}
+   catch(error){toast(error.message||"Could not review transfer.");button.disabled=false;}
+  });
+ }catch(error){host.innerHTML='<div class="small muted">Could not load transfer reviews: '+esc(error.message||"Please retry.")+'</div>';}
 };
 
 async function loadWallet(){
