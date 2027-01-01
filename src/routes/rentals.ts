@@ -314,6 +314,35 @@ rentalsRouter.get(
   }
 );
 
+async function releaseSocioWalletReservation(
+  orderRef: FirebaseFirestore.DocumentReference,
+  walletRef: FirebaseFirestore.DocumentReference,
+  uid: string,
+  amountKobo: number,
+  orderId: string,
+  reason: string
+) {
+  const reserveRef = db.collection('wallet_transactions').doc(orderId + '_reserve');
+  const releaseRef = db.collection('wallet_transactions').doc(orderId + '_release');
+  await db.runTransaction(async transaction => {
+    const [orderSnap, walletSnap, reserveSnap, releaseSnap] = await Promise.all([
+      transaction.get(orderRef), transaction.get(walletRef),
+      transaction.get(reserveRef), transaction.get(releaseRef)
+    ]);
+    if (!orderSnap.exists || !reserveSnap.exists || reserveSnap.data()?.status !== 'held' || releaseSnap.exists) return;
+    const balance = Number(walletSnap.data()?.balanceKobo ?? 0);
+    if (!Number.isSafeInteger(balance) || balance < 0) throw new Error('SOCIOSMS_INVALID_WALLET_BALANCE');
+    transaction.set(walletRef, { currency: 'NGN', balanceKobo: balance + amountKobo, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    transaction.update(reserveRef, { status: 'released', releasedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    transaction.create(releaseRef, {
+      userId: uid, type: 'otp_purchase_release', provider: 'sociosms',
+      amountKobo, status: 'completed', orderId, reason: reason.slice(0, 300),
+      createdAt: FieldValue.serverTimestamp()
+    });
+    transaction.update(orderRef, { status: 'failed', charged: false, failureReason: reason.slice(0, 1000), updatedAt: FieldValue.serverTimestamp() });
+  });
+}
+
 // ======================================================
 // PURCHASE NUMBER
 // POST /v1/rentals/sociosms/purchase
@@ -359,6 +388,8 @@ rentalsRouter.post(
       const walletRef = db.collection('wallets').doc(uid);
       const debitRef = db.collection('wallet_transactions')
         .doc(`${orderId}_debit`);
+      const reserveRef = db.collection('wallet_transactions')
+        .doc(`${orderId}_reserve`);
       const rentalRef = db.collection('rentals').doc(orderId);
 
       const previous = await orderRef.get();
@@ -437,8 +468,9 @@ rentalsRouter.post(
       const reservation = await db.runTransaction(async transaction => {
         const orderDoc = await transaction.get(orderRef);
         const walletDoc = await transaction.get(walletRef);
+        const reserveDoc = await transaction.get(reserveRef);
 
-        if (orderDoc.exists) {
+        if (orderDoc.exists || reserveDoc.exists) {
           return {
             existing: true,
             order: orderDoc.data()
@@ -454,6 +486,15 @@ rentalsRouter.post(
           };
         }
 
+        transaction.set(walletRef, {
+          currency: 'NGN', balanceKobo: balance - chargeKobo,
+          updatedAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+        transaction.create(reserveRef, {
+          userId: uid, type: 'otp_purchase_reserve', provider: 'sociosms',
+          amountKobo: chargeKobo, status: 'held', orderId,
+          createdAt: FieldValue.serverTimestamp()
+        });
         transaction.create(orderRef, {
           userId: uid,
           provider: 'sociosms',
@@ -507,11 +548,7 @@ rentalsRouter.post(
         console.error('SOCIOSMS PURCHASE ERROR:', message);
 
         if (isConfirmedRejection(providerError)) {
-          await orderRef.update({
-            status: 'failed',
-            failureReason: message.slice(0, 1000),
-            updatedAt: FieldValue.serverTimestamp()
-          });
+          await releaseSocioWalletReservation(orderRef, walletRef, uid, chargeKobo, orderId, message);
 
           if (isNoNumbersRejection(providerError)) {
             return res.status(409).json({
@@ -543,8 +580,8 @@ rentalsRouter.post(
           success: false,
           orderId,
           status: 'pending_review',
-          charged: false,
-          message: 'Supplier response is uncertain. Your wallet has not been charged. Please do not retry.'
+          charged: false, walletReserved: true,
+          message: 'Supplier response is uncertain. The order amount is reserved, not captured, while CLINZY checks the result. Do not retry.'
         });
       }
 
@@ -577,8 +614,8 @@ rentalsRouter.post(
           success: false,
           orderId,
           status: 'pending_review',
-          charged: false,
-          message: 'Supplier response needs checking. Your wallet has not been charged. Do not retry.'
+          charged: false, walletReserved: true,
+          message: 'Supplier response needs checking. The order amount is reserved, not captured, while CLINZY checks the result. Do not retry.'
         });
       }
 
@@ -587,6 +624,7 @@ rentalsRouter.post(
         const latestWallet = await transaction.get(walletRef);
         const existingRental = await transaction.get(rentalRef);
         const existingDebit = await transaction.get(debitRef);
+        const existingReserve = await transaction.get(reserveRef);
 
         if (!latestOrder.exists) {
           throw new Error('SOCIOSMS_LOCAL_ORDER_NOT_FOUND');
@@ -603,12 +641,49 @@ rentalsRouter.post(
         }
 
         const balance = Number(latestWallet.data()?.balanceKobo ?? 0);
-
-        if (
-          !existingDebit.exists &&
-          (!Number.isFinite(balance) || balance < finalChargeKobo)
-        ) {
+        const reservedKobo = Number(existingReserve.data()?.amountKobo ?? 0);
+        if (!existingDebit.exists && (!existingReserve.exists || existingReserve.data()?.status !== 'held')) {
+          throw new Error('SOCIOSMS_WALLET_RESERVATION_MISSING');
+        }
+        const adjustmentKobo = reservedKobo - finalChargeKobo;
+        if (!existingDebit.exists && adjustmentKobo < 0 &&
+            (!Number.isSafeInteger(balance) || balance < Math.abs(adjustmentKobo))) {
           if (!existingRental.exists) {
+            transaction.create(rentalRef, {
+              userId: uid, provider: 'sociosms', providerRentalId,
+              serviceSlug: service, countryId: country,
+              server: server || selectedOffer.server || null, phoneNumber,
+              providerPriceNgn: finalSupplierPrice, amountKobo: finalChargeKobo,
+              status: 'pending_review', orderId, createdAt: FieldValue.serverTimestamp()
+            });
+          }
+          transaction.update(orderRef, {
+            status: 'pending_review', rentalId: rentalRef.id,
+            providerRentalId, phoneNumber,
+            failureReason: 'Supplier final price exceeded the reserved wallet amount.',
+            updatedAt: FieldValue.serverTimestamp()
+          });
+          return { completed: false, insufficient: true, balance: Number.isFinite(balance) ? balance : 0 };
+        }
+        if (!existingDebit.exists) {
+          if (adjustmentKobo !== 0) {
+            transaction.set(walletRef, {
+              balanceKobo: balance + adjustmentKobo,
+              updatedAt: FieldValue.serverTimestamp()
+            }, { merge: true });
+          }
+          transaction.update(reserveRef, {
+            status: 'captured', capturedAmountKobo: finalChargeKobo,
+            capturedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+          });
+          transaction.create(debitRef, {
+            userId: uid, type: 'otp_purchase', provider: 'sociosms',
+            amountKobo: finalChargeKobo, status: 'completed', orderId,
+            createdAt: FieldValue.serverTimestamp()
+          });
+        }
+
+        if (!existingRental.exists) {
             transaction.create(rentalRef, {
               userId: uid,
               provider: 'sociosms',
