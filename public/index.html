@@ -1120,6 +1120,8 @@ var clinzyInboxPollBusy=false;
     <div class="small muted" id="nitroCatalogueSummary" style="margin:8px 0">Catalogue has not been loaded yet.</div>
     <button class="btn btn-primary full" id="nitroCatalogueRefresh" type="button" onclick="window.loadNitroAdminCatalogue && window.loadNitroAdminCatalogue()">Load / refresh Nitro catalogue</button>
     <div id="nitroCatalogueStatus" class="notice" style="margin-top:10px">Tap refresh to retrieve the live catalogue from Nitro.</div>
+    <button class="btn btn-dark full" id="nitroSupplierDiagnosticsButton" type="button" onclick="checkNitroSupplierDiagnostics()" style="margin-top:9px">Check all Nitro supplier services</button>
+    <div id="nitroSupplierDiagnosticsResult" class="small muted" role="status" aria-live="polite" style="margin-top:10px;white-space:pre-wrap;line-height:1.65">No full supplier check has been run yet.</div>
     <div id="nitroCatalogueResults" style="margin-top:10px"></div>
    </div>
    <div class="card" id="supplierManagementAdmin">
@@ -2198,37 +2200,46 @@ let youngPgVpnLoadPromise=null;
 async function checkYoungPgDiagnostics(){
  const button=$("youngPgDiagnosticsButton"),host=$("youngPgDiagnosticsResult");
  if(!isClinzyAdmin()){if(host)host.textContent="Admin access required.";return;}
- if(button){button.disabled=true;button.textContent="Checking YoungPG...";}
- if(host)host.textContent="Requesting live supplier category and listing fields...";
+ if(button){button.disabled=true;button.textContent="Checking all YoungPG categories...";}
+ const lines=["Starting a full YoungPG account catalogue inspection...","This checks every category returned by YoungPG and the first live listing page for each category.",""];
+ if(host)host.textContent=lines.join("\n");
  try{
-  const result=await api("/v1/accounts/admin/catalog-diagnostics");
-  const lines=[
-   "Checked: "+(result.checkedAt||"just now"),
-   "Categories returned: "+Number(result.categoryCount||0),
-   "Facebook, Instagram and VPN stock checks are below.",
-   
-   
-   
-   "",
-   "Categories:",
-   ...(result.categories||[]).map(x=>"• "+String(x.name)+" (ID: "+String(x.id)+")"),
-   "",
-   "Supplier stock and price samples:"
-  ];
-  for(const sample of (result.listingPage?.samples||[])){
-   lines.push("• "+sample.title);
-   lines.push("  Keys: "+(sample.keys||[]).join(", "));
-   lines.push("  Price/stock fields: "+JSON.stringify(sample.numericCommercialFields||{}));
+  const catalogue=await api("/v1/accounts/admin/catalog-diagnostics");
+  const categories=Array.isArray(catalogue.categories)?catalogue.categories:[];
+  lines.push("Checked: "+(catalogue.checkedAt||"just now"));
+  lines.push("Categories returned: "+categories.length);
+  lines.push("");
+  if(!categories.length)throw Error("YoungPG returned no categories.");
+  let totalListings=0,totalPriced=0,totalMissingPrice=0,totalKnownStock=0,totalUnknownStock=0,totalStock=0,failed=0;
+  for(let i=0;i<categories.length;i++){
+   const category=categories[i],id=String(category.id||"").trim(),name=String(category.name||id);
+   if(!id)continue;
+   lines.push("CATEGORY "+(i+1)+"/"+categories.length+": "+name+" (ID "+id+")");
+   if(host)host.textContent=lines.join("\n")+"\nChecking category listings...";
+   try{
+    const probe=await api("/v1/accounts/admin/catalog-diagnostics?category_id="+encodeURIComponent(id));
+    totalListings+=Number(probe.returned||0);totalPriced+=Number(probe.pricedCount||0);totalMissingPrice+=Number(probe.missingPriceCount||0);
+    totalKnownStock+=Number(probe.stockKnownCount||0);totalUnknownStock+=Number(probe.stockUnknownCount||0);totalStock+=Number(probe.stockTotalOnPage||0);
+    lines.push("  Listings on first page: "+Number(probe.returned||0)+" · with price: "+Number(probe.pricedCount||0)+" · missing price: "+Number(probe.missingPriceCount||0));
+    lines.push("  Stock known: "+Number(probe.stockKnownCount||0)+" · stock not supplied: "+Number(probe.stockUnknownCount||0)+" · total reported stock on page: "+Number(probe.stockTotalOnPage||0).toLocaleString("en-NG"));
+    if(probe.meta)lines.push("  Pagination: "+JSON.stringify(probe.meta));
+    for(const sample of (probe.samples||[]).slice(0,3))lines.push("  • "+String(sample.title||"Untitled")+" · price "+(sample.price_ngn==null?"not supplied":"₦"+sample.price_ngn)+" · stock "+(sample.available_stock==null?"not supplied":sample.available_stock));
+   }catch(error){failed++;lines.push("  CHECK FAILED · HTTP "+String(error?.status||"unknown")+" · "+String(error?.message||"Supplier request failed").slice(0,150));}
+   lines.push("");
+   if(host)host.textContent=lines.join("\n");
   }
-  lines.push("","Direct category stock checks (first page):");
-  for(const [id,label] of [["1","Facebook Accounts"],["2","Instagram Accounts"],["37","PREMIUM VPN"]]){
-   const probe=result.categoryProbes?.[id];
-   lines.push("• "+label+" (ID "+id+"): "+(probe?.error?probe.error+" · HTTP "+probe.status:(probe?probe.returned+" listings · stock field "+(probe.stockFieldPresent?"present":"not present")+" · stock on page "+Number(probe.stockTotalOnPage||0).toLocaleString("en-NG"):"No result")));
-   if(probe?.meta)lines.push("  Pagination: "+JSON.stringify(probe.meta));
-  }
+  lines.push("FULL CHECK SUMMARY");
+  lines.push("Categories checked: "+(categories.length-failed)+"/"+categories.length+" · failed: "+failed);
+  lines.push("Listings inspected (first page per category): "+totalListings);
+  lines.push("Listings with price: "+totalPriced+" · missing price: "+totalMissingPrice);
+  lines.push("Listings with reported stock: "+totalKnownStock+" · stock not supplied: "+totalUnknownStock);
+  lines.push("Total reported stock on inspected pages: "+totalStock.toLocaleString("en-NG"));
+  lines.push("");
+  lines.push("Note: this is a live supplier snapshot of the first page returned for each category; it does not place orders.");
   if(host)host.textContent=lines.join("\n");
  }catch(error){
-  if(host)host.textContent="Supplier check failed. HTTP "+String(error?.status||error?.statusCode||"unknown")+". "+String(error?.message||error);
+  lines.push("Full check could not finish: "+String(error?.message||"Supplier request failed"));
+  if(host)host.textContent=lines.join("\n");
  }finally{
   if(button){button.disabled=false;button.textContent="Check supplier data";}
  }
@@ -3621,6 +3632,36 @@ async function loadNitroAdminCatalogue(){
  }finally{button.disabled=false;button.textContent="Load / refresh Nitro catalogue"}
 }
 window.loadNitroAdminCatalogue=loadNitroAdminCatalogue;
+async function checkNitroSupplierDiagnostics(){
+ const button=$("nitroSupplierDiagnosticsButton"),host=$("nitroSupplierDiagnosticsResult");
+ if(!isClinzyAdmin()){if(host)host.textContent="Admin access required.";return;}
+ if(button){button.disabled=true;button.textContent="Checking every Nitro service...";}
+ if(host)host.textContent="Requesting the complete live Nitro service catalogue...";
+ try{
+  const result=await api("/v1/boost/nitro/admin/catalog-diagnostics");
+  const services=Array.isArray(result.services)?result.services:[];
+  const lines=[
+   "Checked: "+(result.checkedAt||"just now"),
+   "Supplier: Nitro · Currency: NGN",
+   "Services returned: "+Number(result.serviceCount||services.length),
+   "Services with a returned price: "+Number(result.pricedServiceCount||0),
+   "Services without a returned price: "+Number(result.servicesWithoutPrice||0),
+   "Services with an explicit stock field: "+Number(result.stockReportedCount||0),
+   "Services where Nitro supplies no stock count: "+Number(result.stockNotSuppliedCount||0),
+   "Categories: "+(result.categories||[]).join(", "),
+   "",
+   "SERVICE DETAILS"
+  ];
+  for(const item of services){
+   lines.push("• "+String(item.name||"Unnamed service")+" (ID "+String(item.id||"—")+")");
+   lines.push("  Category: "+String(item.category||"not supplied")+" · Supplier rate/1,000: "+(item.supplierRatePer1000Naira==null?"not supplied":"₦"+item.supplierRatePer1000Naira));
+   lines.push("  Limits: "+(item.min??"not supplied")+"–"+(item.max??"not supplied")+" · Stock: "+(item.stockField?String(item.stock):"not supplied by Nitro"));
+  }
+  if(host)host.textContent=lines.join("\n");
+ }catch(error){if(host)host.textContent="Nitro full check failed. HTTP "+String(error?.status||"unknown")+" · "+String(error?.message||error);}
+ finally{if(button){button.disabled=false;button.textContent="Check all Nitro supplier services";}}
+}
+window.checkNitroSupplierDiagnostics=checkNitroSupplierDiagnostics;
 $("nitroCatalogueSearch")?.addEventListener("input",renderNitroAdminCatalogue);
 $("nitroCataloguePlatform")?.addEventListener("change",renderNitroAdminCatalogue);
 
