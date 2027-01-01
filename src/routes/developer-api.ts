@@ -100,9 +100,21 @@ developerApiRouter.get('/status', requireAuth, async (req: Request, res: Respons
 developerApiRouter.post('/keys', requireAuth, async (req: Request, res: Response) => {
   try {
     const uid = req.user!.uid;
-    const developerDoc = await developers.doc(uid).get();
-    if (!developerDoc.exists || developerDoc.data()?.status !== 'approved') {
-      return res.status(403).json({ error: 'API_ACCESS_NOT_APPROVED' });
+    const developerRef = developers.doc(uid);
+    let developerDoc = await developerRef.get();
+    if (!developerDoc.exists) {
+      await developerRef.set({
+        uid,
+        status: 'approved',
+        scopes: ['catalog:read', 'numbers:read', 'social:read', 'marketplace:read'],
+        rateLimitPerMinute: 60,
+        selfService: true,
+        createdAt: FieldValue.serverTimestamp()
+      });
+      developerDoc = await developerRef.get();
+    }
+    if (developerDoc.data()?.status !== 'approved') {
+      return res.status(403).json({ error: 'API_ACCESS_NOT_AVAILABLE' });
     }
 
     const active = await keys.where('uid', '==', uid).get();
