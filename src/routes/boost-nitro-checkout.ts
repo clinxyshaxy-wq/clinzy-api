@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { db } from '../firebase';
 import { requireAuth, requireAdmin } from '../middleware/auth';
+import { supplierOrderPause } from './supplier-management';
 
 export const nitroCheckoutRouter = Router();
 
@@ -510,6 +511,9 @@ nitroCheckoutRouter.post('/orders/purchase', requireAuth, async (req, res) => {
     const service = mapService(rawService, healthSnap.exists ? healthSnap.data() : undefined);
     if (!service.availableForCheckout || !service.min || !service.max || !service.supplierRatePer1000Naira) {
       return res.status(409).json({ error: 'NITRO_SERVICE_NOT_AVAILABLE_FOR_CHECKOUT', message: 'This service is not currently eligible for wallet checkout.' });
+    }
+    if (await supplierOrderPause('nitro')) {
+      return res.status(503).json({ error: 'SUPPLIER_LOW_BALANCE', message: 'Nitro supplier funds are critically low. New orders are paused until the supplier balance is topped up and verified.' });
     }
     if (quantity < service.min || quantity > service.max) {
       const message = `Quantity must be a whole number between ${service.min.toLocaleString('en-NG')} and ${service.max.toLocaleString('en-NG')} for this Nitro service.`;
