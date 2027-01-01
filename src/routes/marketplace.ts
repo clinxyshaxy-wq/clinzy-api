@@ -454,13 +454,19 @@ sociosmsMarketplaceRouter.get(
 
     try {
       const checkedAt = new Date().toISOString();
-      const serviceResult = await getSocioServices();
-      const services = getArray(serviceResult, 'services')
-        .map(item => ({
-          id: text(item?.id ?? item?.service),
-          name: text(item?.name ?? item?.id ?? item?.service)
-        }))
-        .filter(item => item.id && item.name);
+
+      // Only request the full catalogue for the initial catalogue lookup.
+      // Per-service and per-country checks must not refetch every service.
+      let services: any[] = [];
+      if (!service) {
+        const serviceResult = await getSocioServices();
+        services = getArray(serviceResult, 'services')
+          .map(item => ({
+            id: text(item?.id ?? item?.service ?? item?.slug ?? item?.serviceSlug ?? item?.service_slug),
+            name: text(item?.name ?? item?.title ?? item?.id ?? item?.service ?? item?.slug ?? item?.serviceSlug ?? item?.service_slug)
+          }))
+          .filter(item => item.id && item.name);
+      }
 
       let countries: any[] = [];
       let offers: any[] = [];
