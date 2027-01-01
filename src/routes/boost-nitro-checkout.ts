@@ -55,8 +55,46 @@ async function nitroRequest(params: Record<string, string>) {
   });
   const raw = await response.text();
   let data: any;
-  try { data = JSON.parse(raw); } catch { throw new Error('NITRO_INVALID_RESPONSE'); }
-  if (!response.ok) throw new Error('NITRO_HTTP_' + response.status);
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    if (params.action === 'add') {
+      console.error(JSON.stringify({
+        level: 'error',
+        event: 'NITRO_ORDER_RESPONSE_INVALID_JSON',
+        upstreamStatus: response.status,
+        responseLength: raw.length,
+        serviceId: clean(params.service, 40),
+        quantity: clean(params.quantity, 20)
+      }));
+    }
+    throw new Error('NITRO_INVALID_RESPONSE');
+  }
+  if (!response.ok) {
+    if (params.action === 'add') {
+      console.error(JSON.stringify({
+        level: 'error',
+        event: 'NITRO_ORDER_HTTP_REJECTED',
+        upstreamStatus: response.status,
+        serviceId: clean(params.service, 40),
+        quantity: clean(params.quantity, 20),
+        providerError: clean(data?.error || data?.message, 240) || null
+      }));
+    }
+    throw new Error('NITRO_HTTP_' + response.status);
+  }
+  if (params.action === 'add') {
+    console.info(JSON.stringify({
+      level: data?.order ? 'info' : 'warn',
+      event: data?.order ? 'NITRO_ORDER_ACCEPTED' : 'NITRO_ORDER_RESPONSE',
+      upstreamStatus: response.status,
+      serviceId: clean(params.service, 40),
+      quantity: clean(params.quantity, 20),
+      providerOrderId: data?.order !== undefined && data?.order !== null ? clean(data.order, 80) : null,
+      providerError: clean(data?.error || data?.message, 240) || null,
+      responseFields: data && typeof data === 'object' && !Array.isArray(data) ? Object.keys(data).slice(0, 20) : []
+    }));
+  }
   return data;
 }
 
@@ -288,6 +326,14 @@ async function submitPaidOrder(orderId: string) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'NITRO_SUBMISSION_UNCERTAIN';
+    console.error(JSON.stringify({
+      level: 'error',
+      event: 'NITRO_ORDER_SUBMISSION_UNCERTAIN',
+      orderId,
+      serviceId: clean(order.supplierServiceId, 40),
+      quantity: clean(order.quantity, 20),
+      error: message.slice(0, 180)
+    }));
     await orderRef.update({
       supplierStatus: 'pending_review',
       supplierError: message.slice(0, 180),
@@ -337,6 +383,17 @@ async function submitPaidOrder(orderId: string) {
 
   const providerError = clean(providerResult?.error || providerResult?.message, 240);
   const isDefinitiveRejection = !!providerError;
+  console.warn(JSON.stringify({
+    level: isDefinitiveRejection ? 'warn' : 'error',
+    event: isDefinitiveRejection ? 'NITRO_ORDER_REJECTED' : 'NITRO_ORDER_RESPONSE_MISSING_ID',
+    orderId,
+    serviceId: clean(order.supplierServiceId, 40),
+    serviceName: clean(order.serviceName, 120),
+    quantity: clean(order.quantity, 20),
+    providerError: providerError || null,
+    responseFields: providerResult && typeof providerResult === 'object' && !Array.isArray(providerResult)
+      ? Object.keys(providerResult).slice(0, 20) : []
+  }));
   if (isDefinitiveRejection) {
     const availability = classifyNitroAvailability(providerError);
     await serviceHealth.doc(String(order.supplierServiceId)).set({
