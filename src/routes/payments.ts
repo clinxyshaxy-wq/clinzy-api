@@ -156,8 +156,8 @@ paymentsRouter.post('/initialize', requireAuth, async (req, res) => {
             email
           },
           customizations: {
-            title: 'CLINZY NUMBERS',
-            description: 'Wallet funding'
+            title: 'CLINZY',
+            description: 'Wallet funding for CLINZY services'
           },
           meta: {
             uid: req.user!.uid,
