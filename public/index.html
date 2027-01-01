@@ -2788,7 +2788,7 @@ function renderNitroCustomerServices(){
  apps.forEach(app=>{
   if(known.has(boostAppKey(app)))return;
   const button=document.createElement("button");button.type="button";button.className="boost-platform";button.dataset.platform=app;
-  button.innerHTML='<span class="boost-platform-mark other-mark">'+esc(app.slice(0,1).toUpperCase())+'</span><span>'+esc(app)+'</span><span class="boost-platform-arrow">›</span>';
+  button.innerHTML='<span class="boost-platform-mark brand-logo">'+logoHtml(app)+'</span><span>'+esc(app)+'</span><span class="boost-platform-arrow">›</span>';
   button.addEventListener("click",()=>selectBoostPlatform(app));
   const more=grid.querySelector('[data-platform="Other"]');if(more)grid.insertBefore(button,more);else grid.appendChild(button);
   known.add(boostAppKey(app));
@@ -4040,10 +4040,20 @@ function brand(name){
 function logoHtml(name){
  const b=brand(name);
  const fallback=esc(b.mark);
- const logoUrl=b.domain?"https://www.google.com/s2/favicons?domain="+b.domain+"&sz=128":(b.slug?"https://cdn.simpleicons.org/"+b.slug+"/"+b.color:"");
- const image=logoUrl?'<img loading="lazy" decoding="async" fetchpriority="low" src="'+logoUrl+'" alt="" aria-hidden="true" style="position:absolute;inset:6px;margin:auto;width:23px;height:23px;object-fit:contain;display:block;background:#111" onerror="this.remove()">':"";
+ const domains={instagram:"instagram.com",whatsapp:"whatsapp.com",telegram:"telegram.org",facebook:"facebook.com",tiktok:"tiktok.com",bluesky:"bsky.app",google:"google.com",youtube:"youtube.com",x:"x.com",discord:"discord.com",snapchat:"snapchat.com",microsoft:"microsoft.com",microsoftoutlook:"outlook.com",reddit:"reddit.com",linkedin:"linkedin.com",pinterest:"pinterest.com",apple:"apple.com",audiomack:"audiomack.com",threads:"threads.net",github:"github.com",openai:"openai.com"};
+ const domain=b.domain||domains[b.slug]||"";
+ const logoUrl=b.slug?"https://cdn.simpleicons.org/"+b.slug+"/"+b.color:(domain?"https://www.google.com/s2/favicons?domain="+domain+"&sz=128":"");
+ const fallbackHandler=domain?"if(this.dataset.fallback){this.remove()}else{this.dataset.fallback='1';this.src='https://www.google.com/s2/favicons?domain="+domain+"&sz=128'}":"this.remove()";
+ const image=logoUrl?'<img loading="lazy" decoding="async" fetchpriority="low" src="'+logoUrl+'" alt="" aria-hidden="true" style="position:absolute;inset:6px;margin:auto;width:23px;height:23px;object-fit:contain;display:block;background:#111" onerror="'+fallbackHandler+'">':"";
  return '<span class="service-logo" style="position:relative;background:#111;color:#fff;-webkit-text-fill-color:#fff" aria-hidden="true">'+fallback+image+'</span>';
 }
+function refreshBoostPlatformLogos(){
+ document.querySelectorAll("#boostPlatformGrid .boost-platform[data-platform]").forEach(button=>{
+  const mark=button.querySelector(".boost-platform-mark");
+  if(mark)mark.innerHTML=logoHtml(button.dataset.platform);
+ });
+}
+refreshBoostPlatformLogos();
 
 function renderServices(){
  const input=$("servicesSearch");
