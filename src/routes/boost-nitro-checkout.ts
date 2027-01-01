@@ -146,6 +146,10 @@ function parseNitroQuantityLimits(message: unknown): { min: number; max: number 
   return Number.isSafeInteger(min) && min > 0 && Number.isSafeInteger(max) && max >= min
     ? { min, max } : null;
 }
+function isCustomCommentsType(type: unknown): boolean {
+  return ['custom comments', 'custom_comments', 'customcomments'].includes(clean(type, 80).toLowerCase());
+}
+
 function mapService(item: NitroService, health?: any) {
   const rate = Number(item.rate);
   // Nitro's catalogue currently documents no stock field. Accept common
@@ -196,7 +200,9 @@ function mapService(item: NitroService, health?: any) {
     availabilityCheckMode: 'supplier_order_submission',
     availabilityLabel: health?.status === 'temporarily_unavailable' ? 'Nitro reported this service unavailable' : health?.status === 'discontinued' ? 'Discontinued by Nitro' : health?.status === 'accepted' ? 'Nitro accepted a previous order · rechecked on every new order' : 'Nitro checks availability when your order is submitted',
     availabilityCheckedAt: health?.checkedAt || null,
-    availableForCheckout: valid && clean(item.type, 80).toLowerCase() === 'default' && !['temporarily_unavailable', 'discontinued'].includes(health?.status)
+    requiresComments: isCustomCommentsType(item.type),
+    supportedOrderType: clean(item.type, 80).toLowerCase() === 'default' || isCustomCommentsType(item.type),
+    availableForCheckout: valid && (clean(item.type, 80).toLowerCase() === 'default' || isCustomCommentsType(item.type)) && !['temporarily_unavailable', 'discontinued'].includes(health?.status)
   };
 }
 
@@ -373,7 +379,8 @@ async function submitPaidOrder(orderId: string) {
       action: 'add',
       service: String(order.supplierServiceId),
       link: String(order.link),
-      quantity: String(order.quantity)
+      quantity: String(order.quantity),
+      ...(order.comments ? { comments: String(order.comments) } : {})
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'NITRO_SUBMISSION_UNCERTAIN';
@@ -622,6 +629,7 @@ nitroCheckoutRouter.post('/orders/purchase', requireAuth, async (req, res) => {
     const serviceId = clean(req.body?.serviceId, 40);
     const quantity = Number(req.body?.quantity);
     const link = validateLink(req.body?.link);
+    const comments = clean(req.body?.comments, 5000);
     const requestId = clean(req.body?.requestId, 80);
     if (!serviceId || !Number.isSafeInteger(quantity) || quantity < 1 ||
         !/^[a-zA-Z0-9_-]{8,80}$/.test(requestId)) {
@@ -638,6 +646,12 @@ nitroCheckoutRouter.post('/orders/purchase', requireAuth, async (req, res) => {
     }
     if (await supplierOrderPause('nitro')) {
       return res.status(503).json({ error: 'SUPPLIER_LOW_BALANCE', message: 'Nitro supplier funds are critically low. New orders are paused until the supplier balance is topped up and verified.' });
+    }
+    if (service.requiresComments) {
+      const lines = comments.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      if (!comments || lines.length !== quantity || lines.some(line => line.length > 500)) {
+        return res.status(400).json({ error: 'NITRO_COMMENTS_REQUIRED', message: `Enter exactly ${quantity.toLocaleString('en-NG')} comments, one per line (maximum 500 characters per comment).` });
+      }
     }
     if (quantity < service.min || quantity > service.max) {
       const message = `Quantity must be a whole number between ${service.min.toLocaleString('en-NG')} and ${service.max.toLocaleString('en-NG')} for this Nitro service.`;
@@ -707,6 +721,7 @@ nitroCheckoutRouter.post('/orders/purchase', requireAuth, async (req, res) => {
         serviceType: service.type,
         link,
         quantity,
+        ...(service.requiresComments ? { comments } : {}),
         currency: 'NGN',
         supplierRatePer1000Naira: service.supplierRatePer1000Naira,
         supplierCostKobo,
@@ -783,6 +798,7 @@ nitroCheckoutRouter.post('/orders/initialize', requireAuth, async (req, res) => 
     const serviceId = clean(req.body?.serviceId, 40);
     const quantity = Number(req.body?.quantity);
     const link = validateLink(req.body?.link);
+    const comments = clean(req.body?.comments, 5000);
     if (!serviceId || !Number.isSafeInteger(quantity) || quantity < 1) {
       return res.status(400).json({ error: 'INVALID_NITRO_ORDER_DETAILS' });
     }
@@ -797,6 +813,12 @@ nitroCheckoutRouter.post('/orders/initialize', requireAuth, async (req, res) => 
     }
     if (await supplierOrderPause('nitro')) {
       return res.status(503).json({ error: 'SUPPLIER_LOW_BALANCE', message: 'Nitro supplier funds are not currently verified as safe. New payments are paused until the supplier balance is checked.' });
+    }
+    if (service.requiresComments) {
+      const lines = comments.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      if (!comments || lines.length !== quantity || lines.some(line => line.length > 500)) {
+        return res.status(400).json({ error: 'NITRO_COMMENTS_REQUIRED', message: `Enter exactly ${quantity.toLocaleString('en-NG')} comments, one per line (maximum 500 characters per comment).` });
+      }
     }
     if (quantity < service.min || quantity > service.max) {
       const message = `Quantity must be a whole number between ${service.min.toLocaleString('en-NG')} and ${service.max.toLocaleString('en-NG')} for this Nitro service.`;
@@ -824,6 +846,7 @@ nitroCheckoutRouter.post('/orders/initialize', requireAuth, async (req, res) => 
       serviceType: service.type,
       link,
       quantity,
+      ...(service.requiresComments ? { comments } : {}),
       currency: 'NGN',
       supplierRatePer1000Naira: service.supplierRatePer1000Naira,
       supplierCostKobo,
