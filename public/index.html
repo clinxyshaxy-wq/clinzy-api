@@ -3453,7 +3453,7 @@ async function loadNitroAdminCatalogue(){
  button.disabled=true;button.textContent="Loading Nitro catalogue...";
  status.textContent="Connecting securely to Nitro...";
  try{
-  const data=await api("/v1/boost/nitro/catalog");
+  const data=await api("/v1/boost/nitro/customer-catalog");
   nitroAdminServices=Array.isArray(data.services)?data.services:[];
   nitroAdminLoadedAt=data.checkedAt||new Date().toISOString();
   const select=$("nitroCataloguePlatform");
