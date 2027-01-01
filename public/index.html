@@ -3440,12 +3440,12 @@ function renderNitroAdminCatalogue(){
  });
  const shown=filtered.slice(0,100);
  host.innerHTML=shown.length?shown.map(item=>{
-  const price=item.priceStatus==="available"&&Number.isFinite(Number(item.customerRatePer1000Naira));
+  const price=Number.isFinite(Number(item.customerRatePer1000Naira))&&Number(item.customerRatePer1000Naira)>0;
   return '<article class="boost-admin-service" style="margin-bottom:9px"><div class="boost-admin-service-head"><div><div class="boost-admin-kicker">'+esc(item.platform||item.category||"Other")+' · '+esc(item.type||"Service")+' · ID '+esc(item.supplierServiceId)+'</div><strong>'+esc(item.name||"Unnamed service")+'</strong></div><span class="boost-admin-state '+(price?'is-active':'is-inactive')+'">'+(price?'RATE AVAILABLE':'RATE MISSING')+'</span></div><div class="boost-admin-package-meta" style="margin-top:8px">Supplier rate / 1,000: <strong>'+formatNitroNaira(item.supplierRatePer1000Naira)+'</strong></div><div class="boost-admin-package-meta">Customer rate / 1,000 (20% markup): <strong>'+formatNitroNaira(item.customerRatePer1000Naira)+'</strong></div><div class="boost-admin-package-meta">Order limits: '+(item.min??"—")+' to '+(item.max??"—")+' · Refill: '+(item.refill?"Yes":"No")+' · Cancel: '+(item.cancel?"Yes":"No")+'</div>'+(item.description?'<p class="boost-admin-description">'+esc(item.description)+'</p>':"")+'</article>';
  }).join(""):'<div class="empty">No Nitro services match this search.</div>';
  if(filtered.length>shown.length)host.insertAdjacentHTML("beforeend",'<div class="small muted" style="text-align:center;padding:10px">Showing the first 100 of '+filtered.length+' matching services. Refine your search to see others.</div>');
  const summary=$("nitroCatalogueSummary");
- if(summary)summary.textContent=nitroAdminServices.length.toLocaleString("en-NG")+" services loaded · "+filtered.length.toLocaleString("en-NG")+" match · "+nitroAdminServices.filter(x=>x.priceStatus==="missing").length.toLocaleString("en-NG")+" without a returned rate"+(nitroAdminLoadedAt?" · Updated "+new Date(nitroAdminLoadedAt).toLocaleString("en-NG"):"");
+ if(summary)summary.textContent=nitroAdminServices.length.toLocaleString("en-NG")+" services loaded · "+filtered.length.toLocaleString("en-NG")+" match · "+nitroAdminServices.filter(x=>!(Number.isFinite(Number(x.customerRatePer1000Naira))&&Number(x.customerRatePer1000Naira)>0)).length.toLocaleString("en-NG")+" without a returned rate"+(nitroAdminLoadedAt?" · Updated "+new Date(nitroAdminLoadedAt).toLocaleString("en-NG"):"");
 }
 async function loadNitroAdminCatalogue(){
  const status=$("nitroCatalogueStatus"),button=$("nitroCatalogueRefresh");
