@@ -2985,7 +2985,7 @@ function renderBoostCustomerServices(){
   const supported=String(item.type||"").toLowerCase()==="default";
   const usable=item.availableForCheckout===true&&supported&&Number(item.customerRatePer1000Naira)>0;
   const server=[item.tier,item.country].filter(Boolean).join(" · ")||"Server details not supplied";
-  const stock=item.stock!==null&&item.stock!==undefined&&Number.isFinite(Number(item.stock))?"Stock: "+Number(item.stock).toLocaleString("en-NG"):"Live stock not published by Nitro";
+  const stock=item.stock!==null&&item.stock!==undefined&&Number.isFinite(Number(item.stock))?"Nitro-reported stock: "+Number(item.stock).toLocaleString("en-NG"):"Stock count not supplied by Nitro · availability checked on order submission";
   const availability=item.availabilityLabel||"Listed by Nitro · checked at checkout";
   const rate=Number(item.customerRatePer1000Naira)>0?nitroCustomerMoney(item.customerRatePer1000Naira)+" / 1,000":"Price unavailable";
   const buttonLabel=blocked?"Unavailable":usable?"BUY":supported?"Price unavailable":"Not supported";
