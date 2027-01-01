@@ -1303,11 +1303,6 @@ var clinzyInboxPollBusy=false;
     <div class="field" style="margin:0"><select id="languageSelect" aria-label="Choose language">
      <option value="en">English</option><option value="ha">Hausa</option><option value="yo">Yoruba</option><option value="ig">Igbo</option><option value="fr">Français</option><option value="ar">العربية</option>
     </select></div>
-   </div>   <div class="card" id="deleteAccountCard">
-    <div class="section-head" style="margin-top:0"><strong>Delete account</strong></div>
-    <p class="small muted" style="line-height:1.65">Request permanent account deletion. We first review active rentals, pending refunds and wallet balances. Essential financial records may be retained where required. Your account remains available until review is complete.</p>
-    <button class="btn btn-danger full" id="requestAccountDeletion" type="button">Request account deletion</button>
-    <div class="small muted" id="accountDeletionStatus" role="status" aria-live="polite" style="line-height:1.6;margin-top:9px"></div>
    </div>
    <div class="card" id="accountLinksCard">
     <div class="section-head" style="margin-top:0"><strong>INFORMATION &amp; SUPPORT</strong></div>
@@ -1321,6 +1316,12 @@ var clinzyInboxPollBusy=false;
     <div class="list-item" role="button" tabindex="0" onclick="go('blog')">Blog <span>›</span></div>
     <div class="list-item" role="button" tabindex="0" onclick="go('about')">About <span>›</span></div>
     <div class="list-item" role="button" tabindex="0" onclick="go('contact')">Contact <span>›</span></div>
+   </div>
+   <div class="card" id="deleteAccountCard" style="padding:12px;margin-bottom:8px">
+    <div class="section-head" style="margin-top:0;margin-bottom:6px"><strong>Delete account</strong></div>
+    <p class="small muted" style="line-height:1.5;margin:0 0 9px">Request permanent account deletion. We first review active rentals, pending refunds and wallet balances. Essential financial records may be retained where required. Your account remains available until review is complete.</p>
+    <button class="btn btn-danger btn-small" id="requestAccountDeletion" type="button">Request account deletion</button>
+    <div class="small muted" id="accountDeletionStatus" role="status" aria-live="polite" style="line-height:1.5;margin-top:7px"></div>
    </div>
 <button class="btn btn-dark full" id="logoutButton" type="button" style="margin-bottom:14px">Sign out</button>
    <div class="card hidden" id="adminSupplierFunding">
