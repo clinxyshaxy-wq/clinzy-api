@@ -3667,10 +3667,6 @@ function applyClinzyLanguage(code){
   if(labels[0])labels[0].textContent=t.first;
   if(labels[1])labels[1].textContent=t.last;
   if(labels[2])labels[2].textContent=t.status;
-  const rows=profile.querySelectorAll(".list-item");
-  if(rows[1])rows[1].firstChild.textContent=t.first;
-  if(rows[2])rows[2].firstChild.textContent=t.last;
-  if(rows[3])rows[3].firstChild.textContent=t.status;
  }
  const nav=document.querySelectorAll(".bottom-nav .nav-btn");
  [t.home,t.services,t.inbox].forEach((label,i)=>{if(nav[i])nav[i].lastChild.textContent=label});
@@ -3722,7 +3718,10 @@ async function loadProfile(user){
  updateGreeting();
  let p={};
  try{const s=await getDoc(doc(db,"users",user.uid));if(s.exists())p=s.data()}catch(e){console.warn(e)}
- const first=p.firstName||"",last=p.lastName||"",full=[first,last].filter(Boolean).join(" ")||user.displayName||"Customer";
+ const authName=String(user.displayName||"").trim().split(/\s+/).filter(Boolean);
+ const first=String(p.firstName||p.first_name||authName[0]||"").trim();
+ const last=String(p.lastName||p.last_name||(authName.length>1?authName.slice(1).join(" "):"")).trim();
+ const full=[first,last].filter(Boolean).join(" ")||user.displayName||"Customer";
  $("welcomeName").textContent=first||full.split(" ")[0];
  $("profileName").textContent=full;$("profileEmail").textContent=user.email||"";
  $("profileFirstName").textContent=first||"Not provided";$("profileLastName").textContent=last||"Not provided";
