@@ -16,7 +16,6 @@ import { refundCheckerRouter } from './routes/refund-checker';
 import { sociosmsMarketplaceRouter } from './routes/marketplace';
 import { walletRouter } from './routes/wallet';
 import { paymentsRouter } from './routes/payments';
-import { manualDepositsRouter } from './routes/manual-deposits';
 import { registrationRouter } from './routes/registration';
 import { adminRecoveryRouter } from './routes/admin-recovery';
 import { supportRouter } from './routes/support';
@@ -158,7 +157,6 @@ app.use('/v1', supplierManagementRouter);
 
 app.use('/v1/wallet', walletRouter);
 app.use('/v1/payments', paymentsRouter);
-app.use('/v1/manual-deposits', manualDepositsRouter);
 app.use('/v1/support', supportRouter);
 app.use('/v1/admin/account-listings', accountListingsRouter);
 app.use('/v1/seller-marketplace', sellerMarketplaceRouter);
