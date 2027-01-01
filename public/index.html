@@ -1050,10 +1050,6 @@ var clinzyInboxPollBusy=false;
     </div>
     <div class="notice" style="margin-top:10px">Approved promoter earnings are separate from your CLINZY NUMBERS wallet. Payouts are made only after an admin confirms a completed campaign.</div>
    </div>
-   <div class="card boost-intro">
-    <div class="boost-intro-top"><div><div class="boost-eyebrow">CLINZY BOOST</div><strong>Grow Your Social Presence</strong></div><span class="boost-status">SUPPLIER CATALOGUE</span></div>
-    <p class="small muted" style="line-height:1.65;margin:9px 0 0">Add funds to your CLINZY wallet once, then choose a service and buy instantly from your balance. You do not need to visit Flutterwave for every order. The separate CLINZY-managed catalogue below remains a request-only workflow.</p>
-   </div>
    <div id="nitroCustomerOrderForm" class="card hidden" style="margin:12px 0;padding:14px"><button class="btn btn-small" type="button" onclick="closeNitroCustomerCheckout()" style="float:right;margin:-3px 0 8px 8px">Close ✕</button>
  <strong style="display:block;margin-bottom:7px">COMPLETE YOUR PURCHASE</strong><strong id="nitroCustomerSelectedName">Selected service</strong><div id="nitroCustomerSelectedInfo" class="small muted" style="margin:5px 0 10px"></div>
  <div class="field"><label for="nitroCustomerLink">Public social media link</label><input id="nitroCustomerLink" type="url" inputmode="url" placeholder="https://..." autocomplete="url"></div>
@@ -2531,7 +2527,8 @@ window.openPolicy=page=>{
 #nitroCustomerOrderForm.nitro-checkout-modal{display:block!important;position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:calc(100vw - 28px)!important;max-width:480px!important;max-height:86dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;z-index:10050!important;margin:0!important;padding:18px!important;box-sizing:border-box!important;background:#101a2d!important;border:1px solid #435574!important;border-radius:18px!important;box-shadow:0 0 0 100vmax rgba(0,0,0,.78),0 18px 60px rgba(0,0,0,.55)!important}
 body.nitro-checkout-lock{overflow:hidden!important;touch-action:none!important}
 /* CLINZY BOOST platform directory: clean, aligned single-column rows */
-#boostPlatformGrid.boost-platform-grid{display:flex;flex-direction:column;gap:0;margin:10px 0;border:1px solid #293750;border-radius:14px;overflow:hidden;background:#101a2b}
+#boostPlatformGrid.boost-platform-grid{display:flex;flex-direction:column;gap:0;margin:4px 0 10px;border:1px solid #293750;border-radius:14px;overflow:hidden;background:#101a2b}
+#boostPlatformStep>.section-head{margin-top:0!important;margin-bottom:4px!important}
 #boostPlatformGrid .boost-platform{width:100%;min-height:62px;height:62px;box-sizing:border-box;border:0;border-bottom:1px solid #293750;border-radius:0;padding:10px 14px;gap:13px;background:transparent}
 #boostPlatformGrid .boost-platform:last-child{border-bottom:0}
 #boostPlatformGrid .boost-platform-mark{width:36px;height:36px;flex:0 0 36px;border-radius:10px;display:flex;align-items:center;justify-content:center;position:relative;padding:7px;box-sizing:border-box}
