@@ -32,6 +32,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .brand{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:900;letter-spacing:.4px}
 .brand-mark{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--purple));display:grid;place-items:center;flex-shrink:0}
 .top-actions{display:flex;gap:8px}
+.language-quick-select{height:39px;min-width:46px;max-width:112px;padding:0 8px;border:1px solid #292929;border-radius:13px;background:#090909;color:#fff;font-size:13px;font-weight:700;text-align:center;appearance:auto;-webkit-appearance:menulist;flex:0 0 auto}.language-quick-select:focus{outline:2px solid #398bff;outline-offset:2px}
 .icon-btn{width:39px;height:39px;border:1px solid #292929;border-radius:13px;background:#090909;color:white;display:grid;place-items:center;padding:0}
 .icon-btn svg{width:19px;height:19px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .notification-bell{position:relative}.notification-count{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border:2px solid #090909;border-radius:20px;background:#ff405d;color:#fff;font-size:9px;font-weight:900;line-height:13px;text-align:center;display:none;align-items:center;justify-content:center}.notification-count.show{display:flex}
@@ -982,8 +983,11 @@ var clinzyInboxPollBusy=false;
    <div class="top-actions">
     <button class="icon-btn notification-bell" onclick="go('notifications')" aria-label="Notifications">
      <span id="notificationCount" class="notification-count" aria-live="polite"></span>
-     <svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+     <svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2 0-2-3-2-3-3-3-3-3-9"></path><path d="M10 21h4"></path></svg>
     </button>
+    <select id="languageSelect" class="language-quick-select" aria-label="Choose language" title="Change language">
+     <option value="en">🇬🇧</option><option value="ha">🇳🇬 Hausa</option><option value="yo">🇳🇬 Yorùbá</option><option value="ig">🇳🇬 Igbo</option><option value="fr">🇫🇷 Français</option><option value="ar">🇸🇦 العربية</option><option value="es">🇪🇸 Español</option><option value="pt">🇵🇹 Português</option><option value="hi">🇮🇳 हिन्दी</option><option value="zh">🇨🇳 中文</option>
+    </select>
     <button class="icon-btn" onclick="go('profile')" aria-label="Profile">
      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
     </button>
@@ -1370,13 +1374,7 @@ var clinzyInboxPollBusy=false;
   <section id="notificationsPage" class="page">
    <div class="heading">Notifications</div>
     <div class="subheading">Tap any notification to open the related number, purchase or support conversation.</div>
-   <div class="card" id="languageSettingsCard">
-    <div class="section-head" style="margin-top:0"><strong>Language</strong></div>
-    <div class="small muted" style="margin-bottom:9px">Choose the language used for supported CLINZY screens.</div>
-    <div class="field" style="margin:0"><select id="languageSelect" aria-label="Choose language">
-     <option value="en">English</option><option value="ha">Hausa</option><option value="yo">Yoruba</option><option value="ig">Igbo</option><option value="fr">Français</option><option value="ar">العربية</option>
-    </select></div>
-   </div>
+      </div>
     <div class="card"><div id="notificationsList"><div class="empty">Loading notifications...</div></div></div>
   </section>
  </div>
