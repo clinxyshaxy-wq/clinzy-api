@@ -1691,7 +1691,7 @@ async function fetchClinzyNotifications(){
   api("/v1/rentals/mine"),
   api("/v1/accounts/orders"),
   api("/v1/support/my/issues"),
-  api("/v1/support/admin/issues")
+  currentUser?.uid===ADMIN_UID ? api("/v1/support/admin/issues") : Promise.resolve(null)
  ]);
  const rows=[];
  if(results[0].status==="fulfilled"){const data=results[0].value;const rentals=Array.isArray(data)?data:(data.rentals||data.items||[]);rentals.forEach(item=>{const id=String(item.id||item.rentalId||"");if(!id)return;const status=String(item.status||"waiting").toLowerCase();const service=String(item.serviceName||item.service_name||item.serviceSlug||item.service||"Phone number");const country=String(item.countryName||item.country_name||item.countryId||"");const phone=String(item.phoneNumber||item.phone_number||"");rows.push({id:"number:"+id,title:/fail|reject|cancel|refund/.test(status)?"Number order update":"Phone number purchased",detail:[service,country,phone].filter(Boolean).join(" · ")||"Your number order has been recorded.",status,createdAt:item.createdAt||item.created_at,kind:"rental"})})}else console.warn("CLINZY number notifications unavailable:",results[0].reason);
