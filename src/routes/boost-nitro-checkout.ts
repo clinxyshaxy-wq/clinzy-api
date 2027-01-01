@@ -534,6 +534,49 @@ async function refreshNitroOrderStatus(orderId: string, order: any) {
   return { ...order, ...patch, supplierStatusCheckedAt: new Date() };
 }
 
+/** Admin-only read-only supplier inspection. Does not submit orders or debit wallets. */
+nitroCheckoutRouter.get('/admin/catalog-diagnostics', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const raw = await getLiveServices();
+    const services = raw.map((item: any) => {
+      const mapped = mapService(item);
+      const rate = Number(item?.rate);
+      const stockKeys = ['stock', 'available_stock', 'quantity', 'available'];
+      const stockKey = stockKeys.find(key => item?.[key] !== undefined && item?.[key] !== null && item?.[key] !== '');
+      return {
+        id: mapped.supplierServiceId,
+        name: mapped.name,
+        category: mapped.platform,
+        supplierRatePer1000Naira: Number.isFinite(rate) && rate > 0 ? rate : null,
+        min: mapped.min ?? null,
+        max: mapped.max ?? null,
+        stockField: stockKey || null,
+        stock: stockKey ? item[stockKey] : null,
+        availabilityCheckMode: mapped.availabilityCheckMode,
+        rawFields: Object.keys(item || {}).slice(0, 40)
+      };
+    }).filter((item: any) => item.id);
+    const priced = services.filter((item: any) => Number.isFinite(item.supplierRatePer1000Naira));
+    const stockReported = services.filter((item: any) => item.stockField);
+    return res.json({
+      success: true,
+      provider: 'Nitro',
+      checkedAt: new Date().toISOString(),
+      serviceCount: services.length,
+      pricedServiceCount: priced.length,
+      servicesWithoutPrice: services.length - priced.length,
+      stockReportedCount: stockReported.length,
+      stockNotSuppliedCount: services.length - stockReported.length,
+      categories: [...new Set(services.map((item: any) => item.category).filter(Boolean))].sort(),
+      services
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'NITRO_CATALOGUE_FAILED';
+    console.error(JSON.stringify({ level: 'error', event: 'NITRO_ADMIN_DIAGNOSTICS_FAILED', message: message.slice(0, 180) }));
+    return res.status(502).json({ success: false, error: 'NITRO_CATALOGUE_UNAVAILABLE', message: message.slice(0, 180) });
+  }
+});
+
 /** Public customer catalogue. Only ordinary link + quantity services can be checked out. */
 nitroCheckoutRouter.get('/customer-catalog', requireAuth, async (_req, res) => {
   try {
