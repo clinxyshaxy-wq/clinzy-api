@@ -3738,6 +3738,7 @@ function applyClinzyLanguage(code){
  try{localStorage.setItem("clinzyLanguage",code)}catch(e){}
  translateClinzyStaticInterface(code);
  updateGreeting(code);
+ updateWelcomeNameLanguage(code);
 }
 const languageSelect=$("languageSelect");
 let savedLanguage="en";
@@ -3791,6 +3792,13 @@ async function updateGreeting(languageCode){
  }catch(error){console.warn("CLINZY greeting translation unavailable:",error?.message||"request failed")}
 }
 
+function updateWelcomeNameLanguage(languageCode){
+ const el=$("welcomeName");if(!el)return;
+ const code=languageCode||(()=>{try{return localStorage.getItem("clinzyLanguage")||"en"}catch(e){return "en"}})();
+ const name=el.dataset.customerName||"Customer";
+ const labels={ha:"Abokin ciniki",yo:"Oníbàárà",ig:"Onye ahịa",fr:"Client",ar:"عميل",es:"Cliente",pt:"Cliente",hi:"ग्राहक",zh:"客户"};
+ el.textContent=name==="Customer"?(code==="en"?"Customer":(labels[code]||"Customer")):name;
+}
 async function loadProfile(user){
  updateGreeting();
  let p={};
@@ -3799,7 +3807,8 @@ async function loadProfile(user){
  const first=String(p.firstName||p.first_name||authName[0]||"").trim();
  const last=String(p.lastName||p.last_name||(authName.length>1?authName.slice(1).join(" "):"")).trim();
  const full=[first,last].filter(Boolean).join(" ")||user.displayName||"Customer";
- $("welcomeName").textContent=first||full.split(" ")[0];
+ $("welcomeName").dataset.customerName=first||full.split(" ")[0]||"Customer";
+ updateWelcomeNameLanguage();
  $("profileName").textContent=full;$("profileEmail").textContent=user.email||"";
  $("profileFirstName").textContent=first||"Not provided";$("profileLastName").textContent=last||"Not provided";
  $("profileAvatar").textContent=full[0]||"C";$("supportEmail").value=user.email||"";
