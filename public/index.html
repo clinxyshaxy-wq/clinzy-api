@@ -2807,15 +2807,17 @@ function renderBoostCustomerServices(){
  const query=String($("boostSupplierSearch")?.value||"").trim().toLowerCase();
  const nitroRows=nitroCustomerServices.filter(item=>boostAppKey(item.platform)===boostAppKey(boostPlatform)&&(!query||[item.name,item.description,item.supplierServiceId,item.tier,item.country].some(value=>String(value??"").toLowerCase().includes(query))));
  const managed=boostCatalog.filter(item=>String(item.platform||"").toLowerCase()===String(boostPlatform).toLowerCase()&&(!query||[item.title,item.serviceType,item.description].some(value=>String(value??"").toLowerCase().includes(query))));
- const nitroHtml=nitroRows.length?'<div class="section-head" style="margin-top:0"><strong>AVAILABLE SERVERS</strong><span>'+nitroRows.length+' found</span></div>'+nitroRows.map(item=>{
+ const nitroHtml=nitroRows.length?'<div class="section-head" style="margin-top:0"><strong>NITRO SERVERS &amp; SERVICES</strong><span>'+nitroRows.length+' listed</span></div>'+nitroRows.map(item=>{
   const blocked=item.availabilityStatus==="temporarily_unavailable"||item.availabilityStatus==="discontinued";
-  const usable=item.availableForCheckout===true&&Number(item.customerRatePer1000Naira)>0;
+  const supported=String(item.type||"").toLowerCase()==="default";
+  const usable=item.availableForCheckout===true&&supported&&Number(item.customerRatePer1000Naira)>0;
   const server=[item.tier,item.country].filter(Boolean).join(" · ")||"Server details not supplied";
   const stock=item.stock!==null&&item.stock!==undefined&&Number.isFinite(Number(item.stock))?"Stock: "+Number(item.stock).toLocaleString("en-NG"):"Stock count not supplied";
-  const availability=item.availabilityLabel||"Availability unconfirmed";
+  const availability=item.availabilityLabel||"Listed by Nitro · checked at checkout";
   const rate=Number(item.customerRatePer1000Naira)>0?nitroCustomerMoney(item.customerRatePer1000Naira)+" / 1,000":"Price unavailable";
-  const buttonLabel=blocked?"Unavailable":usable?"BUY":"Unavailable";
-  return '<div class="boost-package-option" style="display:flex;align-items:center;justify-content:space-between;gap:9px;margin:7px 0"><span style="min-width:0;flex:1"><strong>'+esc(item.name)+'</strong><small style="display:block">'+esc(server)+' · '+esc(stock)+'</small><small style="display:block">'+esc(availability)+' · '+rate+' · Min '+(item.min??"—")+' / Max '+(item.max??"—")+'</small></span><button class="btn btn-primary btn-small" type="button" data-nitro-service="'+esc(item.supplierServiceId)+'" '+(usable&&!blocked?'':'disabled')+'>'+buttonLabel+'</button></div>';
+  const buttonLabel=blocked?"Unavailable":usable?"BUY":supported?"Price unavailable":"Not supported";
+  const orderNote=!supported?" · This Nitro service needs order fields not supported by this checkout":"";
+  return '<div class="boost-package-option" style="display:flex;align-items:center;justify-content:space-between;gap:9px;margin:7px 0"><span style="min-width:0;flex:1"><strong>'+esc(item.name)+'</strong><small style="display:block">'+esc(server)+' · '+esc(stock)+'</small><small style="display:block">'+esc(availability)+' · '+rate+' · Min '+(item.min??"—")+' / Max '+(item.max??"—")+esc(orderNote)+'</small></span><button class="btn btn-primary btn-small" type="button" data-nitro-service="'+esc(item.supplierServiceId)+'" '+(usable&&!blocked?'':'disabled')+'>'+buttonLabel+'</button></div>';
  }).join(""):'<div class="boost-package-empty"><strong>No Nitro servers listed for this app</strong><p class="small muted">Nitro has not returned any services for this app.</p></div>';
  const managedHtml=managed.length?'<div class="section-head"><strong>CLINZY SERVICES</strong><span>'+managed.length+' available</span></div>'+managed.map(item=>'<button class="boost-service" type="button" data-service-id="'+esc(item.id)+'"><span class="boost-service-icon">✦</span><span><strong>'+esc(item.title||item.serviceType||"Social service")+'</strong><small>CLINZY-managed package</small></span><span class="boost-service-arrow">›</span></button>').join(""):'';
  host.innerHTML=nitroHtml+managedHtml;
