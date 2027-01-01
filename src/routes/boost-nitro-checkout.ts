@@ -541,7 +541,7 @@ nitroCheckoutRouter.get('/admin/catalog-diagnostics', requireAuth, requireAdmin,
     const services = raw.map((item: any) => {
       const mapped = mapService(item);
       const rate = Number(item?.rate);
-      const stockKeys = ['stock', 'available_stock', 'quantity', 'available'];
+      const stockKeys = ['stock', 'available_stock', 'availableStock', 'stock_count', 'stockCount', 'quantity_available', 'quantityAvailable'];
       const stockKey = stockKeys.find(key => item?.[key] !== undefined && item?.[key] !== null && item?.[key] !== '');
       return {
         id: mapped.supplierServiceId,
