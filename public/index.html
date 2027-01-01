@@ -1301,7 +1301,17 @@ var clinzyInboxPollBusy=false;
     <button class="btn btn-danger full" id="requestAccountDeletion" type="button">Request account deletion</button>
     <div class="small muted" id="accountDeletionStatus" role="status" aria-live="polite" style="line-height:1.6;margin-top:9px"></div>
    </div>
-      <div class="card" id="accountLinksCard">
+      <div class="card hidden" id="adminBoostShortcut">
+    <div class="section-head" style="margin-top:0"><strong>CLINZY BOOST ADMIN</strong><span>ADMIN ONLY</span></div>
+    <div class="small muted" style="line-height:1.7;margin:7px 0 11px">Manage Boost services, supplier catalogues, orders and supplier balances.</div>
+    <button class="btn btn-primary full" type="button" onclick="go('boostadmin')">Open Boost admin panel →</button>
+   </div>
+   <div class="card hidden" id="adminSupplierShortcut">
+    <div class="section-head" style="margin-top:0"><strong>SOCIOSMS SUPPLIER FUNDING</strong><span>ADMIN ONLY</span></div>
+    <div class="small muted" style="line-height:1.7;margin:7px 0 11px">View the supplier bank account and transfer instructions.</div>
+    <button class="btn btn-dark full" type="button" onclick="go('profile');setTimeout(()=>document.getElementById('adminSupplierFunding').scrollIntoView({behavior:'smooth',block:'center'}),100)">View SocioSMS account details →</button>
+   </div>
+   <div class="card" id="accountLinksCard">
     <div class="section-head" style="margin-top:0"><strong>INFORMATION &amp; SUPPORT</strong></div>
     <div class="list-item" role="button" tabindex="0" onclick="go('privacy')">Privacy Policy <span>›</span></div>
     <div class="list-item" role="button" tabindex="0" onclick="go('terms')">Terms and Conditions <span>›</span></div>
@@ -1313,16 +1323,6 @@ var clinzyInboxPollBusy=false;
     <div class="list-item" role="button" tabindex="0" onclick="go('blog')">Blog <span>›</span></div>
     <div class="list-item" role="button" tabindex="0" onclick="go('about')">About <span>›</span></div>
     <div class="list-item" role="button" tabindex="0" onclick="go('contact')">Contact <span>›</span></div>
-   </div>
-   <div class="card hidden" id="adminBoostShortcut">
-    <div class="section-head" style="margin-top:0"><strong>CLINZY BOOST ADMIN</strong><span>ADMIN ONLY</span></div>
-    <div class="small muted" style="line-height:1.7;margin:7px 0 11px">Manage Boost services, supplier catalogues, orders and supplier balances.</div>
-    <button class="btn btn-primary full" type="button" onclick="go('boostadmin')">Open Boost admin panel →</button>
-   </div>
-   <div class="card hidden" id="adminSupplierShortcut">
-    <div class="section-head" style="margin-top:0"><strong>SOCIOSMS SUPPLIER FUNDING</strong><span>ADMIN ONLY</span></div>
-    <div class="small muted" style="line-height:1.7;margin:7px 0 11px">View the supplier bank account and transfer instructions.</div>
-    <button class="btn btn-dark full" type="button" onclick="go('profile');setTimeout(()=>document.getElementById('adminSupplierFunding').scrollIntoView({behavior:'smooth',block:'center'}),100)">View SocioSMS account details →</button>
    </div>
 <button class="btn btn-dark full" id="logoutButton" type="button" style="margin-bottom:14px">Sign out</button>
    <div class="card hidden" id="adminSupplierFunding">
