@@ -1692,7 +1692,8 @@ async function fetchClinzyNotifications(){
   api("/v1/rentals/mine"),
   api("/v1/accounts/orders"),
   api("/v1/support/my/issues"),
-  currentUser?.uid===ADMIN_UID ? api("/v1/support/admin/issues") : Promise.resolve(null)
+  currentUser?.uid===ADMIN_UID ? api("/v1/support/admin/issues") : Promise.resolve(null),
+  api("/v1/boost/nitro/orders/mine")
  ]);
  const rows=[];
  if(results[0].status==="fulfilled"){const data=results[0].value;const rentals=Array.isArray(data)?data:(data.rentals||data.items||[]);rentals.forEach(item=>{const id=String(item.id||item.rentalId||"");if(!id)return;const status=String(item.status||"waiting").toLowerCase();const service=String(item.serviceName||item.service_name||item.serviceSlug||item.service||"Phone number");const country=String(item.countryName||item.country_name||item.countryId||"");const phone=String(item.phoneNumber||item.phone_number||"");rows.push({id:"number:"+id,title:/fail|reject|cancel|refund/.test(status)?"Number order update":"Phone number purchased",detail:[service,country,phone].filter(Boolean).join(" · ")||"Your number order has been recorded.",status,createdAt:item.createdAt||item.created_at,kind:"rental"})})}else console.warn("CLINZY number notifications unavailable:",results[0].reason);
@@ -1705,6 +1706,33 @@ async function fetchClinzyNotifications(){
   const data=results[3].value;const tickets=Array.isArray(data?.tickets)?data.tickets:[];
   tickets.filter(t=>String(t.status||"open")==="open").forEach(t=>rows.push({id:"support-new:"+String(t.id)+":"+String(t.createdAt||""),title:"New customer support report",detail:(t.email||"Customer")+" · "+(t.category||"other").toUpperCase()+" · "+String(t.message||"").slice(0,100),status:"open",createdAt:t.createdAt,kind:"admin-support"}));
  }else if(results[3].reason?.status!==403)console.warn("CLINZY admin support notifications unavailable:",results[3].reason);
+ if(results[4].status==="fulfilled"){
+  const data=results[4].value;const orders=Array.isArray(data?.orders)?data.orders:[];
+  orders.forEach(item=>{
+   const id=String(item.id||item.orderId||"");if(!id)return;
+   const status=String(item.status||"pending").toLowerCase();
+   const supplierStatus=String(item.supplierStatus||"").toLowerCase();
+   const service=String(item.serviceName||"Nitro service");
+   const quantity=Number(item.quantity||0);
+   let title="Nitro order update",detail=service+" · "+quantity.toLocaleString("en-NG")+" units";
+   if(status==="completed"){
+    title="BOOST order completed";detail+=" · Your order has been completed.";
+   }else if(status==="refunded"||supplierStatus==="refunded_to_wallet"){
+    title="BOOST order refunded";detail+=" · Your money has been returned to your CLINZY wallet.";
+   }else if(status==="refund_initiated"||supplierStatus==="refund_initiated"){
+    title="BOOST refund initiated";detail+=" · Your refund is being processed.";
+   }else if(status==="refund_required"||supplierStatus==="refund_required"||supplierStatus==="pending_review"||status==="pending_review"){
+    title="BOOST order under review";detail+=" · CLINZY is checking the supplier response. You do not need to order again.";
+   }else if(status==="processing"||supplierStatus==="submitted"){
+    title="BOOST order processing";detail+=" · Nitro has accepted your order.";
+   }else if(status==="paid_awaiting_supplier"||supplierStatus==="submitting"){
+    title="BOOST payment confirmed";detail+=" · Your order is awaiting Nitro confirmation.";
+   }else if(status==="awaiting_payment"||item.paymentStatus==="initializing"){
+    title="BOOST order created";detail+=" · Payment is still pending.";
+   }
+   rows.push({id:"nitro:"+id+":"+status+":"+supplierStatus,title,detail,status,createdAt:item.updatedAt||item.createdAt,kind:"nitro"});
+  });
+ }else console.warn("CLINZY BOOST Nitro notifications unavailable:",results[4].reason);
  rows.sort((a,b)=>notificationDate(b.createdAt)-notificationDate(a.createdAt));return rows;
 }
 function openClinzyNotification(item){
@@ -1712,11 +1740,11 @@ function openClinzyNotification(item){
  if(item.kind==="support"){window.go("support");loadMySupportReports();}
  else if(item.kind==="admin-support"){window.go("boostadmin");loadAdminSupportInbox();}
  else if(item.kind==="rental"){window.go("inbox");}
- else if(item.kind==="account"){window.go("transactions");}
+ else if(item.kind==="account"||item.kind==="nitro"){window.go("transactions");}
 }
 function renderClinzyNotifications(){
  const host=$("notificationsList");if(!host)return;const read=readNotificationIds();
- if(!clinzyNotificationRows.length){host.innerHTML='<div class="empty">No new notifications yet. Updates from your numbers, purchases and support will appear here.</div>';return}
+ if(!clinzyNotificationRows.length){host.innerHTML='<div class="empty">No new notifications yet. Updates from your numbers, BOOST orders, purchases and support will appear here.</div>';return}
  host.replaceChildren();
  clinzyNotificationRows.forEach(item=>{
   const isRead=read.has(item.id);const stamp=notificationDate(item.createdAt);
