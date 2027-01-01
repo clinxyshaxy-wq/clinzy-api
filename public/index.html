@@ -1284,9 +1284,9 @@ var clinzyInboxPollBusy=false;
      <div class="profile-avatar" id="profileAvatar">C</div>
      <div style="min-width:0"><strong id="profileName">Customer</strong><div class="small muted" id="profileEmail"></div></div>
     </div>
-    <div class="list-item"><span class="muted">First name</span><strong id="profileFirstName">—</strong></div>
-    <div class="list-item"><span class="muted">Last name</span><strong id="profileLastName">—</strong></div>
-    <div class="list-item"><span class="muted">Account status</span><strong style="color:#23d69a">Active</strong></div>
+    <div class="list-item"><span class="muted" id="profileFirstLabel">First name</span><strong id="profileFirstName">—</strong></div>
+    <div class="list-item"><span class="muted" id="profileLastLabel">Last name</span><strong id="profileLastName">—</strong></div>
+    <div class="list-item"><span class="muted" id="profileStatusLabel">Account status</span><strong id="profileAccountStatus" style="color:#23d69a">Active</strong></div>
    </div>
    <div class="card hidden" id="adminBoostShortcut">
     <div class="section-head" style="margin-top:0"><strong>CLINZY BOOST ADMIN</strong><span>ADMIN ONLY</span></div>
@@ -2845,7 +2845,6 @@ window.go=page=>{
   clearInterval(window.boostOrderRefreshTimer);window.boostOrderRefreshTimer=null;
  }
  if(page==="transactions"){loadTransactions();loadNitroCustomerOrders();loadManualDepositMine();}
-  if(page==="profile")loadManualDepositAdmin();
  if(page==="accountadmin"){loadAccountListings();loadSellerAdminQueues()}
  if(page==="boostadmin"){
   loadBoostAdmin();loadPromoterAdmin();loadNitroAdminOrders();loadSupplierManagementAdmin();loadManualDepositAdmin();
@@ -3663,10 +3662,9 @@ function applyClinzyLanguage(code){
   const headings=profile.querySelectorAll(".heading,.subheading");
   if(headings[0])headings[0].textContent=t.account;
   if(headings[1])headings[1].textContent=t.accountSub;
-  const labels=profile.querySelectorAll(".list-item .muted");
-  if(labels[0])labels[0].textContent=t.first;
-  if(labels[1])labels[1].textContent=t.last;
-  if(labels[2])labels[2].textContent=t.status;
+  const firstLabel=$("profileFirstLabel");if(firstLabel)firstLabel.textContent=t.first;
+  const lastLabel=$("profileLastLabel");if(lastLabel)lastLabel.textContent=t.last;
+  const statusLabel=$("profileStatusLabel");if(statusLabel)statusLabel.textContent=t.status;
  }
  const nav=document.querySelectorAll(".bottom-nav .nav-btn");
  [t.home,t.services,t.inbox].forEach((label,i)=>{if(nav[i])nav[i].lastChild.textContent=label});
