@@ -1707,7 +1707,9 @@ async function createDeveloperApiKey(){
  try{
   const result=await api("/v1/developer-api/keys",{method:"POST",body:JSON.stringify({label:$("developerApiKeyLabel").value.trim()})});
   const panel=$("developerApiNewKey");panel.style.display="block";
-  panel.innerHTML="<p><strong>Copy this key now. It will not be shown again.</strong></p><code style='display:block;overflow-wrap:anywhere;padding:10px;background:rgba(0,0,0,.25);border-radius:8px'>"+developerApiEscape(result.key)+"</code><button class='btn btn-dark full' onclick='copyText("+JSON.stringify(result.key)+")'>Copy API key</button>";
+  panel.innerHTML="<p><strong>Copy this key now. It will not be shown again.</strong></p><code id='developerApiGeneratedKeyValue' style='display:block;overflow-wrap:anywhere;padding:10px;background:rgba(0,0,0,.25);border-radius:8px'>"+developerApiEscape(result.key)+"</code><button id='developerApiCopyGeneratedKey' type='button' class='btn btn-dark full'>Copy API key</button>";
+  const copyButton=$("developerApiCopyGeneratedKey");
+  copyButton?.addEventListener("click",async()=>{await copyText(result.key)});
   $("developerApiKeyLabel").value="";await loadDeveloperApiKeys();
  }catch(error){toast(error.message||"Could not create API key")}
  }
