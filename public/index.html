@@ -3641,6 +3641,66 @@ const clinzyTranslations={
  hi:{account:"मेरा खाता",accountSub:"आपके खाते की जानकारी और सेटिंग्स।",first:"पहला नाम",last:"अंतिम नाम",status:"खाते की स्थिति",language:"भाषा",languageHint:"अपनी पसंदीदा भाषा चुनें।",delete:"खाता हटाएं",deleteHint:"खाता स्थायी रूप से हटाने का अनुरोध करें। पहले हम सक्रिय नंबर किराये, लंबित रिफंड और वॉलेट बैलेंस की समीक्षा करेंगे। कानून के अनुसार आवश्यक वित्तीय रिकॉर्ड सुरक्षित रखे जाएंगे।",deleteButton:"खाता हटाने का अनुरोध",home:"होम",services:"सेवाएं",inbox:"इनबॉक्स",welcome:"वापसी पर स्वागत है",signIn:"साइन इन",privacy:"गोपनीयता नीति",terms:"नियम और शर्तें",support:"सहायता",signOut:"साइन आउट"},
  zh:{account:"我的账户",accountSub:"您的账户信息和设置。",first:"名字",last:"姓氏",status:"账户状态",language:"语言",languageHint:"选择您希望使用的语言。",delete:"删除账户",deleteHint:"申请永久删除账户。我们会先检查有效号码租用、待处理退款和钱包余额。法律要求保留的必要财务记录将继续保存。",deleteButton:"申请删除账户",home:"首页",services:"服务",inbox:"收件箱",welcome:"欢迎回来",signIn:"登录",privacy:"隐私政策",terms:"条款和条件",support:"帮助与支持",signOut:"退出登录"}
 };
+const clinzyOriginalTextNodes=new WeakMap();
+const clinzyTranslatedTextCache=new Map();
+let clinzyTranslationRun=0;
+async function translateClinzyStaticInterface(code){
+ const supported={fr:true,ar:true,es:true,pt:true,hi:true,zh:true};
+ const run=++clinzyTranslationRun;
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ const nodes=[];
+ const excluded='script,style,noscript,input,textarea,select,option,[contenteditable="true"],[data-private-data],[data-user-content],[data-supplier-content],.otp-code,.sms-message,.message-content,.message-body,.rental-number,.phone-number,.customer-data,.supplier-data,.service-result,.catalogue-result,.supplier-result,.marketplace-listing,.boost-listing,.order-card,.transaction-row,#profileName,#profileEmail,#profileFirstName,#profileLastName,#welcomeName,#balanceText,#supportEmail,#notificationCount';
+ let node;
+ while((node=walker.nextNode())){
+  const parent=node.parentElement;
+  if(!parent||parent.closest(excluded))continue;
+  if(!clinzyOriginalTextNodes.has(node))clinzyOriginalTextNodes.set(node,node.nodeValue||'');
+  const original=clinzyOriginalTextNodes.get(node);
+  const trimmed=original.trim();
+  if(!trimmed||trimmed.length>500||/^[\d\s.,:/()+-]+$/.test(trimmed)||/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(trimmed)||/(?:\+?\d[\d\s().-]{7,}\d)/.test(trimmed))continue;
+  nodes.push({node,original,trimmed,prefix:original.match(/^\s*/)?.[0]||'',suffix:original.match(/\s*$/)?.[0]||''});
+ }
+ if(code==='en'){
+  for(const item of nodes)item.node.nodeValue=item.original;
+  return;
+ }
+ if(!supported[code]||!token)return;
+ const unique=[...new Set(nodes.map(item=>item.trimmed))];
+ const translated=new Map();
+ const pending=[];
+ for(const value of unique){
+  const cacheKey=code+'|'+value;
+  if(clinzyTranslatedTextCache.has(cacheKey))translated.set(value,clinzyTranslatedTextCache.get(cacheKey));
+  else pending.push(value);
+ }
+ const batches=[];
+ let batch=[],chars=0;
+ for(const value of pending){
+  if(batch.length>=40||chars+value.length>7800){if(batch.length)batches.push(batch);batch=[];chars=0;}
+  batch.push(value);chars+=value.length;
+ }
+ if(batch.length)batches.push(batch);
+ for(const group of batches){
+  if(run!==clinzyTranslationRun)return;
+  try{
+   const result=await api('/v1/translation/translate',{method:'POST',body:JSON.stringify({language:code,texts:group})});
+   const values=Array.isArray(result.translations)?result.translations:[];
+   group.forEach((source,index)=>{
+    const value=typeof values[index]==='string'?values[index]:source;
+    translated.set(source,value);
+    clinzyTranslatedTextCache.set(code+'|'+source,value);
+   });
+  }catch(error){
+   console.warn('CLINZY interface translation unavailable:',error?.message||'request failed');
+   return;
+  }
+ }
+ if(run!==clinzyTranslationRun)return;
+ for(const item of nodes){
+  const value=translated.get(item.trimmed);
+  if(value!==undefined)item.node.nodeValue=item.prefix+value+item.suffix;
+ }
+}
 function applyClinzyLanguage(code){
  const t=clinzyTranslations[code]||clinzyTranslations.en;
  const put=(selector,value)=>{const el=$(selector);if(el)el.textContent=value};
@@ -3673,6 +3733,7 @@ function applyClinzyLanguage(code){
  document.documentElement.lang=code;
  document.documentElement.dir=code==="ar"?"rtl":"ltr";
  try{localStorage.setItem("clinzyLanguage",code)}catch(e){}
+ if(code==="en"){translateClinzyStaticInterface("en")}else if(["fr","ar","es","pt","hi","zh"].includes(code)){translateClinzyStaticInterface(code)}
 }
 const languageSelect=$("languageSelect");
 let savedLanguage="en";
