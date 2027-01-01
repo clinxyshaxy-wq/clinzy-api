@@ -1202,7 +1202,7 @@ var clinzyInboxPollBusy=false;
     <div id="supplierFundingHistory" class="small muted">No funding records loaded.</div>
     <div class="section-head"><strong>SUPPLIER ALERTS</strong><span>Latest 50</span></div>
     <div id="supplierAlertHistory" class="small muted">No alerts loaded.</div>
-    <div class="notice" style="margin-top:10px">Automatic balance checks require a scheduled POST to /v1/cron/supplier-balances using the private SUPPLIER_BALANCE_CHECK_TOKEN. The API does not expose supplier keys or balances to customers.</div>
+    <div class="notice" style="margin-top:10px">Automatic balance checks also run with CLINZY’s existing scheduled SocioSMS refund-check job. You can run a check manually here at any time. Supplier balances and funding records remain private to admins.</div>
    </div>
    <div class="section-head"><strong>YOUR BOOST SERVICES</strong><button class="btn btn-dark btn-small" type="button" onclick="loadBoostAdmin()">Refresh</button></div>
    <div id="boostAdminServices" class="card"><div class="empty">Loading services...</div></div>
