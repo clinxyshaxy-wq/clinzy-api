@@ -11,12 +11,12 @@ healthRouter.get('/', (_req, res) => {
     service: 'CLINZY API',
     version: '2.0.0',
     mode: 'supplier-integrated',
-    providers: ['SocioSMS', 'Nitro', 'YoungPG Media', 'Zernio'],
+    providers: ['SocioSMS', 'Nitro', 'YoungPG Media'],
     providerStatus: {
       sociosms: keyStatus('SOCIOSMS_API_KEY'),
       nitro: keyStatus('NITRO_API_KEY'),
       youngpg: keyStatus('YOUNGPG_API_KEY'),
-      zernio: keyStatus('ZERNIO_API_KEY'),
+      zernio: 'excluded_from_supplier_management',
       smspool: 'legacy_admin_diagnostics_only',
       bereal: 'legacy_admin_diagnostics_only'
     }
