@@ -1921,8 +1921,8 @@ function renderYoungPgApps(filteredApps=null){
  const apps=youngPgCategories.filter(c=>!youngPgIsVpn(c));
  const query=String($("youngPgAppsSearch")?.value??"").trim().toLowerCase();
  const visible=filteredApps||apps.filter(c=>youngPgName(c).toLowerCase().includes(query));
- if(!apps.length){target.innerHTML='<div class="empty">YoungPG has not returned any social account apps yet.</div>';return;}
- if(!visible.length){target.innerHTML='<div class="empty">No social media apps match your search. Try another name.</div>';return;}
+ if(!apps.length){target.innerHTML='<div class="empty">YoungPG categories are not available right now. You can still search Mastercard listings.</div><button class="service-card youngpg-app-card" type="button" data-youngpg-mastercard><span class="service-logo">💳</span><span class="service-info"><strong>Mastercard Gift Cards</strong><small>Search live YoungPG listings</small></span><span>›</span></button>';target.querySelectorAll("[data-youngpg-mastercard]").forEach(button=>button.addEventListener("click",openYoungPgMastercard));return;}
+ if(!visible.length){target.innerHTML='<div class="empty">No social media apps match your search.</div><button class="service-card youngpg-app-card" type="button" data-youngpg-mastercard><span class="service-logo">💳</span><span class="service-info"><strong>Mastercard Gift Cards</strong><small>Search live YoungPG listings</small></span><span>›</span></button>';target.querySelectorAll("[data-youngpg-mastercard]").forEach(button=>button.addEventListener("click",openYoungPgMastercard));return;}
  target.innerHTML=visible.map(c=>{
   const id=esc(youngPgCategoryId(c)),name=esc(youngPgName(c));
   return `<button class="service-card youngpg-app-card" type="button" data-youngpg-app="${id}">${logoHtml(youngPgName(c))}<span class="service-info"><strong>${name}</strong><small>Tap to see live stock</small><small class="youngpg-starting-price" data-youngpg-category-price="${id}">Checking available price...</small></span><span>›</span></button>`;
@@ -2218,7 +2218,7 @@ async function loadYoungPgListings(){
   if(!collected.length&&youngPgSelectedSubcategory){collected=await fetchPages(false);usedParentFallback=collected.length>0;}
   youngPgAllListings=collected;
   filterYoungPgListings();
-  $("youngPgNotice").textContent="Loaded "+collected.length.toLocaleString("en-NG")+" supplier listings for "+(youngPgSelectedSubcategory?youngPgName(youngPgSelectedSubcategory):youngPgName(youngPgSelectedCategory))+(usedParentFallback?" (showing the parent category because YoungPG returned no subcategory-specific rows)":"")+". Supplier stock is live; CLINZY prices include a 20% markup.";
+  $("youngPgNotice").textContent="Loaded "+collected.length.toLocaleString("en-NG")+" supplier listings for "+(youngPgSpecialSearch||(youngPgSelectedSubcategory?youngPgName(youngPgSelectedSubcategory):youngPgName(youngPgSelectedCategory)))+(usedParentFallback?" (showing the parent category because YoungPG returned no subcategory-specific rows)":"")+". Supplier stock is live; CLINZY prices include a 20% markup.";
  }catch(error){console.error("YoungPG listings failed:",error);if(target)target.innerHTML='<div class="empty">'+esc(error?.message||"Could not load listings.")+'</div>';}
 }
 window.loadYoungPgListings=loadYoungPgListings;
