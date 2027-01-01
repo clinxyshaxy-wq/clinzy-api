@@ -132,14 +132,13 @@ function normalizeNitroPlatform(category: unknown, serviceName: unknown): string
 }
 
 function parseNitroQuantityLimits(message: unknown): { min: number; max: number } | null {
-  const match = clean(message, 300).match(/quantity\\s+must\\s+be\\s+between\\s+([\\d,]+)\\s+and\\s+([\\d,]+)/i);
+  const match = clean(message, 300).match(/quantity\s+must\s+be\s+between\s+([\d,]+)\s+and\s+([\d,]+)/i);
   if (!match) return null;
   const min = Number(match[1].replace(/,/g, ''));
   const max = Number(match[2].replace(/,/g, ''));
   return Number.isSafeInteger(min) && min > 0 && Number.isSafeInteger(max) && max >= min
     ? { min, max } : null;
 }
-
 function mapService(item: NitroService, health?: any) {
   const rate = Number(item.rate);
   const catalogueMin = Number(item.min);
