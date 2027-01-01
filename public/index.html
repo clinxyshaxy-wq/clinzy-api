@@ -1415,7 +1415,7 @@ var clinzyInboxPollBusy=false;
 <div id="developerApiKeys">
 <h3>Generate an API key</h3><p>Your key is displayed once when generated. Copy it and store it securely.</p>
 <input id="developerApiKeyLabel" class="input" maxlength="60" placeholder="Key label (optional)">
-<button class="btn btn-primary full" onclick="createDeveloperApiKey()">Generate API key</button>
+<button id="developerApiGenerateKey" type="button" class="btn btn-primary full">Generate API key</button>
 <div id="developerApiNewKey"></div><div id="developerApiKeyList"></div>
 </div><div id="developerApiKeyList"></div>
 </div>
@@ -1710,7 +1710,8 @@ async function createDeveloperApiKey(){
   panel.innerHTML="<p><strong>Copy this key now. It will not be shown again.</strong></p><code style='display:block;overflow-wrap:anywhere;padding:10px;background:rgba(0,0,0,.25);border-radius:8px'>"+developerApiEscape(result.key)+"</code><button class='btn btn-dark full' onclick='copyText("+JSON.stringify(result.key)+")'>Copy API key</button>";
   $("developerApiKeyLabel").value="";await loadDeveloperApiKeys();
  }catch(error){toast(error.message||"Could not create API key")}
-}
+ }
+document.getElementById("developerApiGenerateKey")?.addEventListener("click",createDeveloperApiKey);
 async function loadDeveloperApiKeys(){
  try{
   const data=await api("/v1/developer-api/keys"),list=$("developerApiKeyList");
