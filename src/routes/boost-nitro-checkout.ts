@@ -79,15 +79,16 @@ function normalizeNitroPlatform(category: unknown, serviceName: unknown): string
   const aliases: Array<[string, string[]]> = [
     ['Instagram', ['instagram']], ['TikTok', ['tiktok', 'tik tok']],
     ['Facebook', ['facebook']], ['YouTube', ['youtube', 'you tube']],
-    ['Telegram', ['telegram']], ['X', ['twitter', 'x']],
+    ['Telegram', ['telegram']], ['X', ['twitter']],
     ['Snapchat', ['snapchat']], ['LinkedIn', ['linkedin']],
     ['Reddit', ['reddit']], ['WhatsApp', ['whatsapp', 'whats app']],
     ['Google', ['google']], ['Discord', ['discord']],
     ['Microsoft', ['microsoft']], ['Apple', ['apple']],
     ['Pinterest', ['pinterest']], ['Audiomack', ['audiomack']]
   ];
+  if (new RegExp('(^|[^a-z0-9])x([^a-z0-9]|$)', 'i').test(combined)) return 'X';
   for (const [platform, terms] of aliases) {
-    if (terms.some(term => term === 'x' ? /\\bx\\b/i.test(combined) : combined.includes(term))) return platform;
+    if (terms.some(term => combined.includes(term))) return platform;
   }
   return raw || 'Other';
 }
