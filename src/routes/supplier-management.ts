@@ -86,13 +86,12 @@ function levelFor(balance: number, warning: number, critical: number) {
 }
 export async function supplierOrderPause(id: SupplierId): Promise<boolean> {
   const snap = await snapshots.doc(id).get();
-  if (!snap.exists) return false; // Unknown balance never blocks orders by itself.
+  // Fail closed: never accept paid customer orders when the supplier balance
+  // has not been verified, the last check failed, or the check is stale.
+  if (!snap.exists) return true;
   const data = snap.data() || {};
-  // Once a critical balance has been confirmed, keep orders paused through
-  // temporary balance API failures until a successful check clears it.
-  if (data.level === 'critical' && data.ordersPaused === true) return true;
   const checked = data.checkedAt?.toDate ? data.checkedAt.toDate().getTime() : 0;
-  if (!checked || Date.now() - checked > 15 * 60_000 || data.status !== 'ok') return false;
+  if (data.status !== 'ok' || !checked || Date.now() - checked > 15 * 60_000) return true;
   return data.level === 'critical' || data.ordersPaused === true;
 }
 export async function runSupplierBalanceChecks() {
